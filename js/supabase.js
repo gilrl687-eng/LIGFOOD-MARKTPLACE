@@ -1,18 +1,18 @@
-
 // ============================================
 // LIGFOOD — CONEXÃO COM SUPABASE
 // ARQUIVO: js/supabase.js
 // ============================================
 
-// INÍCIO: DADOS DE CONEXÃO
+// INÍCIO: DADOS DO BANCO DE DADOS
 const SUPABASE_URL = "https://qhqueokgdvcsasnkasma.supabase.co/rest/v1/";
+const SUPABASE_ANON_KEY = "sb_publishable_uGmrlDRP7Ls6fuhobe0NZQ_os7NWSE2";
+// FIM: DADOS DO BANCO DE DADOS
 
-const SUPABASE_ANON_KEY = "sb_publishable_uGmrlDRP7Ls6fuhobe0NZQ_os7NWSE2"
-// FIM: DADOS DE CONEXÃO
-
-// INÍCIO: VERIFICAÇÃO DA BIBLIOTECA
+// INÍCIO: VARIÁVEL DE CONEXÃO
 let bancoLigfood = null;
+// FIM: VARIÁVEL DE CONEXÃO
 
+// INÍCIO: INICIALIZAR SUPABASE
 function iniciarSupabase() {
 
   if (!window.supabase) {
@@ -21,10 +21,10 @@ function iniciarSupabase() {
   }
 
   if (
-    SUPABASE_URL.includes("COLOQUE_AQUI") ||
-    SUPABASE_ANON_KEY.includes("COLOQUE_AQUI")
+    SUPABASE_URL.includes("https://qhqueokgdvcsasnkasma.supabase.co/rest/v1/") ||
+    SUPABASE_ANON_KEY.includes("sb_publishable_uGmrlDRP7Ls6fuhobe0NZQ_os7NWSE2")
   ) {
-    console.warn("Configure a URL e a chave pública do Supabase.");
+    console.error("Configure os dados do Supabase.");
     return false;
   }
 
@@ -33,13 +33,18 @@ function iniciarSupabase() {
     SUPABASE_ANON_KEY
   );
 
-  console.log("Conexão com Supabase preparada!");
+  window.bancoLigfood = bancoLigfood;
+
+  console.log("LIGFOOD conectado ao Supabase!");
 
   return true;
 }
-// FIM: VERIFICAÇÃO DA BIBLIOTECA
+// FIM: INICIALIZAR SUPABASE
 
-// INÍCIO: DISPONIBILIZAR CONEXÃO
-window.bancoLigfood = bancoLigfood;
-window.iniciarSupabaseLigfood = iniciarSupabase;
-// FIM: DISPONIBILIZAR CONEXÃO
+// INÍCIO: EXECUTAR CONEXÃO
+iniciarSupabase();
+// FIM: EXECUTAR CONEXÃO
+
+// ============================================
+// FIM DO ARQUIVO SUPABASE.JS
+// ============================================
