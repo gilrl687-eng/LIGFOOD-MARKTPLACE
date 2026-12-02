@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <!-- CONFIGURAÇÃO INICIAL DO LIGFOOD -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#168A45">
+  <title>LIGFOOD - Delivery</title>
+
+  <!-- ESTILOS DO APLICATIVO -->
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: Arial, sans-serif;
+    }
+
+    body {
+      background: #f5f7f5;
+      color: #222;
+    }
+
+    header {
+      background: #168A45;
+      color: white;
+      padding: 25px 18px;
+    }
+
+    header h1 {
+      font-size: 28px;
+      margin-bottom: 8px;
+    }
+
+    header p {
+      font-size: 14px;
+    }
+
+    main {
+      padding: 20px;
+      max-width: 900px;
+      margin: auto;
+    }
+
+    .busca {
+      width: 100%;
+      padding: 14px;
+      border: 1px solid #ddd;
+      border-radius: 10px;
+      margin: 20px 0;
+      font-size: 16px;
+    }
+
+    .categoria {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      padding: 10px 0 20px;
+    }
+
+    .categoria span {
+      background: white;
+      border-radius: 20px;
+      padding: 12px 18px;
+      white-space: nowrap;
+      border: 1px solid #ddd;
+    }
+
+    .restaurante {
+      background: white;
+      padding: 20px;
+      border-radius: 12px;
+      margin: 12px 0;
+      box-shadow: 0 2px 8px #00000010;
+    }
+
+    .restaurante h3 {
+      color: #168A45;
+      margin-bottom: 8px;
+    }
+
+    footer {
+      text-align: center;
+      padding: 25px;
+      color: #777;
+    }
+  </style>
+</head>
+
+<body>
+  <!-- CABEÇALHO DO LIGFOOD -->
+  <header>
+    <h1>🍔 LIGFOOD</h1>
+    <p>Seu delivery, perto de você!</p>
+  </header>
+
+  <!-- CONTEÚDO PRINCIPAL -->
+  <main>
+    <h2>Encontre seu restaurante</h2>
+
+    <input
+      class="busca"
+      type="search"
+      placeholder="Buscar restaurantes e comidas..."
+    >
+
+    <!-- CATEGORIAS -->
+    <h3>Categorias</h3>
+    <div class="categoria">
+      <span>🍔 Hambúrguer</span>
+      <span>🍕 Pizza</span>
+      <span>🍗 Frango</span>
+      <span>🥗 Saladas</span>
+      <span>🍱 Marmitex</span>
+    </div>
+
+    <!-- RESTAURANTES DE DEMONSTRAÇÃO -->
+    <h3>Restaurantes parceiros</h3>
+
+    <div class="restaurante">
+      <h3>Restaurante de demonstração</h3>
+      <p>Comida deliciosa esperando por você!</p>
+      <p>Entrega a partir de R$ 5,00</p>
+    </div>
+  </main>
+
+  <!-- RODAPÉ -->
+  <footer>
+    LIGFOOD © 2026 - Marketplace de delivery
+  </footer>
+</body>
+</html>
