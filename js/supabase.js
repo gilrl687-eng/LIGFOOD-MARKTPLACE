@@ -5,9 +5,9 @@
 // ============================================
 
 // INÍCIO: DADOS DE CONEXÃO
-const SUPABASE_URL = "COLOQUE_AQUI_A_URL_DO_SEU_SUPABASE";
+const SUPABASE_URL = "https://qhqueokgdvcsasnkasma.supabase.co/rest/v1/";
 
-const SUPABASE_ANON_KEY = "COLOQUE_AQUI_SUA_CHAVE_PUBLICA";
+const SUPABASE_ANON_KEY = "sb_publishable_uGmrlDRP7Ls6fuhobe0NZQ_os7NWSE2"
 // FIM: DADOS DE CONEXÃO
 
 // INÍCIO: VERIFICAÇÃO DA BIBLIOTECA
