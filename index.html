@@ -1,132 +1,201 @@
+<!-- ============================================
+     LIGFOOD MARKETPLACE 2026
+     ARQUIVO: index.html
+     FUNÇÃO: TELA PRINCIPAL DO MARKETPLACE
+     IDIOMA: PORTUGUÊS DO BRASIL
+     ============================================ -->
+
 <!DOCTYPE html>
 <html lang="pt-BR">
+
 <head>
-  <!-- CONFIGURAÇÃO INICIAL DO LIGFOOD -->
+
+  <!-- BLOCO 1 — CONFIGURAÇÕES DA PÁGINA -->
+
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#168A45">
-  <title>LIGFOOD - Delivery</title>
 
-  <!-- ESTILOS DO APLICATIVO -->
-  <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: Arial, sans-serif;
-    }
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1.0">
 
-    body {
-      background: #f5f7f5;
-      color: #222;
-    }
+  <meta name="theme-color" content="#168a45">
 
-    header {
-      background: #168A45;
-      color: white;
-      padding: 25px 18px;
-    }
+  <meta name="description"
+        content="LIGFOOD - Marketplace de delivery">
 
-    header h1 {
-      font-size: 28px;
-      margin-bottom: 8px;
-    }
+  <title>LIGFOOD - Seu Delivery</title>
 
-    header p {
-      font-size: 14px;
-    }
+  <!-- BLOCO 2 — CONEXÃO COM O ARQUIVO DE ESTILOS -->
 
-    main {
-      padding: 20px;
-      max-width: 900px;
-      margin: auto;
-    }
+  <link rel="stylesheet" href="css/estilos.css">
 
-    .busca {
-      width: 100%;
-      padding: 14px;
-      border: 1px solid #ddd;
-      border-radius: 10px;
-      margin: 20px 0;
-      font-size: 16px;
-    }
+  <!-- FIM DO BLOCO 2 -->
 
-    .categoria {
-      display: flex;
-      gap: 10px;
-      overflow-x: auto;
-      padding: 10px 0 20px;
-    }
-
-    .categoria span {
-      background: white;
-      border-radius: 20px;
-      padding: 12px 18px;
-      white-space: nowrap;
-      border: 1px solid #ddd;
-    }
-
-    .restaurante {
-      background: white;
-      padding: 20px;
-      border-radius: 12px;
-      margin: 12px 0;
-      box-shadow: 0 2px 8px #00000010;
-    }
-
-    .restaurante h3 {
-      color: #168A45;
-      margin-bottom: 8px;
-    }
-
-    footer {
-      text-align: center;
-      padding: 25px;
-      color: #777;
-    }
-  </style>
 </head>
 
 <body>
-  <!-- CABEÇALHO DO LIGFOOD -->
-  <header>
-    <h1>🍔 LIGFOOD</h1>
-    <p>Seu delivery, perto de você!</p>
+
+  <!-- ============================================
+       BLOCO 3 — CABEÇALHO DO APLICATIVO
+       ============================================ -->
+
+  <header class="cabecalho">
+
+    <div class="cabecalho-conteudo">
+
+      <div class="logo">
+        LIG<span class="logo-destaque">FOOD</span>
+      </div>
+
+      <nav class="menu-principal">
+
+        <a href="#inicio">Início</a>
+
+        <a href="#restaurantes">Restaurantes</a>
+
+        <a href="#categorias">Categorias</a>
+
+        <a href="#rodape">Contato</a>
+
+      </nav>
+
+    </div>
+
   </header>
 
-  <!-- CONTEÚDO PRINCIPAL -->
-  <main>
-    <h2>Encontre seu restaurante</h2>
+  <!-- FIM DO BLOCO 3 -->
+
+
+  <!-- ============================================
+       BLOCO 4 — CONTEÚDO PRINCIPAL
+       ============================================ -->
+
+  <main class="conteudo" id="inicio">
+
+    <h2 class="titulo-secao">
+      Seu delivery, perto de você!
+    </h2>
+
+    <p class="texto-suave">
+      Encontre seus restaurantes favoritos e peça
+      sem sair de casa.
+    </p>
+
+
+    <!-- BLOCO 5 — CAMPO DE BUSCA -->
 
     <input
-      class="busca"
       type="search"
-      placeholder="Buscar restaurantes e comidas..."
+      id="campo-busca"
+      class="campo-busca"
+      placeholder="Buscar restaurantes ou comidas..."
+      aria-label="Buscar restaurantes ou comidas"
     >
 
-    <!-- CATEGORIAS -->
-    <h3>Categorias</h3>
-    <div class="categoria">
-      <span>🍔 Hambúrguer</span>
-      <span>🍕 Pizza</span>
-      <span>🍗 Frango</span>
-      <span>🥗 Saladas</span>
-      <span>🍱 Marmitex</span>
-    </div>
+    <!-- FIM DO BLOCO 5 -->
 
-    <!-- RESTAURANTES DE DEMONSTRAÇÃO -->
-    <h3>Restaurantes parceiros</h3>
 
-    <div class="restaurante">
-      <h3>Restaurante de demonstração</h3>
-      <p>Comida deliciosa esperando por você!</p>
-      <p>Entrega a partir de R$ 5,00</p>
-    </div>
+    <!-- ============================================
+         BLOCO 6 — CATEGORIAS
+         ============================================ -->
+
+    <section id="categorias">
+
+      <h2 class="titulo-secao">
+        Categorias
+      </h2>
+
+      <div class="lista-categorias">
+
+        <span class="categoria-item">🍔 Hambúrguer</span>
+
+        <span class="categoria-item">🍕 Pizza</span>
+
+        <span class="categoria-item">🍗 Frango</span>
+
+        <span class="categoria-item">🍱 Marmitex</span>
+
+        <span class="categoria-item">🥗 Saladas</span>
+
+        <span class="categoria-item">🍰 Sobremesas</span>
+
+      </div>
+
+    </section>
+
+    <!-- FIM DO BLOCO 6 -->
+
+
+    <!-- ============================================
+         BLOCO 7 — RESTAURANTES
+         ============================================ -->
+
+    <section id="restaurantes">
+
+      <h2 class="titulo-secao">
+        Restaurantes parceiros
+      </h2>
+
+      <div class="grade-cartoes">
+
+        <!-- RESTAURANTE DE DEMONSTRAÇÃO -->
+
+        <article class="cartao">
+
+          <div class="cartao-conteudo">
+
+            <h3 class="cartao-titulo">
+              🍔 Restaurante de demonstração
+            </h3>
+
+            <p class="cartao-descricao">
+              Aqui aparecerão os restaurantes
+              cadastrados no LIGFOOD.
+            </p>
+
+            <p class="cartao-preco">
+              Entrega a partir de R$ 5,00
+            </p>
+
+          </div>
+
+        </article>
+
+        <!-- FIM DO RESTAURANTE DE DEMONSTRAÇÃO -->
+
+      </div>
+
+    </section>
+
+    <!-- FIM DO BLOCO 7 -->
+
   </main>
 
-  <!-- RODAPÉ -->
-  <footer>
-    LIGFOOD © 2026 - Marketplace de delivery
+  <!-- FIM DO BLOCO 4 -->
+
+
+  <!-- ============================================
+       BLOCO 8 — RODAPÉ
+       ============================================ -->
+
+  <footer class="rodape" id="rodape">
+
+    <p>
+      LIGFOOD Marketplace © 2026
+    </p>
+
+    <p>
+      Seu delivery, perto de você!
+    </p>
+
   </footer>
+
+  <!-- FIM DO BLOCO 8 -->
+
 </body>
+
 </html>
+
+<!-- ============================================
+     FIM DO ARQUIVO INDEX.HTML
+     LIGFOOD MARKETPLACE 2026
+     ============================================ -->
