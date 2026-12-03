@@ -8,36 +8,37 @@ const SUPABASE_URL = "https://qhqueokgdvcsasnkasma.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_uGmrlDRP7Ls6fuhobe0NZQ_os7NWSE2";
 // FIM: DADOS DO BANCO DE DADOS
 
-
-
-
 // INÍCIO: VARIÁVEL DE CONEXÃO
-let bancoLigfood = null;
-// FIM: VARIÁVEL DE CONEXÃO
+window.bancoLigfood = null;
 
 // INÍCIO: INICIALIZAR SUPABASE
 function iniciarSupabase() {
+    try {
+        if (!window.supabase) {
+            console.error("LIGFOOD: biblioteca Supabase não carregou.");
+            return false;
+        }
 
-  if (!window.supabase) {
-    console.error("Biblioteca Supabase não carregada.");
-    return false;
-  }
+        if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
+            console.error("LIGFOOD: dados de conexão não preenchidos.");
+            return false;
+        }
 
-  if (!SUPABASE_URL || !SUPABASE_ANON_KEY || SUPABASE_ANON_KEY === "COLE_AQUI_SUA_CHAVE_PUBLICA") {
-    console.error("Configure os dados do Supabase.");
-    return false;
-  }
+        if (!window.bancoLigfood) {
+            window.bancoLigfood = window.supabase.createClient(
+                SUPABASE_URL,
+                SUPABASE_ANON_KEY
+            );
+        }
 
-  bancoLigfood = window.supabase.createClient(
-    SUPABASE_URL,
-    SUPABASE_ANON_KEY
-  );
+        console.log("LIGFOOD: conexão inicializada.");
+        return true;
 
-  window.bancoLigfood = bancoLigfood;
-
-  console.log("LIGFOOD conectado ao Supabase!");
-
-  return true;
+    } catch (erro) {
+        console.error("LIGFOOD: erro ao iniciar conexão:", erro);
+        window.bancoLigfood = null;
+        return false;
+    }
 }
 // FIM: INICIALIZAR SUPABASE
 
