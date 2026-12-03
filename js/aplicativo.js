@@ -265,6 +265,7 @@ async function carregarRestaurantes() {
       .order("nome");
 
     if (error) throw error;
+    console.log("LIGFOOD: restaurantes carregados", restaurantes);
 
     lista.innerHTML = "";
 
