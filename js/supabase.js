@@ -4,7 +4,7 @@
 // ============================================
 
 // INÍCIO: DADOS DO BANCO DE DADOS
-const SUPABASE_URL = "https://qhqueokgdvcsasnkasma.supabase.co/rest/v1/";
+const SUPABASE_URL = "https://qhqueokgdvcsasnkasma.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_uGmrlDRP7Ls6fuhobe0NZQ_os7NWSE2";
 // FIM: DADOS DO BANCO DE DADOS
 
