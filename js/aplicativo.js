@@ -44,47 +44,72 @@ async function carregarRestaurantes() {
       cartao.appendChild(titulo);
       cartao.appendChild(descricao);
 
-      // INÍCIO: BUSCAR PRODUTOS DO RESTAURANTE
-      const { data: produtos, error: erroProdutos } =
-        await window.bancoLigfood
-          .from("produtos")
-          .select("*")
-          .eq("restaurante_id", restaurante.id);
+      
+// INÍCIO: PRODUTOS E BOTÃO ADICIONAR AO CARRINHO
 
-      const cardapio = document.createElement("div");
-      cardapio.className = "cardapio";
+if (!window.carrinhoLigfood) {
+  window.carrinhoLigfood = [];
+}
 
-      const subtitulo = document.createElement("h3");
-      subtitulo.textContent = "Cardápio";
-      cardapio.appendChild(subtitulo);
+if (erroProdutos) {
+  const aviso = document.createElement("p");
+  aviso.textContent = "Erro: " + erroProdutos.message;
+  cardapio.appendChild(aviso);
 
-      if (erroProdutos) {
-        const aviso = document.createElement("p");
-        aviso.textContent = "Erro: " + erroProdutos.message;
-        cardapio.appendChild(aviso);
-      } else if (!produtos || produtos.length === 0) {
-        const aviso = document.createElement("p");
-        aviso.textContent = "Nenhum produto cadastrado.";
-        cardapio.appendChild(aviso);
+} else if (!produtos || produtos.length === 0) {
+  const aviso = document.createElement("p");
+  aviso.textContent = "Nenhum produto cadastrado.";
+  cardapio.appendChild(aviso);
+
+} else {
+  produtos.forEach(function(produto) {
+    const item = document.createElement("div");
+    item.className = "produto";
+
+    const nome = document.createElement("h4");
+    nome.textContent = produto.nome || "Produto";
+
+    const preco = document.createElement("p");
+    preco.textContent = Number(produto.preco).toLocaleString(
+      "pt-BR",
+      { style: "currency", currency: "BRL" }
+    );
+
+    const botaoAdicionar = document.createElement("button");
+    botaoAdicionar.textContent = "Adicionar ao carrinho";
+
+    botaoAdicionar.onclick = function() {
+      const existente = window.carrinhoLigfood.find(function(item) {
+        return item.produtoId === produto.id;
+      });
+
+      if (existente) {
+        existente.quantidade++;
       } else {
-        produtos.forEach(function(produto) {
-          const item = document.createElement("div");
-          item.className = "produto";
-
-          const nome = document.createElement("h4");
-          nome.textContent = produto.nome || "Produto";
-
-          const preco = document.createElement("p");
-          preco.textContent = Number(produto.preco).toLocaleString(
-            "pt-BR",
-            { style: "currency", currency: "BRL" }
-          );
-
-          item.appendChild(nome);
-          item.appendChild(preco);
-          cardapio.appendChild(item);
+        window.carrinhoLigfood.push({
+          produtoId: produto.id,
+          restauranteId: restaurante.id,
+          nome: produto.nome,
+          preco: Number(produto.preco),
+          quantidade: 1
         });
       }
+
+      botaoAdicionar.textContent = "Adicionado ✓";
+      alert("Produto adicionado ao carrinho!");
+    };
+
+    item.appendChild(nome);
+    item.appendChild(preco);
+    item.appendChild(botaoAdicionar);
+    cardapio.appendChild(item);
+  });
+}
+
+// FIM: PRODUTOS E BOTÃO ADICIONAR AO CARRINHO
+
+
+      
 
       cartao.appendChild(cardapio);
       lista.appendChild(cartao);
