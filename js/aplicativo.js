@@ -123,10 +123,29 @@ function mostrarCarrinhoLigfood() {
     <input id="clienteTelefone" type="tel" required
       placeholder="Seu telefone" style="display:block;width:100%;margin:8px 0;padding:10px;">
 
-    <label>Endereço de entrega</label>
-    <textarea id="clienteEndereco" required
-      placeholder="Rua, número, bairro e complemento"
-      style="display:block;width:100%;margin:8px 0;padding:10px;"></textarea>
+    <!-- INÍCIO: ENDEREÇO DE ENTREGA SEPARADO -->
+
+<label>Rua</label>
+<input id="clienteRua" type="text" required
+  placeholder="Nome da rua"
+  style="display:block;width:100%;margin:8px 0;padding:10px;">
+
+<label>Número</label>
+<input id="clienteNumero" type="text" required
+  placeholder="Número da residência"
+  style="display:block;width:100%;margin:8px 0;padding:10px;">
+
+<label>Bairro</label>
+<input id="clienteBairro" type="text" required
+  placeholder="Seu bairro"
+  style="display:block;width:100%;margin:8px 0;padding:10px;">
+
+<label>Complemento (opcional)</label>
+<input id="clienteComplemento" type="text"
+  placeholder="Casa, apartamento, bloco..."
+  style="display:block;width:100%;margin:8px 0;padding:10px;">
+
+<!-- FIM: ENDEREÇO DE ENTREGA SEPARADO -->
 
     <label>Forma de pagamento</label>
     <select id="clientePagamento" required
@@ -183,11 +202,49 @@ async function finalizarPedidoLigfood(
   const pagamento = document.getElementById("clientePagamento").value;
   const observacoes = document.getElementById("clienteObservacoes").value.trim();
 
-  if (!nome || !telefone || !endereco) {
-    alert("Preencha seu nome, telefone e endereço.");
+
+  // INÍCIO: FINALIZAR E SALVAR PEDIDO
+async function finalizarPedidoLigfood(
+  restauranteId,
+  subtotal,
+  frete,
+  total
+) {
+  const banco = window.bancoLigfood;
+
+  if (!banco) {
+    alert("Erro de conexão com o banco de dados.");
     return;
   }
 
+  // INÍCIO: LER DADOS DO CLIENTE
+  const nome = document.getElementById("clienteNome").value.trim();
+  const telefone = document.getElementById("clienteTelefone").value.trim();
+
+  const rua = document.getElementById("clienteRua").value.trim();
+  const numero = document.getElementById("clienteNumero").value.trim();
+  const bairro = document.getElementById("clienteBairro").value.trim();
+  const complemento = document.getElementById("clienteComplemento").value.trim();
+
+  const endereco = [
+    rua,
+    "Nº " + numero,
+    bairro,
+    complemento
+  ].filter(Boolean).join(", ");
+
+  const pagamento = document.getElementById("clientePagamento").value;
+  const observacoes = document.getElementById("clienteObservacoes").value.trim();
+  // FIM: LER DADOS DO CLIENTE
+
+  // INÍCIO: VALIDAR DADOS
+  if (!nome || !telefone || !rua || !numero || !bairro) {
+    alert("Preencha nome, telefone, rua, número e bairro.");
+    return;
+  }
+  // FIM: VALIDAR DADOS
+
+  // INÍCIO: ORGANIZAR PRODUTOS
   const itensPedido = window.carrinhoLigfood.map(function(item) {
     return {
       produto_id: item.produtoId,
@@ -196,7 +253,9 @@ async function finalizarPedidoLigfood(
       quantidade: item.quantidade
     };
   });
+  // FIM: ORGANIZAR PRODUTOS
 
+  // INÍCIO: MONTAR PEDIDO
   const pedido = {
     restaurante_id: restauranteId,
     nome_cliente: nome,
@@ -211,7 +270,9 @@ async function finalizarPedidoLigfood(
     "observacoes": observacoes,
     status: "pending"
   };
+  // FIM: MONTAR PEDIDO
 
+  // INÍCIO: ENVIAR PEDIDO
   const botao = document.querySelector(
     "#formFinalizarPedido button[type='submit']"
   );
@@ -227,14 +288,12 @@ async function finalizarPedidoLigfood(
 
   if (error) {
     console.error("Erro ao salvar pedido:", error);
-
     alert("Não foi possível enviar o pedido: " + error.message);
 
     if (botao) {
       botao.disabled = false;
       botao.textContent = "FINALIZAR PEDIDO";
     }
-
     return;
   }
 
@@ -242,6 +301,7 @@ async function finalizarPedidoLigfood(
 
   window.carrinhoLigfood = [];
   mostrarCarrinhoLigfood();
+  // FIM: ENVIAR PEDIDO
 }
 // FIM: FINALIZAR E SALVAR PEDIDO
 
