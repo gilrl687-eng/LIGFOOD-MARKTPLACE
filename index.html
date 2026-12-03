@@ -220,25 +220,110 @@
         return true;
       }
 
-      async function carregarListaRestaurantes() {
-        const { data, error } = await banco
-          .from("restaurantes")
-          .select("id, nome")
-          .order("nome");
+      
+// INÍCIO: LISTAR, EDITAR E EXCLUIR PRODUTOS
+async function carregarProdutosAdmin() {
+  const { data: produtos, error } = await banco
+    .from("produtos")
+    .select("*")
+    .order("nome");
 
-        if (error) throw error;
+  if (error) {
+    informar("Erro ao carregar produtos: " + error.message);
+    return;
+  }
 
-        const seletor = document.getElementById("produto-restaurante");
-        seletor.innerHTML = '<option value="">Escolha o restaurante</option>';
+  let area = document.getElementById("listaProdutosAdmin");
 
-        (data || []).forEach(function (restaurante) {
-          const opcao = document.createElement("option");
-          opcao.value = restaurante.id;
-          opcao.textContent = restaurante.nome;
-          seletor.appendChild(opcao);
-        });
+  if (!area) {
+    area = document.createElement("div");
+    area.id = "listaProdutosAdmin";
+    document.getElementById("master-painel").appendChild(area);
+  }
+
+  area.innerHTML = "<h3>📦 Produtos cadastrados</h3>";
+
+  (produtos || []).forEach(function(produto) {
+    const item = document.createElement("div");
+    item.style.border = "1px solid #ccc";
+    item.style.padding = "12px";
+    item.style.margin = "10px 0";
+    item.style.borderRadius = "8px";
+
+    const nome = document.createElement("p");
+    nome.textContent = produto.nome + " - " +
+      Number(produto.preco).toLocaleString("pt-BR", {
+        style: "currency",
+        currency: "BRL"
+      });
+
+    const editar = document.createElement("button");
+    editar.textContent = "Editar produto";
+
+    editar.onclick = async function() {
+      const novoNome = prompt("Novo nome:", produto.nome);
+      if (novoNome === null || !novoNome.trim()) return;
+
+      const novoPreco = prompt("Novo preço:", produto.preco);
+      if (novoPreco === null || !Number.isFinite(Number(novoPreco)) || Number(novoPreco) <= 0) {
+        informar("Preço inválido.");
+        return;
       }
 
+      const { error } = await banco
+        .from("produtos")
+        .update({
+          nome: novoNome.trim(),
+          preco: Number(novoPreco)
+        })
+        .eq("id", produto.id);
+
+      if (error) {
+        informar("Erro ao editar: " + error.message);
+        return;
+      }
+
+      informar("Produto atualizado com sucesso!");
+      await carregarProdutosAdmin();
+      await carregarRestaurantes();
+    };
+
+    const excluir = document.createElement("button");
+    excluir.textContent = "Excluir produto";
+    excluir.style.background = "#b42318";
+
+    excluir.onclick = async function() {
+      if (!confirm("Tem certeza que deseja excluir " + produto.nome + "?")) return;
+
+      const { error } = await banco
+        .from("produtos")
+        .delete()
+        .eq("id", produto.id);
+
+      if (error) {
+        informar("Erro ao excluir: " + error.message);
+        return;
+      }
+
+      informar("Produto excluído com sucesso!");
+      await carregarProdutosAdmin();
+      await carregarRestaurantes();
+    };
+
+    item.appendChild(nome);
+    item.appendChild(editar);
+    item.appendChild(excluir);
+    area.appendChild(item);
+  });
+}
+// FIM: LISTAR, EDITAR E EXCLUIR PRODUTOS
+
+
+
+
+
+
+         
       async function abrirPainel(usuario) {
         await verificarMaster(usuario);
 
