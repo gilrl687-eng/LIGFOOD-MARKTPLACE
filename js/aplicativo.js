@@ -751,7 +751,8 @@ async function carregarRestaurantes() {
   }
 }
 // FIM: CARREGAR RESTAURANTES E CARDÁPIOS
-[3/12 03:34] Gil: // INÍCIO: INICIAR APLICATIVO
+
+// INÍCIO: INICIAR APLICATIVO
 document.addEventListener("DOMContentLoaded", function() {
   carregarRestaurantes();
 });
