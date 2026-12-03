@@ -256,6 +256,7 @@ async function carregarRestaurantes() {
   }
 
   lista.textContent = "Carregando restaurantes...";
+  console.log("TESTE LIGFOOD: iniciou carregamento");
 
   try {
     const { data: restaurantes, error } = await window.bancoLigfood
