@@ -1,4 +1,4 @@
-// ============================================
+// ============================================hj
 // LIGFOOD — CONEXÃO COM SUPABASE
 // ARQUIVO: js/supabase.js
 // ============================================
@@ -24,8 +24,7 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
   return false;
 }
   
-    console.error("Configure os dados do Supabase.");
-    return false;
+    
   }
 
   bancoLigfood = window.supabase.createClient(
