@@ -49,7 +49,7 @@ async function carregarRestaurantes() {
         await window.bancoLigfood
           .from("produtos")
           .select("*")
-          .eq("restaurant_id", restaurante.id);
+          .eq("restaurante_id", restaurante.id);
 
       const cardapio = document.createElement("div");
       cardapio.className = "cardapio";
