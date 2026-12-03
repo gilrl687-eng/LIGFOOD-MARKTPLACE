@@ -1,7 +1,7 @@
 <!-- ============================================
      LIGFOOD MARKETPLACE
      ARQUIVO: index.html
-     VERSÃO: ALERTA SONORO E AÇÕES DE PEDIDOS
+     VERSÃO: ALARME CORRIGIDO + PAINEL ESTÁVEL
      ============================================ -->
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -50,7 +50,7 @@
     }
 
     .area-master button:disabled {
-      opacity: 0.6;
+      opacity: .6;
       cursor: wait;
     }
 
@@ -123,6 +123,7 @@
       border-radius: 9px;
       background: #fff;
       overflow-wrap: anywhere;
+      min-width: 0;
     }
 
     .cartao-pedido-admin h4 {
@@ -147,12 +148,14 @@
       border-radius: 8px;
     }
 
-    /* INÍCIO: BOTÕES DOS PEDIDOS */
+    /* INÍCIO: AÇÕES E STATUS DOS PEDIDOS */
     .acoes-pedido-admin {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
       margin-top: 14px;
+      min-height: 48px;
+      align-items: stretch;
     }
 
     .acoes-pedido-admin button {
@@ -170,8 +173,24 @@
       background: #b42318 !important;
     }
 
-    .botao-silenciar-pedido {
-      background: #555 !important;
+    .area-status-pedido {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid #ddd;
+    }
+
+    .area-status-pedido label {
+      display: block;
+      font-weight: bold;
+      margin-bottom: 5px;
+    }
+
+    .area-status-pedido select {
+      margin: 5px 0 10px;
+    }
+
+    .botao-salvar-status {
+      background: #315b86 !important;
     }
 
     .botao-teste-som {
@@ -192,7 +211,7 @@
       color: #8a4b00;
       font-weight: bold;
     }
-    /* FIM: BOTÕES DOS PEDIDOS */
+    /* FIM: AÇÕES E STATUS DOS PEDIDOS */
 
     body.master-aberto #inicio,
     body.master-aberto #rodape {
@@ -224,6 +243,7 @@
 
       .acoes-pedido-admin button {
         width: 100%;
+        flex: 1 1 auto;
       }
     }
   </style>
@@ -236,7 +256,6 @@
   <header class="cabecalho">
     <div class="cabecalho-conteudo">
       <div class="logo">LIG<span class="logo-destaque">FOOD</span></div>
-
       <nav class="menu-principal">
         <a href="#inicio">Início</a>
         <a href="#restaurantes">Restaurantes</a>
@@ -250,7 +269,6 @@
   <!-- INÍCIO: TELA DO CLIENTE -->
   <main class="conteudo" id="inicio">
     <h2 class="titulo-secao">Seu delivery, perto de você!</h2>
-
     <p class="texto-suave">
       Encontre seus restaurantes favoritos e peça sem sair de casa.
     </p>
@@ -265,7 +283,6 @@
 
     <section id="categorias">
       <h2 class="titulo-secao">Categorias</h2>
-
       <div class="lista-categorias">
         <span class="categoria-item">🍔 Hambúrguer</span>
         <span class="categoria-item">🍕 Pizza</span>
@@ -278,7 +295,6 @@
 
     <section id="restaurantes">
       <h2 class="titulo-secao">Restaurantes parceiros</h2>
-
       <div class="grade-cartoes">
         <div id="listaRestaurantes">
           <p>Carregando restaurantes...</p>
@@ -295,21 +311,12 @@
     <!-- INÍCIO: LOGIN MASTER -->
     <div id="master-login">
       <p>Entre com seu e-mail e senha de administrador.</p>
-
-      <input
-        type="email"
-        id="master-email"
+      <input type="email" id="master-email"
         placeholder="E-mail do administrador"
-        autocomplete="username"
-      >
-
-      <input
-        type="password"
-        id="master-senha"
+        autocomplete="username">
+      <input type="password" id="master-senha"
         placeholder="Sua senha"
-        autocomplete="current-password"
-      >
-
+        autocomplete="current-password">
       <button type="button" id="master-entrar">
         Entrar no Painel Master
       </button>
@@ -328,22 +335,17 @@
       </div>
       <!-- FIM: LISTA DE PEDIDOS -->
 
-      <!-- INÍCIO: TESTE PERMANENTE DE SOM -->
+      <!-- INÍCIO: TESTE DE SOM -->
       <hr>
       <h3>🔔 Alerta de novos pedidos</h3>
-
       <p id="estado-som-pedidos">
         Toque no botão para testar e liberar o som.
       </p>
-
-      <button
-        type="button"
-        class="botao-teste-som"
-        id="master-testar-som"
-      >
+      <button type="button" class="botao-teste-som"
+        id="master-testar-som">
         🔊 Testar som
       </button>
-      <!-- FIM: TESTE PERMANENTE DE SOM -->
+      <!-- FIM: TESTE DE SOM -->
 
       <hr>
       <h3>🍽️ Cadastrar restaurante</h3>
@@ -352,13 +354,10 @@
       <form id="form-restaurante">
         <input id="restaurante-nome" type="text"
           placeholder="Nome do restaurante" required>
-
         <input id="restaurante-categoria" type="text"
           placeholder="Categoria (ex.: Lanches)" required>
-
         <textarea id="restaurante-descricao"
           placeholder="Descrição do restaurante"></textarea>
-
         <button type="submit">Cadastrar restaurante</button>
       </form>
       <!-- FIM: FORMULÁRIO DE RESTAURANTE -->
@@ -371,14 +370,11 @@
         <select id="produto-restaurante" required>
           <option value="">Escolha o restaurante</option>
         </select>
-
         <input id="produto-nome" type="text"
           placeholder="Nome do produto" required>
-
         <input id="produto-preco" type="number"
           min="0.01" step="0.01"
           placeholder="Preço (ex.: 19.90)" required>
-
         <button type="submit">Cadastrar produto</button>
       </form>
       <!-- FIM: FORMULÁRIO DE PRODUTO -->
@@ -437,6 +433,8 @@
       let somAtivado = false;
       let consultaPedidosEmAndamento = false;
       let numeroToques = 0;
+      let quantidadePendentesAtual = 0;
+      let assinaturaPedidos = "";
 
       const botaoTestarSom = document.getElementById("master-testar-som");
       const estadoSom = document.getElementById("estado-som-pedidos");
@@ -445,7 +443,7 @@
         estadoSom.textContent = texto;
       }
 
-      // INÍCIO: CRIAR CONTEXTO DE ÁUDIO
+      // INÍCIO: PREPARAR ÁUDIO
       async function prepararAudio() {
         const AudioContext =
           window.AudioContext || window.webkitAudioContext;
@@ -464,18 +462,25 @@
 
         return true;
       }
-      // FIM: CRIAR CONTEXTO DE ÁUDIO
+      // FIM: PREPARAR ÁUDIO
 
-
-      // INÍCIO: TOCAR TOM DO ALARME
+      // INÍCIO: TOCAR BIP
       function tocarBip() {
         if (!contextoAudio || !somAtivado) return;
+
+        if (contextoAudio.state === "suspended") {
+          contextoAudio.resume().then(function () {
+            tocarBip();
+          }).catch(function (erro) {
+            console.error("Não foi possível retomar o áudio:", erro);
+          });
+          return;
+        }
 
         try {
           const agora = contextoAudio.currentTime;
           const oscilador = contextoAudio.createOscillator();
           const volume = contextoAudio.createGain();
-
           const frequencias = [880, 660, 990, 740];
           const frequencia = frequencias[numeroToques % frequencias.length];
 
@@ -485,13 +490,12 @@
           oscilador.frequency.setValueAtTime(frequencia, agora);
 
           volume.gain.setValueAtTime(0.001, agora);
-          volume.gain.exponentialRampToValueAtTime(0.30, agora + 0.025);
-          volume.gain.setValueAtTime(0.30, agora + 0.18);
+          volume.gain.exponentialRampToValueAtTime(0.25, agora + 0.025);
+          volume.gain.setValueAtTime(0.25, agora + 0.18);
           volume.gain.exponentialRampToValueAtTime(0.001, agora + 0.28);
 
           oscilador.connect(volume);
           volume.connect(contextoAudio.destination);
-
           oscilador.start(agora);
           oscilador.stop(agora + 0.30);
 
@@ -499,23 +503,29 @@
           console.error("Erro ao tocar alarme:", erro);
         }
       }
-      // FIM: TOCAR TOM DO ALARME
+      // FIM: TOCAR BIP
 
-
-      // INÍCIO: INICIAR ALARME CONTÍNUO
+      // INÍCIO: INICIAR ALARME
       function iniciarAlarme() {
         if (!somAtivado || intervaloAlarme) return;
+        if (quantidadePendentesAtual <= 0) return;
 
-        atualizarEstadoSom("🚨 NOVO PEDIDO! Alarme tocando.");
+        atualizarEstadoSom(
+          "🚨 " + quantidadePendentesAtual +
+          " pedido(s) aguardando! Alarme ativado."
+        );
 
         tocarBip();
 
         intervaloAlarme = setInterval(function () {
+          if (quantidadePendentesAtual <= 0) {
+            pararAlarme();
+            return;
+          }
           tocarBip();
-        }, 420);
+        }, 650);
       }
-      // FIM: INICIAR ALARME CONTÍNUO
-
+      // FIM: INICIAR ALARME
 
       // INÍCIO: PARAR ALARME
       function pararAlarme() {
@@ -527,23 +537,20 @@
         if (somAtivado) {
           atualizarEstadoSom("✅ Som liberado. Aguardando novos pedidos.");
         } else {
-          atualizarEstadoSom("🔇 Som desligado.");
+          atualizarEstadoSom("🔇 Som ainda não foi liberado.");
         }
       }
       // FIM: PARAR ALARME
 
-
-      // INÍCIO: TESTAR SOM
+      // INÍCIO: TESTAR E LIBERAR SOM
       botaoTestarSom.addEventListener("click", async function () {
         try {
           await prepararAudio();
-
           somAtivado = true;
           numeroToques = 0;
 
-          atualizarEstadoSom("🔊 Teste de som realizado. Alertas ativados.");
+          atualizarEstadoSom("🔊 Som liberado. Alertas automáticos ativados.");
 
-          // Teste curto sem manter o alarme tocando
           const frequenciasTeste = [880, 660, 990, 740];
 
           frequenciasTeste.forEach(function (frequencia, indice) {
@@ -555,8 +562,8 @@
             oscilador.frequency.setValueAtTime(frequencia, inicio);
 
             volume.gain.setValueAtTime(0.001, inicio);
-            volume.gain.exponentialRampToValueAtTime(0.30, inicio + 0.025);
-            volume.gain.setValueAtTime(0.30, inicio + 0.18);
+            volume.gain.exponentialRampToValueAtTime(0.25, inicio + 0.025);
+            volume.gain.setValueAtTime(0.25, inicio + 0.18);
             volume.gain.exponentialRampToValueAtTime(0.001, inicio + 0.28);
 
             oscilador.connect(volume);
@@ -566,21 +573,19 @@
             oscilador.stop(inicio + 0.30);
           });
 
-          informar("Som testado. O LIGFOOD está preparado para alertar novos pedidos.");
+          informar("Som liberado. O LIGFOOD está pronto para alertar novos pedidos.");
+
+          // Se já houver pedido pendente, começa a alertar imediatamente.
+          if (quantidadePendentesAtual > 0) {
+            iniciarAlarme();
+          }
 
         } catch (erro) {
-          atualizarEstadoSom("Não foi possível ativar o som. Tente novamente.");
+          atualizarEstadoSom("Não foi possível ativar o som.");
           informar("Erro no teste de som: " + erro.message);
         }
       });
-      // FIM: TESTAR SOM
-
-
-      // INÍCIO: SILENCIAR ALARME PELO PEDIDO
-      function silenciarAlarmePedido() {
-        pararAlarme();
-      }
-      // FIM: SILENCIAR ALARME PELO PEDIDO
+      // FIM: TESTAR E LIBERAR SOM
 
       // FIM: CONTROLE DO ALARME SONORO
 
@@ -608,10 +613,44 @@
       // FIM: VERIFICAR AUTORIZAÇÃO MASTER
 
 
+      // INÍCIO: ATUALIZAR STATUS DO PEDIDO
+      async function salvarStatusPedido(pedidoId, novoStatus, botao) {
+        botao.disabled = true;
+        const textoOriginal = botao.textContent;
+        botao.textContent = "Salvando...";
+
+        try {
+          const resultado = await banco
+            .from("pedidos")
+            .update({ status: novoStatus })
+            .eq("id", pedidoId)
+            .select("id,status")
+            .maybeSingle();
+
+          if (resultado.error || !resultado.data) {
+            throw new Error(
+              resultado.error
+                ? resultado.error.message
+                : "Nenhuma linha foi atualizada."
+            );
+          }
+
+          informar("✅ Status do pedido #" + pedidoId + " atualizado.");
+
+          setTimeout(carregarPedidosAdmin, 200);
+
+        } catch (erro) {
+          informar("Não foi possível atualizar o pedido: " + erro.message);
+          botao.disabled = false;
+          botao.textContent = textoOriginal;
+        }
+      }
+      // FIM: ATUALIZAR STATUS DO PEDIDO
+
+
       // INÍCIO: GERENCIAMENTO DE PEDIDOS
       async function carregarPedidosAdmin() {
         if (consultaPedidosEmAndamento) return;
-
         consultaPedidosEmAndamento = true;
 
         try {
@@ -629,11 +668,10 @@
           const pedidos = resultadoPedidos.data || [];
           // FIM: BUSCAR PEDIDOS
 
-
-          // INÍCIO: BUSCAR NOMES DOS RESTAURANTES
+          // INÍCIO: BUSCAR RESTAURANTES
           const resultadoRestaurantes = await banco
             .from("restaurantes")
-            .select("id, nome");
+            .select("id,nome");
 
           if (resultadoRestaurantes.error) {
             informar("Erro ao identificar restaurantes: " + resultadoRestaurantes.error.message);
@@ -644,43 +682,67 @@
           const nomesRestaurantes = new Map();
 
           restaurantes.forEach(function (restaurante) {
-            nomesRestaurantes.set(
-              String(restaurante.id),
-              restaurante.nome
-            );
+            nomesRestaurantes.set(String(restaurante.id), restaurante.nome);
           });
-          // FIM: BUSCAR NOMES DOS RESTAURANTES
+          // FIM: BUSCAR RESTAURANTES
 
-
-          // INÍCIO: DETECTAR NOVOS PEDIDOS
+          // INÍCIO: DETECTAR PEDIDOS NOVOS E PENDENTES
           const idsAtuais = pedidos.map(function (pedido) {
             return String(pedido.id);
           });
 
+          const novosPendentes = pedidos.filter(function (pedido) {
+            return (
+              pedido.status === "pending" ||
+              pedido.status === "received"
+            );
+          });
+
+          quantidadePendentesAtual = novosPendentes.length;
+
           if (pedidosConhecidos === null) {
             pedidosConhecidos = new Set(idsAtuais);
-
           } else {
             const novosPedidos = pedidos.filter(function (pedido) {
-              return !pedidosConhecidos.has(String(pedido.id)) &&
-                (pedido.status === "pending" || pedido.status === "received");
+              return (
+                !pedidosConhecidos.has(String(pedido.id)) &&
+                (pedido.status === "pending" || pedido.status === "received")
+              );
             });
 
-            if (novosPedidos.length > 0 && somAtivado) {
-              iniciarAlarme();
-              informar("🚨 Chegou pedido novo! Confira os pedidos no painel.");
+            if (novosPedidos.length > 0) {
+              informar("🚨 Chegou pedido novo! Confira o painel.");
+              if (somAtivado) iniciarAlarme();
             }
 
             idsAtuais.forEach(function (id) {
               pedidosConhecidos.add(id);
             });
           }
-          // FIM: DETECTAR NOVOS PEDIDOS
+
+          // Mantém o alarme tocando enquanto existir pedido pendente.
+          if (quantidadePendentesAtual > 0 && somAtivado) {
+            iniciarAlarme();
+          } else if (quantidadePendentesAtual === 0) {
+            pararAlarme();
+          }
+          // FIM: DETECTAR PEDIDOS NOVOS E PENDENTES
 
 
-          // INÍCIO: PREPARAR ÁREA DE PEDIDOS
+          // INÍCIO: EVITAR ATUALIZAÇÃO DESNECESSÁRIA DA TELA
+          const novaAssinatura = JSON.stringify({
+            pedidos: pedidos,
+            restaurantes: restaurantes
+          });
+
+          if (novaAssinatura === assinaturaPedidos) {
+            return;
+          }
+
+          assinaturaPedidos = novaAssinatura;
+
+          const posicaoTela = window.scrollY;
           const area = document.getElementById("listaPedidosAdmin");
-
           area.innerHTML = "<h3>📦 Pedidos por restaurante</h3>";
 
           const nomesStatus = {
@@ -692,16 +754,12 @@
             cancelled: "Cancelado"
           };
 
-          const pendentes = pedidos.filter(function (pedido) {
-            return pedido.status === "pending" ||
-                   pedido.status === "received";
-          }).length;
+          const pendentes = quantidadePendentesAtual;
 
           const contador = document.createElement("div");
           contador.className = "contador-pedidos";
           contador.textContent =
             "🔔 Pedidos aguardando atendimento: " + pendentes;
-
           contador.style.color = pendentes > 0 ? "#b45309" : "#168a45";
           area.appendChild(contador);
 
@@ -712,7 +770,7 @@
             area.appendChild(vazio);
             return;
           }
-          // FIM: PREPARAR ÁREA DE PEDIDOS
+          // FIM: EVITAR ATUALIZAÇÃO DESNECESSÁRIA DA TELA
 
 
           // INÍCIO: AGRUPAR PEDIDOS POR RESTAURANTE
@@ -736,8 +794,7 @@
             grupos.get(idRestaurante).pedidos.push(pedido);
           });
 
-
-          // INÍCIO: MOSTRAR CADA RESTAURANTE
+          // INÍCIO: MOSTRAR GRUPOS DE RESTAURANTES
           grupos.forEach(function (grupo) {
             const secao = document.createElement("section");
             secao.className = "grupo-restaurante-admin";
@@ -745,13 +802,11 @@
             const titulo = document.createElement("h3");
             titulo.className = "titulo-grupo-restaurante";
             titulo.textContent =
-              "🍽️ " + grupo.nome +
-              " — " + grupo.pedidos.length + " pedido(s)";
-
+              "🍽️ " + grupo.nome + " — " +
+              grupo.pedidos.length + " pedido(s)";
             secao.appendChild(titulo);
 
-
-            // INÍCIO: CONTADORES DE STATUS
+            // INÍCIO: CONTADORES POR STATUS
             const resumo = document.createElement("div");
             resumo.className = "resumo-grupo-restaurante";
 
@@ -765,10 +820,7 @@
 
             grupo.pedidos.forEach(function (pedido) {
               let statusContagem = pedido.status;
-
-              if (statusContagem === "received") {
-                statusContagem = "pending";
-              }
+              if (statusContagem === "received") statusContagem = "pending";
 
               if (quantidadeStatus[statusContagem] !== undefined) {
                 quantidadeStatus[statusContagem]++;
@@ -785,7 +837,6 @@
 
             etiquetas.forEach(function (etiqueta) {
               const numero = quantidadeStatus[etiqueta[0]];
-
               if (numero > 0) {
                 const tag = document.createElement("span");
                 tag.textContent = etiqueta[1] + ": " + numero;
@@ -794,10 +845,10 @@
             });
 
             secao.appendChild(resumo);
-            // FIM: CONTADORES DE STATUS
+            // FIM: CONTADORES POR STATUS
 
 
-            // INÍCIO: MOSTRAR PEDIDOS DA LOJA
+            // INÍCIO: MOSTRAR CARTÕES DE PEDIDOS
             grupo.pedidos.forEach(function (pedido) {
               const pendente =
                 pedido.status === "pending" ||
@@ -806,9 +857,7 @@
               const cartao = document.createElement("article");
               cartao.className = "cartao-pedido-admin";
 
-              if (pendente) {
-                cartao.classList.add("pedido-novo");
-              }
+              if (pendente) cartao.classList.add("pedido-novo");
 
               const tituloPedido = document.createElement("h4");
               tituloPedido.textContent = pendente
@@ -841,10 +890,10 @@
 
               const total = document.createElement("p");
               total.textContent = "Total: " +
-                Number(pedido.total || 0).toLocaleString(
-                  "pt-BR",
-                  { style: "currency", currency: "BRL" }
-                );
+                Number(pedido.total || 0).toLocaleString("pt-BR", {
+                  style: "currency",
+                  currency: "BRL"
+                });
 
               const pagamento = document.createElement("p");
               pagamento.textContent =
@@ -870,7 +919,7 @@
               });
 
 
-              // INÍCIO: AÇÕES DO PEDIDO NOVO
+              // INÍCIO: AÇÕES PARA PEDIDOS NOVOS
               if (pendente) {
                 const aviso = document.createElement("div");
                 aviso.className = "aviso-novo-pedido";
@@ -880,17 +929,6 @@
                 const acoes = document.createElement("div");
                 acoes.className = "acoes-pedido-admin";
 
-                // BOTÃO SILENCIAR
-                const silenciar = document.createElement("button");
-                silenciar.className = "botao-silenciar-pedido";
-                silenciar.textContent = "🔇 Silenciar";
-
-                silenciar.onclick = function () {
-                  silenciarAlarmePedido();
-                  informar("Alarme silenciado. O pedido continua aguardando atendimento.");
-                };
-
-                // BOTÃO ACEITAR
                 const aceitar = document.createElement("button");
                 aceitar.className = "botao-aceitar-pedido";
                 aceitar.textContent = "✅ Aceitar pedido";
@@ -900,38 +938,9 @@
                   cancelar.disabled = true;
                   aceitar.textContent = "Salvando...";
 
-                  // Ao aceitar, interrompe o alarme
-                  silenciarAlarmePedido();
-
-                  try {
-                    const resultado = await banco
-                      .from("pedidos")
-                      .update({ status: "preparing" })
-                      .eq("id", pedido.id)
-                      .select("id, status")
-                      .maybeSingle();
-
-                    if (resultado.error || !resultado.data) {
-                      throw new Error(
-                        resultado.error
-                          ? resultado.error.message
-                          : "Nenhuma linha foi atualizada."
-                      );
-                    }
-
-                    informar("✅ Pedido #" + pedido.id + " aceito e enviado para preparação.");
-
-                    setTimeout(carregarPedidosAdmin, 150);
-
-                  } catch (erro) {
-                    informar("Não foi possível aceitar o pedido: " + erro.message);
-                    aceitar.disabled = false;
-                    cancelar.disabled = false;
-                    aceitar.textContent = "Aceitar pedido";
-                  }
+                  await salvarStatusPedido(pedido.id, "preparing", aceitar);
                 };
 
-                // BOTÃO CANCELAR
                 const cancelar = document.createElement("button");
                 cancelar.className = "botao-cancelar-pedido";
                 cancelar.textContent = "❌ Cancelar pedido";
@@ -947,53 +956,76 @@
                   cancelar.disabled = true;
                   cancelar.textContent = "Cancelando...";
 
-                  // Ao cancelar, interrompe o alarme
-                  silenciarAlarmePedido();
-
-                  try {
-                    const resultado = await banco
-                      .from("pedidos")
-                      .update({ status: "cancelled" })
-                      .eq("id", pedido.id)
-                      .select("id, status")
-                      .maybeSingle();
-
-                    if (resultado.error || !resultado.data) {
-                      throw new Error(
-                        resultado.error
-                          ? resultado.error.message
-                          : "Nenhuma linha foi atualizada."
-                      );
-                    }
-
-                    informar("❌ Pedido #" + pedido.id + " cancelado.");
-
-                    setTimeout(carregarPedidosAdmin, 150);
-
-                  } catch (erro) {
-                    informar("Não foi possível cancelar o pedido: " + erro.message);
-                    aceitar.disabled = false;
-                    cancelar.disabled = false;
-                    cancelar.textContent = "Cancelar pedido";
-                  }
+                  await salvarStatusPedido(pedido.id, "cancelled", cancelar);
                 };
 
-                acoes.appendChild(silenciar);
                 acoes.appendChild(aceitar);
                 acoes.appendChild(cancelar);
-
                 cartao.appendChild(acoes);
               }
-              // FIM: AÇÕES DO PEDIDO NOVO
+              // FIM: AÇÕES PARA PEDIDOS NOVOS
+
+
+              // INÍCIO: ESCOLHER STATUS DOS PEDIDOS JÁ ACEITOS
+              if (!pendente) {
+                const areaStatus = document.createElement("div");
+                areaStatus.className = "area-status-pedido";
+
+                const labelStatus = document.createElement("label");
+                labelStatus.textContent = "Alterar status do pedido:";
+
+                const seletorStatus = document.createElement("select");
+
+                const opcoesStatus = [
+                  ["preparing", "🟠 Em preparação"],
+                  ["out_for_delivery", "🚚 Saiu para entrega"],
+                  ["delivered", "✅ Entregue"],
+                  ["cancelled", "❌ Cancelado"]
+                ];
+
+                opcoesStatus.forEach(function (opcao) {
+                  const item = document.createElement("option");
+                  item.value = opcao[0];
+                  item.textContent = opcao[1];
+                  seletorStatus.appendChild(item);
+                });
+
+                seletorStatus.value = pedido.status;
+
+                const salvar = document.createElement("button");
+                salvar.className = "botao-salvar-status";
+                salvar.textContent = "Atualizar status";
+
+                salvar.onclick = function () {
+                  if (seletorStatus.value === pedido.status) {
+                    informar("Escolha um status diferente antes de atualizar.");
+                    return;
+                  }
+
+                  salvarStatusPedido(
+                    pedido.id,
+                    seletorStatus.value,
+                    salvar
+                  );
+                };
+
+                areaStatus.appendChild(labelStatus);
+                areaStatus.appendChild(seletorStatus);
+                areaStatus.appendChild(salvar);
+                cartao.appendChild(areaStatus);
+              }
+              // FIM: ESCOLHER STATUS DOS PEDIDOS JÁ ACEITOS
 
               secao.appendChild(cartao);
             });
-            // FIM: MOSTRAR PEDIDOS DA LOJA
+            // FIM: MOSTRAR CARTÕES DE PEDIDOS
 
             area.appendChild(secao);
           });
-          // FIM: MOSTRAR CADA RESTAURANTE
-          // FIM: AGRUPAR PEDIDOS POR RESTAURANTE
+          // FIM: MOSTRAR GRUPOS DE RESTAURANTES
+
+          // Mantém a posição da tela após atualizar os cartões.
+          window.scrollTo(0, posicaoTela);
 
         } catch (erro) {
           informar("Erro ao carregar pedidos: " + erro.message);
@@ -1005,13 +1037,14 @@
       // FIM: GERENCIAMENTO DE PEDIDOS
 
 
-      // INÍCIO: ATUALIZAÇÃO AUTOMÁTICA DOS PEDIDOS
+      // INÍCIO: ATUALIZAÇÃO AUTOMÁTICA
       function iniciarAtualizacaoAutomatica() {
         if (intervaloAtualizacaoPedidos) {
           clearInterval(intervaloAtualizacaoPedidos);
         }
 
         pedidosConhecidos = null;
+        assinaturaPedidos = "";
         carregarPedidosAdmin();
 
         intervaloAtualizacaoPedidos = setInterval(function () {
@@ -1028,12 +1061,14 @@
         }
 
         pedidosConhecidos = null;
+        assinaturaPedidos = "";
+        quantidadePendentesAtual = 0;
         pararAlarme();
       }
-      // FIM: ATUALIZAÇÃO AUTOMÁTICA DOS PEDIDOS
+      // FIM: ATUALIZAÇÃO AUTOMÁTICA
 
 
-      // INÍCIO: LISTAR RESTAURANTES E ATUALIZAR SELETOR
+      // INÍCIO: LISTAR RESTAURANTES
       async function carregarRestaurantesAdmin() {
         const { data: restaurantes, error } = await banco
           .from("restaurantes")
@@ -1060,7 +1095,6 @@
 
         if (seletorRestaurantes) {
           const valorAnterior = seletorRestaurantes.value;
-
           seletorRestaurantes.innerHTML =
             '<option value="">Escolha o restaurante</option>';
 
@@ -1114,7 +1148,7 @@
           area.appendChild(item);
         });
       }
-      // FIM: LISTAR RESTAURANTES E ATUALIZAR SELETOR
+      // FIM: LISTAR RESTAURANTES
 
 
       // INÍCIO: LISTAR, EDITAR E EXCLUIR PRODUTOS
@@ -1225,7 +1259,6 @@
         await verificarMaster(usuario);
 
         document.body.classList.add("master-aberto");
-
         login.style.display = "none";
         painel.style.display = "block";
 
@@ -1236,7 +1269,7 @@
 
         iniciarAtualizacaoAutomatica();
 
-        informar("Acesso Master autorizado! Teste o som para ativar os alertas.");
+        informar("Acesso Master autorizado! Teste o som para liberar os alertas.");
       }
       // FIM: ABRIR PAINEL MASTER
 
@@ -1250,11 +1283,8 @@
             return;
           }
 
-          const email =
-            document.getElementById("master-email").value.trim();
-
-          const senha =
-            document.getElementById("master-senha").value;
+          const email = document.getElementById("master-email").value.trim();
+          const senha = document.getElementById("master-senha").value;
 
           if (!email || !senha) {
             informar("Digite seu e-mail e sua senha.");
@@ -1275,7 +1305,6 @@
 
           try {
             await abrirPainel(data.user);
-
           } catch (erro) {
             informar("Acesso não autorizado: " + erro.message);
           }
@@ -1290,14 +1319,9 @@
         async function (evento) {
           evento.preventDefault();
 
-          const nome =
-            document.getElementById("restaurante-nome").value.trim();
-
-          const categoria =
-            document.getElementById("restaurante-categoria").value.trim();
-
-          const descricao =
-            document.getElementById("restaurante-descricao").value.trim();
+          const nome = document.getElementById("restaurante-nome").value.trim();
+          const categoria = document.getElementById("restaurante-categoria").value.trim();
+          const descricao = document.getElementById("restaurante-descricao").value.trim();
 
           const { error } = await banco.from("restaurantes").insert([{
             nome: nome,
@@ -1312,10 +1336,8 @@
           }
 
           this.reset();
-
           await carregarRestaurantesAdmin();
           await carregarRestaurantes();
-
           informar("Restaurante cadastrado com sucesso!");
         }
       );
@@ -1328,14 +1350,9 @@
         async function (evento) {
           evento.preventDefault();
 
-          const restauranteId =
-            document.getElementById("produto-restaurante").value;
-
-          const nome =
-            document.getElementById("produto-nome").value.trim();
-
-          const preco =
-            Number(document.getElementById("produto-preco").value);
+          const restauranteId = document.getElementById("produto-restaurante").value;
+          const nome = document.getElementById("produto-nome").value.trim();
+          const preco = Number(document.getElementById("produto-preco").value);
 
           if (!restauranteId || !nome ||
               !Number.isFinite(preco) || preco <= 0) {
@@ -1355,10 +1372,8 @@
           }
 
           this.reset();
-
           await carregarRestaurantes();
           await carregarProdutosAdmin();
-
           informar("Produto cadastrado com sucesso!");
         }
       );
@@ -1372,12 +1387,16 @@
           pararAtualizacaoAutomatica();
           somAtivado = false;
 
+          if (contextoAudio) {
+            await contextoAudio.close();
+            contextoAudio = null;
+          }
+
           await banco.auth.signOut();
 
           document.body.classList.remove("master-aberto");
           painel.style.display = "none";
           login.style.display = "block";
-
           document.getElementById("master-senha").value = "";
 
           informar("Você saiu do Painel Master.");
@@ -1410,7 +1429,6 @@
           document.body.classList.remove("master-aberto");
           painel.style.display = "none";
           login.style.display = "block";
-
           informar("Não foi possível restaurar o Master: " + erro.message);
         }
       }
