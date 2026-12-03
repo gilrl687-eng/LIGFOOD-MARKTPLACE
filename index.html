@@ -320,23 +320,26 @@ async function carregarProdutosAdmin() {
 
 
 
+// INÍCIO: ABRIR PAINEL MASTER
+async function abrirPainel(usuario) {
+  await verificarMaster(usuario);
+
+  login.style.display = "none";
+  painel.style.display = "block";
+  identificacao.textContent = "Administrador: " + usuario.email;
+
+  await carregarProdutosAdmin();
+
+  informar("Acesso Master autorizado!");
+}
+// FIM: ABRIR PAINEL MASTER
+
+
+         
 
 
 
          
-      async function abrirPainel(usuario) {
-        await verificarMaster(usuario);
-
-        login.style.display = "none";
-        painel.style.display = "block";
-        identificacao.textContent = "Administrador: " + usuario.email;
-
-        await carregarListaRestaurantes();
-        informar("Acesso Master autorizado!");
-
-        await carregarProdutosAdmin();
-      }
-
       document.getElementById("master-entrar").addEventListener("click", async function () {
         if (!banco) {
           informar("Erro: conexão com o Supabase não encontrada.");
