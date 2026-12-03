@@ -1,7 +1,7 @@
 <!-- ============================================
      LIGFOOD MARKETPLACE
      ARQUIVO: index.html
-     VERSÃO: PAINEL MASTER ORGANIZADO + REALTIME
+     VERSÃO: PAINEL MASTER + PRODUTOS POR RESTAURANTE
      ============================================ -->
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -111,23 +111,6 @@
       font-size: 20px;
       overflow-wrap: anywhere;
     }
-
-    .resumo-grupo-restaurante {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 7px;
-      margin: 10px 0 15px;
-    }
-
-    .resumo-grupo-restaurante span {
-      display: inline-block;
-      padding: 6px 9px;
-      border-radius: 20px;
-      background: #e8f2eb;
-      color: #175c31;
-      font-size: 13px;
-      font-weight: bold;
-    }
     /* FIM: CORES DOS RESTAURANTES NOS PEDIDOS */
 
     .cartao-pedido-admin {
@@ -227,7 +210,7 @@
     }
     /* FIM: AÇÕES DOS PEDIDOS */
 
-    /* INÍCIO: PRODUTOS DENTRO DE CADA RESTAURANTE */
+    /* INÍCIO: RESTAURANTES E PRODUTOS */
     .restaurante-admin {
       --cor-restaurante: #168a45;
       border: 1px solid var(--cor-restaurante);
@@ -292,7 +275,21 @@
       font-size: 14px;
       padding: 8px;
     }
-    /* FIM: PRODUTOS DENTRO DE CADA RESTAURANTE */
+
+    .form-produto-restaurante {
+      margin: 15px 0;
+      padding: 12px;
+      border: 1px dashed #168a45;
+      border-radius: 9px;
+      background: #f5fbf6;
+    }
+
+    .form-produto-restaurante strong {
+      display: block;
+      margin-bottom: 8px;
+      color: #168a45;
+    }
+    /* FIM: RESTAURANTES E PRODUTOS */
 
     body.master-aberto #inicio,
     body.master-aberto #rodape {
@@ -414,7 +411,7 @@
       <h3>Painel de administração</h3>
       <p id="master-identificacao"></p>
 
-      <!-- INÍCIO: ALERTA SONORO NO TOPO -->
+      <!-- INÍCIO: ALERTA SONORO -->
       <section id="area-alerta-pedidos">
         <hr>
         <h3>🔔 Alerta de novos pedidos</h3>
@@ -427,7 +424,7 @@
         </button>
         <hr>
       </section>
-      <!-- FIM: ALERTA SONORO NO TOPO -->
+      <!-- FIM: ALERTA SONORO -->
 
       <!-- INÍCIO: LISTA DE PEDIDOS -->
       <div id="listaPedidosAdmin">
@@ -450,23 +447,6 @@
         <button type="submit">Cadastrar restaurante</button>
       </form>
       <!-- FIM: FORMULÁRIO DE RESTAURANTE -->
-
-      <hr>
-      <h3>🍔 Cadastrar produto</h3>
-
-      <!-- INÍCIO: FORMULÁRIO DE PRODUTO -->
-      <form id="form-produto">
-        <select id="produto-restaurante" required>
-          <option value="">Escolha o restaurante</option>
-        </select>
-        <input id="produto-nome" type="text"
-          placeholder="Nome do produto" required>
-        <input id="produto-preco" type="number"
-          min="0.01" step="0.01"
-          placeholder="Preço (ex.: 19.90)" required>
-        <button type="submit">Cadastrar produto</button>
-      </form>
-      <!-- FIM: FORMULÁRIO DE PRODUTO -->
 
       <!-- INÍCIO: RESTAURANTES E PRODUTOS ORGANIZADOS -->
       <div id="listaRestaurantesAdmin">
@@ -906,48 +886,6 @@
               grupo.pedidos.length + " pedido(s)";
             secao.appendChild(titulo);
 
-            // INÍCIO: CONTADORES POR STATUS
-            const resumo = document.createElement("div");
-            resumo.className = "resumo-grupo-restaurante";
-
-            const quantidadeStatus = {
-              pending: 0,
-              preparing: 0,
-              out_for_delivery: 0,
-              delivered: 0,
-              cancelled: 0
-            };
-
-            grupo.pedidos.forEach(function (pedido) {
-              let statusContagem = pedido.status;
-              if (statusContagem === "received") statusContagem = "pending";
-
-              if (quantidadeStatus[statusContagem] !== undefined) {
-                quantidadeStatus[statusContagem]++;
-              }
-            });
-
-            const etiquetas = [
-              ["pending", "🟡 Recebidos"],
-              ["preparing", "🟠 Em preparo"],
-              ["out_for_delivery", "🚚 Em entrega"],
-              ["delivered", "✅ Entregues"],
-              ["cancelled", "❌ Cancelados"]
-            ];
-
-            etiquetas.forEach(function (etiqueta) {
-              const numero = quantidadeStatus[etiqueta[0]];
-              if (numero > 0) {
-                const tag = document.createElement("span");
-                tag.textContent = etiqueta[1] + ": " + numero;
-                resumo.appendChild(tag);
-              }
-            });
-
-            secao.appendChild(resumo);
-            // FIM: CONTADORES POR STATUS
-
-
             // INÍCIO: CARTÕES DOS PEDIDOS
             grupo.pedidos.forEach(function (pedido) {
               const pendente =
@@ -1062,7 +1000,7 @@
               }
               // FIM: AÇÕES DOS PEDIDOS NOVOS
 
-              // INÍCIO: ALTERAR STATUS DOS PEDIDOS
+              // INÍCIO: SELETOR DE STATUS DOS PEDIDOS
               if (!pendente) {
                 const areaStatus = document.createElement("div");
                 areaStatus.className = "area-status-pedido";
@@ -1110,7 +1048,7 @@
                 areaStatus.appendChild(salvar);
                 cartao.appendChild(areaStatus);
               }
-              // FIM: ALTERAR STATUS DOS PEDIDOS
+              // FIM: SELETOR DE STATUS DOS PEDIDOS
 
               secao.appendChild(cartao);
             });
@@ -1186,7 +1124,7 @@
       // FIM: CONEXÃO EM TEMPO REAL COM SUPABASE
 
 
-      // INÍCIO: ATUALIZAÇÃO AUTOMÁTICA COM RESERVA
+      // INÍCIO: ATUALIZAÇÃO AUTOMÁTICA
       function iniciarAtualizacaoAutomatica() {
         if (intervaloAtualizacaoPedidos) {
           clearInterval(intervaloAtualizacaoPedidos);
@@ -1195,13 +1133,9 @@
         pedidosConhecidos = null;
         assinaturaPedidos = "";
 
-        // Primeiro inicia a escuta em tempo real.
         iniciarRealtimePedidos();
-
-        // Depois carrega os pedidos existentes.
         carregarPedidosAdmin();
 
-        // Consulta de segurança a cada 5 segundos.
         intervaloAtualizacaoPedidos = setInterval(function () {
           if (
             painel.style.display !== "none" &&
@@ -1228,7 +1162,7 @@
       // FIM: ATUALIZAÇÃO AUTOMÁTICA
 
 
-      // INÍCIO: CARREGAR RESTAURANTES E PRODUTOS AGRUPADOS
+      // INÍCIO: CARREGAR RESTAURANTES E PRODUTOS
       async function carregarRestaurantesAdmin() {
         const resultadoRestaurantes = await banco
           .from("restaurantes")
@@ -1256,28 +1190,7 @@
 
         const produtos = resultadoProdutos.data || [];
 
-        // INÍCIO: ATUALIZAR SELETOR DO CADASTRO
-        const seletorRestaurantes =
-          document.getElementById("produto-restaurante");
-
-        if (seletorRestaurantes) {
-          const valorAnterior = seletorRestaurantes.value;
-
-          seletorRestaurantes.innerHTML =
-            '<option value="">Escolha o restaurante</option>';
-
-          restaurantes.forEach(function (restaurante) {
-            const opcao = document.createElement("option");
-            opcao.value = restaurante.id;
-            opcao.textContent = restaurante.nome;
-            seletorRestaurantes.appendChild(opcao);
-          });
-
-          seletorRestaurantes.value = valorAnterior;
-        }
-        // FIM: ATUALIZAR SELETOR DO CADASTRO
-
-        // INÍCIO: MONTAR LISTA AGRUPADA
+        // INÍCIO: MONTAR LISTA DE RESTAURANTES
         const area = document.getElementById("listaRestaurantesAdmin");
         area.innerHTML = "<h3>🏪 Restaurantes e seus produtos</h3>";
 
@@ -1299,6 +1212,7 @@
 
           secao.appendChild(titulo);
 
+          // INÍCIO: ATIVAR OU DESATIVAR RESTAURANTE
           const botaoAtivar = document.createElement("button");
           botaoAtivar.className = "botao-ativar-restaurante";
           botaoAtivar.textContent = restaurante.ativo
@@ -1331,6 +1245,84 @@
           };
 
           secao.appendChild(botaoAtivar);
+          // FIM: ATIVAR OU DESATIVAR RESTAURANTE
+
+
+          // INÍCIO: FORMULÁRIO DE PRODUTO DESTE RESTAURANTE
+          const formularioProduto = document.createElement("form");
+          formularioProduto.className = "form-produto-restaurante";
+
+          const tituloFormulario = document.createElement("strong");
+          tituloFormulario.textContent = "➕ Adicionar produto neste restaurante";
+
+          const campoNome = document.createElement("input");
+          campoNome.type = "text";
+          campoNome.placeholder = "Nome do produto";
+          campoNome.required = true;
+
+          const campoPreco = document.createElement("input");
+          campoPreco.type = "number";
+          campoPreco.min = "0.01";
+          campoPreco.step = "0.01";
+          campoPreco.placeholder = "Preço (ex.: 19.90)";
+          campoPreco.required = true;
+
+          const botaoAdicionar = document.createElement("button");
+          botaoAdicionar.type = "submit";
+          botaoAdicionar.textContent = "Cadastrar produto";
+
+          formularioProduto.appendChild(tituloFormulario);
+          formularioProduto.appendChild(campoNome);
+          formularioProduto.appendChild(campoPreco);
+          formularioProduto.appendChild(botaoAdicionar);
+
+          formularioProduto.addEventListener("submit", async function (evento) {
+            evento.preventDefault();
+
+            const nomeProduto = campoNome.value.trim();
+            const precoProduto = Number(campoPreco.value);
+
+            if (
+              !nomeProduto ||
+              !Number.isFinite(precoProduto) ||
+              precoProduto <= 0
+            ) {
+              informar("Confira o nome e o preço do produto.");
+              return;
+            }
+
+            botaoAdicionar.disabled = true;
+            botaoAdicionar.textContent = "Salvando...";
+
+            try {
+              const { error } = await banco
+                .from("produtos")
+                .insert([{
+                  restaurante_id: restaurante.id,
+                  nome: nomeProduto,
+                  preco: precoProduto
+                }]);
+
+              if (error) throw error;
+
+              informar("Produto cadastrado com sucesso!");
+
+              await carregarRestaurantesAdmin();
+
+              if (typeof carregarRestaurantes === "function") {
+                await carregarRestaurantes();
+              }
+
+            } catch (erro) {
+              informar("Erro ao cadastrar produto: " + erro.message);
+              botaoAdicionar.disabled = false;
+              botaoAdicionar.textContent = "Cadastrar produto";
+            }
+          });
+
+          secao.appendChild(formularioProduto);
+          // FIM: FORMULÁRIO DE PRODUTO DESTE RESTAURANTE
+
 
           // INÍCIO: PRODUTOS DESTE RESTAURANTE
           const produtosRestaurante = produtos.filter(function (produto) {
@@ -1368,6 +1360,7 @@
             const acoes = document.createElement("div");
             acoes.className = "produto-admin-acoes";
 
+            // INÍCIO: EDITAR PRODUTO
             const editar = document.createElement("button");
             editar.textContent = "✏️ Editar produto";
 
@@ -1407,7 +1400,9 @@
                 await carregarRestaurantes();
               }
             };
+            // FIM: EDITAR PRODUTO
 
+            // INÍCIO: EXCLUIR PRODUTO
             const excluir = document.createElement("button");
             excluir.className = "botao-excluir-produto";
             excluir.textContent = "🗑️ Excluir produto";
@@ -1437,6 +1432,7 @@
                 await carregarRestaurantes();
               }
             };
+            // FIM: EXCLUIR PRODUTO
 
             acoes.appendChild(editar);
             acoes.appendChild(excluir);
@@ -1451,6 +1447,8 @@
 
           area.appendChild(secao);
         });
+        // FIM: MONTAR LISTA DE RESTAURANTES
+
 
         // INÍCIO: PRODUTOS SEM RESTAURANTE
         const produtosSemRestaurante = produtos.filter(function (produto) {
@@ -1486,9 +1484,9 @@
         }
         // FIM: PRODUTOS SEM RESTAURANTE
 
-        // FIM: MONTAR LISTA AGRUPADA
+        // FIM: CARREGAR RESTAURANTES E PRODUTOS
       }
-      // FIM: CARREGAR RESTAURANTES E PRODUTOS AGRUPADOS
+      // FIM: CARREGAR RESTAURANTES E PRODUTOS
 
 
       // INÍCIO: ABRIR PAINEL MASTER
@@ -1585,47 +1583,6 @@
         }
       );
       // FIM: CADASTRAR RESTAURANTE
-
-
-      // INÍCIO: CADASTRAR PRODUTO
-      document.getElementById("form-produto").addEventListener(
-        "submit",
-        async function (evento) {
-          evento.preventDefault();
-
-          const restauranteId = document.getElementById("produto-restaurante").value;
-          const nome = document.getElementById("produto-nome").value.trim();
-          const preco = Number(document.getElementById("produto-preco").value);
-
-          if (!restauranteId || !nome ||
-              !Number.isFinite(preco) || preco <= 0) {
-            informar("Confira o restaurante, nome e preço do produto.");
-            return;
-          }
-
-          const { error } = await banco.from("produtos").insert([{
-            restaurante_id: restauranteId,
-            nome: nome,
-            preco: preco
-          }]);
-
-          if (error) {
-            informar("Erro ao cadastrar produto: " + error.message);
-            return;
-          }
-
-          this.reset();
-
-          await carregarRestaurantesAdmin();
-
-          if (typeof carregarRestaurantes === "function") {
-            await carregarRestaurantes();
-          }
-
-          informar("Produto cadastrado com sucesso!");
-        }
-      );
-      // FIM: CADASTRAR PRODUTO
 
 
       // INÍCIO: SAIR DO PAINEL MASTER
