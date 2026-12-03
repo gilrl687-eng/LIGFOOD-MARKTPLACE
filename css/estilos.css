@@ -1072,3 +1072,291 @@ img {
    LIGFOOD MARKETPLACE 2026
    ================================================== */
 
+
+
+
+/* ==================================================
+   BLOCO 18 — CARRINHO FIXO DO LIGFOOD
+   INÍCIO
+   ================================================== */
+
+/* Barra fixa inferior */
+
+.barra-carrinho-ligfood {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  z-index: 900;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 15px;
+  background: #168a45;
+  color: #ffffff;
+  border-radius: 16px;
+  box-shadow: 0 6px 25px rgba(0, 0, 0, 0.22);
+}
+
+.barra-carrinho-ligfood[hidden],
+.painel-carrinho-ligfood[hidden] {
+  display: none !important;
+}
+
+.barra-carrinho-informacoes {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.barra-carrinho-quantidade {
+  font-size: 13px;
+}
+
+.barra-carrinho-valor {
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.botao-abrir-carrinho {
+  background: #ffffff;
+  color: #168a45;
+  border: 0;
+  border-radius: 11px;
+  padding: 13px 16px;
+  font-weight: 800;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+/* Fundo escuro do painel */
+
+.painel-carrinho-ligfood {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+}
+
+.fundo-painel-carrinho {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+/* Painel que sobe na tela */
+
+.conteudo-painel-carrinho {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  max-height: 90vh;
+  max-height: 90dvh;
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 20px 18px 30px;
+  background: #ffffff;
+  border-radius: 22px 22px 0 0;
+  box-shadow: 0 -5px 30px rgba(0, 0, 0, 0.15);
+  animation: subirCarrinhoLigfood 0.22s ease-out;
+}
+
+@keyframes subirCarrinhoLigfood {
+  from {
+    transform: translateY(35px);
+    opacity: 0.7;
+  }
+
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.cabecalho-carrinho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 14px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid #e8ece8;
+}
+
+.cabecalho-carrinho h2 {
+  margin: 0;
+  font-size: 21px;
+  color: #242824;
+}
+
+.botao-fechar-carrinho {
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 50%;
+  background: #f1f3f1;
+  color: #333333;
+  font-size: 27px;
+  cursor: pointer;
+}
+
+.lista-itens-carrinho {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.item-carrinho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 0;
+  border-bottom: 1px solid #e8ece8;
+  flex-wrap: wrap;
+}
+
+.item-carrinho-info {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex: 1;
+  min-width: 120px;
+}
+
+.item-carrinho-nome {
+  color: #242824;
+  font-size: 15px;
+}
+
+.item-carrinho-preco {
+  color: #777f78;
+  font-size: 13px;
+}
+
+.total-item-carrinho {
+  color: #168a45;
+  font-weight: 800;
+}
+
+.controles-carrinho {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.botao-quantidade-carrinho {
+  width: 34px;
+  height: 34px;
+  border: 1px solid #dce8df;
+  border-radius: 9px;
+  background: #e8f6ed;
+  color: #168a45;
+  font-size: 20px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.quantidade-carrinho {
+  min-width: 20px;
+  text-align: center;
+  font-weight: 800;
+}
+
+.botao-remover-carrinho {
+  border: 0;
+  background: transparent;
+  color: #d93636;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.resumo-carrinho {
+  margin-top: 18px;
+  padding: 15px;
+  background: #f2f8f3;
+  border-radius: 13px;
+}
+
+.linha-resumo {
+  display: flex;
+  justify-content: space-between;
+  margin: 7px 0;
+}
+
+.total-carrinho {
+  padding-top: 12px;
+  margin-top: 12px;
+  border-top: 1px solid #dce8df;
+  color: #168a45;
+  font-size: 21px;
+  font-weight: 800;
+}
+
+.carrinho-vazio {
+  padding: 25px 10px;
+  text-align: center;
+  color: #777f78;
+}
+
+/* Formulário dentro do painel */
+
+#formFinalizarPedido {
+  width: 100%;
+  max-width: none;
+  margin-top: 20px;
+}
+
+#formFinalizarPedido h3 {
+  margin-bottom: 15px;
+}
+
+#formFinalizarPedido .grupo-campo {
+  margin-bottom: 13px;
+}
+
+#formFinalizarPedido label {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 700;
+}
+
+#formFinalizarPedido input,
+#formFinalizarPedido select,
+#formFinalizarPedido textarea {
+  width: 100%;
+  min-height: 45px;
+  padding: 12px;
+  box-sizing: border-box;
+  border: 1px solid #e1e7e1;
+  border-radius: 10px;
+  background: #ffffff;
+  font: inherit;
+}
+
+#formFinalizarPedido button[type="submit"] {
+  width: 100%;
+  min-height: 50px;
+  margin-top: 12px;
+  border: 0;
+  border-radius: 12px;
+  background: #168a45;
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+body {
+  padding-bottom: 85px;
+}
+
+/* ==================================================
+   BLOCO 18 — CARRINHO FIXO DO LIGFOOD
+   FIM
+   ================================================== */
+
+
+
