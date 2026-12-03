@@ -60,7 +60,7 @@ async function carregarRestaurantes() {
 
       if (erroProdutos) {
         const aviso = document.createElement("p");
-        aviso.textContent = "Não foi possível carregar os produtos.";
+        aviso.textContent = "Erro: " + erroProdutos.message;
         cardapio.appendChild(aviso);
       } else if (!produtos || produtos.length === 0) {
         const aviso = document.createElement("p");
