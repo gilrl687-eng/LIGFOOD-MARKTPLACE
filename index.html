@@ -1,87 +1,87 @@
 <!-- ============================================
-     LIGFOOD MARKETPLACE 2026
+     LIGFOOD MARKETPLACE
      ARQUIVO: index.html
-     FUNÇÃO: TELA PRINCIPAL DO MARKETPLACE
-     IDIOMA: PORTUGUÊS DO BRASIL
+     TELA PRINCIPAL + ÁREA MASTER
      ============================================ -->
-
 <!DOCTYPE html>
 <html lang="pt-BR">
-
 <head>
-
-  <!-- BLOCO 1 — CONFIGURAÇÕES DA PÁGINA -->
-
   <meta charset="UTF-8">
-
-  <meta name="viewport"
-        content="width=device-width, initial-scale=1.0">
-
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#168a45">
-
-  <meta name="description"
-        content="LIGFOOD - Marketplace de delivery">
-
+  <meta name="description" content="LIGFOOD - Marketplace de delivery">
   <title>LIGFOOD - Seu Delivery</title>
-
-  <!-- BLOCO 2 — CONEXÃO COM O ARQUIVO DE ESTILOS -->
-
   <link rel="stylesheet" href="css/estilos.css">
 
-  <!-- FIM DO BLOCO 2 -->
-
+  <style>
+    /* INÍCIO: ESTILOS DA ÁREA MASTER */
+    .area-master {
+      max-width: 700px;
+      margin: 30px auto;
+      padding: 20px;
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 2px 12px #0001;
+    }
+    .area-master input,
+    .area-master select,
+    .area-master textarea,
+    .area-master button {
+      display: block;
+      width: 100%;
+      box-sizing: border-box;
+      padding: 12px;
+      margin: 10px 0;
+      border-radius: 7px;
+      border: 1px solid #ccc;
+      font-size: 16px;
+    }
+    .area-master button {
+      background: #168a45;
+      color: white;
+      border: 0;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .area-master .botao-secundario {
+      background: #555;
+    }
+    .master-painel {
+      display: none;
+    }
+    .mensagem-master {
+      padding: 10px;
+      margin-top: 10px;
+      background: #f1f1f1;
+      border-radius: 7px;
+      overflow-wrap: anywhere;
+    }
+    /* FIM: ESTILOS DA ÁREA MASTER */
+  </style>
 </head>
 
 <body>
 
-  <!-- ============================================
-       BLOCO 3 — CABEÇALHO DO APLICATIVO
-       ============================================ -->
-
+  <!-- INÍCIO: CABEÇALHO -->
   <header class="cabecalho">
-
     <div class="cabecalho-conteudo">
-
-      <div class="logo">
-        LIG<span class="logo-destaque">FOOD</span>
-      </div>
-
+      <div class="logo">LIG<span class="logo-destaque">FOOD</span></div>
       <nav class="menu-principal">
-
         <a href="#inicio">Início</a>
-
         <a href="#restaurantes">Restaurantes</a>
-
         <a href="#categorias">Categorias</a>
-
-        <a href="#rodape">Contato</a>
-
+        <a href="#area-master">Área Master</a>
       </nav>
-
     </div>
-
   </header>
+  <!-- FIM: CABEÇALHO -->
 
-  <!-- FIM DO BLOCO 3 -->
-
-
-  <!-- ============================================
-       BLOCO 4 — CONTEÚDO PRINCIPAL
-       ============================================ -->
-
+  <!-- INÍCIO: CONTEÚDO PRINCIPAL -->
   <main class="conteudo" id="inicio">
-
-    <h2 class="titulo-secao">
-      Seu delivery, perto de você!
-    </h2>
-
+    <h2 class="titulo-secao">Seu delivery, perto de você!</h2>
     <p class="texto-suave">
-      Encontre seus restaurantes favoritos e peça
-      sem sair de casa.
+      Encontre seus restaurantes favoritos e peça sem sair de casa.
     </p>
-
-
-    <!-- BLOCO 5 — CAMPO DE BUSCA -->
 
     <input
       type="search"
@@ -91,104 +91,263 @@
       aria-label="Buscar restaurantes ou comidas"
     >
 
-    <!-- FIM DO BLOCO 5 -->
-
-
-    <!-- ============================================
-         BLOCO 6 — CATEGORIAS
-         ============================================ -->
-
     <section id="categorias">
-
-      <h2 class="titulo-secao">
-        Categorias
-      </h2>
-
+      <h2 class="titulo-secao">Categorias</h2>
       <div class="lista-categorias">
-
         <span class="categoria-item">🍔 Hambúrguer</span>
-
         <span class="categoria-item">🍕 Pizza</span>
-
         <span class="categoria-item">🍗 Frango</span>
-
         <span class="categoria-item">🍱 Marmitex</span>
-
         <span class="categoria-item">🥗 Saladas</span>
-
         <span class="categoria-item">🍰 Sobremesas</span>
-
       </div>
-
     </section>
-
-    <!-- FIM DO BLOCO 6 -->
-
-
-    <!-- ============================================
-         BLOCO 7 — RESTAURANTES
-         ============================================ -->
 
     <section id="restaurantes">
-
-      <h2 class="titulo-secao">
-        Restaurantes parceiros
-      </h2>
-
+      <h2 class="titulo-secao">Restaurantes parceiros</h2>
       <div class="grade-cartoes">
-
-        <!-- INÍCIO: LISTA DINÂMICA DE RESTAURANTES -->
-<div id="listaRestaurantes">
-  <p>Carregando restaurantes...</p>
-</div>
-<!-- FIM: LISTA DINÂMICA DE RESTAURANTES -->
-
+        <div id="listaRestaurantes">
+          <p>Carregando restaurantes...</p>
+        </div>
       </div>
-
     </section>
-
-    <!-- FIM DO BLOCO 7 -->
-
   </main>
+  <!-- FIM: CONTEÚDO PRINCIPAL -->
 
-  <!-- FIM DO BLOCO 4 -->
+  <!-- INÍCIO: ÁREA MASTER -->
+  <section class="area-master" id="area-master">
+    <h2>🔐 Área Master LIGFOOD</h2>
 
+    <div id="master-login">
+      <p>Entre com seu e-mail e senha de administrador.</p>
 
-  <!-- ============================================
-       BLOCO 8 — RODAPÉ
-       ============================================ -->
+      <input
+        type="email"
+        id="master-email"
+        placeholder="E-mail do administrador"
+        autocomplete="username"
+      >
 
+      <input
+        type="password"
+        id="master-senha"
+        placeholder="Sua senha"
+        autocomplete="current-password"
+      >
+
+      <button type="button" id="master-entrar">Entrar no Painel Master</button>
+    </div>
+
+    <div id="master-painel" class="master-painel">
+      <h3>Painel de administração</h3>
+      <p id="master-identificacao"></p>
+
+      <hr>
+      <h3>🍽️ Cadastrar restaurante</h3>
+
+      <form id="form-restaurante">
+        <input id="restaurante-nome" type="text" placeholder="Nome do restaurante" required>
+        <input id="restaurante-categoria" type="text" placeholder="Categoria (ex.: Lanches)" required>
+        <textarea id="restaurante-descricao" placeholder="Descrição do restaurante"></textarea>
+        <button type="submit">Cadastrar restaurante</button>
+      </form>
+
+      <hr>
+      <h3>🍔 Cadastrar produto</h3>
+
+      <form id="form-produto">
+        <select id="produto-restaurante" required>
+          <option value="">Escolha o restaurante</option>
+        </select>
+        <input id="produto-nome" type="text" placeholder="Nome do produto" required>
+        <input id="produto-preco" type="number" min="0.01" step="0.01" placeholder="Preço (ex.: 19.90)" required>
+        <button type="submit">Cadastrar produto</button>
+      </form>
+
+      <button type="button" class="botao-secundario" id="master-sair">
+        Sair do Painel Master
+      </button>
+    </div>
+
+    <div id="master-mensagem" class="mensagem-master" role="status">
+      Área administrativa protegida.
+    </div>
+  </section>
+  <!-- FIM: ÁREA MASTER -->
+
+  <!-- INÍCIO: RODAPÉ -->
   <footer class="rodape" id="rodape">
-
-    <p>
-      LIGFOOD Marketplace © 2026
-    </p>
-
-    <p>
-      Seu delivery, perto de você!
-    </p>
-
+    <p>LIGFOOD Marketplace © 2026</p>
+    <p>Seu delivery, perto de você!</p>
   </footer>
+  <!-- FIM: RODAPÉ -->
 
-  <!-- FIM DO BLOCO 8 -->
+  <!-- INÍCIO: BIBLIOTECAS E ARQUIVOS DO APLICATIVO -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase.js"></script>
+  <script src="js/aplicativo.js"></script>
+  <!-- FIM: BIBLIOTECAS E ARQUIVOS DO APLICATIVO -->
 
+  <!-- INÍCIO: FUNÇÕES DO PAINEL MASTER -->
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      const banco = window.bancoLigfood;
+      const emailMaster = "gilrl218@gmail.com";
 
-     <!-- INÍCIO: BIBLIOTECA DO SUPABASE -->
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<!-- FIM: BIBLIOTECA DO SUPABASE -->
+      const login = document.getElementById("master-login");
+      const painel = document.getElementById("master-painel");
+      const mensagem = document.getElementById("master-mensagem");
+      const identificacao = document.getElementById("master-identificacao");
 
-<!-- INÍCIO: CONEXÃO DO LIGFOOD -->
-<script src="js/supabase.js"></script>
-<!-- FIM: CONEXÃO DO LIGFOOD -->
+      function informar(texto) {
+        mensagem.textContent = texto;
+      }
 
-<!-- INÍCIO: APLICATIVO PRINCIPAL -->
-<script src="js/aplicativo.js"></script>
-<!-- FIM: APLICATIVO PRINCIPAL -->
+      async function verificarMaster(usuario) {
+        if (!usuario || usuario.email !== emailMaster) {
+          throw new Error("Esta conta não está autorizada como Master.");
+        }
+
+        const { data, error } = await banco
+          .from("admin_users")
+          .select("user_id")
+          .eq("user_id", usuario.id)
+          .maybeSingle();
+
+        if (error) throw error;
+        if (!data) throw new Error("Sua conta não possui autorização Master.");
+
+        return true;
+      }
+
+      async function carregarListaRestaurantes() {
+        const { data, error } = await banco
+          .from("restaurantes")
+          .select("id, nome")
+          .order("nome");
+
+        if (error) throw error;
+
+        const seletor = document.getElementById("produto-restaurante");
+        seletor.innerHTML = '<option value="">Escolha o restaurante</option>';
+
+        (data || []).forEach(function (restaurante) {
+          const opcao = document.createElement("option");
+          opcao.value = restaurante.id;
+          opcao.textContent = restaurante.nome;
+          seletor.appendChild(opcao);
+        });
+      }
+
+      async function abrirPainel(usuario) {
+        await verificarMaster(usuario);
+
+        login.style.display = "none";
+        painel.style.display = "block";
+        identificacao.textContent = "Administrador: " + usuario.email;
+
+        await carregarListaRestaurantes();
+        informar("Acesso Master autorizado!");
+      }
+
+      document.getElementById("master-entrar").addEventListener("click", async function () {
+        if (!banco) {
+          informar("Erro: conexão com o Supabase não encontrada.");
+          return;
+        }
+
+        const email = document.getElementById("master-email").value.trim();
+        const senha = document.getElementById("master-senha").value;
+
+        if (!email || !senha) {
+          informar("Digite seu e-mail e sua senha.");
+          return;
+        }
+
+        informar("Verificando acesso...");
+
+        const { data, error } = await banco.auth.signInWithPassword({
+          email: email,
+          password: senha
+        });
+
+        if (error) {
+          informar("Não foi possível entrar: " + error.message);
+          return;
+        }
+
+        try {
+          await abrirPainel(data.user);
+        } catch (erro) {
+          await banco.auth.signOut();
+          informar("Acesso não autorizado: " + erro.message);
+        }
+      });
+
+      document.getElementById("form-restaurante").addEventListener("submit", async function (evento) {
+        evento.preventDefault();
+
+        const nome = document.getElementById("restaurante-nome").value.trim();
+        const categoria = document.getElementById("restaurante-categoria").value.trim();
+        const descricao = document.getElementById("restaurante-descricao").value.trim();
+
+        const { error } = await banco.from("restaurantes").insert([{
+          nome: nome,
+          categoria: categoria,
+          descricao: descricao,
+          ativo: true
+        }]);
+
+        if (error) {
+          informar("Erro ao cadastrar restaurante: " + error.message);
+          return;
+        }
+
+        this.reset();
+        await carregarListaRestaurantes();
+        await carregarRestaurantes();
+        informar("Restaurante cadastrado com sucesso!");
+      });
+
+      document.getElementById("form-produto").addEventListener("submit", async function (evento) {
+        evento.preventDefault();
+
+        const restauranteId = document.getElementById("produto-restaurante").value;
+        const nome = document.getElementById("produto-nome").value.trim();
+        const preco = Number(document.getElementById("produto-preco").value);
+
+        if (!restauranteId || !nome || !Number.isFinite(preco) || preco <= 0) {
+          informar("Confira o restaurante, nome e preço do produto.");
+          return;
+        }
+
+        const { error } = await banco.from("produtos").insert([{
+          restaurant_id: restauranteId,
+          nome: nome,
+          preco: preco
+        }]);
+
+        if (error) {
+          informar("Erro ao cadastrar produto: " + error.message);
+          return;
+        }
+
+        this.reset();
+        await carregarRestaurantes();
+        informar("Produto cadastrado com sucesso!");
+      });
+
+      document.getElementById("master-sair").addEventListener("click", async function () {
+        await banco.auth.signOut();
+        painel.style.display = "none";
+        login.style.display = "block";
+        document.getElementById("master-senha").value = "";
+        informar("Você saiu do Painel Master.");
+      });
+    });
+  </script>
+  <!-- FIM: FUNÇÕES DO PAINEL MASTER -->
+
 </body>
-
 </html>
-
-<!-- ============================================
-     FIM DO ARQUIVO INDEX.HTML
-     LIGFOOD MARKETPLACE 2026
-     ============================================ -->
+<!-- FIM DO ARQUIVO INDEX.HTML -->
