@@ -333,6 +333,8 @@ async function carregarProdutosAdmin() {
 
         await carregarListaRestaurantes();
         informar("Acesso Master autorizado!");
+
+        await carregarProdutosAdmin();
       }
 
       document.getElementById("master-entrar").addEventListener("click", async function () {
