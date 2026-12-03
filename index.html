@@ -87,6 +87,18 @@
     .botao-atender {
       background: #168a45 !important;
     }
+
+    /* INÍCIO: SEPARAÇÃO DA TELA DO CLIENTE E MASTER */
+    body.master-aberto #inicio,
+    body.master-aberto #rodape {
+      display: none !important;
+    }
+
+    body.master-aberto .area-master {
+      max-width: 1000px;
+      margin: 15px auto;
+    }
+    /* FIM: SEPARAÇÃO DA TELA DO CLIENTE E MASTER */
     /* FIM: ESTILOS DA ÁREA MASTER */
   </style>
 </head>
@@ -108,7 +120,7 @@
   </header>
   <!-- FIM: CABEÇALHO -->
 
-  <!-- INÍCIO: CONTEÚDO PRINCIPAL -->
+  <!-- INÍCIO: TELA DO CLIENTE -->
   <main class="conteudo" id="inicio">
     <h2 class="titulo-secao">Seu delivery, perto de você!</h2>
 
@@ -147,7 +159,7 @@
       </div>
     </section>
   </main>
-  <!-- FIM: CONTEÚDO PRINCIPAL -->
+  <!-- FIM: TELA DO CLIENTE -->
 
   <!-- INÍCIO: ÁREA MASTER -->
   <section class="area-master" id="area-master">
@@ -200,24 +212,14 @@
       <h3>🍽️ Cadastrar restaurante</h3>
 
       <form id="form-restaurante">
-        <input
-          id="restaurante-nome"
-          type="text"
-          placeholder="Nome do restaurante"
-          required
-        >
+        <input id="restaurante-nome" type="text"
+          placeholder="Nome do restaurante" required>
 
-        <input
-          id="restaurante-categoria"
-          type="text"
-          placeholder="Categoria (ex.: Lanches)"
-          required
-        >
+        <input id="restaurante-categoria" type="text"
+          placeholder="Categoria (ex.: Lanches)" required>
 
-        <textarea
-          id="restaurante-descricao"
-          placeholder="Descrição do restaurante"
-        ></textarea>
+        <textarea id="restaurante-descricao"
+          placeholder="Descrição do restaurante"></textarea>
 
         <button type="submit">Cadastrar restaurante</button>
       </form>
@@ -230,30 +232,17 @@
           <option value="">Escolha o restaurante</option>
         </select>
 
-        <input
-          id="produto-nome"
-          type="text"
-          placeholder="Nome do produto"
-          required
-        >
+        <input id="produto-nome" type="text"
+          placeholder="Nome do produto" required>
 
-        <input
-          id="produto-preco"
-          type="number"
-          min="0.01"
-          step="0.01"
-          placeholder="Preço (ex.: 19.90)"
-          required
-        >
+        <input id="produto-preco" type="number"
+          min="0.01" step="0.01"
+          placeholder="Preço (ex.: 19.90)" required>
 
         <button type="submit">Cadastrar produto</button>
       </form>
 
-      <button
-        type="button"
-        class="botao-secundario"
-        id="master-sair"
-      >
+      <button type="button" class="botao-secundario" id="master-sair">
         Sair do Painel Master
       </button>
     </div>
@@ -271,11 +260,11 @@
   </footer>
   <!-- FIM: RODAPÉ -->
 
-  <!-- INÍCIO: BIBLIOTECAS E ARQUIVOS DO APLICATIVO -->
+  <!-- INÍCIO: BIBLIOTECAS E ARQUIVOS -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/supabase.js"></script>
   <script src="js/aplicativo.js"></script>
-  <!-- FIM: BIBLIOTECAS E ARQUIVOS DO APLICATIVO -->
+  <!-- FIM: BIBLIOTECAS E ARQUIVOS -->
 
   <!-- INÍCIO: FUNÇÕES DO PAINEL MASTER -->
   <script>
@@ -294,7 +283,6 @@
         mensagem.textContent = texto;
       }
       // FIM: CONFIGURAÇÕES MASTER
-
 
       // INÍCIO: CONTROLE DO ALARME
       let pedidosConhecidos = null;
@@ -324,20 +312,16 @@
 
           volume.gain.setValueAtTime(0.001, contextoAudio.currentTime);
           volume.gain.exponentialRampToValueAtTime(
-            0.25,
-            contextoAudio.currentTime + 0.03
+            0.25, contextoAudio.currentTime + 0.03
           );
           volume.gain.exponentialRampToValueAtTime(
-            0.001,
-            contextoAudio.currentTime + 0.35
+            0.001, contextoAudio.currentTime + 0.35
           );
 
           oscilador.connect(volume);
           volume.connect(contextoAudio.destination);
-
           oscilador.start();
           oscilador.stop(contextoAudio.currentTime + 0.36);
-
         } catch (erro) {
           console.error("Erro ao tocar alarme:", erro);
         }
@@ -349,9 +333,7 @@
         atualizarEstadoSom("🚨 NOVO PEDIDO! Alarme ativado.");
         tocarBip();
 
-        intervaloAlarme = setInterval(function () {
-          tocarBip();
-        }, 1200);
+        intervaloAlarme = setInterval(tocarBip, 1200);
       }
 
       function pararAlarme() {
@@ -377,16 +359,13 @@
             return;
           }
 
-          if (!contextoAudio) {
-            contextoAudio = new AudioContext();
-          }
+          if (!contextoAudio) contextoAudio = new AudioContext();
 
           await contextoAudio.resume();
-
           somAtivado = true;
+
           atualizarEstadoSom("✅ Som ativado. Aguardando novos pedidos.");
           tocarBip();
-
         } catch (erro) {
           atualizarEstadoSom("Não foi possível ativar o som neste aparelho.");
         }
@@ -398,7 +377,6 @@
         atualizarEstadoSom("🔇 Alarme silenciado. Ative novamente quando quiser.");
       });
       // FIM: CONTROLE DO ALARME
-
 
       // INÍCIO: VERIFICAR AUTORIZAÇÃO MASTER
       async function verificarMaster(usuario) {
@@ -413,19 +391,14 @@
           .maybeSingle();
 
         if (error) throw error;
-
-        if (!data) {
-          throw new Error("Sua conta não possui autorização Master.");
-        }
+        if (!data) throw new Error("Sua conta não possui autorização Master.");
 
         return true;
       }
       // FIM: VERIFICAR AUTORIZAÇÃO MASTER
 
-
       // INÍCIO: GERENCIAMENTO DE PEDIDOS
       async function carregarPedidosAdmin() {
-
         if (consultaPedidosEmAndamento) return;
         consultaPedidosEmAndamento = true;
 
@@ -440,7 +413,6 @@
             return;
           }
 
-          // INÍCIO: IDENTIFICAR NOVOS PEDIDOS
           const idsAtuais = (pedidos || []).map(function (pedido) {
             return String(pedido.id);
           });
@@ -452,29 +424,22 @@
               return !pedidosConhecidos.has(id);
             });
 
-            if (novosPedidos.length > 0 && somAtivado) {
-              iniciarAlarme();
-            }
+            if (novosPedidos.length > 0 && somAtivado) iniciarAlarme();
 
             idsAtuais.forEach(function (id) {
               pedidosConhecidos.add(id);
             });
           }
-          // FIM: IDENTIFICAR NOVOS PEDIDOS
 
           let area = document.getElementById("listaPedidosAdmin");
 
           if (!area) {
             area = document.createElement("div");
             area.id = "listaPedidosAdmin";
-            document.getElementById("master-painel").appendChild(area);
+            painel.appendChild(area);
           }
 
-          area.innerHTML = "";
-
-          const tituloArea = document.createElement("h3");
-          tituloArea.textContent = "📦 Gerenciamento de pedidos";
-          area.appendChild(tituloArea);
+          area.innerHTML = "<h3>📦 Gerenciamento de pedidos</h3>";
 
           const nomesStatus = {
             pending: "Recebido",
@@ -485,20 +450,15 @@
             cancelled: "Cancelado"
           };
 
-          // INÍCIO: CONTADOR DE PEDIDOS PENDENTES
           const pendentes = (pedidos || []).filter(function (pedido) {
-            return pedido.status === "pending" ||
-              pedido.status === "received";
+            return pedido.status === "pending" || pedido.status === "received";
           }).length;
 
           const contador = document.createElement("div");
           contador.className = "contador-pedidos";
-          contador.textContent =
-            "🔔 Pedidos aguardando atendimento: " + pendentes;
-
+          contador.textContent = "🔔 Pedidos aguardando atendimento: " + pendentes;
           contador.style.color = pendentes > 0 ? "#b45309" : "#168a45";
           area.appendChild(contador);
-          // FIM: CONTADOR DE PEDIDOS PENDENTES
 
           if (!pedidos || pedidos.length === 0) {
             const vazio = document.createElement("p");
@@ -508,10 +468,8 @@
           }
 
           pedidos.forEach(function (pedido) {
-
             const pendente =
-              pedido.status === "pending" ||
-              pedido.status === "received";
+              pedido.status === "pending" || pedido.status === "received";
 
             const cartao = document.createElement("article");
             cartao.style.border = "1px solid #ccc";
@@ -519,9 +477,7 @@
             cartao.style.margin = "12px 0";
             cartao.style.borderRadius = "8px";
 
-            if (pendente) {
-              cartao.classList.add("pedido-novo");
-            }
+            if (pendente) cartao.classList.add("pedido-novo");
 
             const titulo = document.createElement("h4");
             titulo.textContent = pendente
@@ -529,16 +485,13 @@
               : "📦 PEDIDO #" + pedido.id;
 
             const cliente = document.createElement("p");
-            cliente.textContent = "Cliente: " +
-              (pedido.nome_cliente || "Não informado");
+            cliente.textContent = "Cliente: " + (pedido.nome_cliente || "Não informado");
 
             const telefone = document.createElement("p");
-            telefone.textContent = "Telefone: " +
-              (pedido.telefone_cliente || "Não informado");
+            telefone.textContent = "Telefone: " + (pedido.telefone_cliente || "Não informado");
 
             const endereco = document.createElement("p");
-            endereco.textContent = "Endereço: " +
-              (pedido.endereco_entrega || "Não informado");
+            endereco.textContent = "Endereço: " + (pedido.endereco_entrega || "Não informado");
 
             const itens = document.createElement("pre");
             itens.style.whiteSpace = "pre-wrap";
@@ -549,30 +502,23 @@
             );
 
             const total = document.createElement("p");
-            total.textContent = "Total: " +
-              Number(pedido.total || 0).toLocaleString(
-                "pt-BR",
-                { style: "currency", currency: "BRL" }
-              );
+            total.textContent = "Total: " + Number(pedido.total || 0).toLocaleString(
+              "pt-BR", { style: "currency", currency: "BRL" }
+            );
 
             const pagamento = document.createElement("p");
-            pagamento.textContent = "Pagamento: " +
-              (pedido.forma_pagamento || "Não informado");
+            pagamento.textContent = "Pagamento: " + (pedido.forma_pagamento || "Não informado");
 
             const status = document.createElement("p");
-            status.textContent = "Status: " +
-              (nomesStatus[pedido.status] || pedido.status);
+            status.textContent = "Status: " + (nomesStatus[pedido.status] || pedido.status);
 
-            cartao.appendChild(titulo);
-            cartao.appendChild(cliente);
-            cartao.appendChild(telefone);
-            cartao.appendChild(endereco);
-            cartao.appendChild(itens);
-            cartao.appendChild(total);
-            cartao.appendChild(pagamento);
-            cartao.appendChild(status);
+            [
+              titulo, cliente, telefone, endereco,
+              itens, total, pagamento, status
+            ].forEach(function (elemento) {
+              cartao.appendChild(elemento);
+            });
 
-            // INÍCIO: BOTÃO ATENDER PEDIDO
             if (pendente) {
               const atender = document.createElement("button");
               atender.className = "botao-atender";
@@ -595,15 +541,12 @@
                 }
 
                 informar("Pedido #" + pedido.id + " está em preparação!");
-
                 await carregarPedidosAdmin();
               };
 
               cartao.appendChild(atender);
             }
-            // FIM: BOTÃO ATENDER PEDIDO
 
-            // INÍCIO: ATUALIZAR STATUS MANUALMENTE
             const seletor = document.createElement("select");
 
             [
@@ -616,11 +559,7 @@
               const elemento = document.createElement("option");
               elemento.value = opcao[0];
               elemento.textContent = opcao[1];
-
-              if (pedido.status === opcao[0]) {
-                elemento.selected = true;
-              }
-
+              if (pedido.status === opcao[0]) elemento.selected = true;
               seletor.appendChild(elemento);
             });
 
@@ -647,17 +586,15 @@
 
             cartao.appendChild(seletor);
             cartao.appendChild(botao);
-            // FIM: ATUALIZAR STATUS MANUALMENTE
-
             area.appendChild(cartao);
           });
-
+        } catch (erro) {
+          informar("Erro ao carregar pedidos: " + erro.message);
         } finally {
           consultaPedidosEmAndamento = false;
         }
       }
       // FIM: GERENCIAMENTO DE PEDIDOS
-
 
       // INÍCIO: ATUALIZAÇÃO AUTOMÁTICA DOS PEDIDOS
       function iniciarAtualizacaoAutomatica() {
@@ -669,9 +606,7 @@
         carregarPedidosAdmin();
 
         intervaloAtualizacaoPedidos = setInterval(function () {
-          if (painel.style.display !== "none") {
-            carregarPedidosAdmin();
-          }
+          if (painel.style.display !== "none") carregarPedidosAdmin();
         }, 5000);
       }
 
@@ -686,8 +621,7 @@
       }
       // FIM: ATUALIZAÇÃO AUTOMÁTICA DOS PEDIDOS
 
-
-      // INÍCIO: LISTAR E ATIVAR/DESATIVAR RESTAURANTES
+      // INÍCIO: LISTAR RESTAURANTES E ATUALIZAR SELETOR
       async function carregarRestaurantesAdmin() {
         const { data: restaurantes, error } = await banco
           .from("restaurantes")
@@ -704,14 +638,12 @@
         if (!area) {
           area = document.createElement("div");
           area.id = "listaRestaurantesAdmin";
-          document.getElementById("master-painel").appendChild(area);
+          painel.appendChild(area);
         }
 
         area.innerHTML = "<h3>Restaurantes parceiros</h3>";
 
-        // INÍCIO: ATUALIZAR SELETOR DE RESTAURANTES
-        const seletorRestaurantes =
-          document.getElementById("produto-restaurante");
+        const seletorRestaurantes = document.getElementById("produto-restaurante");
 
         if (seletorRestaurantes) {
           const valorAnterior = seletorRestaurantes.value;
@@ -728,7 +660,6 @@
 
           seletorRestaurantes.value = valorAnterior;
         }
-        // FIM: ATUALIZAR SELETOR DE RESTAURANTES
 
         (restaurantes || []).forEach(function (restaurante) {
           const item = document.createElement("div");
@@ -747,11 +678,9 @@
             : "Ativar restaurante";
 
           botao.onclick = async function () {
-            const novoEstado = !restaurante.ativo;
-
             const { error } = await banco
               .from("restaurantes")
-              .update({ ativo: novoEstado })
+              .update({ ativo: !restaurante.ativo })
               .eq("id", restaurante.id);
 
             if (error) {
@@ -759,9 +688,9 @@
               return;
             }
 
-            informar(novoEstado
-              ? "Restaurante ativado!"
-              : "Restaurante desativado!");
+            informar(restaurante.ativo
+              ? "Restaurante desativado!"
+              : "Restaurante ativado!");
 
             await carregarRestaurantesAdmin();
             await carregarRestaurantes();
@@ -772,8 +701,7 @@
           area.appendChild(item);
         });
       }
-      // FIM: LISTAR E ATIVAR/DESATIVAR RESTAURANTES
-
+      // FIM: LISTAR RESTAURANTES E ATUALIZAR SELETOR
 
       // INÍCIO: LISTAR, EDITAR E EXCLUIR PRODUTOS
       async function carregarProdutosAdmin() {
@@ -792,7 +720,7 @@
         if (!area) {
           area = document.createElement("div");
           area.id = "listaProdutosAdmin";
-          document.getElementById("master-painel").appendChild(area);
+          painel.appendChild(area);
         }
 
         area.innerHTML = "<h3>📦 Produtos cadastrados</h3>";
@@ -807,8 +735,7 @@
           const nome = document.createElement("p");
           nome.textContent = produto.nome + " - " +
             Number(produto.preco).toLocaleString("pt-BR", {
-              style: "currency",
-              currency: "BRL"
+              style: "currency", currency: "BRL"
             });
 
           const editar = document.createElement("button");
@@ -820,11 +747,8 @@
 
             const novoPreco = prompt("Novo preço:", produto.preco);
 
-            if (
-              novoPreco === null ||
-              !Number.isFinite(Number(novoPreco)) ||
-              Number(novoPreco) <= 0
-            ) {
+            if (novoPreco === null || !Number.isFinite(Number(novoPreco)) ||
+                Number(novoPreco) <= 0) {
               informar("Preço inválido.");
               return;
             }
@@ -852,9 +776,7 @@
           excluir.style.background = "#b42318";
 
           excluir.onclick = async function () {
-            if (!confirm("Tem certeza que deseja excluir " + produto.nome + "?")) {
-              return;
-            }
+            if (!confirm("Tem certeza que deseja excluir " + produto.nome + "?")) return;
 
             const { error } = await banco
               .from("produtos")
@@ -879,18 +801,19 @@
       }
       // FIM: LISTAR, EDITAR E EXCLUIR PRODUTOS
 
-
       // INÍCIO: ABRIR PAINEL MASTER
       async function abrirPainel(usuario) {
         await verificarMaster(usuario);
+
+        document.body.classList.add("master-aberto");
 
         login.style.display = "none";
         painel.style.display = "block";
 
         identificacao.textContent = "Administrador: " + usuario.email;
 
-        await carregarProdutosAdmin();
         await carregarRestaurantesAdmin();
+        await carregarProdutosAdmin();
 
         iniciarAtualizacaoAutomatica();
 
@@ -898,12 +821,10 @@
       }
       // FIM: ABRIR PAINEL MASTER
 
-
       // INÍCIO: ENTRAR NO PAINEL MASTER
       document.getElementById("master-entrar").addEventListener(
         "click",
         async function () {
-
           if (!banco) {
             informar("Erro: conexão com o Supabase não encontrada.");
             return;
@@ -932,13 +853,11 @@
           try {
             await abrirPainel(data.user);
           } catch (erro) {
-            await banco.auth.signOut();
             informar("Acesso não autorizado: " + erro.message);
           }
         }
       );
       // FIM: ENTRAR NO PAINEL MASTER
-
 
       // INÍCIO: CADASTRAR RESTAURANTE
       document.getElementById("form-restaurante").addEventListener(
@@ -971,7 +890,6 @@
       );
       // FIM: CADASTRAR RESTAURANTE
 
-
       // INÍCIO: CADASTRAR PRODUTO
       document.getElementById("form-produto").addEventListener(
         "submit",
@@ -982,12 +900,7 @@
           const nome = document.getElementById("produto-nome").value.trim();
           const preco = Number(document.getElementById("produto-preco").value);
 
-          if (
-            !restauranteId ||
-            !nome ||
-            !Number.isFinite(preco) ||
-            preco <= 0
-          ) {
+          if (!restauranteId || !nome || !Number.isFinite(preco) || preco <= 0) {
             informar("Confira o restaurante, nome e preço do produto.");
             return;
           }
@@ -1005,13 +918,12 @@
 
           this.reset();
           await carregarRestaurantes();
+          await carregarProdutosAdmin();
 
           informar("Produto cadastrado com sucesso!");
-          await carregarProdutosAdmin();
         }
       );
       // FIM: CADASTRAR PRODUTO
-
 
       // INÍCIO: SAIR DO PAINEL MASTER
       document.getElementById("master-sair").addEventListener(
@@ -1022,6 +934,7 @@
 
           await banco.auth.signOut();
 
+          document.body.classList.remove("master-aberto");
           painel.style.display = "none";
           login.style.display = "block";
 
@@ -1031,6 +944,37 @@
         }
       );
       // FIM: SAIR DO PAINEL MASTER
+
+      // INÍCIO: RESTAURAR SESSÃO MASTER AO ATUALIZAR A PÁGINA
+      async function restaurarSessaoMaster() {
+        if (!banco) return;
+
+        const { data, error } = await banco.auth.getSession();
+
+        if (error) {
+          informar("Não foi possível verificar a sessão salva: " + error.message);
+          return;
+        }
+
+        const sessao = data.session;
+
+        if (!sessao || !sessao.user) return;
+
+        if (sessao.user.email !== emailMaster) return;
+
+        try {
+          informar("Restaurando acesso ao Painel Master...");
+          await abrirPainel(sessao.user);
+        } catch (erro) {
+          document.body.classList.remove("master-aberto");
+          painel.style.display = "none";
+          login.style.display = "block";
+          informar("Não foi possível restaurar o Master: " + erro.message);
+        }
+      }
+
+      restaurarSessaoMaster();
+      // FIM: RESTAURAR SESSÃO MASTER AO ATUALIZAR A PÁGINA
 
     });
   </script>
