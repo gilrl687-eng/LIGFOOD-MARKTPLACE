@@ -392,7 +392,7 @@ async function abrirPainel(usuario) {
   login.style.display = "none";
   painel.style.display = "block";
   identificacao.textContent = "Administrador: " + usuario.email;
-
+  await carregarRestaurantesAdmin();
   await carregarProdutosAdmin();
 
   informar("Acesso Master autorizado!");
