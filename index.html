@@ -397,23 +397,53 @@
       }
       // FIM: VERIFICAR AUTORIZAÇÃO MASTER
 
+
+
+// ============================================
       // INÍCIO: GERENCIAMENTO DE PEDIDOS
+      // PAINEL SEPARADO POR RESTAURANTE
+      // ============================================
+
       async function carregarPedidosAdmin() {
         if (consultaPedidosEmAndamento) return;
         consultaPedidosEmAndamento = true;
 
         try {
-          const { data: pedidos, error } = await banco
+          // INÍCIO: BUSCAR PEDIDOS E RESTAURANTES
+          const resultadoPedidos = await banco
             .from("pedidos")
             .select("*")
             .order("criado_em", { ascending: false });
 
-          if (error) {
-            informar("Erro ao carregar pedidos: " + error.message);
+          if (resultadoPedidos.error) {
+            informar("Erro ao carregar pedidos: " + resultadoPedidos.error.message);
             return;
           }
 
-          const idsAtuais = (pedidos || []).map(function (pedido) {
+          const resultadoRestaurantes = await banco
+            .from("restaurantes")
+            .select("id, nome");
+
+          if (resultadoRestaurantes.error) {
+            informar("Erro ao identificar restaurantes: " + resultadoRestaurantes.error.message);
+            return;
+          }
+
+          const pedidos = resultadoPedidos.data || [];
+          const restaurantes = resultadoRestaurantes.data || [];
+
+          const nomesRestaurantes = new Map();
+
+          restaurantes.forEach(function (restaurante) {
+            nomesRestaurantes.set(
+              String(restaurante.id),
+              restaurante.nome
+            );
+          });
+          // FIM: BUSCAR PEDIDOS E RESTAURANTES
+
+          // INÍCIO: DETECTAR PEDIDOS NOVOS
+          const idsAtuais = pedidos.map(function (pedido) {
             return String(pedido.id);
           });
 
@@ -424,13 +454,17 @@
               return !pedidosConhecidos.has(id);
             });
 
-            if (novosPedidos.length > 0 && somAtivado) iniciarAlarme();
+            if (novosPedidos.length > 0 && somAtivado) {
+              iniciarAlarme();
+            }
 
             idsAtuais.forEach(function (id) {
               pedidosConhecidos.add(id);
             });
           }
+          // FIM: DETECTAR PEDIDOS NOVOS
 
+          // INÍCIO: PREPARAR ÁREA DE PEDIDOS
           let area = document.getElementById("listaPedidosAdmin");
 
           if (!area) {
@@ -439,7 +473,7 @@
             painel.appendChild(area);
           }
 
-          area.innerHTML = "<h3>📦 Gerenciamento de pedidos</h3>";
+          area.innerHTML = "<h3>📦 Pedidos por restaurante</h3>";
 
           const nomesStatus = {
             pending: "Recebido",
@@ -450,151 +484,276 @@
             cancelled: "Cancelado"
           };
 
-          const pendentes = (pedidos || []).filter(function (pedido) {
-            return pedido.status === "pending" || pedido.status === "received";
+          const pendentes = pedidos.filter(function (pedido) {
+            return pedido.status === "pending" ||
+                   pedido.status === "received";
           }).length;
 
           const contador = document.createElement("div");
           contador.className = "contador-pedidos";
-          contador.textContent = "🔔 Pedidos aguardando atendimento: " + pendentes;
+          contador.textContent =
+            "🔔 Pedidos aguardando atendimento: " + pendentes;
           contador.style.color = pendentes > 0 ? "#b45309" : "#168a45";
           area.appendChild(contador);
 
-          if (!pedidos || pedidos.length === 0) {
+          if (pedidos.length === 0) {
             const vazio = document.createElement("p");
             vazio.textContent = "Nenhum pedido recebido ainda.";
             area.appendChild(vazio);
             return;
           }
+          // FIM: PREPARAR ÁREA DE PEDIDOS
+
+          // INÍCIO: AGRUPAR PEDIDOS POR RESTAURANTE
+          const grupos = new Map();
 
           pedidos.forEach(function (pedido) {
-            const pendente =
-              pedido.status === "pending" || pedido.status === "received";
+            const idRestaurante = pedido.restaurante_id
+              ? String(pedido.restaurante_id)
+              : "sem-restaurante";
 
-            const cartao = document.createElement("article");
-            cartao.style.border = "1px solid #ccc";
-            cartao.style.padding = "12px";
-            cartao.style.margin = "12px 0";
-            cartao.style.borderRadius = "8px";
+            const nomeRestaurante = nomesRestaurantes.get(idRestaurante)
+              || "Restaurante não identificado";
 
-            if (pendente) cartao.classList.add("pedido-novo");
+            if (!grupos.has(idRestaurante)) {
+              grupos.set(idRestaurante, {
+                nome: nomeRestaurante,
+                pedidos: []
+              });
+            }
 
-            const titulo = document.createElement("h4");
-            titulo.textContent = pendente
-              ? "🟡 NOVO PEDIDO #" + pedido.id
-              : "📦 PEDIDO #" + pedido.id;
+            grupos.get(idRestaurante).pedidos.push(pedido);
+          });
 
-            const cliente = document.createElement("p");
-            cliente.textContent = "Cliente: " + (pedido.nome_cliente || "Não informado");
+          grupos.forEach(function (grupo) {
+            const secaoRestaurante = document.createElement("section");
+            secaoRestaurante.style.border = "2px solid #168a45";
+            secaoRestaurante.style.borderRadius = "12px";
+            secaoRestaurante.style.padding = "12px";
+            secaoRestaurante.style.margin = "18px 0";
+            secaoRestaurante.style.background = "#f7fbf8";
 
-            const telefone = document.createElement("p");
-            telefone.textContent = "Telefone: " + (pedido.telefone_cliente || "Não informado");
+            const tituloRestaurante = document.createElement("h3");
+            tituloRestaurante.textContent =
+              "🍽️ " + grupo.nome + " — " +
+              grupo.pedidos.length + " pedido(s)";
 
-            const endereco = document.createElement("p");
-            endereco.textContent = "Endereço: " + (pedido.endereco_entrega || "Não informado");
+            tituloRestaurante.style.color = "#106b35";
+            secaoRestaurante.appendChild(tituloRestaurante);
 
-            const itens = document.createElement("pre");
-            itens.style.whiteSpace = "pre-wrap";
-            itens.textContent = "Itens: " + (
-              typeof pedido.itens === "string"
-                ? pedido.itens
-                : JSON.stringify(pedido.itens || [], null, 2)
-            );
+            grupo.pedidos.forEach(function (pedido) {
+              // INÍCIO: MONTAR CARTÃO DO PEDIDO
+              const pendente =
+                pedido.status === "pending" ||
+                pedido.status === "received";
 
-            const total = document.createElement("p");
-            total.textContent = "Total: " + Number(pedido.total || 0).toLocaleString(
-              "pt-BR", { style: "currency", currency: "BRL" }
-            );
+              const cartao = document.createElement("article");
+              cartao.style.border = "1px solid #ccc";
+              cartao.style.padding = "12px";
+              cartao.style.margin = "12px 0";
+              cartao.style.borderRadius = "8px";
+              cartao.style.background = "#fff";
 
-            const pagamento = document.createElement("p");
-            pagamento.textContent = "Pagamento: " + (pedido.forma_pagamento || "Não informado");
+              if (pendente) {
+                cartao.classList.add("pedido-novo");
+              }
 
-            const status = document.createElement("p");
-            status.textContent = "Status: " + (nomesStatus[pedido.status] || pedido.status);
+              const titulo = document.createElement("h4");
+              titulo.textContent = pendente
+                ? "🟡 NOVO PEDIDO #" + pedido.id
+                : "📦 PEDIDO #" + pedido.id;
 
-            [
-              titulo, cliente, telefone, endereco,
-              itens, total, pagamento, status
-            ].forEach(function (elemento) {
-              cartao.appendChild(elemento);
-            });
+              const nomeLoja = document.createElement("p");
+              nomeLoja.textContent = "Restaurante: " + grupo.nome;
+              nomeLoja.style.fontWeight = "bold";
 
-            if (pendente) {
-              const atender = document.createElement("button");
-              atender.className = "botao-atender";
-              atender.textContent = "✅ Atender pedido";
+              const cliente = document.createElement("p");
+              cliente.textContent =
+                "Cliente: " + (pedido.nome_cliente || "Não informado");
 
-              atender.onclick = async function () {
-                atender.disabled = true;
-                atender.textContent = "Atualizando...";
+              const telefone = document.createElement("p");
+              telefone.textContent =
+                "Telefone: " + (pedido.telefone_cliente || "Não informado");
 
-                const { error } = await banco
+              const endereco = document.createElement("p");
+              endereco.textContent =
+                "Endereço: " + (pedido.endereco_entrega || "Não informado");
+
+              const itens = document.createElement("pre");
+              itens.style.whiteSpace = "pre-wrap";
+              itens.textContent = "Itens: " + (
+                typeof pedido.itens === "string"
+                  ? pedido.itens
+                  : JSON.stringify(pedido.itens || [], null, 2)
+              );
+
+              const total = document.createElement("p");
+              total.textContent = "Total: " +
+                Number(pedido.total || 0).toLocaleString(
+                  "pt-BR",
+                  { style: "currency", currency: "BRL" }
+                );
+
+              const pagamento = document.createElement("p");
+              pagamento.textContent =
+                "Pagamento: " + (pedido.forma_pagamento || "Não informado");
+
+              const status = document.createElement("p");
+              status.textContent =
+                "Status: " + (nomesStatus[pedido.status] || pedido.status);
+
+              [
+                titulo,
+                nomeLoja,
+                cliente,
+                telefone,
+                endereco,
+                itens,
+                total,
+                pagamento,
+                status
+              ].forEach(function (elemento) {
+                cartao.appendChild(elemento);
+              });
+              // FIM: MONTAR CARTÃO DO PEDIDO
+
+              // INÍCIO: BOTÃO DE ATENDER
+              if (pendente) {
+                const atender = document.createElement("button");
+                atender.className = "botao-atender";
+                atender.textContent = "✅ Atender pedido";
+
+                atender.onclick = async function () {
+                  atender.disabled = true;
+                  atender.textContent = "Atualizando...";
+
+                  const resultado = await banco
+                    .from("pedidos")
+                    .update({ status: "preparing" })
+                    .eq("id", pedido.id)
+                    .select("id, status")
+                    .maybeSingle();
+
+                  if (resultado.error || !resultado.data) {
+                    informar(
+                      "Não foi possível salvar o pedido. " +
+                      (resultado.error
+                        ? resultado.error.message
+                        : "Nenhuma linha foi atualizada. Verifique a permissão UPDATE no Supabase.")
+                    );
+
+                    atender.disabled = false;
+                    atender.textContent = "Atender pedido";
+                    return;
+                  }
+
+                  informar(
+                    "Pedido #" + pedido.id +
+                    " confirmado em preparação."
+                  );
+
+                  await carregarPedidosAdmin();
+                };
+
+                cartao.appendChild(atender);
+              }
+              // FIM: BOTÃO DE ATENDER
+
+              // INÍCIO: SELETOR E ATUALIZAÇÃO DE STATUS
+              const seletor = document.createElement("select");
+
+              [
+                ["pending", "Recebido"],
+                ["preparing", "Em preparação"],
+                ["out_for_delivery", "Saiu para entrega"],
+                ["delivered", "Entregue"],
+                ["cancelled", "Cancelado"]
+              ].forEach(function (opcao) {
+                const elemento = document.createElement("option");
+                elemento.value = opcao[0];
+                elemento.textContent = opcao[1];
+
+                if (pedido.status === opcao[0]) {
+                  elemento.selected = true;
+                }
+
+                seletor.appendChild(elemento);
+              });
+
+              const botao = document.createElement("button");
+              botao.textContent = "Atualizar status";
+
+              botao.onclick = async function () {
+                const novoStatus = seletor.value;
+
+                botao.disabled = true;
+                botao.textContent = "Salvando...";
+
+                const resultado = await banco
                   .from("pedidos")
-                  .update({ status: "preparing" })
-                  .eq("id", pedido.id);
+                  .update({ status: novoStatus })
+                  .eq("id", pedido.id)
+                  .select("id, status")
+                  .maybeSingle();
 
-                if (error) {
-                  informar("Erro ao atender pedido: " + error.message);
-                  atender.disabled = false;
-                  atender.textContent = "Atender pedido";
+                if (resultado.error || !resultado.data) {
+                  informar(
+                    "O status não foi confirmado no banco. " +
+                    (resultado.error
+                      ? resultado.error.message
+                      : "Nenhuma linha foi atualizada. Verifique a permissão UPDATE no Supabase.")
+                  );
+
+                  botao.disabled = false;
+                  botao.textContent = "Atualizar status";
                   return;
                 }
 
-                informar("Pedido #" + pedido.id + " está em preparação!");
+                if (resultado.data.status !== novoStatus) {
+                  informar("O banco não confirmou o novo status. Tente novamente.");
+                  botao.disabled = false;
+                  botao.textContent = "Atualizar status";
+                  return;
+                }
+
+                informar(
+                  "✅ Pedido #" + pedido.id +
+                  " atualizado para: " +
+                  (nomesStatus[novoStatus] || novoStatus)
+                );
+
                 await carregarPedidosAdmin();
               };
 
-              cartao.appendChild(atender);
-            }
+              cartao.appendChild(seletor);
+              cartao.appendChild(botao);
+              // FIM: SELETOR E ATUALIZAÇÃO DE STATUS
 
-            const seletor = document.createElement("select");
-
-            [
-              ["pending", "Recebido"],
-              ["preparing", "Em preparação"],
-              ["out_for_delivery", "Saiu para entrega"],
-              ["delivered", "Entregue"],
-              ["cancelled", "Cancelado"]
-            ].forEach(function (opcao) {
-              const elemento = document.createElement("option");
-              elemento.value = opcao[0];
-              elemento.textContent = opcao[1];
-              if (pedido.status === opcao[0]) elemento.selected = true;
-              seletor.appendChild(elemento);
+              secaoRestaurante.appendChild(cartao);
             });
 
-            const botao = document.createElement("button");
-            botao.textContent = "Atualizar status";
-
-            botao.onclick = async function () {
-              botao.disabled = true;
-
-              const { error } = await banco
-                .from("pedidos")
-                .update({ status: seletor.value })
-                .eq("id", pedido.id);
-
-              if (error) {
-                informar("Erro ao atualizar pedido: " + error.message);
-                botao.disabled = false;
-                return;
-              }
-
-              informar("Status do pedido atualizado!");
-              await carregarPedidosAdmin();
-            };
-
-            cartao.appendChild(seletor);
-            cartao.appendChild(botao);
-            area.appendChild(cartao);
+            area.appendChild(secaoRestaurante);
           });
+          // FIM: AGRUPAR PEDIDOS POR RESTAURANTE
+
         } catch (erro) {
           informar("Erro ao carregar pedidos: " + erro.message);
         } finally {
           consultaPedidosEmAndamento = false;
         }
       }
+
+      // ============================================
       // FIM: GERENCIAMENTO DE PEDIDOS
+      // ============================================.
+
+         
+            
+         
+             
+             
+            
+            
 
       // INÍCIO: ATUALIZAÇÃO AUTOMÁTICA DOS PEDIDOS
       function iniciarAtualizacaoAutomatica() {
