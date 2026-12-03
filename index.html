@@ -45,6 +45,11 @@
       cursor: pointer;
     }
 
+    .area-master button:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
     .area-master .botao-secundario {
       background: #555;
     }
@@ -65,6 +70,23 @@
       overflow-wrap: anywhere;
     }
 
+    .contador-pedidos {
+      padding: 14px;
+      margin: 12px 0;
+      border-radius: 8px;
+      background: #f1f1f1;
+      font-size: 18px;
+      font-weight: bold;
+    }
+
+    .pedido-novo {
+      border: 2px solid #e5a000 !important;
+      background: #fff8df !important;
+    }
+
+    .botao-atender {
+      background: #168a45 !important;
+    }
     /* FIM: ESTILOS DA ÁREA MASTER */
   </style>
 </head>
@@ -274,7 +296,7 @@
       // FIM: CONFIGURAÇÕES MASTER
 
 
-      // INÍCIO: CONTROLE DO ALARME DE PEDIDOS
+      // INÍCIO: CONTROLE DO ALARME
       let pedidosConhecidos = null;
       let intervaloAtualizacaoPedidos = null;
       let intervaloAlarme = null;
@@ -325,7 +347,6 @@
         if (!somAtivado || intervaloAlarme) return;
 
         atualizarEstadoSom("🚨 NOVO PEDIDO! Alarme ativado.");
-
         tocarBip();
 
         intervaloAlarme = setInterval(function () {
@@ -363,9 +384,7 @@
           await contextoAudio.resume();
 
           somAtivado = true;
-
           atualizarEstadoSom("✅ Som ativado. Aguardando novos pedidos.");
-
           tocarBip();
 
         } catch (erro) {
@@ -378,8 +397,7 @@
         pararAlarme();
         atualizarEstadoSom("🔇 Alarme silenciado. Ative novamente quando quiser.");
       });
-
-      // FIM: CONTROLE DO ALARME DE PEDIDOS
+      // FIM: CONTROLE DO ALARME
 
 
       // INÍCIO: VERIFICAR AUTORIZAÇÃO MASTER
@@ -409,7 +427,6 @@
       async function carregarPedidosAdmin() {
 
         if (consultaPedidosEmAndamento) return;
-
         consultaPedidosEmAndamento = true;
 
         try {
@@ -453,7 +470,11 @@
             document.getElementById("master-painel").appendChild(area);
           }
 
-          area.innerHTML = "<h3>📦 Gerenciamento de pedidos</h3>";
+          area.innerHTML = "";
+
+          const tituloArea = document.createElement("h3");
+          tituloArea.textContent = "📦 Gerenciamento de pedidos";
+          area.appendChild(tituloArea);
 
           const nomesStatus = {
             pending: "Recebido",
@@ -464,20 +485,48 @@
             cancelled: "Cancelado"
           };
 
+          // INÍCIO: CONTADOR DE PEDIDOS PENDENTES
+          const pendentes = (pedidos || []).filter(function (pedido) {
+            return pedido.status === "pending" ||
+              pedido.status === "received";
+          }).length;
+
+          const contador = document.createElement("div");
+          contador.className = "contador-pedidos";
+          contador.textContent =
+            "🔔 Pedidos aguardando atendimento: " + pendentes;
+
+          contador.style.color = pendentes > 0 ? "#b45309" : "#168a45";
+          area.appendChild(contador);
+          // FIM: CONTADOR DE PEDIDOS PENDENTES
+
           if (!pedidos || pedidos.length === 0) {
-            area.textContent = "Nenhum pedido recebido ainda.";
+            const vazio = document.createElement("p");
+            vazio.textContent = "Nenhum pedido recebido ainda.";
+            area.appendChild(vazio);
             return;
           }
 
           pedidos.forEach(function (pedido) {
+
+            const pendente =
+              pedido.status === "pending" ||
+              pedido.status === "received";
+
             const cartao = document.createElement("article");
             cartao.style.border = "1px solid #ccc";
             cartao.style.padding = "12px";
             cartao.style.margin = "12px 0";
             cartao.style.borderRadius = "8px";
 
+            if (pendente) {
+              cartao.classList.add("pedido-novo");
+            }
+
             const titulo = document.createElement("h4");
-            titulo.textContent = "Pedido #" + pedido.id;
+            titulo.textContent = pendente
+              ? "🟡 NOVO PEDIDO #" + pedido.id
+              : "📦 PEDIDO #" + pedido.id;
 
             const cliente = document.createElement("p");
             cliente.textContent = "Cliente: " +
@@ -490,6 +539,14 @@
             const endereco = document.createElement("p");
             endereco.textContent = "Endereço: " +
               (pedido.endereco_entrega || "Não informado");
+
+            const itens = document.createElement("pre");
+            itens.style.whiteSpace = "pre-wrap";
+            itens.textContent = "Itens: " + (
+              typeof pedido.itens === "string"
+                ? pedido.itens
+                : JSON.stringify(pedido.itens || [], null, 2)
+            );
 
             const total = document.createElement("p");
             total.textContent = "Total: " +
@@ -506,14 +563,47 @@
             status.textContent = "Status: " +
               (nomesStatus[pedido.status] || pedido.status);
 
-            const itens = document.createElement("pre");
-            itens.style.whiteSpace = "pre-wrap";
-            itens.textContent = "Itens: " + (
-              typeof pedido.itens === "string"
-                ? pedido.itens
-                : JSON.stringify(pedido.itens || [], null, 2)
-            );
+            cartao.appendChild(titulo);
+            cartao.appendChild(cliente);
+            cartao.appendChild(telefone);
+            cartao.appendChild(endereco);
+            cartao.appendChild(itens);
+            cartao.appendChild(total);
+            cartao.appendChild(pagamento);
+            cartao.appendChild(status);
 
+            // INÍCIO: BOTÃO ATENDER PEDIDO
+            if (pendente) {
+              const atender = document.createElement("button");
+              atender.className = "botao-atender";
+              atender.textContent = "✅ Atender pedido";
+
+              atender.onclick = async function () {
+                atender.disabled = true;
+                atender.textContent = "Atualizando...";
+
+                const { error } = await banco
+                  .from("pedidos")
+                  .update({ status: "preparing" })
+                  .eq("id", pedido.id);
+
+                if (error) {
+                  informar("Erro ao atender pedido: " + error.message);
+                  atender.disabled = false;
+                  atender.textContent = "Atender pedido";
+                  return;
+                }
+
+                informar("Pedido #" + pedido.id + " está em preparação!");
+
+                await carregarPedidosAdmin();
+              };
+
+              cartao.appendChild(atender);
+            }
+            // FIM: BOTÃO ATENDER PEDIDO
+
+            // INÍCIO: ATUALIZAR STATUS MANUALMENTE
             const seletor = document.createElement("select");
 
             [
@@ -524,7 +614,6 @@
               ["cancelled", "Cancelado"]
             ].forEach(function (opcao) {
               const elemento = document.createElement("option");
-
               elemento.value = opcao[0];
               elemento.textContent = opcao[1];
 
@@ -539,6 +628,8 @@
             botao.textContent = "Atualizar status";
 
             botao.onclick = async function () {
+              botao.disabled = true;
+
               const { error } = await banco
                 .from("pedidos")
                 .update({ status: seletor.value })
@@ -546,6 +637,7 @@
 
               if (error) {
                 informar("Erro ao atualizar pedido: " + error.message);
+                botao.disabled = false;
                 return;
               }
 
@@ -553,16 +645,9 @@
               await carregarPedidosAdmin();
             };
 
-            cartao.appendChild(titulo);
-            cartao.appendChild(cliente);
-            cartao.appendChild(telefone);
-            cartao.appendChild(endereco);
-            cartao.appendChild(itens);
-            cartao.appendChild(total);
-            cartao.appendChild(pagamento);
-            cartao.appendChild(status);
             cartao.appendChild(seletor);
             cartao.appendChild(botao);
+            // FIM: ATUALIZAR STATUS MANUALMENTE
 
             area.appendChild(cartao);
           });
@@ -580,6 +665,7 @@
           clearInterval(intervaloAtualizacaoPedidos);
         }
 
+        pedidosConhecidos = null;
         carregarPedidosAdmin();
 
         intervaloAtualizacaoPedidos = setInterval(function () {
@@ -596,7 +682,6 @@
         }
 
         pedidosConhecidos = null;
-        consultaPedidosEmAndamento = false;
         pararAlarme();
       }
       // FIM: ATUALIZAÇÃO AUTOMÁTICA DOS PEDIDOS
@@ -623,6 +708,27 @@
         }
 
         area.innerHTML = "<h3>Restaurantes parceiros</h3>";
+
+        // INÍCIO: ATUALIZAR SELETOR DE RESTAURANTES
+        const seletorRestaurantes =
+          document.getElementById("produto-restaurante");
+
+        if (seletorRestaurantes) {
+          const valorAnterior = seletorRestaurantes.value;
+
+          seletorRestaurantes.innerHTML =
+            '<option value="">Escolha o restaurante</option>';
+
+          (restaurantes || []).forEach(function (restaurante) {
+            const opcao = document.createElement("option");
+            opcao.value = restaurante.id;
+            opcao.textContent = restaurante.nome;
+            seletorRestaurantes.appendChild(opcao);
+          });
+
+          seletorRestaurantes.value = valorAnterior;
+        }
+        // FIM: ATUALIZAR SELETOR DE RESTAURANTES
 
         (restaurantes || []).forEach(function (restaurante) {
           const item = document.createElement("div");
@@ -857,8 +963,9 @@
           }
 
           this.reset();
-          await carregarListaRestaurantes();
+          await carregarRestaurantesAdmin();
           await carregarRestaurantes();
+
           informar("Restaurante cadastrado com sucesso!");
         }
       );
@@ -898,7 +1005,9 @@
 
           this.reset();
           await carregarRestaurantes();
+
           informar("Produto cadastrado com sucesso!");
+          await carregarProdutosAdmin();
         }
       );
       // FIM: CADASTRAR PRODUTO
@@ -909,6 +1018,7 @@
         "click",
         async function () {
           pararAtualizacaoAutomatica();
+          somAtivado = false;
 
           await banco.auth.signOut();
 
