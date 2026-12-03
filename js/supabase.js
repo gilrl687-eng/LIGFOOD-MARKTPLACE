@@ -19,11 +19,11 @@ function iniciarSupabase() {
     console.error("Biblioteca Supabase não carregada.");
     return false;
   }
-
-  if (
-    SUPABASE_URL.includes("https://qhqueokgdvcsasnkasma.supabase.co/rest/v1/") ||
-    SUPABASE_ANON_KEY.includes("sb_publishable_uGmrlDRP7Ls6fuhobe0NZQ_os7NWSE2")
-  ) {
+if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
+  console.error("Configure os dados do Supabase.");
+  return false;
+}
+  
     console.error("Configure os dados do Supabase.");
     return false;
   }
