@@ -753,7 +753,9 @@ async function carregarRestaurantes() {
 // FIM: CARREGAR RESTAURANTES E CARDÁPIOS
 
 // INÍCIO: INICIAR APLICATIVO
-document.addEventListener("DOMContentLoaded", function() {
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", carregarRestaurantes);
+} else {
   carregarRestaurantes();
-});
+}
 // FIM: INICIAR APLICATIVO
