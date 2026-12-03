@@ -220,6 +220,71 @@
         return true;
       }
 
+         // INÍCIO: LISTAR E ATIVAR/DESATIVAR RESTAURANTES
+async function carregarRestaurantesAdmin() {
+  const { data: restaurantes, error } = await banco
+    .from("restaurantes")
+    .select("*")
+    .order("nome");
+
+  if (error) {
+    informar("Erro ao carregar restaurantes: " + error.message);
+    return;
+  }
+
+  let area = document.getElementById("listaRestaurantesAdmin");
+
+  if (!area) {
+    area = document.createElement("div");
+    area.id = "listaRestaurantesAdmin";
+    document.getElementById("master-painel").appendChild(area);
+  }
+
+  area.innerHTML = "<h3>Restaurantes parceiros</h3>";
+
+  (restaurantes || []).forEach(function(restaurante) {
+    const item = document.createElement("div");
+    item.style.border = "1px solid #ccc";
+    item.style.padding = "12px";
+    item.style.margin = "10px 0";
+    item.style.borderRadius = "8px";
+
+    const nome = document.createElement("p");
+    nome.textContent = restaurante.nome + " — " +
+      (restaurante.ativo ? "ATIVO" : "INATIVO");
+
+    const botao = document.createElement("button");
+    botao.textContent = restaurante.ativo
+      ? "Desativar restaurante"
+      : "Ativar restaurante";
+
+    botao.onclick = async function() {
+      const novoEstado = !restaurante.ativo;
+
+      const { error } = await banco
+        .from("restaurantes")
+        .update({ ativo: novoEstado })
+        .eq("id", restaurante.id);
+
+      if (error) {
+        informar("Erro ao alterar restaurante: " + error.message);
+        return;
+      }
+
+      informar(novoEstado
+        ? "Restaurante ativado!"
+        : "Restaurante desativado!");
+
+      await carregarRestaurantesAdmin();
+      await carregarRestaurantes();
+    };
+
+    item.appendChild(nome);
+    item.appendChild(botao);
+    area.appendChild(item);
+  });
+}
+// FIM: LISTAR E ATIVAR/DESATIVAR RESTAURANTES
       
 // INÍCIO: LISTAR, EDITAR E EXCLUIR PRODUTOS
 async function carregarProdutosAdmin() {
