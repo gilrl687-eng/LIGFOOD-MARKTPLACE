@@ -1,30 +1,32 @@
-
 /* ==================================================
    LIGFOOD MARKETPLACE 2026
    ARQUIVO: css/estilos.css
-   FUNÇÃO: APARÊNCIA COMPLETA DO APLICATIVO
-   IDIOMA: PORTUGUÊS DO BRASIL
+   VISUAL PROFISSIONAL PARA CLIENTES
    ================================================== */
 
 
 /* ==================================================
-   BLOCO 1 — CONFIGURAÇÕES GERAIS
+   BLOCO 1 — IDENTIDADE VISUAL
    INÍCIO
    ================================================== */
 
 :root {
   --cor-principal: #168a45;
   --cor-principal-escura: #106b35;
-  --cor-secundaria: #f4a62a;
-  --cor-fundo: #f5f7f5;
+  --cor-principal-clara: #e8f6ed;
+  --cor-laranja: #f4a62a;
+  --cor-laranja-clara: #fff3df;
+  --cor-fundo: #f7f8f6;
   --cor-branca: #ffffff;
-  --cor-texto: #252525;
-  --cor-texto-suave: #777777;
-  --cor-borda: #e5e5e5;
+  --cor-texto: #242824;
+  --cor-texto-suave: #777f78;
+  --cor-borda: #e8ece8;
   --cor-erro: #d93636;
   --cor-sucesso: #168a45;
-  --sombra: 0 3px 12px rgba(0, 0, 0, 0.08);
-  --raio: 12px;
+  --sombra: 0 4px 16px rgba(20, 50, 30, 0.07);
+  --sombra-forte: 0 8px 28px rgba(20, 50, 30, 0.12);
+  --raio: 16px;
+  --raio-grande: 22px;
 }
 
 * {
@@ -35,6 +37,7 @@
 
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: 20px;
 }
 
 body {
@@ -42,6 +45,7 @@ body {
   background: var(--cor-fundo);
   color: var(--cor-texto);
   min-height: 100vh;
+  line-height: 1.5;
 }
 
 button,
@@ -57,6 +61,16 @@ button {
 
 img {
   max-width: 100%;
+  display: block;
+}
+
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  background: var(--cor-principal-clara);
+  color: var(--cor-principal-escura);
 }
 
 /* FIM DO BLOCO 1 */
@@ -69,41 +83,53 @@ img {
 
 .cabecalho {
   background: var(--cor-principal);
-  color: var(--cor-branca);
-  padding: 18px 20px;
-  box-shadow: var(--sombra);
+  color: white;
+  padding: 17px 22px;
+  box-shadow: 0 3px 15px rgba(0, 70, 30, 0.15);
+  position: relative;
+  z-index: 10;
 }
 
 .cabecalho-conteudo {
+  width: 100%;
   max-width: 1200px;
   margin: auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 15px;
+  gap: 20px;
 }
 
 .logo {
-  font-size: 27px;
-  font-weight: bold;
-  letter-spacing: 1px;
+  font-size: 29px;
+  font-weight: 900;
+  letter-spacing: -1px;
+  white-space: nowrap;
 }
 
 .logo-destaque {
-  color: var(--cor-secundaria);
+  color: #ffd36b;
 }
 
 .menu-principal {
   display: flex;
   align-items: center;
-  gap: 15px;
+  gap: 10px;
   flex-wrap: wrap;
 }
 
 .menu-principal a {
   color: white;
   text-decoration: none;
+  font-size: 14px;
   font-weight: bold;
+  padding: 10px 13px;
+  border-radius: 30px;
+  transition: background 0.2s;
+}
+
+.menu-principal a:hover {
+  background: rgba(255, 255, 255, 0.16);
 }
 
 /* FIM DO BLOCO 2 */
@@ -118,17 +144,29 @@ img {
   width: 100%;
   max-width: 1200px;
   margin: auto;
-  padding: 22px;
+  padding: 28px 22px 45px;
 }
 
+.conteudo h1 {
+  color: var(--cor-texto);
+  font-size: clamp(27px, 4vw, 38px);
+  line-height: 1.2;
+  letter-spacing: -1px;
+  margin: 12px 0;
+  font-weight: 900;
+}
+
+.conteudo h2,
 .titulo-secao {
+  color: var(--cor-texto);
   font-size: 23px;
-  margin: 20px 0 15px;
+  font-weight: 800;
+  margin: 30px 0 15px;
 }
 
 .texto-suave {
   color: var(--cor-texto-suave);
-  line-height: 1.5;
+  line-height: 1.6;
 }
 
 /* FIM DO BLOCO 3 */
@@ -140,18 +178,27 @@ img {
    ================================================== */
 
 .campo-busca {
+  display: block;
   width: 100%;
-  padding: 15px;
+  min-height: 54px;
+  padding: 15px 18px;
   background: white;
   border: 1px solid var(--cor-borda);
-  border-radius: var(--raio);
+  border-radius: 14px;
   font-size: 16px;
+  color: var(--cor-texto);
   outline: none;
+  box-shadow: var(--sombra);
+  transition: border 0.2s, box-shadow 0.2s;
+}
+
+.campo-busca::placeholder {
+  color: #a0a6a0;
 }
 
 .campo-busca:focus {
   border-color: var(--cor-principal);
-  box-shadow: 0 0 0 2px rgba(22, 138, 69, 0.12);
+  box-shadow: 0 0 0 4px rgba(22, 138, 69, 0.10);
 }
 
 /* FIM DO BLOCO 4 */
@@ -164,28 +211,50 @@ img {
 
 .lista-categorias {
   display: flex;
+  align-items: center;
   gap: 12px;
   overflow-x: auto;
-  padding: 10px 0 18px;
+  padding: 8px 2px 18px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.lista-categorias::-webkit-scrollbar {
+  display: none;
 }
 
 .categoria-item {
+  flex: 0 0 auto;
   background: white;
   border: 1px solid var(--cor-borda);
   border-radius: 30px;
-  padding: 12px 18px;
+  padding: 12px 19px;
   white-space: nowrap;
   font-weight: bold;
+  font-size: 14px;
   color: var(--cor-texto);
+  transition: all 0.2s;
+}
+
+.categoria-item:hover {
+  border-color: var(--cor-principal);
+  color: var(--cor-principal);
 }
 
 .categoria-item.ativa {
   background: var(--cor-principal);
   color: white;
   border-color: var(--cor-principal);
+  box-shadow: 0 4px 12px rgba(22, 138, 69, 0.20);
 }
 
 /* FIM DO BLOCO 5 */
+
+
+
+
+
+
 
 
 /* ==================================================
@@ -195,42 +264,51 @@ img {
 
 .grade-cartoes {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 18px;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 20px;
 }
 
 .cartao {
   background: white;
+  border: 1px solid var(--cor-borda);
   border-radius: var(--raio);
   box-shadow: var(--sombra);
   overflow: hidden;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.cartao:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--sombra-forte);
 }
 
 .cartao-imagem {
   width: 100%;
-  height: 160px;
+  height: 175px;
   object-fit: cover;
   background: #eeeeee;
 }
 
 .cartao-conteudo {
-  padding: 15px;
+  padding: 17px;
 }
 
 .cartao-titulo {
   font-size: 18px;
+  font-weight: 800;
   margin-bottom: 8px;
+  color: var(--cor-texto);
 }
 
 .cartao-descricao {
   color: var(--cor-texto-suave);
   font-size: 14px;
-  line-height: 1.5;
+  line-height: 1.6;
 }
 
 .cartao-preco {
-  font-size: 18px;
-  font-weight: bold;
+  font-size: 19px;
+  font-weight: 900;
   color: var(--cor-principal);
   margin: 12px 0;
 }
@@ -248,17 +326,24 @@ img {
   justify-content: center;
   align-items: center;
   gap: 8px;
-  padding: 12px 18px;
+  min-height: 44px;
+  padding: 12px 19px;
   border: none;
-  border-radius: 9px;
+  border-radius: 11px;
   font-weight: bold;
+  font-size: 14px;
   text-decoration: none;
-  transition: 0.2s;
+  transition: background 0.2s, transform 0.2s, box-shadow 0.2s;
+}
+
+.botao:hover {
+  transform: translateY(-2px);
 }
 
 .botao-principal {
   background: var(--cor-principal);
   color: white;
+  box-shadow: 0 4px 10px rgba(22, 138, 69, 0.18);
 }
 
 .botao-principal:hover {
@@ -266,8 +351,8 @@ img {
 }
 
 .botao-secundario {
-  background: var(--cor-secundaria);
-  color: #222;
+  background: var(--cor-laranja);
+  color: #28231a;
 }
 
 .botao-perigo {
@@ -289,38 +374,43 @@ img {
 
 .formulario {
   background: white;
-  padding: 22px;
+  padding: 24px;
+  border: 1px solid var(--cor-borda);
   border-radius: var(--raio);
   box-shadow: var(--sombra);
   max-width: 500px;
-  margin: 20px auto;
+  margin: 22px auto;
 }
 
 .grupo-campo {
-  margin-bottom: 16px;
+  margin-bottom: 17px;
 }
 
 .grupo-campo label {
   display: block;
   font-weight: bold;
-  margin-bottom: 7px;
+  font-size: 14px;
+  margin-bottom: 8px;
 }
 
 .grupo-campo input,
 .grupo-campo select,
 .grupo-campo textarea {
   width: 100%;
-  padding: 13px;
+  min-height: 46px;
+  padding: 13px 14px;
   border: 1px solid var(--cor-borda);
-  border-radius: 8px;
+  border-radius: 10px;
   background: white;
+  color: var(--cor-texto);
+  outline: none;
 }
 
 .grupo-campo input:focus,
 .grupo-campo select:focus,
 .grupo-campo textarea:focus {
-  outline: 2px solid rgba(22, 138, 69, 0.2);
   border-color: var(--cor-principal);
+  box-shadow: 0 0 0 3px rgba(22, 138, 69, 0.10);
 }
 
 /* FIM DO BLOCO 8 */
@@ -333,22 +423,24 @@ img {
 
 .carrinho {
   background: white;
+  border: 1px solid var(--cor-borda);
   border-radius: var(--raio);
-  padding: 20px;
+  padding: 22px;
   box-shadow: var(--sombra);
 }
 
 .item-carrinho {
   display: flex;
   justify-content: space-between;
+  align-items: center;
   gap: 12px;
-  padding: 14px 0;
+  padding: 15px 0;
   border-bottom: 1px solid var(--cor-borda);
 }
 
 .total-carrinho {
-  font-size: 21px;
-  font-weight: bold;
+  font-size: 22px;
+  font-weight: 900;
   color: var(--cor-principal);
   margin: 20px 0;
 }
@@ -363,8 +455,9 @@ img {
 
 .painel {
   background: white;
+  border: 1px solid var(--cor-borda);
   border-radius: var(--raio);
-  padding: 20px;
+  padding: 22px;
   box-shadow: var(--sombra);
   margin-bottom: 20px;
 }
@@ -376,7 +469,8 @@ img {
 }
 
 .painel-indicador {
-  background: #f1f8f3;
+  background: var(--cor-principal-clara);
+  border: 1px solid #d9eddf;
   border-radius: var(--raio);
   padding: 20px;
   text-align: center;
@@ -433,15 +527,20 @@ img {
 /* FIM DO BLOCO 11 */
 
 
+
+
+
 /* ==================================================
    BLOCO 12 — MENSAGENS DO SISTEMA
    INÍCIO
    ================================================== */
 
 .mensagem {
-  padding: 13px;
-  border-radius: 8px;
-  margin: 12px 0;
+  padding: 14px 16px;
+  border-radius: 11px;
+  margin: 13px 0;
+  font-size: 14px;
+  font-weight: 600;
 }
 
 .mensagem-sucesso {
@@ -469,52 +568,138 @@ img {
 
 .rodape {
   text-align: center;
-  padding: 25px 15px;
+  padding: 30px 15px;
   color: var(--cor-texto-suave);
   font-size: 13px;
+  background: white;
+  border-top: 1px solid var(--cor-borda);
 }
 
 /* FIM DO BLOCO 13 */
 
 
 /* ==================================================
-   BLOCO 14 — RESPONSIVIDADE PARA CELULARES
+   BLOCO 14 — ACABAMENTO VISUAL
    INÍCIO
    ================================================== */
 
-@media (max-width: 600px) {
+section {
+  scroll-margin-top: 20px;
+}
+
+input,
+select,
+textarea {
+  max-width: 100%;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 3px solid rgba(22, 138, 69, 0.30);
+  outline-offset: 3px;
+}
+
+#listaRestaurantes:empty::after {
+  content: "Em breve, novos restaurantes por aqui!";
+  display: block;
+  padding: 25px;
+  background: white;
+  border: 1px dashed var(--cor-borda);
+  border-radius: var(--raio);
+  color: var(--cor-texto-suave);
+  text-align: center;
+}
+
+/* FIM DO BLOCO 14 */
+
+
+/* ==================================================
+   BLOCO 15 — RESPONSIVIDADE PARA CELULARES
+   INÍCIO
+   ================================================== */
+
+@media (max-width: 700px) {
 
   .cabecalho {
-    padding: 15px;
+    padding: 15px 16px;
   }
 
   .cabecalho-conteudo {
     flex-direction: column;
     align-items: flex-start;
+    gap: 12px;
   }
 
   .logo {
-    font-size: 24px;
-  }
-
-  .conteudo {
-    padding: 15px;
-  }
-
-  .titulo-secao {
-    font-size: 20px;
-  }
-
-  .grade-cartoes {
-    grid-template-columns: 1fr;
-  }
-
-  .formulario {
-    padding: 16px;
+    font-size: 26px;
   }
 
   .menu-principal {
     width: 100%;
+    gap: 5px;
+  }
+
+  .menu-principal a {
+    font-size: 12px;
+    padding: 9px 10px;
+  }
+
+  .conteudo {
+    padding: 22px 15px 35px;
+  }
+
+  .conteudo h1 {
+    font-size: 28px;
+  }
+
+  .conteudo h2,
+  .titulo-secao {
+    font-size: 20px;
+    margin-top: 25px;
+  }
+
+  .grade-cartoes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .cartao-imagem {
+    height: 125px;
+  }
+
+  .cartao-conteudo {
+    padding: 12px;
+  }
+
+  .cartao-titulo {
+    font-size: 15px;
+  }
+
+  .cartao-descricao {
+    font-size: 12px;
+  }
+
+  .cartao-preco {
+    font-size: 17px;
+  }
+
+  .formulario {
+    padding: 17px;
+  }
+
+  .painel {
+    padding: 16px;
+  }
+
+  .painel-grade {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .painel-indicador {
+    padding: 15px 10px;
   }
 
   .botao {
@@ -522,10 +707,39 @@ img {
   }
 }
 
-/* FIM DO BLOCO 14 */
+/* FIM DO BLOCO 15 */
+
+
+/* ==================================================
+   BLOCO 16 — CELULARES PEQUENOS
+   INÍCIO
+   ================================================== */
+
+@media (max-width: 380px) {
+
+  .grade-cartoes {
+    grid-template-columns: 1fr;
+  }
+
+  .cartao-imagem {
+    height: 180px;
+  }
+
+  .menu-principal a {
+    padding: 8px;
+    font-size: 11px;
+  }
+
+  .conteudo h1 {
+    font-size: 25px;
+  }
+}
+
+/* FIM DO BLOCO 16 */
 
 
 /* ==================================================
    FIM DO ARQUIVO: ESTILOS.CSS
    LIGFOOD MARKETPLACE 2026
    ================================================== */
+
