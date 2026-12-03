@@ -8,6 +8,9 @@ const SUPABASE_URL = "https://qhqueokgdvcsasnkasma.supabase.co/rest/v1/";
 const SUPABASE_ANON_KEY = "sb_publishable_uGmrlDRP7Ls6fuhobe0NZQ_os7NWSE2";
 // FIM: DADOS DO BANCO DE DADOS
 
+
+
+
 // INÍCIO: VARIÁVEL DE CONEXÃO
 let bancoLigfood = null;
 // FIM: VARIÁVEL DE CONEXÃO
@@ -19,12 +22,10 @@ function iniciarSupabase() {
     console.error("Biblioteca Supabase não carregada.");
     return false;
   }
-if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
-  console.error("Configure os dados do Supabase.");
-  return false;
-}
-  
-    
+
+  if (!SUPABASE_URL || !SUPABASE_ANON_KEY || SUPABASE_ANON_KEY === "COLE_AQUI_SUA_CHAVE_PUBLICA") {
+    console.error("Configure os dados do Supabase.");
+    return false;
   }
 
   bancoLigfood = window.supabase.createClient(
