@@ -3,42 +3,39 @@
 // ARQUIVO: js/aplicativo.js
 // ============================================
 
-// INÍCIO: CARREGAR RESTAURANTES
+// INÍCIO: CARREGAR RESTAURANTES E CARDÁPIOS
 async function carregarRestaurantes() {
   const lista = document.getElementById("listaRestaurantes");
 
-  if (!lista) return;
-
-  if (!window.bancoLigfood) {
-    lista.textContent = "ERRO: Supabase não foi inicializado.";
+  if (!lista || !window.bancoLigfood) {
+    if (lista) lista.textContent = "Erro de conexão com o banco.";
     return;
   }
 
   lista.textContent = "Carregando restaurantes...";
 
   try {
-    const { data, error } = await window.bancoLigfood
-      .from("restaurantes")
-      .select("*");
+    const { data: restaurantes, error: erroRestaurantes } =
+      await window.bancoLigfood
+        .from("restaurantes")
+        .select("*")
+        .eq("ativo", true)
+        .order("nome");
 
-    if (error) {
-      console.error("ERRO SUPABASE:", error);
-      lista.textContent = "ERRO SUPABASE: " + error.message;
-      return;
-    }
+    if (erroRestaurantes) throw erroRestaurantes;
 
-    if (!data || data.length === 0) {
+    if (!restaurantes || restaurantes.length === 0) {
       lista.textContent = "Nenhum restaurante cadastrado.";
       return;
     }
 
     lista.innerHTML = "";
 
-    data.filter(r => r.ativo === true).forEach(restaurante => {
+    for (const restaurante of restaurantes) {
       const cartao = document.createElement("article");
       cartao.className = "cartao";
 
-      const titulo = document.createElement("h3");
+      const titulo = document.createElement("h2");
       titulo.textContent = restaurante.nome || "Restaurante";
 
       const descricao = document.createElement("p");
@@ -46,19 +43,60 @@ async function carregarRestaurantes() {
 
       cartao.appendChild(titulo);
       cartao.appendChild(descricao);
-      lista.appendChild(cartao);
-    });
 
-    if (lista.innerHTML === "") {
-      lista.textContent = "Nenhum restaurante disponível no momento.";
+      // INÍCIO: BUSCAR PRODUTOS DO RESTAURANTE
+      const { data: produtos, error: erroProdutos } =
+        await window.bancoLigfood
+          .from("produtos")
+          .select("*")
+          .eq("restaurant_id", restaurante.id);
+
+      const cardapio = document.createElement("div");
+      cardapio.className = "cardapio";
+
+      const subtitulo = document.createElement("h3");
+      subtitulo.textContent = "Cardápio";
+      cardapio.appendChild(subtitulo);
+
+      if (erroProdutos) {
+        const aviso = document.createElement("p");
+        aviso.textContent = "Não foi possível carregar os produtos.";
+        cardapio.appendChild(aviso);
+      } else if (!produtos || produtos.length === 0) {
+        const aviso = document.createElement("p");
+        aviso.textContent = "Nenhum produto cadastrado.";
+        cardapio.appendChild(aviso);
+      } else {
+        produtos.forEach(function(produto) {
+          const item = document.createElement("div");
+          item.className = "produto";
+
+          const nome = document.createElement("h4");
+          nome.textContent = produto.nome || "Produto";
+
+          const preco = document.createElement("p");
+          preco.textContent = Number(produto.preco).toLocaleString(
+            "pt-BR",
+            { style: "currency", currency: "BRL" }
+          );
+
+          item.appendChild(nome);
+          item.appendChild(preco);
+          cardapio.appendChild(item);
+        });
+      }
+
+      cartao.appendChild(cardapio);
+      lista.appendChild(cartao);
+      // FIM: BUSCAR PRODUTOS DO RESTAURANTE
     }
 
   } catch (erro) {
-    console.error("ERRO:", erro);
-    lista.textContent = "ERRO: " + erro.message;
+    console.error("Erro ao carregar LIGFOOD:", erro);
+    lista.textContent = "Erro ao carregar restaurantes: " + erro.message;
   }
 }
-// FIM: CARREGAR RESTAURANTES
+// FIM: CARREGAR RESTAURANTES E CARDÁPIOS
 
 // INÍCIO: BUSCA
 function buscarNoLigfood() {
