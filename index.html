@@ -220,6 +220,131 @@
         return true;
       }
 
+// INÍCIO: GERENCIAMENTO DE PEDIDOS
+async function carregarPedidosAdmin() {
+  const { data: pedidos, error } = await banco
+    .from("pedidos")
+    .select("*")
+    .order("criado_em", { ascending: false });
+
+  if (error) {
+    informar("Erro ao carregar pedidos: " + error.message);
+    return;
+  }
+
+  let area = document.getElementById("listaPedidosAdmin");
+
+  if (!area) {
+    area = document.createElement("div");
+    area.id = "listaPedidosAdmin";
+    document.getElementById("master-painel").appendChild(area);
+  }
+
+  area.innerHTML = "<h3>📦 Gerenciamento de pedidos</h3>";
+
+  const nomesStatus = {
+    pending: "Recebido",
+    received: "Recebido",
+    preparing: "Em preparação",
+    out_for_delivery: "Saiu para entrega",
+    delivered: "Entregue",
+    cancelled: "Cancelado"
+  };
+
+  if (!pedidos || pedidos.length === 0) {
+    area.textContent = "Nenhum pedido recebido ainda.";
+    return;
+  }
+
+  pedidos.forEach(function(pedido) {
+    const cartao = document.createElement("article");
+    cartao.style.border = "1px solid #ccc";
+    cartao.style.padding = "12px";
+    cartao.style.margin = "12px 0";
+    cartao.style.borderRadius = "8px";
+
+    const titulo = document.createElement("h4");
+    titulo.textContent = "Pedido #" + pedido.id;
+
+    const cliente = document.createElement("p");
+    cliente.textContent = "Cliente: " + (pedido.nome_cliente || "Não informado");
+
+    const telefone = document.createElement("p");
+    telefone.textContent = "Telefone: " + (pedido.telefone_cliente || "Não informado");
+
+    const endereco = document.createElement("p");
+    endereco.textContent = "Endereço: " + (pedido.endereco_entrega || "Não informado");
+
+    const total = document.createElement("p");
+    total.textContent = "Total: " + Number(pedido.total || 0).toLocaleString(
+      "pt-BR", { style: "currency", currency: "BRL" }
+    );
+
+    const pagamento = document.createElement("p");
+    pagamento.textContent = "Pagamento: " + (pedido.forma_pagamento || "Não informado");
+
+    const status = document.createElement("p");
+    status.textContent = "Status: " + (nomesStatus[pedido.status] || pedido.status);
+
+    const itens = document.createElement("pre");
+    itens.style.whiteSpace = "pre-wrap";
+    itens.textContent = "Itens: " + (
+      typeof pedido.itens === "string"
+        ? pedido.itens
+        : JSON.stringify(pedido.itens || [], null, 2)
+    );
+
+    const seletor = document.createElement("select");
+
+    [
+      ["pending", "Recebido"],
+      ["preparing", "Em preparação"],
+      ["out_for_delivery", "Saiu para entrega"],
+      ["delivered", "Entregue"],
+      ["cancelled", "Cancelado"]
+    ].forEach(function(opcao) {
+      const elemento = document.createElement("option");
+      elemento.value = opcao[0];
+      elemento.textContent = opcao[1];
+      if (pedido.status === opcao[0]) elemento.selected = true;
+      seletor.appendChild(elemento);
+    });
+
+    const botao = document.createElement("button");
+    botao.textContent = "Atualizar status";
+
+    botao.onclick = async function() {
+      const { error } = await banco
+        .from("pedidos")
+        .update({ status: seletor.value })
+        .eq("id", pedido.id);
+
+      if (error) {
+        informar("Erro ao atualizar pedido: " + error.message);
+        return;
+      }
+
+      informar("Status do pedido atualizado!");
+      await carregarPedidosAdmin();
+    };
+
+    cartao.appendChild(titulo);
+    cartao.appendChild(cliente);
+    cartao.appendChild(telefone);
+    cartao.appendChild(endereco);
+    cartao.appendChild(itens);
+    cartao.appendChild(total);
+    cartao.appendChild(pagamento);
+    cartao.appendChild(status);
+    cartao.appendChild(seletor);
+    cartao.appendChild(botao);
+
+    area.appendChild(cartao);
+  });
+}
+// FIM: GERENCIAMENTO DE PEDIDOS
+         
+         
          // INÍCIO: LISTAR E ATIVAR/DESATIVAR RESTAURANTES
 async function carregarRestaurantesAdmin() {
   const { data: restaurantes, error } = await banco
