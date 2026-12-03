@@ -406,11 +406,9 @@ async function finalizarPedidoLigfood(
   }
 
   try {
-    const { data, error } = await banco
-      .from("pedidos")
-      .insert([pedido])
-      .select();
-
+    const { error } = await banco
+  .from("pedidos")
+  .insert([pedido]);
     if (error) {
       throw error;
     }
