@@ -208,7 +208,7 @@ async function finalizarPedidoLigfood(
     desconto: 0,
     total: total,
     forma_pagamento: pagamento,
-    "observações": observacoes,
+    "observacoes": observacoes,
     status: "pending"
   };
 
