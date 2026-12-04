@@ -237,6 +237,22 @@ function mostrarCarrinhoLigfood() {
   cabecalho.appendChild(fechar);
   conteudo.appendChild(cabecalho);
 
+   // ==========================================
+// IDENTIFICAÇÃO DO RESTAURANTE NO CARRINHO
+// INÍCIO
+// ==========================================
+
+const nomeRestauranteCarrinho = criarElementoLigfood(
+  "p",
+  "nome-restaurante-carrinho",
+  "Pedido de: " +
+  (window.carrinhoLigfood[0]?.restaurante_nome || "Restaurante")
+);
+
+conteudo.appendChild(nomeRestauranteCarrinho);
+
+// FIM — IDENTIFICAÇÃO DO RESTAURANTE
+
   if (window.carrinhoLigfood.length === 0) {
     const vazio = criarElementoLigfood(
       "p",
