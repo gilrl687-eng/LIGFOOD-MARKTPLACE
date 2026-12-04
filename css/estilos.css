@@ -631,6 +631,95 @@ body {
 
 /* FIM — CARRINHO FIXO */
 
+
+
+/* ==========================================
+   LIGFOOD — JANELA DO CARRINHO
+   INÍCIO
+   ========================================== */
+
+/* Área que cobre a tela */
+.painel-carrinho-ligfood:not([hidden]) {
+  display: block !important;
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  z-index: 10000 !important;
+  overflow-y: auto !important;
+}
+
+/* Fundo escuro */
+.fundo-painel-carrinho {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.65);
+  z-index: 1;
+}
+
+/* Janela do carrinho */
+.conteudo-painel-carrinho {
+  position: relative;
+  z-index: 2;
+  background: #ffffff;
+  width: calc(100% - 24px);
+  max-width: 520px;
+  max-height: 90vh;
+  overflow-y: auto;
+  margin: 5vh auto;
+  padding: 20px;
+  border-radius: 16px;
+  box-sizing: border-box;
+  box-shadow: 0 5px 25px rgba(0, 0, 0, 0.25);
+}
+
+/* Cabeçalho */
+.cabecalho-carrinho {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 18px;
+}
+
+.botao-fechar-carrinho {
+  border: none;
+  background: #eeeeee;
+  border-radius: 50%;
+  width: 38px;
+  height: 38px;
+  font-size: 25px;
+  cursor: pointer;
+}
+
+/* Produtos */
+.item-carrinho {
+  padding: 12px 0;
+  border-bottom: 1px solid #dddddd;
+}
+
+.controles-carrinho {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 0;
+  flex-wrap: wrap;
+}
+
+/* Total */
+.resumo-carrinho {
+  background: #f1f8f3;
+  padding: 14px;
+  border-radius: 10px;
+  margin: 15px 0;
+}
+
+.total-carrinho {
+  font-size: 20px;
+  font-weight: bold;
+  color: #168a45;
+}
+
+/* FIM — JANELA DO CARRINHO */
 /* =====================================================
    FIM DO CSS — LIGFOOD DELIVERY
    ===================================================== */
