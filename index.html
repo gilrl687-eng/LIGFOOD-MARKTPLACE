@@ -448,7 +448,65 @@
         });
       }
       // FIM: CONFIGURAÇÕES
+// ==================================================
+// INÍCIO: ENVIAR IMAGENS PARA O SUPABASE STORAGE
+// ==================================================
 
+async function enviarImagemLigfood(arquivo, pasta) {
+  if (!arquivo) return null;
+
+  const tiposPermitidos = [
+    "image/jpeg",
+    "image/png",
+    "image/webp"
+  ];
+
+  if (!tiposPermitidos.includes(arquivo.type)) {
+    throw new Error(
+      "Use somente imagens JPG, PNG ou WEBP."
+    );
+  }
+
+  if (arquivo.size > 5 * 1024 * 1024) {
+    throw new Error(
+      "A imagem não pode ultrapassar 5 MB."
+    );
+  }
+
+  const extensoes = {
+    "image/jpeg": "jpg",
+    "image/png": "png",
+    "image/webp": "webp"
+  };
+
+  const nomeArquivo =
+    pasta + "/" +
+    Date.now() + "-" +
+    Math.random().toString(36).slice(2) +
+    "." + extensoes[arquivo.type];
+
+  const resultado = await banco.storage
+    .from("imagens-ligfood")
+    .upload(nomeArquivo, arquivo, {
+      cacheControl: "3600",
+      upsert: false,
+      contentType: arquivo.type
+    });
+
+  if (resultado.error) {
+    throw resultado.error;
+  }
+
+  const endereco = banco.storage
+    .from("imagens-ligfood")
+    .getPublicUrl(resultado.data.path);
+
+  return endereco.data.publicUrl;
+}
+
+// ==================================================
+// FIM: ENVIAR IMAGENS PARA O SUPABASE STORAGE
+// ==================================================
 
       // INÍCIO: VARIÁVEIS DO ALARME
       let pedidosConhecidos = null;
