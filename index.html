@@ -385,7 +385,1656 @@
     </section>
   </main>
   <!-- FIM: TELA DO CLIENTE -->
+<!-- ============================================
+     LIGFOOD MARKETPLACE
+     ARQUIVO: index.html
+     VERSÃO: PAINEL MASTER + PRODUTOS POR RESTAURANTE
+     ============================================ -->
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#168a45">
+  <meta name="description" content="LIGFOOD - Marketplace de delivery">
+  <title>LIGFOOD - Seu Delivery</title>
 
+  <!-- INÍCIO: CSS PRINCIPAL -->
+  <link rel="stylesheet" href="css/estilos.css?v=5">
+  <!-- FIM: CSS PRINCIPAL -->
+
+  <!-- INÍCIO: ESTILOS DO PAINEL MASTER -->
+  <style>
+    .area-master {
+      max-width: 700px;
+      margin: 30px auto;
+      padding: 20px;
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 2px 12px #0001;
+    }
+
+    .area-master input,
+    .area-master select,
+    .area-master textarea,
+    .area-master button {
+      display: block;
+      width: 100%;
+      box-sizing: border-box;
+      padding: 12px;
+      margin: 10px 0;
+      border-radius: 7px;
+      border: 1px solid #ccc;
+      font-size: 16px;
+    }
+
+    .area-master button {
+      background: #168a45;
+      color: white;
+      border: 0;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .area-master button:disabled {
+      opacity: .6;
+      cursor: wait;
+    }
+
+    .area-master .botao-secundario {
+      background: #555;
+    }
+
+    .master-painel {
+      display: none;
+    }
+
+    .mensagem-master {
+      padding: 10px;
+      margin-top: 10px;
+      background: #f1f1f1;
+      border-radius: 7px;
+      overflow-wrap: anywhere;
+    }
+
+    .contador-pedidos {
+      padding: 14px;
+      margin: 12px 0;
+      border-radius: 8px;
+      background: #f1f1f1;
+      font-size: 18px;
+      font-weight: bold;
+    }
+
+    .pedido-novo {
+      border: 2px solid #e5a000 !important;
+      background: #fff8df !important;
+    }
+
+    /* INÍCIO: CORES DOS RESTAURANTES NOS PEDIDOS */
+    .grupo-restaurante-admin {
+      --cor-restaurante: #168a45;
+      border: 1px solid var(--cor-restaurante);
+      border-left: 8px solid var(--cor-restaurante);
+      border-radius: 13px;
+      padding: 14px;
+      margin: 20px 0;
+      background: #fff;
+      box-shadow: 0 2px 8px #0000000d;
+    }
+
+    .grupo-restaurante-admin.cor-restaurante-0 { --cor-restaurante: #168a45; }
+    .grupo-restaurante-admin.cor-restaurante-1 { --cor-restaurante: #2878c8; }
+    .grupo-restaurante-admin.cor-restaurante-2 { --cor-restaurante: #e58a19; }
+    .grupo-restaurante-admin.cor-restaurante-3 { --cor-restaurante: #8755bd; }
+    .grupo-restaurante-admin.cor-restaurante-4 { --cor-restaurante: #d14d72; }
+    .grupo-restaurante-admin.cor-restaurante-5 { --cor-restaurante: #168c91; }
+    .grupo-restaurante-admin.cor-restaurante-6 { --cor-restaurante: #64748b; }
+    .grupo-restaurante-admin.cor-restaurante-7 { --cor-restaurante: #a16b35; }
+
+    .titulo-grupo-restaurante {
+      color: var(--cor-restaurante);
+      margin: 0 0 12px;
+      font-size: 20px;
+      overflow-wrap: anywhere;
+    }
+    /* FIM: CORES DOS RESTAURANTES NOS PEDIDOS */
+
+    .cartao-pedido-admin {
+      border: 1px solid #d5d5d5;
+      padding: 13px;
+      margin: 12px 0;
+      border-radius: 9px;
+      background: #fff;
+      overflow-wrap: anywhere;
+      min-width: 0;
+    }
+
+    .cartao-pedido-admin h4 {
+      margin-top: 0;
+      color: #222;
+    }
+
+    .cartao-pedido-admin p {
+      margin: 8px 0;
+    }
+
+    .status-pedido-admin {
+      padding: 9px;
+      background: #f1f1f1;
+      border-radius: 7px;
+      font-weight: bold;
+    }
+
+    .pedido-vazio-admin {
+      padding: 14px;
+      background: #f5f5f5;
+      border-radius: 8px;
+    }
+
+    /* INÍCIO: AÇÕES DOS PEDIDOS */
+    .acoes-pedido-admin {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+      min-height: 48px;
+      align-items: stretch;
+    }
+
+    .acoes-pedido-admin button {
+      flex: 1 1 130px;
+      width: auto;
+      margin: 0;
+      min-height: 45px;
+    }
+
+    .botao-aceitar-pedido {
+      background: #168a45 !important;
+    }
+
+    .botao-cancelar-pedido {
+      background: #b42318 !important;
+    }
+
+    .area-status-pedido {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid #ddd;
+    }
+
+    .area-status-pedido label {
+      display: block;
+      font-weight: bold;
+      margin-bottom: 5px;
+    }
+
+    .area-status-pedido select {
+      margin: 5px 0 10px;
+    }
+
+    .botao-salvar-status {
+      background: #315b86 !important;
+    }
+
+    .botao-teste-som {
+      display: inline-block !important;
+      width: auto !important;
+      padding: 10px 15px !important;
+      margin: 5px 0 12px !important;
+      border-radius: 20px !important;
+      font-size: 14px !important;
+      background: #315b86 !important;
+    }
+
+    .aviso-novo-pedido {
+      padding: 10px;
+      margin: 10px 0;
+      border-radius: 8px;
+      background: #fff0c2;
+      color: #8a4b00;
+      font-weight: bold;
+    }
+    /* FIM: AÇÕES DOS PEDIDOS */
+
+    /* INÍCIO: RESTAURANTES E PRODUTOS */
+    .restaurante-admin {
+      --cor-restaurante: #168a45;
+      border: 1px solid var(--cor-restaurante);
+      border-left: 8px solid var(--cor-restaurante);
+      border-radius: 12px;
+      padding: 12px;
+      margin: 14px 0;
+      background: #fff;
+    }
+
+    .restaurante-admin.cor-restaurante-0 { --cor-restaurante: #168a45; }
+    .restaurante-admin.cor-restaurante-1 { --cor-restaurante: #2878c8; }
+    .restaurante-admin.cor-restaurante-2 { --cor-restaurante: #e58a19; }
+    .restaurante-admin.cor-restaurante-3 { --cor-restaurante: #8755bd; }
+    .restaurante-admin.cor-restaurante-4 { --cor-restaurante: #d14d72; }
+    .restaurante-admin.cor-restaurante-5 { --cor-restaurante: #168c91; }
+    .restaurante-admin.cor-restaurante-6 { --cor-restaurante: #64748b; }
+    .restaurante-admin.cor-restaurante-7 { --cor-restaurante: #a16b35; }
+
+    .restaurante-admin h4 {
+      color: var(--cor-restaurante);
+      margin: 5px 0 10px;
+      font-size: 18px;
+    }
+
+    .produto-admin {
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      padding: 10px;
+      margin: 9px 0;
+      background: #fafafa;
+    }
+
+    .produto-admin p {
+      margin: 5px 0;
+      overflow-wrap: anywhere;
+    }
+
+    .produto-admin-acoes {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .produto-admin-acoes button {
+      flex: 1 1 120px;
+      margin: 5px 0;
+      font-size: 14px;
+    }
+
+    .produto-admin-acoes .botao-excluir-produto {
+      background: #b42318;
+    }
+
+    .restaurante-admin .botao-ativar-restaurante {
+      background: #315b86;
+      font-size: 14px;
+    }
+
+    .produtos-vazios {
+      color: #777;
+      font-size: 14px;
+      padding: 8px;
+    }
+
+    .form-produto-restaurante {
+      margin: 15px 0;
+      padding: 12px;
+      border: 1px dashed #168a45;
+      border-radius: 9px;
+      background: #f5fbf6;
+    }
+
+    .form-produto-restaurante strong {
+      display: block;
+      margin-bottom: 8px;
+      color: #168a45;
+    }
+    /* FIM: RESTAURANTES E PRODUTOS */
+
+    body.master-aberto #inicio,
+    body.master-aberto #rodape {
+      display: none !important;
+    }
+
+    body.master-aberto .area-master {
+      max-width: 1000px;
+      margin: 15px auto;
+    }
+
+    @media (max-width: 600px) {
+      .area-master {
+        margin: 10px;
+        padding: 13px;
+      }
+
+      .grupo-restaurante-admin,
+      .restaurante-admin {
+        padding: 10px;
+      }
+
+      .titulo-grupo-restaurante {
+        font-size: 18px;
+      }
+
+      .acoes-pedido-admin {
+        flex-direction: column;
+      }
+
+      .acoes-pedido-admin button {
+        width: 100%;
+        flex: 1 1 auto;
+      }
+
+      .produto-admin-acoes {
+        flex-direction: column;
+      }
+    }
+  </style>
+  <!-- FIM: ESTILOS DO PAINEL MASTER -->
+</head>
+
+<body>
+
+<!-- INÍCIO: MENU COM ACESSO AOS PARCEIROS -->
+<nav class="menu-principal">
+  <a href="#inicio">Início</a>
+  <a href="#restaurantes">Restaurantes</a>
+  <a href="#categorias">Categorias</a>
+  <a href="#seja-parceiro">Seja parceiro</a>
+  <a href="#area-master">Área Master</a>
+</nav>
+<!-- FIM: MENU COM ACESSO AOS PARCEIROS -->
+
+
+
+     
+  <!-- INÍCIO: TELA DO CLIENTE -->
+  <main class="conteudo" id="inicio">
+    <h2 class="titulo-secao">Seu delivery, perto de você!</h2>
+    <p class="texto-suave">
+      Encontre seus restaurantes favoritos e peça sem sair de casa.
+    </p>
+
+    <input
+      type="search"
+      id="campo-busca"
+      class="campo-busca"
+      placeholder="Buscar restaurantes ou comidas..."
+      aria-label="Buscar restaurantes ou comidas"
+    >
+
+    <section id="categorias">
+      <h2 class="titulo-secao">Categorias</h2>
+      <div class="lista-categorias">
+        <span class="categoria-item">🍔 Hambúrguer</span>
+        <span class="categoria-item">🍕 Pizza</span>
+        <span class="categoria-item">🍗 Frango</span>
+        <span class="categoria-item">🍱 Marmitex</span>
+        <span class="categoria-item">🥗 Saladas</span>
+        <span class="categoria-item">🍰 Sobremesas</span>
+      </div>
+    </section>
+
+    <section id="restaurantes">
+      <h2 class="titulo-secao">Restaurantes parceiros</h2>
+      <div class="grade-cartoes">
+        <div id="listaRestaurantes">
+          <p>Carregando restaurantes...</p>
+        </div>
+      </div>
+    </section>
+  </main>
+  <!-- FIM: TELA DO CLIENTE -->
+
+  <!-- INÍCIO: ÁREA MASTER -->
+  <section class="area-master" id="area-master">
+    <h2>🔐 Área Master LIGFOOD</h2>
+
+    <!-- INÍCIO: LOGIN MASTER -->
+    <div id="master-login">
+      <p>Entre com seu e-mail e senha de administrador.</p>
+      <input type="email" id="master-email"
+        placeholder="E-mail do administrador"
+        autocomplete="username">
+      <input type="password" id="master-senha"
+        placeholder="Sua senha"
+        autocomplete="current-password">
+      <button type="button" id="master-entrar">
+        Entrar no Painel Master
+      </button>
+    </div>
+    <!-- FIM: LOGIN MASTER -->
+
+    <!-- INÍCIO: PAINEL MASTER -->
+    <div id="master-painel" class="master-painel">
+      <h3>Painel de administração</h3>
+      <p id="master-identificacao"></p>
+
+      <!-- INÍCIO: ALERTA SONORO -->
+      <section id="area-alerta-pedidos">
+        <hr>
+        <h3>🔔 Alerta de novos pedidos</h3>
+        <p id="estado-som-pedidos">
+          Toque no botão para testar e liberar o som.
+        </p>
+        <button type="button" class="botao-teste-som"
+          id="master-testar-som">
+          🔊 Testar som
+        </button>
+        <hr>
+      </section>
+      <!-- FIM: ALERTA SONORO -->
+
+      <!-- INÍCIO: LISTA DE PEDIDOS -->
+      <div id="listaPedidosAdmin">
+        <h3>📦 Pedidos por restaurante</h3>
+        <p>Os pedidos aparecerão aqui.</p>
+      </div>
+      <!-- FIM: LISTA DE PEDIDOS -->
+
+      <hr>
+      <h3>🍽️ Cadastrar restaurante</h3>
+
+      <!-- INÍCIO: FORMULÁRIO DE RESTAURANTE -->
+      <form id="form-restaurante">
+        <input id="restaurante-nome" type="text"
+          placeholder="Nome do restaurante" required>
+        <input id="restaurante-categoria" type="text"
+          placeholder="Categoria (ex.: Lanches)" required>
+        <textarea id="restaurante-descricao"
+          placeholder="Descrição do restaurante"></textarea>
+        <button type="submit">Cadastrar restaurante</button>
+      </form>
+      <!-- FIM: FORMULÁRIO DE RESTAURANTE -->
+
+      <!-- INÍCIO: RESTAURANTES E PRODUTOS ORGANIZADOS -->
+      <div id="listaRestaurantesAdmin">
+        <h3>Restaurantes e produtos cadastrados</h3>
+        <p>Carregando...</p>
+      </div>
+      <!-- FIM: RESTAURANTES E PRODUTOS ORGANIZADOS -->
+
+      <!-- INÍCIO: BOTÃO SAIR -->
+      <button type="button" class="botao-secundario" id="master-sair">
+        Sair do Painel Master
+      </button>
+      <!-- FIM: BOTÃO SAIR -->
+    </div>
+    <!-- FIM: PAINEL MASTER -->
+
+    <div id="master-mensagem" class="mensagem-master" role="status">
+      Área administrativa protegida.
+    </div>
+  </section>
+  <!-- FIM: ÁREA MASTER -->
+
+  <!-- INÍCIO: RODAPÉ -->
+  <footer class="rodape" id="rodape">
+    <p>LIGFOOD Marketplace © 2026</p>
+    <p>Seu delivery, perto de você!</p>
+  </footer>
+  <!-- FIM: RODAPÉ -->
+
+  <!-- INÍCIO: BIBLIOTECAS E ARQUIVOS -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase.js"></script>
+  <script src="js/aplicativo.js"></script>
+  <!-- FIM: BIBLIOTECAS E ARQUIVOS -->
+
+  <!-- INÍCIO: FUNÇÕES DO PAINEL MASTER -->
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+
+      // INÍCIO: CONFIGURAÇÕES MASTER
+      const banco = window.bancoLigfood;
+      const emailMaster = "gilrl218@gmail.com";
+
+      const login = document.getElementById("master-login");
+      const painel = document.getElementById("master-painel");
+      const mensagem = document.getElementById("master-mensagem");
+      const identificacao = document.getElementById("master-identificacao");
+
+      function informar(texto) {
+        mensagem.textContent = texto;
+      }
+      // FIM: CONFIGURAÇÕES MASTER
+
+
+      // INÍCIO: CONTROLE DO ALARME SONORO
+      let pedidosConhecidos = null;
+      let intervaloAtualizacaoPedidos = null;
+      let intervaloAlarme = null;
+      let contextoAudio = null;
+      let somAtivado = false;
+      let consultaPedidosEmAndamento = false;
+      let numeroToques = 0;
+      let quantidadePendentesAtual = 0;
+      let assinaturaPedidos = "";
+      let canalPedidosRealtime = null;
+
+      const botaoTestarSom = document.getElementById("master-testar-som");
+      const estadoSom = document.getElementById("estado-som-pedidos");
+
+      function atualizarEstadoSom(texto) {
+        estadoSom.textContent = texto;
+      }
+
+      // INÍCIO: PREPARAR ÁUDIO
+      async function prepararAudio() {
+        const AudioContext =
+          window.AudioContext || window.webkitAudioContext;
+
+        if (!AudioContext) {
+          throw new Error("Este navegador não oferece suporte ao áudio.");
+        }
+
+        if (!contextoAudio) {
+          contextoAudio = new AudioContext();
+        }
+
+        if (contextoAudio.state === "suspended") {
+          await contextoAudio.resume();
+        }
+
+        return true;
+      }
+      // FIM: PREPARAR ÁUDIO
+
+      // INÍCIO: TOCAR BIP
+      function tocarBip() {
+        if (!contextoAudio || !somAtivado) return;
+
+        if (contextoAudio.state === "suspended") {
+          contextoAudio.resume().then(function () {
+            tocarBip();
+          }).catch(function (erro) {
+            console.error("Erro ao retomar áudio:", erro);
+          });
+          return;
+        }
+
+        try {
+          const agora = contextoAudio.currentTime;
+          const oscilador = contextoAudio.createOscillator();
+          const volume = contextoAudio.createGain();
+          const frequencias = [880, 660, 990, 740];
+          const frequencia = frequencias[numeroToques % frequencias.length];
+
+          numeroToques++;
+
+          oscilador.type = "square";
+          oscilador.frequency.setValueAtTime(frequencia, agora);
+
+          volume.gain.setValueAtTime(0.001, agora);
+          volume.gain.exponentialRampToValueAtTime(0.25, agora + 0.025);
+          volume.gain.setValueAtTime(0.25, agora + 0.18);
+          volume.gain.exponentialRampToValueAtTime(0.001, agora + 0.28);
+
+          oscilador.connect(volume);
+          volume.connect(contextoAudio.destination);
+          oscilador.start(agora);
+          oscilador.stop(agora + 0.30);
+
+        } catch (erro) {
+          console.error("Erro ao tocar alarme:", erro);
+        }
+      }
+      // FIM: TOCAR BIP
+
+      // INÍCIO: INICIAR ALARME
+      function iniciarAlarme() {
+        if (!somAtivado || intervaloAlarme) return;
+        if (quantidadePendentesAtual <= 0) return;
+
+        atualizarEstadoSom(
+          "🚨 " + quantidadePendentesAtual +
+          " pedido(s) aguardando! Alarme ativado."
+        );
+
+        tocarBip();
+
+        intervaloAlarme = setInterval(function () {
+          if (quantidadePendentesAtual <= 0) {
+            pararAlarme();
+            return;
+          }
+
+          tocarBip();
+        }, 650);
+      }
+      // FIM: INICIAR ALARME
+
+      // INÍCIO: PARAR ALARME
+      function pararAlarme() {
+        if (intervaloAlarme) {
+          clearInterval(intervaloAlarme);
+          intervaloAlarme = null;
+        }
+
+        if (somAtivado) {
+          atualizarEstadoSom("✅ Som liberado. Aguardando novos pedidos.");
+        } else {
+          atualizarEstadoSom("🔇 Som ainda não foi liberado.");
+        }
+      }
+      // FIM: PARAR ALARME
+
+      // INÍCIO: TESTAR E LIBERAR SOM
+      botaoTestarSom.addEventListener("click", async function () {
+        try {
+          await prepararAudio();
+          somAtivado = true;
+          numeroToques = 0;
+
+          atualizarEstadoSom("🔊 Som liberado. Alertas automáticos ativados.");
+
+          const frequenciasTeste = [880, 660, 990, 740];
+
+          frequenciasTeste.forEach(function (frequencia, indice) {
+            const inicio = contextoAudio.currentTime + indice * 0.35;
+            const oscilador = contextoAudio.createOscillator();
+            const volume = contextoAudio.createGain();
+
+            oscilador.type = "square";
+            oscilador.frequency.setValueAtTime(frequencia, inicio);
+
+            volume.gain.setValueAtTime(0.001, inicio);
+            volume.gain.exponentialRampToValueAtTime(0.25, inicio + 0.025);
+            volume.gain.setValueAtTime(0.25, inicio + 0.18);
+            volume.gain.exponentialRampToValueAtTime(0.001, inicio + 0.28);
+
+            oscilador.connect(volume);
+            volume.connect(contextoAudio.destination);
+
+            oscilador.start(inicio);
+            oscilador.stop(inicio + 0.30);
+          });
+
+          informar("Som liberado. O LIGFOOD está pronto para alertar novos pedidos.");
+
+          if (quantidadePendentesAtual > 0) {
+            iniciarAlarme();
+          }
+
+        } catch (erro) {
+          atualizarEstadoSom("Não foi possível ativar o som.");
+          informar("Erro no teste de som: " + erro.message);
+        }
+      });
+      // FIM: TESTAR E LIBERAR SOM
+
+      // FIM: CONTROLE DO ALARME SONORO
+
+
+      // INÍCIO: VERIFICAR AUTORIZAÇÃO MASTER
+      async function verificarMaster(usuario) {
+        if (!usuario || usuario.email !== emailMaster) {
+          throw new Error("Esta conta não está autorizada como Master.");
+        }
+
+        const { data, error } = await banco
+          .from("admin_users")
+          .select("user_id")
+          .eq("user_id", usuario.id)
+          .maybeSingle();
+
+        if (error) throw error;
+
+        if (!data) {
+          throw new Error("Sua conta não possui autorização Master.");
+        }
+
+        return true;
+      }
+      // FIM: VERIFICAR AUTORIZAÇÃO MASTER
+
+
+      // INÍCIO: ATUALIZAR STATUS DO PEDIDO
+      async function salvarStatusPedido(pedidoId, novoStatus, botao) {
+        botao.disabled = true;
+        const textoOriginal = botao.textContent;
+        botao.textContent = "Salvando...";
+
+        try {
+          const resultado = await banco
+            .from("pedidos")
+            .update({ status: novoStatus })
+            .eq("id", pedidoId)
+            .select("id,status")
+            .maybeSingle();
+
+          if (resultado.error || !resultado.data) {
+            throw new Error(
+              resultado.error
+                ? resultado.error.message
+                : "Nenhuma linha foi atualizada."
+            );
+          }
+
+          informar("✅ Status do pedido #" + pedidoId + " atualizado.");
+
+          setTimeout(carregarPedidosAdmin, 200);
+
+        } catch (erro) {
+          informar("Não foi possível atualizar o pedido: " + erro.message);
+          botao.disabled = false;
+          botao.textContent = textoOriginal;
+        }
+      }
+      // FIM: ATUALIZAR STATUS DO PEDIDO
+
+
+      // INÍCIO: GERENCIAMENTO DE PEDIDOS
+      async function carregarPedidosAdmin() {
+        if (consultaPedidosEmAndamento) return;
+        if (!banco) return;
+
+        consultaPedidosEmAndamento = true;
+
+        try {
+          // INÍCIO: BUSCAR PEDIDOS
+          const resultadoPedidos = await banco
+            .from("pedidos")
+            .select("*")
+            .order("criado_em", { ascending: false });
+
+          if (resultadoPedidos.error) {
+            informar("Erro ao carregar pedidos: " + resultadoPedidos.error.message);
+            return;
+          }
+
+          const pedidos = resultadoPedidos.data || [];
+          // FIM: BUSCAR PEDIDOS
+
+          // INÍCIO: BUSCAR RESTAURANTES
+          const resultadoRestaurantes = await banco
+            .from("restaurantes")
+            .select("id,nome");
+
+          if (resultadoRestaurantes.error) {
+            informar("Erro ao identificar restaurantes: " + resultadoRestaurantes.error.message);
+            return;
+          }
+
+          const restaurantes = resultadoRestaurantes.data || [];
+          const nomesRestaurantes = new Map();
+
+          restaurantes.forEach(function (restaurante) {
+            nomesRestaurantes.set(String(restaurante.id), restaurante.nome);
+          });
+          // FIM: BUSCAR RESTAURANTES
+
+          // INÍCIO: DETECTAR PEDIDOS NOVOS
+          const idsAtuais = pedidos.map(function (pedido) {
+            return String(pedido.id);
+          });
+
+          const novosPendentes = pedidos.filter(function (pedido) {
+            return pedido.status === "pending" ||
+              pedido.status === "received";
+          });
+
+          quantidadePendentesAtual = novosPendentes.length;
+
+          if (pedidosConhecidos === null) {
+            pedidosConhecidos = new Set(idsAtuais);
+          } else {
+            const novosPedidos = pedidos.filter(function (pedido) {
+              return (
+                !pedidosConhecidos.has(String(pedido.id)) &&
+                (pedido.status === "pending" || pedido.status === "received")
+              );
+            });
+
+            if (novosPedidos.length > 0) {
+              informar("🚨 Chegou pedido novo! Confira o painel.");
+              if (somAtivado) iniciarAlarme();
+            }
+
+            idsAtuais.forEach(function (id) {
+              pedidosConhecidos.add(id);
+            });
+          }
+
+          if (quantidadePendentesAtual > 0 && somAtivado) {
+            iniciarAlarme();
+          } else if (quantidadePendentesAtual === 0) {
+            pararAlarme();
+          }
+          // FIM: DETECTAR PEDIDOS NOVOS
+
+          // INÍCIO: EVITAR ATUALIZAÇÃO DESNECESSÁRIA
+          const novaAssinatura = JSON.stringify({
+            pedidos: pedidos,
+            restaurantes: restaurantes
+          });
+
+          if (novaAssinatura === assinaturaPedidos) {
+            return;
+          }
+
+          assinaturaPedidos = novaAssinatura;
+
+          const posicaoTela = window.scrollY;
+          const area = document.getElementById("listaPedidosAdmin");
+          area.innerHTML = "<h3>📦 Pedidos por restaurante</h3>";
+
+          const nomesStatus = {
+            pending: "Recebido",
+            received: "Recebido",
+            preparing: "Em preparação",
+            out_for_delivery: "Saiu para entrega",
+            delivered: "Entregue",
+            cancelled: "Cancelado"
+          };
+
+          const contador = document.createElement("div");
+          contador.className = "contador-pedidos";
+          contador.textContent =
+            "🔔 Pedidos aguardando atendimento: " + quantidadePendentesAtual;
+          contador.style.color =
+            quantidadePendentesAtual > 0 ? "#b45309" : "#168a45";
+          area.appendChild(contador);
+
+          if (pedidos.length === 0) {
+            const vazio = document.createElement("p");
+            vazio.className = "pedido-vazio-admin";
+            vazio.textContent = "Nenhum pedido recebido ainda.";
+            area.appendChild(vazio);
+            return;
+          }
+          // FIM: EVITAR ATUALIZAÇÃO DESNECESSÁRIA
+
+
+          // INÍCIO: AGRUPAR PEDIDOS POR RESTAURANTE
+          const grupos = new Map();
+
+          pedidos.forEach(function (pedido) {
+            const idRestaurante = pedido.restaurante_id
+              ? String(pedido.restaurante_id)
+              : "sem-restaurante";
+
+            const nomeRestaurante = nomesRestaurantes.get(idRestaurante)
+              || "Restaurante não identificado";
+
+            if (!grupos.has(idRestaurante)) {
+              grupos.set(idRestaurante, {
+                nome: nomeRestaurante,
+                pedidos: []
+              });
+            }
+
+            grupos.get(idRestaurante).pedidos.push(pedido);
+          });
+
+          // INÍCIO: MOSTRAR GRUPOS COLORIDOS
+          let indiceCorRestaurante = 0;
+
+          grupos.forEach(function (grupo) {
+            const secao = document.createElement("section");
+            secao.className =
+              "grupo-restaurante-admin cor-restaurante-" +
+              (indiceCorRestaurante % 8);
+
+            indiceCorRestaurante++;
+
+            const titulo = document.createElement("h3");
+            titulo.className = "titulo-grupo-restaurante";
+            titulo.textContent =
+              "🍽️ " + grupo.nome + " — " +
+              grupo.pedidos.length + " pedido(s)";
+            secao.appendChild(titulo);
+
+            // INÍCIO: CARTÕES DOS PEDIDOS
+            grupo.pedidos.forEach(function (pedido) {
+              const pendente =
+                pedido.status === "pending" ||
+                pedido.status === "received";
+
+              const cartao = document.createElement("article");
+              cartao.className = "cartao-pedido-admin";
+
+              if (pendente) cartao.classList.add("pedido-novo");
+
+              const tituloPedido = document.createElement("h4");
+              tituloPedido.textContent = pendente
+                ? "🚨 NOVO PEDIDO #" + pedido.id
+                : "📦 PEDIDO #" + pedido.id;
+
+              const nomeLoja = document.createElement("p");
+              nomeLoja.textContent = "Restaurante: " + grupo.nome;
+              nomeLoja.style.fontWeight = "bold";
+
+              const cliente = document.createElement("p");
+              cliente.textContent =
+                "Cliente: " + (pedido.nome_cliente || "Não informado");
+
+              const telefone = document.createElement("p");
+              telefone.textContent =
+                "Telefone: " + (pedido.telefone_cliente || "Não informado");
+
+              const endereco = document.createElement("p");
+              endereco.textContent =
+                "Endereço: " + (pedido.endereco_entrega || "Não informado");
+
+              const itens = document.createElement("pre");
+              itens.style.whiteSpace = "pre-wrap";
+              itens.textContent = "Itens: " + (
+                typeof pedido.itens === "string"
+                  ? pedido.itens
+                  : JSON.stringify(pedido.itens || [], null, 2)
+              );
+
+              const total = document.createElement("p");
+              total.textContent = "Total: " +
+                Number(pedido.total || 0).toLocaleString("pt-BR", {
+                  style: "currency",
+                  currency: "BRL"
+                });
+
+              const pagamento = document.createElement("p");
+              pagamento.textContent =
+                "Pagamento: " + (pedido.forma_pagamento || "Não informado");
+
+              const status = document.createElement("p");
+              status.className = "status-pedido-admin";
+              status.textContent =
+                "Status: " + (nomesStatus[pedido.status] || pedido.status);
+
+              [
+                tituloPedido,
+                nomeLoja,
+                cliente,
+                telefone,
+                endereco,
+                itens,
+                total,
+                pagamento,
+                status
+              ].forEach(function (elemento) {
+                cartao.appendChild(elemento);
+              });
+
+              // INÍCIO: AÇÕES DOS PEDIDOS NOVOS
+              if (pendente) {
+                const aviso = document.createElement("div");
+                aviso.className = "aviso-novo-pedido";
+                aviso.textContent = "🚨 Pedido aguardando sua decisão";
+                cartao.appendChild(aviso);
+
+                const acoes = document.createElement("div");
+                acoes.className = "acoes-pedido-admin";
+
+                const aceitar = document.createElement("button");
+                aceitar.className = "botao-aceitar-pedido";
+                aceitar.textContent = "✅ Aceitar pedido";
+
+                const cancelar = document.createElement("button");
+                cancelar.className = "botao-cancelar-pedido";
+                cancelar.textContent = "❌ Cancelar pedido";
+
+                aceitar.onclick = async function () {
+                  aceitar.disabled = true;
+                  cancelar.disabled = true;
+                  aceitar.textContent = "Salvando...";
+                  await salvarStatusPedido(pedido.id, "preparing", aceitar);
+                };
+
+                cancelar.onclick = async function () {
+                  const confirmar = window.confirm(
+                    "Deseja realmente cancelar o pedido #" + pedido.id + "?"
+                  );
+
+                  if (!confirmar) return;
+
+                  aceitar.disabled = true;
+                  cancelar.disabled = true;
+                  cancelar.textContent = "Cancelando...";
+                  await salvarStatusPedido(pedido.id, "cancelled", cancelar);
+                };
+
+                acoes.appendChild(aceitar);
+                acoes.appendChild(cancelar);
+                cartao.appendChild(acoes);
+              }
+              // FIM: AÇÕES DOS PEDIDOS NOVOS
+
+              // INÍCIO: SELETOR DE STATUS DOS PEDIDOS
+              if (!pendente) {
+                const areaStatus = document.createElement("div");
+                areaStatus.className = "area-status-pedido";
+
+                const labelStatus = document.createElement("label");
+                labelStatus.textContent = "Alterar status do pedido:";
+
+                const seletorStatus = document.createElement("select");
+
+                const opcoesStatus = [
+                  ["preparing", "🟠 Em preparação"],
+                  ["out_for_delivery", "🚚 Saiu para entrega"],
+                  ["delivered", "✅ Entregue"],
+                  ["cancelled", "❌ Cancelado"]
+                ];
+
+                opcoesStatus.forEach(function (opcao) {
+                  const item = document.createElement("option");
+                  item.value = opcao[0];
+                  item.textContent = opcao[1];
+                  seletorStatus.appendChild(item);
+                });
+
+                seletorStatus.value = pedido.status;
+
+                const salvar = document.createElement("button");
+                salvar.className = "botao-salvar-status";
+                salvar.textContent = "Atualizar status";
+
+                salvar.onclick = function () {
+                  if (seletorStatus.value === pedido.status) {
+                    informar("Escolha um status diferente antes de atualizar.");
+                    return;
+                  }
+
+                  salvarStatusPedido(
+                    pedido.id,
+                    seletorStatus.value,
+                    salvar
+                  );
+                };
+
+                areaStatus.appendChild(labelStatus);
+                areaStatus.appendChild(seletorStatus);
+                areaStatus.appendChild(salvar);
+                cartao.appendChild(areaStatus);
+              }
+              // FIM: SELETOR DE STATUS DOS PEDIDOS
+
+              secao.appendChild(cartao);
+            });
+            // FIM: CARTÕES DOS PEDIDOS
+
+            area.appendChild(secao);
+          });
+          // FIM: MOSTRAR GRUPOS COLORIDOS
+
+          window.scrollTo(0, posicaoTela);
+
+        } catch (erro) {
+          informar("Erro ao carregar pedidos: " + erro.message);
+
+        } finally {
+          consultaPedidosEmAndamento = false;
+        }
+      }
+      // FIM: GERENCIAMENTO DE PEDIDOS
+
+
+      // INÍCIO: CONEXÃO EM TEMPO REAL COM SUPABASE
+      function iniciarRealtimePedidos() {
+        if (!banco || canalPedidosRealtime) return;
+
+        try {
+          canalPedidosRealtime = banco
+            .channel("ligfood-novos-pedidos")
+            .on(
+              "postgres_changes",
+              {
+                event: "INSERT",
+                schema: "public",
+                table: "pedidos"
+              },
+              function () {
+                informar("🚨 Novo pedido detectado! Atualizando painel...");
+                carregarPedidosAdmin();
+              }
+            )
+            .subscribe(function (status) {
+              if (status === "SUBSCRIBED") {
+                atualizarEstadoSom(
+                  somAtivado
+                    ? "🔊 Som liberado. Monitoramento em tempo real ativo."
+                    : "Toque em Testar som para liberar os alertas."
+                );
+              }
+
+              if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+                console.warn(
+                  "Realtime indisponível. A consulta automática continuará ativa."
+                );
+              }
+            });
+
+        } catch (erro) {
+          console.warn("Não foi possível iniciar Realtime:", erro);
+        }
+      }
+
+      async function pararRealtimePedidos() {
+        if (!banco || !canalPedidosRealtime) return;
+
+        try {
+          await banco.removeChannel(canalPedidosRealtime);
+        } catch (erro) {
+          console.warn("Erro ao encerrar Realtime:", erro);
+        }
+
+        canalPedidosRealtime = null;
+      }
+      // FIM: CONEXÃO EM TEMPO REAL COM SUPABASE
+
+
+      // INÍCIO: ATUALIZAÇÃO AUTOMÁTICA
+      function iniciarAtualizacaoAutomatica() {
+        if (intervaloAtualizacaoPedidos) {
+          clearInterval(intervaloAtualizacaoPedidos);
+        }
+
+        pedidosConhecidos = null;
+        assinaturaPedidos = "";
+
+        iniciarRealtimePedidos();
+        carregarPedidosAdmin();
+
+        intervaloAtualizacaoPedidos = setInterval(function () {
+          if (
+            painel.style.display !== "none" &&
+            document.visibilityState === "visible"
+          ) {
+            carregarPedidosAdmin();
+          }
+        }, 5000);
+      }
+
+      async function pararAtualizacaoAutomatica() {
+        if (intervaloAtualizacaoPedidos) {
+          clearInterval(intervaloAtualizacaoPedidos);
+          intervaloAtualizacaoPedidos = null;
+        }
+
+        await pararRealtimePedidos();
+
+        pedidosConhecidos = null;
+        assinaturaPedidos = "";
+        quantidadePendentesAtual = 0;
+        pararAlarme();
+      }
+      // FIM: ATUALIZAÇÃO AUTOMÁTICA
+
+
+      // INÍCIO: CARREGAR RESTAURANTES E PRODUTOS
+      async function carregarRestaurantesAdmin() {
+        const resultadoRestaurantes = await banco
+          .from("restaurantes")
+          .select("*")
+          .order("nome");
+
+        if (resultadoRestaurantes.error) {
+          informar("Erro ao carregar restaurantes: " +
+            resultadoRestaurantes.error.message);
+          return;
+        }
+
+        const restaurantes = resultadoRestaurantes.data || [];
+
+        const resultadoProdutos = await banco
+          .from("produtos")
+          .select("*")
+          .order("nome");
+
+        if (resultadoProdutos.error) {
+          informar("Erro ao carregar produtos: " +
+            resultadoProdutos.error.message);
+          return;
+        }
+
+        const produtos = resultadoProdutos.data || [];
+
+        // INÍCIO: MONTAR LISTA DE RESTAURANTES
+        const area = document.getElementById("listaRestaurantesAdmin");
+        area.innerHTML = "<h3>🏪 Restaurantes e seus produtos</h3>";
+
+        if (restaurantes.length === 0) {
+          const vazio = document.createElement("p");
+          vazio.textContent = "Nenhum restaurante cadastrado ainda.";
+          area.appendChild(vazio);
+        }
+
+        restaurantes.forEach(function (restaurante, indice) {
+          const secao = document.createElement("section");
+          secao.className =
+            "restaurante-admin cor-restaurante-" + (indice % 8);
+
+          const titulo = document.createElement("h4");
+          titulo.textContent =
+            "🍽️ " + restaurante.nome + " — " +
+            (restaurante.ativo ? "🟢 ATIVO" : "🔴 INATIVO");
+
+          secao.appendChild(titulo);
+
+          // INÍCIO: ATIVAR OU DESATIVAR RESTAURANTE
+          const botaoAtivar = document.createElement("button");
+          botaoAtivar.className = "botao-ativar-restaurante";
+          botaoAtivar.textContent = restaurante.ativo
+            ? "Desativar restaurante"
+            : "Ativar restaurante";
+
+          botaoAtivar.onclick = async function () {
+            botaoAtivar.disabled = true;
+
+            const { error } = await banco
+              .from("restaurantes")
+              .update({ ativo: !restaurante.ativo })
+              .eq("id", restaurante.id);
+
+            if (error) {
+              informar("Erro ao alterar restaurante: " + error.message);
+              botaoAtivar.disabled = false;
+              return;
+            }
+
+            informar(restaurante.ativo
+              ? "Restaurante desativado!"
+              : "Restaurante ativado!");
+
+            await carregarRestaurantesAdmin();
+
+            if (typeof carregarRestaurantes === "function") {
+              await carregarRestaurantes();
+            }
+          };
+
+          secao.appendChild(botaoAtivar);
+          // FIM: ATIVAR OU DESATIVAR RESTAURANTE
+
+
+          // INÍCIO: FORMULÁRIO DE PRODUTO DESTE RESTAURANTE
+          const formularioProduto = document.createElement("form");
+          formularioProduto.className = "form-produto-restaurante";
+
+          const tituloFormulario = document.createElement("strong");
+          tituloFormulario.textContent = "➕ Adicionar produto neste restaurante";
+
+          const campoNome = document.createElement("input");
+          campoNome.type = "text";
+          campoNome.placeholder = "Nome do produto";
+          campoNome.required = true;
+
+          const campoPreco = document.createElement("input");
+          campoPreco.type = "number";
+          campoPreco.min = "0.01";
+          campoPreco.step = "0.01";
+          campoPreco.placeholder = "Preço (ex.: 19.90)";
+          campoPreco.required = true;
+
+          const botaoAdicionar = document.createElement("button");
+          botaoAdicionar.type = "submit";
+          botaoAdicionar.textContent = "Cadastrar produto";
+
+          formularioProduto.appendChild(tituloFormulario);
+          formularioProduto.appendChild(campoNome);
+          formularioProduto.appendChild(campoPreco);
+          formularioProduto.appendChild(botaoAdicionar);
+
+          formularioProduto.addEventListener("submit", async function (evento) {
+            evento.preventDefault();
+
+            const nomeProduto = campoNome.value.trim();
+            const precoProduto = Number(campoPreco.value);
+
+            if (
+              !nomeProduto ||
+              !Number.isFinite(precoProduto) ||
+              precoProduto <= 0
+            ) {
+              informar("Confira o nome e o preço do produto.");
+              return;
+            }
+
+            botaoAdicionar.disabled = true;
+            botaoAdicionar.textContent = "Salvando...";
+
+            try {
+              const { error } = await banco
+                .from("produtos")
+                .insert([{
+                  restaurante_id: restaurante.id,
+                  nome: nomeProduto,
+                  preco: precoProduto
+                }]);
+
+              if (error) throw error;
+
+              informar("Produto cadastrado com sucesso!");
+
+              await carregarRestaurantesAdmin();
+
+              if (typeof carregarRestaurantes === "function") {
+                await carregarRestaurantes();
+              }
+
+            } catch (erro) {
+              informar("Erro ao cadastrar produto: " + erro.message);
+              botaoAdicionar.disabled = false;
+              botaoAdicionar.textContent = "Cadastrar produto";
+            }
+          });
+
+          secao.appendChild(formularioProduto);
+          // FIM: FORMULÁRIO DE PRODUTO DESTE RESTAURANTE
+
+
+          // INÍCIO: PRODUTOS DESTE RESTAURANTE
+          const produtosRestaurante = produtos.filter(function (produto) {
+            return String(produto.restaurante_id) === String(restaurante.id);
+          });
+
+          const tituloProdutos = document.createElement("p");
+          tituloProdutos.style.fontWeight = "bold";
+          tituloProdutos.textContent =
+            "📦 Produtos cadastrados: " + produtosRestaurante.length;
+
+          secao.appendChild(tituloProdutos);
+
+          if (produtosRestaurante.length === 0) {
+            const semProdutos = document.createElement("p");
+            semProdutos.className = "produtos-vazios";
+            semProdutos.textContent = "Este restaurante ainda não possui produtos.";
+            secao.appendChild(semProdutos);
+          }
+
+          produtosRestaurante.forEach(function (produto) {
+            const item = document.createElement("div");
+            item.className = "produto-admin";
+
+            const nome = document.createElement("p");
+            nome.style.fontWeight = "bold";
+            nome.textContent = produto.nome;
+
+            const preco = document.createElement("p");
+            preco.textContent = Number(produto.preco).toLocaleString("pt-BR", {
+              style: "currency",
+              currency: "BRL"
+            });
+
+            const acoes = document.createElement("div");
+            acoes.className = "produto-admin-acoes";
+
+            // INÍCIO: EDITAR PRODUTO
+            const editar = document.createElement("button");
+            editar.textContent = "✏️ Editar produto";
+
+            editar.onclick = async function () {
+              const novoNome = prompt("Novo nome:", produto.nome);
+              if (novoNome === null || !novoNome.trim()) return;
+
+              const novoPreco = prompt("Novo preço:", produto.preco);
+
+              if (
+                novoPreco === null ||
+                !Number.isFinite(Number(novoPreco)) ||
+                Number(novoPreco) <= 0
+              ) {
+                informar("Preço inválido.");
+                return;
+              }
+
+              const { error } = await banco
+                .from("produtos")
+                .update({
+                  nome: novoNome.trim(),
+                  preco: Number(novoPreco)
+                })
+                .eq("id", produto.id);
+
+              if (error) {
+                informar("Erro ao editar produto: " + error.message);
+                return;
+              }
+
+              informar("Produto atualizado com sucesso!");
+
+              await carregarRestaurantesAdmin();
+
+              if (typeof carregarRestaurantes === "function") {
+                await carregarRestaurantes();
+              }
+            };
+            // FIM: EDITAR PRODUTO
+
+            // INÍCIO: EXCLUIR PRODUTO
+            const excluir = document.createElement("button");
+            excluir.className = "botao-excluir-produto";
+            excluir.textContent = "🗑️ Excluir produto";
+
+            excluir.onclick = async function () {
+              if (!confirm(
+                "Tem certeza que deseja excluir " + produto.nome + "?"
+              )) {
+                return;
+              }
+
+              const { error } = await banco
+                .from("produtos")
+                .delete()
+                .eq("id", produto.id);
+
+              if (error) {
+                informar("Erro ao excluir produto: " + error.message);
+                return;
+              }
+
+              informar("Produto excluído com sucesso!");
+
+              await carregarRestaurantesAdmin();
+
+              if (typeof carregarRestaurantes === "function") {
+                await carregarRestaurantes();
+              }
+            };
+            // FIM: EXCLUIR PRODUTO
+
+            acoes.appendChild(editar);
+            acoes.appendChild(excluir);
+
+            item.appendChild(nome);
+            item.appendChild(preco);
+            item.appendChild(acoes);
+
+            secao.appendChild(item);
+          });
+          // FIM: PRODUTOS DESTE RESTAURANTE
+
+          area.appendChild(secao);
+        });
+        // FIM: MONTAR LISTA DE RESTAURANTES
+
+
+        // INÍCIO: PRODUTOS SEM RESTAURANTE
+        const produtosSemRestaurante = produtos.filter(function (produto) {
+          return !restaurantes.some(function (restaurante) {
+            return String(restaurante.id) === String(produto.restaurante_id);
+          });
+        });
+
+        if (produtosSemRestaurante.length > 0) {
+          const secaoSemRestaurante = document.createElement("section");
+          secaoSemRestaurante.className = "restaurante-admin";
+
+          const tituloSemRestaurante = document.createElement("h4");
+          tituloSemRestaurante.textContent = "⚠️ Produtos sem restaurante identificado";
+          secaoSemRestaurante.appendChild(tituloSemRestaurante);
+
+          produtosSemRestaurante.forEach(function (produto) {
+            const item = document.createElement("div");
+            item.className = "produto-admin";
+
+            const nome = document.createElement("p");
+            nome.textContent = produto.nome + " — " +
+              Number(produto.preco).toLocaleString("pt-BR", {
+                style: "currency",
+                currency: "BRL"
+              });
+
+            item.appendChild(nome);
+            secaoSemRestaurante.appendChild(item);
+          });
+
+          area.appendChild(secaoSemRestaurante);
+        }
+        // FIM: PRODUTOS SEM RESTAURANTE
+
+        // FIM: CARREGAR RESTAURANTES E PRODUTOS
+      }
+      // FIM: CARREGAR RESTAURANTES E PRODUTOS
+
+
+      // INÍCIO: ABRIR PAINEL MASTER
+      async function abrirPainel(usuario) {
+        await verificarMaster(usuario);
+
+        document.body.classList.add("master-aberto");
+        login.style.display = "none";
+        painel.style.display = "block";
+
+        identificacao.textContent = "Administrador: " + usuario.email;
+
+        await carregarRestaurantesAdmin();
+
+        iniciarAtualizacaoAutomatica();
+
+        informar(
+          "Acesso Master autorizado! Toque em Testar som para liberar os alertas."
+        );
+      }
+      // FIM: ABRIR PAINEL MASTER
+
+
+      // INÍCIO: ENTRAR NO PAINEL MASTER
+      document.getElementById("master-entrar").addEventListener(
+        "click",
+        async function () {
+          if (!banco) {
+            informar("Erro: conexão com o Supabase não encontrada.");
+            return;
+          }
+
+          const email = document.getElementById("master-email").value.trim();
+          const senha = document.getElementById("master-senha").value;
+
+          if (!email || !senha) {
+            informar("Digite seu e-mail e sua senha.");
+            return;
+          }
+
+          informar("Verificando acesso...");
+
+          const { data, error } = await banco.auth.signInWithPassword({
+            email: email,
+            password: senha
+          });
+
+          if (error) {
+            informar("Não foi possível entrar: " + error.message);
+            return;
+          }
+
+          try {
+            await abrirPainel(data.user);
+          } catch (erro) {
+            informar("Acesso não autorizado: " + erro.message);
+          }
+        }
+      );
+      // FIM: ENTRAR NO PAINEL MASTER
+
+
+      // INÍCIO: CADASTRAR RESTAURANTE
+      document.getElementById("form-restaurante").addEventListener(
+        "submit",
+        async function (evento) {
+          evento.preventDefault();
+
+          const nome = document.getElementById("restaurante-nome").value.trim();
+          const categoria = document.getElementById("restaurante-categoria").value.trim();
+          const descricao = document.getElementById("restaurante-descricao").value.trim();
+
+          const { error } = await banco.from("restaurantes").insert([{
+            nome: nome,
+            categoria: categoria,
+            descricao: descricao,
+            ativo: true
+          }]);
+
+          if (error) {
+            informar("Erro ao cadastrar restaurante: " + error.message);
+            return;
+          }
+
+          this.reset();
+
+          await carregarRestaurantesAdmin();
+
+          if (typeof carregarRestaurantes === "function") {
+            await carregarRestaurantes();
+          }
+
+          informar("Restaurante cadastrado com sucesso!");
+        }
+      );
+      // FIM: CADASTRAR RESTAURANTE
+
+
+      // INÍCIO: SAIR DO PAINEL MASTER
+      document.getElementById("master-sair").addEventListener(
+        "click",
+        async function () {
+          await pararAtualizacaoAutomatica();
+
+          somAtivado = false;
+
+          if (contextoAudio) {
+            await contextoAudio.close();
+            contextoAudio = null;
+          }
+
+          await banco.auth.signOut();
+
+          document.body.classList.remove("master-aberto");
+          painel.style.display = "none";
+          login.style.display = "block";
+          document.getElementById("master-senha").value = "";
+
+          informar("Você saiu do Painel Master.");
+        }
+      );
+      // FIM: SAIR DO PAINEL MASTER
+
+
+      // INÍCIO: RESTAURAR SESSÃO MASTER
+      async function restaurarSessaoMaster() {
+        if (!banco) return;
+
+        const { data, error } = await banco.auth.getSession();
+
+        if (error) {
+          informar("Não foi possível verificar a sessão salva: " + error.message);
+          return;
+        }
+
+        const sessao = data.session;
+
+        if (!sessao || !sessao.user) return;
+        if (sessao.user.email !== emailMaster) return;
+
+        try {
+          informar("Restaurando acesso ao Painel Master...");
+          await abrirPainel(sessao.user);
+
+        } catch (erro) {
+          document.body.classList.remove("master-aberto");
+          painel.style.display = "none";
+          login.style.display = "block";
+          informar("Não foi possível restaurar o Master: " + erro.message);
+        }
+      }
+
+      restaurarSessaoMaster();
+      // FIM: RESTAURAR SESSÃO MASTER
+
+    });
+  </script>
+  <!-- FIM: FUNÇÕES DO PAINEL MASTER -->
+
+</body>
+</html>
+<!-- FIM DO ARQUIVO INDEX.HTML -->
   <!-- INÍCIO: ÁREA MASTER -->
   <section class="area-master" id="area-master">
     <h2>🔐 Área Master LIGFOOD</h2>
