@@ -385,6 +385,39 @@ function mostrarCarrinhoLigfood() {
 
   conteudo.appendChild(resumo);
 
+   // ==========================================
+// BOTÃO CONTINUAR COMPRANDO — INÍCIO
+// ==========================================
+
+const botaoContinuar = criarElementoLigfood(
+  "button",
+  "botao-continuar-comprando",
+  "← CONTINUAR COMPRANDO"
+);
+
+botaoContinuar.type = "button";
+
+botaoContinuar.addEventListener("click", () => {
+  fecharCarrinhoLigfood();
+
+  const cardapioAberto = document.querySelector(
+    ".cardapio:not([hidden])"
+  );
+
+  if (cardapioAberto) {
+    cardapioAberto.scrollIntoView({
+      behavior: "smooth",
+      block: "start"
+    });
+  }
+});
+
+conteudo.appendChild(botaoContinuar);
+
+// ==========================================
+// BOTÃO CONTINUAR COMPRANDO — FIM
+// ==========================================
+
   const formulario = document.createElement("form");
 
   formulario.id = "formFinalizarPedido";
