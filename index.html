@@ -485,18 +485,30 @@ async function enviarImagemLigfood(arquivo, pasta) {
     Math.random().toString(36).slice(2) +
     "." + extensoes[arquivo.type];
 
-  const resultado = await banco.storage
-    .from("imagens-ligfood")
-    .upload(nomeArquivo, arquivo, {
-      cacheControl: "3600",
-      upsert: false,
-      contentType: arquivo.type
-    });
+  
+let imagemUrl = null;
 
-  if (resultado.error) {
-    throw resultado.error;
-  }
+if (campoImagem.files.length > 0) {
+  botaoAdicionar.textContent = "Enviando foto...";
 
+  imagemUrl = await enviarImagemLigfood(
+    campoImagem.files[0],
+    "produtos"
+  );
+}
+
+botaoAdicionar.textContent = "Salvando produto...";
+
+const resultado = await banco
+  .from("produtos")
+  .insert([{
+    restaurante_id: restaurante.id,
+    nome: nomeProduto,
+    preco: precoProduto,
+    imagem_url: imagemUrl
+  }]);
+
+if (resultado.error) throw resultado.error;
   const endereco = banco.storage
     .from("imagens-ligfood")
     .getPublicUrl(resultado.data.path);
