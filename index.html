@@ -333,29 +333,49 @@
       <hr>
       <h3>🍽️ Cadastrar restaurante</h3>
 
-      <form id="form-restaurante">
-        <input
-          id="restaurante-nome"
-          type="text"
-          placeholder="Nome do restaurante"
-          required
-        >
 
-        <input
-          id="restaurante-categoria"
-          type="text"
-          placeholder="Categoria (ex.: Lanches)"
-          required
-        >
+<form id="form-restaurante">
+  <input
+    id="restaurante-nome"
+    type="text"
+    placeholder="Nome do restaurante"
+    required
+  >
 
-        <textarea
-          id="restaurante-descricao"
-          placeholder="Descrição do restaurante"
-        ></textarea>
+  <input
+    id="restaurante-categoria"
+    type="text"
+    placeholder="Categoria (ex.: Lanches)"
+    required
+  >
 
-        <button type="submit">Cadastrar restaurante</button>
-      </form>
-      <!-- FIM: CADASTRO DE RESTAURANTE -->
+  <textarea
+    id="restaurante-descricao"
+    placeholder="Descrição do restaurante"
+  ></textarea>
+
+  <label for="restaurante-logo">
+    🏪 Logo do restaurante
+  </label>
+  <input
+    id="restaurante-logo"
+    type="file"
+    accept="image/jpeg,image/png,image/webp"
+  >
+
+  <label for="restaurante-capa">
+    🖼️ Foto de capa do restaurante
+  </label>
+  <input
+    id="restaurante-capa"
+    type="file"
+    accept="image/jpeg,image/png,image/webp"
+  >
+
+  <button type="submit">Cadastrar restaurante</button>
+</form>
+
+         
 
       <!-- INÍCIO: LISTA DE RESTAURANTES E PRODUTOS -->
       <div id="listaRestaurantesAdmin">
