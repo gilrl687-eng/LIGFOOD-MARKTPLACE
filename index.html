@@ -1496,15 +1496,14 @@ formulario.appendChild(botaoAdicionar);
           }
 
           try {
-            const resultado = await banco
-              .from("restaurantes")
-              .insert([{
-                nome: nome,
-                categoria: categoria,
-                descricao: descricao,
-                ativo: true
-              }]);
-
+  const resultado = await banco
+    .from("restaurantes")
+    .insert([{
+      nome: nome,
+      categoria: categoria,
+      descricao: descricao,
+      ativo: true
+    }]);
             if (resultado.error) throw resultado.error;
 
             this.reset();
