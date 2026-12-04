@@ -1495,34 +1495,57 @@ formulario.appendChild(botaoAdicionar);
             return;
           }
 
-          try {
+try {
+  const arquivoLogo =
+    document.getElementById("restaurante-logo").files[0];
+
+  const arquivoCapa =
+    document.getElementById("restaurante-capa").files[0];
+
+  let logoUrl = null;
+  let capaUrl = null;
+
+  if (arquivoLogo) {
+    informar("Enviando logo do restaurante...");
+    logoUrl = await enviarImagemLigfood(arquivoLogo, "restaurantes");
+  }
+
+  if (arquivoCapa) {
+    informar("Enviando capa do restaurante...");
+    capaUrl = await enviarImagemLigfood(arquivoCapa, "restaurantes");
+  }
+
+  informar("Salvando cadastro do restaurante...");
+
   const resultado = await banco
     .from("restaurantes")
     .insert([{
       nome: nome,
       categoria: categoria,
       descricao: descricao,
+      logo_url: logoUrl,
+      capa_url: capaUrl,
       ativo: true
     }]);
-            if (resultado.error) throw resultado.error;
 
-            this.reset();
+  if (resultado.error) throw resultado.error;
 
-            await carregarRestaurantesAdmin();
+  this.reset();
 
-            if (typeof carregarRestaurantes === "function") {
-              await carregarRestaurantes();
-            }
+  await carregarRestaurantesAdmin();
 
-            informar("Restaurante cadastrado com sucesso!");
+  if (typeof carregarRestaurantes === "function") {
+    await carregarRestaurantes();
+  }
 
-          } catch (erro) {
-            informar("Erro ao cadastrar restaurante: " + erro.message);
-          }
-        }
-      );
-      // FIM: CADASTRAR RESTAURANTE PELO MASTER
+  informar("Restaurante cadastrado com sucesso!");
 
+} catch (erro) {
+  informar("Erro ao cadastrar restaurante: " + erro.message);
+}
+
+
+             
 
       // INÍCIO: SAIR DO PAINEL MASTER
       document.getElementById("master-sair").addEventListener(
