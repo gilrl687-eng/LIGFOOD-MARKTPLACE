@@ -819,11 +819,11 @@ async function carregarRestaurantes() {
         "button",
         "botao botao-secundario botao-largo",
         "VOLTAR AOS RESTAURANTES"
-         // Espaçamento do botão voltar
+      );
+       // Espaçamento do botão voltar
 botaoVoltar.style.display = "block";
 botaoVoltar.style.marginTop = "22px";
 botaoVoltar.style.marginBottom = "15px";
-      );
 
       botaoVoltar.type = "button";
        
