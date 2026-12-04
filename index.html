@@ -148,12 +148,12 @@
       const nomeArquivo = pasta + "/" + Date.now() + "-" +
         Math.random().toString(36).slice(2) + "." + extensoes[arquivo.type];
 
-      const envio = await banco.storage.from("imagens-Ligfood").upload(nomeArquivo,arquivo,{
+      const envio = await banco.storage.from("Imagens-Ligfood").upload(nomeArquivo,arquivo,{
         cacheControl:"3600",upsert:false,contentType:arquivo.type
       });
       if (envio.error) throw envio.error;
 
-      const endereco = banco.storage.from("imagens-Ligfood").getPublicUrl(envio.data.path);
+      const endereco = banco.storage.from("Imagens-Ligfood").getPublicUrl(envio.data.path);
       return endereco.data.publicUrl;
     }
 
