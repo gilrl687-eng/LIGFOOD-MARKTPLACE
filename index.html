@@ -1211,12 +1211,12 @@ avisoImagem.textContent =
             const botaoAdicionar = document.createElement("button");
             botaoAdicionar.type = "submit";
             botaoAdicionar.textContent = "Cadastrar produto";
-
-            formulario.appendChild(tituloFormulario);
-            formulario.appendChild(campoNome);
-            formulario.appendChild(campoPreco);
-            formulario.appendChild(botaoAdicionar);
-
+formulario.appendChild(campoNome);
+formulario.appendChild(campoPreco);
+formulario.appendChild(avisoImagem);
+formulario.appendChild(campoImagem);
+formulario.appendChild(botaoAdicionar);
+            
             formulario.addEventListener("submit", async function (evento) {
               evento.preventDefault();
 
