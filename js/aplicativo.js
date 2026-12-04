@@ -930,9 +930,6 @@ botaoVoltar.style.marginBottom = "15px";
 
 
 
-
-
-
 // ==================================================
 // BLOCO 11 — ADICIONAR PRODUTO AO CARRINHO
 // INÍCIO
@@ -941,6 +938,7 @@ botaoVoltar.style.marginBottom = "15px";
 function adicionarCarrinhoLigfood(restaurante, produto, botao) {
   const carrinho = window.carrinhoLigfood;
 
+  // Impedir mistura de restaurantes
   if (
     carrinho.length > 0 &&
     String(carrinho[0].restaurante_id) !== String(restaurante.id)
@@ -948,10 +946,10 @@ function adicionarCarrinhoLigfood(restaurante, produto, botao) {
     alert(
       "Seu carrinho já possui produtos de outro restaurante. Finalize ou esvazie o carrinho antes de escolher outro."
     );
-
     return;
   }
 
+  // Procurar produto já adicionado
   const existente = carrinho.find(item =>
     String(item.produto_id) === String(produto.id)
   );
@@ -962,14 +960,17 @@ function adicionarCarrinhoLigfood(restaurante, produto, botao) {
     carrinho.push({
       produto_id: produto.id,
       restaurante_id: restaurante.id,
+      restaurante_nome: restaurante.nome || "Restaurante",
       nome: produto.nome || "Produto",
       preco: Number(produto.preco || 0),
       quantidade: 1
     });
   }
 
+  // Atualizar barra do carrinho
   atualizarBarraCarrinhoLigfood();
 
+  // Confirmar inclusão
   if (botao) {
     const textoOriginal = "Adicionar ao carrinho";
 
@@ -985,6 +986,11 @@ function adicionarCarrinhoLigfood(restaurante, produto, botao) {
 // BLOCO 11 — ADICIONAR PRODUTO AO CARRINHO
 // FIM
 // ==================================================
+
+
+
+
+
 
 
 // ==================================================
