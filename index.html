@@ -1200,6 +1200,14 @@ async function enviarImagemLigfood(arquivo, pasta) {
             campoPreco.placeholder = "Preço (ex.: 19.90)";
             campoPreco.required = true;
 
+const campoImagem = document.createElement("input");
+campoImagem.type = "file";
+campoImagem.accept = "image/jpeg,image/png,image/webp";
+
+const avisoImagem = document.createElement("small");
+avisoImagem.textContent =
+  "Foto do produto (JPG, PNG ou WEBP, até 5 MB).";
+       
             const botaoAdicionar = document.createElement("button");
             botaoAdicionar.type = "submit";
             botaoAdicionar.textContent = "Cadastrar produto";
