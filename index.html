@@ -292,14 +292,55 @@
     <h2 class="titulo-secao">Seu delivery, perto de você!</h2>
     <p class="texto-suave">Encontre seus restaurantes favoritos e peça sem sair de casa.</p>
     <input type="search" id="campo-busca" class="campo-busca" placeholder="Buscar restaurantes ou comidas..." aria-label="Buscar restaurantes ou comidas">
+
+<!-- ============================================
+         LIGFOOD — CATEGORIAS
+         INÍCIO
+         ============================================ -->
     <section id="categorias">
       <h2 class="titulo-secao">Categorias</h2>
+
       <div class="lista-categorias">
-        <span class="categoria-item">🍔 Hambúrguer</span><span class="categoria-item">🍕 Pizza</span>
-        <span class="categoria-item">🍗 Frango</span><span class="categoria-item">🍱 Marmitex</span>
-        <span class="categoria-item">🥗 Saladas</span><span class="categoria-item">🍰 Sobremesas</span>
+
+        <span class="categoria-item ativa"
+              data-categoria="TODOS">
+          🌟 Todos
+        </span>
+
+        <span class="categoria-item"
+              data-categoria="Hambúrguer">
+          🍔 Hambúrguer
+        </span>
+
+        <span class="categoria-item"
+              data-categoria="Pizza">
+          🍕 Pizza
+        </span>
+
+        <span class="categoria-item"
+              data-categoria="Frango">
+          🍗 Frango
+        </span>
+
+        <span class="categoria-item"
+              data-categoria="Marmitex">
+          🍱 Marmitex
+        </span>
+
+        <span class="categoria-item"
+              data-categoria="Saladas">
+          🥗 Saladas
+        </span>
+
+        <span class="categoria-item"
+              data-categoria="Sobremesas">
+          🍰 Sobremesas
+        </span>
+
       </div>
     </section>
+    <!-- FIM — CATEGORIAS -->```
+       
     <section id="restaurantes">
       <h2 class="titulo-secao">Restaurantes parceiros</h2>
       <div class="grade-cartoes"><div id="listaRestaurantes"><p>Carregando restaurantes...</p></div></div>
