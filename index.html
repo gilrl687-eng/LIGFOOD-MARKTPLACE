@@ -753,6 +753,178 @@ document.addEventListener("DOMContentLoaded", function () {
 });
 </script>
 <!-- FIM — NOVO MENU DO PAINEL MASTER -->
+     <!-- ============================================
+     LIGFOOD — INDICADORES DO PAINEL MASTER
+     INÍCIO
+     ============================================ -->
+
+<style>
+  .master-indicadores {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 8px;
+  }
+
+  .master-indicador {
+    background: #f1f8f3;
+    border: 1px solid #d7eadc;
+    border-left: 5px solid #168a45;
+    border-radius: 12px;
+    padding: 15px 10px;
+    text-align: center;
+    min-width: 0;
+  }
+
+  .master-indicador .icone {
+    font-size: 27px;
+  }
+
+  .master-indicador strong {
+    display: block;
+    font-size: 27px;
+    color: #168a45;
+    margin: 7px 0;
+  }
+
+  .master-indicador small {
+    color: #444;
+    font-weight: bold;
+  }
+
+  @media(max-width:360px) {
+    .master-indicadores {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+  const banco = window.bancoLigfood;
+  const menu = document.getElementById("master-menu-principal");
+  const painel = document.getElementById("master-painel");
+
+  if (!menu || !painel || menu.dataset.indicadores === "sim") return;
+
+  menu.dataset.indicadores = "sim";
+
+  const indicadores = document.createElement("div");
+  indicadores.className = "master-indicadores";
+
+  indicadores.innerHTML = `
+    <div class="master-indicador">
+      <div class="icone">📦</div>
+      <strong id="indicador-pendentes">...</strong>
+      <small>Pedidos aguardando</small>
+    </div>
+
+    <div class="master-indicador">
+      <div class="icone">🧾</div>
+      <strong id="indicador-pedidos">...</strong>
+      <small>Total de pedidos</small>
+    </div>
+
+    <div class="master-indicador">
+      <div class="icone">🏪</div>
+      <strong id="indicador-restaurantes">...</strong>
+      <small>Restaurantes ativos</small>
+    </div>
+
+    <div class="master-indicador">
+      <div class="icone">🍔</div>
+      <strong id="indicador-produtos">...</strong>
+      <small>Produtos cadastrados</small>
+    </div>
+  `;
+
+  menu.insertBefore(indicadores, menu.firstChild);
+
+  async function carregarIndicadores() {
+    if (!banco) return;
+
+    const campos = [
+      "indicador-pendentes",
+      "indicador-pedidos",
+      "indicador-restaurantes",
+      "indicador-produtos"
+    ];
+
+    campos.forEach(id => {
+      document.getElementById(id).textContent = "...";
+    });
+
+    try {
+      const resultados = await Promise.all([
+        banco.from("pedidos")
+          .select("id", { count: "exact", head: true }),
+
+        banco.from("pedidos")
+          .select("id", { count: "exact", head: true })
+          .in("status", ["pending", "received"]),
+
+        banco.from("restaurantes")
+          .select("id", { count: "exact", head: true })
+          .eq("ativo", true),
+
+        banco.from("produtos")
+          .select("id", { count: "exact", head: true })
+      ]);
+
+      const erro = resultados.find(r => r.error);
+      if (erro) throw erro.error;
+
+      document.getElementById("indicador-pedidos").textContent =
+        resultados[0].count ?? 0;
+
+      document.getElementById("indicador-pendentes").textContent =
+        resultados[1].count ?? 0;
+
+      document.getElementById("indicador-restaurantes").textContent =
+        resultados[2].count ?? 0;
+
+      document.getElementById("indicador-produtos").textContent =
+        resultados[3].count ?? 0;
+
+    } catch (erro) {
+      console.error("Erro nos indicadores Master:", erro);
+
+      campos.forEach(id => {
+        document.getElementById(id).textContent = "—";
+      });
+    }
+  }
+
+  // Atualiza os números sempre que o painel principal for aberto.
+  const observador = new MutationObserver(function () {
+    if (
+      menu.style.display !== "none" &&
+      painel.style.display !== "none"
+    ) {
+      carregarIndicadores();
+    }
+  });
+
+  observador.observe(menu, {
+    attributes: true,
+    attributeFilter: ["style"]
+  });
+
+  if (
+    menu.style.display !== "none" &&
+    painel.style.display !== "none"
+  ) {
+    carregarIndicadores();
+  }
+
+});
+
+// FIM — INDICADORES DO PAINEL MASTER
+</script>
+
+<!-- FIM DO BLOCO DE INDICADORES -->
 </body>
 </html>
 </body>
