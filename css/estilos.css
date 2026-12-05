@@ -1112,6 +1112,193 @@ footer a {
 
 
 /* =====================================================
+   BLOCO 17 — CARTÕES PROFISSIONAIS DOS RESTAURANTES
+   LIGFOOD MARKETPLACE
+   INÍCIO
+   ===================================================== */
+
+/* Cartão principal */
+
+#listaRestaurantes .cartao-restaurante {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 22px;
+  background: linear-gradient(
+    180deg,
+    #ffffff 0%,
+    #f8fcf9 100%
+  );
+  border: 1px solid #dcebe0;
+  border-radius: 22px;
+  box-shadow: 0 7px 22px rgba(20, 70, 35, 0.09);
+  overflow: hidden;
+  transition: transform 0.25s ease,
+              box-shadow 0.25s ease,
+              border-color 0.25s ease;
+}
+
+/* Detalhe verde no topo */
+
+#listaRestaurantes .cartao-restaurante::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 6px;
+  background: linear-gradient(
+    90deg,
+    #168a45,
+    #8bd49d,
+    #168a45
+  );
+}
+
+/* Efeito ao tocar ou passar o mouse */
+
+#listaRestaurantes .cartao-restaurante:hover {
+  transform: translateY(-5px);
+  border-color: #a9d6b5;
+  box-shadow: 0 13px 30px rgba(20, 70, 35, 0.15);
+}
+
+/* Organização interna */
+
+#listaRestaurantes .cartao-conteudo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  text-align: center;
+}
+
+/* Logotipo do restaurante */
+
+#listaRestaurantes .cartao-conteudo > img {
+  width: 112px !important;
+  height: 112px !important;
+  min-width: 112px;
+  border-radius: 50% !important;
+  object-fit: cover;
+  border: 4px solid #ffffff;
+  outline: 3px solid #d8efdf;
+  box-shadow: 0 5px 15px rgba(9, 107, 53, 0.13);
+  margin: 8px auto 17px;
+  background: #f1faf4;
+}
+
+/* Nome do restaurante */
+
+#listaRestaurantes .cartao-restaurante .cartao-titulo {
+  width: 100%;
+  margin: 4px 0 8px;
+  color: #075329;
+  font-size: 23px;
+  font-weight: 900;
+  line-height: 1.25;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+/* Descrição */
+
+#listaRestaurantes .cartao-restaurante .cartao-descricao {
+  width: 100%;
+  min-height: 48px;
+  margin: 0 0 17px;
+  color: #68766d;
+  font-size: 14px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+/* Botão VER CARDÁPIO */
+
+#listaRestaurantes .cartao-restaurante > .cartao-conteudo > button {
+  display: block;
+  width: 100%;
+  min-height: 52px;
+  margin: 5px 0 0;
+  padding: 14px 18px;
+  border: none;
+  border-radius: 14px;
+  background: linear-gradient(
+    135deg,
+    #168a45,
+    #096b35
+  );
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 900;
+  letter-spacing: 0.4px;
+  box-shadow: 0 5px 13px rgba(9, 107, 53, 0.18);
+  transition: transform 0.2s ease,
+              box-shadow 0.2s ease,
+              background 0.2s ease;
+}
+
+#listaRestaurantes .cartao-restaurante > .cartao-conteudo > button:hover {
+  background: linear-gradient(
+    135deg,
+    #096b35,
+    #075329
+  );
+  transform: translateY(-2px);
+  box-shadow: 0 8px 17px rgba(9, 107, 53, 0.23);
+}
+
+/* Área do cardápio */
+
+#listaRestaurantes .cartao-restaurante .cardapio {
+  width: 100%;
+  margin-top: 20px;
+  text-align: left;
+}
+
+/* Ajustes para celulares */
+
+@media (max-width: 700px) {
+
+  #listaRestaurantes {
+    grid-template-columns: 1fr;
+    gap: 17px;
+  }
+
+  #listaRestaurantes .cartao-restaurante {
+    padding: 19px;
+    border-radius: 19px;
+  }
+
+  #listaRestaurantes .cartao-conteudo > img {
+    width: 105px !important;
+    height: 105px !important;
+    min-width: 105px;
+    margin-bottom: 15px;
+  }
+
+  #listaRestaurantes .cartao-restaurante .cartao-titulo {
+    font-size: 22px;
+  }
+
+  #listaRestaurantes .cartao-restaurante .cartao-descricao {
+    font-size: 14px;
+  }
+
+  #listaRestaurantes .cartao-restaurante > .cartao-conteudo > button {
+    min-height: 52px;
+    font-size: 16px;
+  }
+}
+
+/* =====================================================
+   BLOCO 17 — FIM
+   ===================================================== */
+
+
+
+
+/* =====================================================
    FIM DO CSS — LIGFOOD MARKETPLACE
    VERDE DE ESPERANÇA 💚 chatgpt esperança de um sonhador 
    ===================================================== */
