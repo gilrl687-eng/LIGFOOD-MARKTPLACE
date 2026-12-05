@@ -1502,25 +1502,38 @@ async function carregarPedidosAdminLigfood(forcar = false) {
       `${pedido.id}:${pedido.status}`
     ).join("|");
 
-    if (!forcar && assinatura === ultimoEstadoPedidosLigfood) return;
+// INÍCIO — IDENTIFICAR CADA NOVO PEDIDO
+if (idsPedidosConhecidosLigfood === null) {
+  // Na primeira consulta, apenas registra os pedidos existentes.
+  idsPedidosConhecidosLigfood = new Set(
+    registros.map(pedido => String(pedido.id))
+  );
 
-    const haviaPendentes = ultimoEstadoPedidosLigfood
-      .split("|")
-      .some(item => item && item.endsWith(":pending"));
+} else {
+  // Verifica se chegou algum pedido novo.
+  const pedidosNovos = registros.filter(pedido =>
+    (pedido.status === "pending" || pedido.status === "received") &&
+    !idsPedidosConhecidosLigfood.has(String(pedido.id))
+  );
 
-    const existemPendentes = registros.some(pedido =>
-      pedido.status === "pending" || pedido.status === "received"
-    );
+  // Toca o alerta quando chega um novo pedido.
+  if (
+    pedidosNovos.length > 0 &&
+    somLiberadoLigfood &&
+    somAtivoLigfood
+  ) {
+    tocarAlertaLigfood();
+  }
 
-    if (
-      haviaPendentes === false &&
-      existemPendentes &&
-      ultimoEstadoPedidosLigfood !== ""
-    ) {
-      if (somLiberadoLigfood && somAtivoLigfood) {
-        tocarAlertaLigfood();
-      }
-    }
+  // Atualiza a lista de pedidos conhecidos.
+  idsPedidosConhecidosLigfood = new Set(
+    registros.map(pedido => String(pedido.id))
+  );
+}
+
+ultimoEstadoPedidosLigfood = assinatura;
+// FIM — IDENTIFICAR CADA NOVO PEDIDO
+     
 
     ultimoEstadoPedidosLigfood = assinatura;
 
