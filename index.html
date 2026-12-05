@@ -474,8 +474,9 @@
 
     
 
-         // ==================================================
-    // BLOCO 7 — RESTAURANTES EM CAIXAS, BUSCA E EDIÇÃO
+
+    // ==================================================
+    // BLOCO 7 — RESTAURANTES E CARDÁPIOS ORGANIZADOS
     // ==================================================
 
     async function carregarRestaurantesAdmin() {
@@ -504,19 +505,15 @@
         tituloGeral.textContent = "🏪 Restaurantes e seus cardápios";
         area.appendChild(tituloGeral);
 
-        // CAMPO DE BUSCA
+        // BUSCA DE RESTAURANTES
         const busca = document.createElement("input");
         busca.type = "search";
         busca.className = "busca-restaurantes-master";
-        busca.placeholder = "🔎 Digite o nome do restaurante...";
-        busca.setAttribute("aria-label", "Buscar restaurante cadastrado");
+        busca.placeholder = "🔎 Buscar restaurante...";
         area.appendChild(busca);
 
         const contador = document.createElement("p");
-        contador.textContent = restaurantes.length +
-          (restaurantes.length === 1
-            ? " restaurante cadastrado"
-            : " restaurantes cadastrados");
+        contador.textContent = restaurantes.length + " restaurante(s) cadastrado(s)";
         area.appendChild(contador);
 
         const lista = document.createElement("div");
@@ -530,9 +527,185 @@
           return;
         }
 
-        restaurantes.forEach(restaurante => {
+        // FUNÇÃO PARA ATUALIZAR A PARTE PÚBLICA
+        async function atualizarSite() {
+          if (typeof carregarRestaurantes === "function") {
+            await carregarRestaurantes();
+          }
+        }
 
-          // CAIXA INDIVIDUAL DO RESTAURANTE
+        // FUNÇÃO PARA CRIAR CAMPOS DOS FORMULÁRIOS
+        function criarCampo(formulario, rotulo, nome, tipo, valor, obrigatorio) {
+          const label = document.createElement("label");
+          label.textContent = rotulo;
+          formulario.appendChild(label);
+
+          let campo;
+
+          if (tipo === "textarea") {
+            campo = document.createElement("textarea");
+            campo.rows = 3;
+          } else {
+            campo = document.createElement("input");
+            campo.type = tipo;
+          }
+
+          campo.name = nome;
+          campo.value = valor || "";
+
+          if (obrigatorio) campo.required = true;
+
+          formulario.appendChild(campo);
+          return campo;
+        }
+
+        // CRIAR FORMULÁRIO DE CADASTRO OU EDIÇÃO DE PRODUTO
+        function criarFormularioProduto(produto, aoSalvar) {
+          const formulario = document.createElement("form");
+          formulario.className = "form-produto-restaurante";
+
+          const titulo = document.createElement("strong");
+          titulo.textContent = produto
+            ? "✏️ Editar produto"
+            : "➕ Novo produto";
+          formulario.appendChild(titulo);
+
+          criarCampo(
+            formulario, "Nome do produto", "nome",
+            "text", produto ? produto.nome : "", true
+          );
+
+          criarCampo(
+            formulario, "Descrição", "descricao",
+            "textarea", produto ? produto.descricao : "", false
+          );
+
+          criarCampo(
+            formulario, "Categoria", "categoria",
+            "text", produto ? produto.categoria : "", false
+          );
+
+          const preco = criarCampo(
+            formulario, "Preço (R$)", "preco",
+            "number", produto ? produto.preco : "", true
+          );
+
+          preco.min = "0.01";
+          preco.step = "0.01";
+          preco.placeholder = "Ex.: 19.90";
+
+          criarCampo(
+            formulario,
+            produto ? "Trocar foto (opcional)" : "Foto do produto",
+            "imagem",
+            "file",
+            "",
+            false
+          );
+
+          formulario.elements.imagem.accept =
+            "image/jpeg,image/png,image/webp";
+
+          const aviso = document.createElement("small");
+          aviso.textContent = "JPG, PNG ou WEBP. Tamanho máximo: 5 MB.";
+          formulario.appendChild(aviso);
+
+          const salvar = document.createElement("button");
+          salvar.type = "submit";
+          salvar.textContent = produto
+            ? "💾 Salvar alterações"
+            : "✅ Cadastrar produto";
+          formulario.appendChild(salvar);
+
+          const cancelar = document.createElement("button");
+          cancelar.type = "button";
+          cancelar.className = "botao-secundario";
+          cancelar.textContent = "Cancelar";
+          cancelar.addEventListener("click", () => {
+            formulario.classList.remove("aberto");
+            formulario.reset();
+          });
+          formulario.appendChild(cancelar);
+
+          formulario.addEventListener("submit", async evento => {
+            evento.preventDefault();
+
+            const nome = formulario.elements.nome.value.trim();
+            const descricao = formulario.elements.descricao.value.trim();
+            const categoria = formulario.elements.categoria.value.trim();
+            const valorPreco = Number(
+              formulario.elements.preco.value.replace(",", ".")
+            );
+
+            if (!nome || !Number.isFinite(valorPreco) || valorPreco <= 0) {
+              informar("Confira o nome e o preço do produto.");
+              return;
+            }
+
+            salvar.disabled = true;
+            salvar.textContent = "Salvando...";
+
+            try {
+              const dados = {
+                nome: nome,
+                descricao: descricao,
+                categoria: categoria,
+                preco: valorPreco
+              };
+
+              const arquivo = formulario.elements.imagem.files[0];
+
+              if (arquivo) {
+                salvar.textContent = "Enviando foto...";
+                dados.imagem_url = await enviarImagemLigfood(
+                  arquivo, "produtos"
+                );
+              }
+
+              if (produto) {
+                const resultado = await banco.from("produtos")
+                  .update(dados)
+                  .eq("id", produto.id)
+                  .select("id")
+                  .maybeSingle();
+
+                if (resultado.error) throw resultado.error;
+                if (!resultado.data) {
+                  throw new Error("Não foi possível atualizar o produto.");
+                }
+
+                informar("✅ Produto atualizado com sucesso!");
+              } else {
+                dados.restaurante_id = restauranteAtual.id;
+                dados.ativo = true;
+
+                const resultado = await banco.from("produtos")
+                  .insert([dados]);
+
+                if (resultado.error) throw resultado.error;
+
+                informar("✅ Produto cadastrado com sucesso!");
+              }
+
+              await carregarRestaurantesAdmin();
+              await atualizarSite();
+
+            } catch (erro) {
+              informar("Erro ao salvar produto: " + erro.message);
+              salvar.disabled = false;
+              salvar.textContent = produto
+                ? "💾 Salvar alterações"
+                : "✅ Cadastrar produto";
+            }
+          });
+
+          return formulario;
+        }
+
+        // MONTAR CADA RESTAURANTE
+        restaurantes.forEach(restaurante => {
+          const restauranteAtual = restaurante;
+
           const secao = document.createElement("details");
           secao.className = "restaurante-admin";
 
@@ -548,7 +721,6 @@
           conteudo.className = "conteudo-restaurante-admin";
           secao.appendChild(conteudo);
 
-          // DADOS DO RESTAURANTE
           function adicionarLinha(texto) {
             const linha = document.createElement("p");
             linha.textContent = texto;
@@ -568,23 +740,23 @@
 
           adicionarLinha("📝 " + (restaurante.descricao || "Sem descrição."));
 
-          // IMAGENS
+          // IMAGENS DO RESTAURANTE
           [["logo_url", "Logo"], ["capa_url", "Foto de capa"]]
             .forEach(([campo, rotulo]) => {
-              if (restaurante[campo]) {
-                const legenda = document.createElement("p");
-                legenda.textContent = rotulo;
-                conteudo.appendChild(legenda);
+              if (!restaurante[campo]) return;
 
-                const img = document.createElement("img");
-                img.className = "imagem-admin";
-                img.src = restaurante[campo];
-                img.alt = rotulo + " de " + restaurante.nome;
-                conteudo.appendChild(img);
-              }
+              const legenda = document.createElement("p");
+              legenda.textContent = rotulo;
+              conteudo.appendChild(legenda);
+
+              const img = document.createElement("img");
+              img.className = "imagem-admin";
+              img.src = restaurante[campo];
+              img.alt = rotulo + " de " + restaurante.nome;
+              conteudo.appendChild(img);
             });
 
-          // BOTÃO EDITAR RESTAURANTE
+          // EDIÇÃO DO RESTAURANTE
           const botaoEditar = document.createElement("button");
           botaoEditar.type = "button";
           botaoEditar.textContent = "✏️ Editar restaurante";
@@ -597,52 +769,35 @@
 
           formularioEdicao.innerHTML = `
             <h4>✏️ Editar dados do restaurante</h4>
-
             <label>Nome do restaurante</label>
-            <input name="nome" type="text" required>
-
+            <input name="nome" required>
             <label>Categoria</label>
-            <input name="categoria" type="text" required>
-
+            <input name="categoria" required>
             <label>Descrição</label>
             <textarea name="descricao"></textarea>
-
-            <label>📍 Endereço completo</label>
-            <input name="endereco" type="text" required>
-
-            <label>📱 Telefone ou WhatsApp</label>
-            <input name="telefone" type="tel" required>
-
-            <label>🕒 Horário de abertura</label>
+            <label>Endereço completo</label>
+            <input name="endereco" required>
+            <label>Telefone ou WhatsApp</label>
+            <input name="telefone" required>
+            <label>Horário de abertura</label>
             <input name="abertura" type="time" required>
-
-            <label>🕒 Horário de fechamento</label>
+            <label>Horário de fechamento</label>
             <input name="fechamento" type="time" required>
-
-            <hr>
-
-            <label>🏪 Trocar logo (opcional)</label>
-            <input name="logo" type="file"
-              accept="image/jpeg,image/png,image/webp">
-
-            <label>🖼️ Trocar foto de capa (opcional)</label>
-            <input name="capa" type="file"
-              accept="image/jpeg,image/png,image/webp">
-
+            <label>Trocar logo (opcional)</label>
+            <input name="logo" type="file" accept="image/jpeg,image/png,image/webp">
+            <label>Trocar capa (opcional)</label>
+            <input name="capa" type="file" accept="image/jpeg,image/png,image/webp">
             <button type="submit">💾 Salvar alterações</button>
-            <button type="button" class="botao-secundario cancelar-edicao">
-              Cancelar
-            </button>
+            <button type="button" class="botao-secundario cancelar-edicao">Cancelar</button>
           `;
 
           conteudo.appendChild(formularioEdicao);
 
           botaoEditar.addEventListener("click", () => {
-            const aberto = formularioEdicao.style.display !== "none";
+            const abrir = formularioEdicao.style.display === "none";
+            formularioEdicao.style.display = abrir ? "block" : "none";
 
-            formularioEdicao.style.display = aberto ? "none" : "block";
-
-            if (!aberto) {
+            if (abrir) {
               formularioEdicao.elements.nome.value = restaurante.nome || "";
               formularioEdicao.elements.categoria.value = restaurante.categoria || "";
               formularioEdicao.elements.descricao.value = restaurante.descricao || "";
@@ -650,7 +805,6 @@
               formularioEdicao.elements.telefone.value = restaurante.telefone || "";
               formularioEdicao.elements.abertura.value = restaurante.horario_abertura || "";
               formularioEdicao.elements.fechamento.value = restaurante.horario_fechamento || "";
-              formularioEdicao.scrollIntoView({ behavior: "smooth", block: "center" });
             }
           });
 
@@ -662,13 +816,12 @@
           formularioEdicao.addEventListener("submit", async evento => {
             evento.preventDefault();
 
-            const botaoSalvar = formularioEdicao.querySelector('button[type="submit"]');
-            const textoOriginal = botaoSalvar.textContent;
-            botaoSalvar.disabled = true;
-            botaoSalvar.textContent = "Salvando...";
+            const salvar = formularioEdicao.querySelector('button[type="submit"]');
+            salvar.disabled = true;
+            salvar.textContent = "Salvando...";
 
             try {
-              const dadosAtualizados = {
+              const dados = {
                 nome: formularioEdicao.elements.nome.value.trim(),
                 categoria: formularioEdicao.elements.categoria.value.trim(),
                 descricao: formularioEdicao.elements.descricao.value.trim(),
@@ -678,62 +831,38 @@
                 horario_fechamento: formularioEdicao.elements.fechamento.value
               };
 
-              if (
-                !dadosAtualizados.nome ||
-                !dadosAtualizados.categoria ||
-                !dadosAtualizados.endereco ||
-                !dadosAtualizados.telefone ||
-                !dadosAtualizados.horario_abertura ||
-                !dadosAtualizados.horario_fechamento
-              ) {
-                throw new Error("Preencha todos os campos obrigatórios.");
+              const logo = formularioEdicao.elements.logo.files[0];
+              const capa = formularioEdicao.elements.capa.files[0];
+
+              if (logo) {
+                dados.logo_url = await enviarImagemLigfood(logo, "restaurantes");
               }
 
-              const arquivoLogo = formularioEdicao.elements.logo.files[0];
-              const arquivoCapa = formularioEdicao.elements.capa.files[0];
-
-              // Se não escolher uma imagem nova, mantém a antiga.
-              if (arquivoLogo) {
-                botaoSalvar.textContent = "Enviando nova logo...";
-                dadosAtualizados.logo_url =
-                  await enviarImagemLigfood(arquivoLogo, "restaurantes");
+              if (capa) {
+                dados.capa_url = await enviarImagemLigfood(capa, "restaurantes");
               }
-
-              if (arquivoCapa) {
-                botaoSalvar.textContent = "Enviando nova capa...";
-                dadosAtualizados.capa_url =
-                  await enviarImagemLigfood(arquivoCapa, "restaurantes");
-              }
-
-              botaoSalvar.textContent = "Atualizando cadastro...";
 
               const resultado = await banco.from("restaurantes")
-                .update(dadosAtualizados)
+                .update(dados)
                 .eq("id", restaurante.id)
                 .select("id")
                 .maybeSingle();
 
               if (resultado.error) throw resultado.error;
-              if (!resultado.data) {
-                throw new Error("Nenhum restaurante foi atualizado. Verifique a autorização.");
-              }
+              if (!resultado.data) throw new Error("Restaurante não atualizado.");
 
-              informar("✅ Restaurante atualizado com sucesso!");
-
+              informar("✅ Restaurante atualizado!");
               await carregarRestaurantesAdmin();
-
-              if (typeof carregarRestaurantes === "function") {
-                await carregarRestaurantes();
-              }
+              await atualizarSite();
 
             } catch (erro) {
               informar("Erro ao editar restaurante: " + erro.message);
-              botaoSalvar.disabled = false;
-              botaoSalvar.textContent = textoOriginal;
+              salvar.disabled = false;
+              salvar.textContent = "💾 Salvar alterações";
             }
           });
 
-          // ATIVAR OU DESATIVAR
+          // ATIVAR OU DESATIVAR RESTAURANTE
           const botaoAtivar = document.createElement("button");
           botaoAtivar.type = "button";
           botaoAtivar.className = "botao-ativar-restaurante";
@@ -741,255 +870,241 @@
             ? "🔴 Desativar restaurante"
             : "🟢 Ativar restaurante";
 
-          botaoAtivar.onclick = async () => {
+          botaoAtivar.addEventListener("click", async () => {
             botaoAtivar.disabled = true;
 
             try {
-              const r = await banco.from("restaurantes")
+              const resultado = await banco.from("restaurantes")
                 .update({ ativo: !restaurante.ativo })
                 .eq("id", restaurante.id);
 
-              if (r.error) throw r.error;
+              if (resultado.error) throw resultado.error;
 
-              informar(restaurante.ativo
-                ? "Restaurante desativado!"
-                : "Restaurante ativado!");
-
+              informar("Status do restaurante atualizado!");
               await carregarRestaurantesAdmin();
-
-              if (typeof carregarRestaurantes === "function") {
-                await carregarRestaurantes();
-              }
+              await atualizarSite();
 
             } catch (erro) {
               informar("Erro ao alterar restaurante: " + erro.message);
               botaoAtivar.disabled = false;
             }
-          };
+          });
 
           conteudo.appendChild(botaoAtivar);
 
-          // CADASTRO DE PRODUTOS
-          const formulario = document.createElement("form");
-          formulario.className = "form-produto-restaurante";
+          // ==========================================
+          // ÁREA DO CARDÁPIO
+          // ==========================================
+          const areaCardapio = document.createElement("section");
+          areaCardapio.className = "area-cardapio-admin";
 
-          const tituloFormulario = document.createElement("strong");
-          tituloFormulario.textContent = "➕ Adicionar produto neste restaurante";
-
-          const campoNome = document.createElement("input");
-          campoNome.type = "text";
-          campoNome.placeholder = "Nome do produto";
-          campoNome.required = true;
-
-          const campoPreco = document.createElement("input");
-          campoPreco.type = "number";
-          campoPreco.min = "0.01";
-          campoPreco.step = "0.01";
-          campoPreco.placeholder = "Preço (ex.: 19.90)";
-          campoPreco.required = true;
-
-          const campoImagem = document.createElement("input");
-          campoImagem.type = "file";
-          campoImagem.accept = "image/jpeg,image/png,image/webp";
-
-          const avisoImagem = document.createElement("small");
-          avisoImagem.textContent = "Foto do produto (JPG, PNG ou WEBP, até 5 MB).";
-
-          const botaoAdicionar = document.createElement("button");
-          botaoAdicionar.type = "submit";
-          botaoAdicionar.textContent = "Cadastrar produto";
-
-          formulario.appendChild(tituloFormulario);
-          formulario.appendChild(campoNome);
-          formulario.appendChild(campoPreco);
-          formulario.appendChild(avisoImagem);
-          formulario.appendChild(campoImagem);
-          formulario.appendChild(botaoAdicionar);
-
-          formulario.addEventListener("submit", async evento => {
-            evento.preventDefault();
-
-            const nomeProduto = campoNome.value.trim();
-            const precoProduto = Number(campoPreco.value);
-
-            if (!nomeProduto || !Number.isFinite(precoProduto) || precoProduto <= 0) {
-              informar("Confira o nome e o preço do produto.");
-              return;
-            }
-
-            botaoAdicionar.disabled = true;
-
-            try {
-              let imagemUrl = null;
-
-              if (campoImagem.files && campoImagem.files[0]) {
-                botaoAdicionar.textContent = "Enviando foto...";
-                imagemUrl = await enviarImagemLigfood(campoImagem.files[0], "produtos");
-              }
-
-              botaoAdicionar.textContent = "Salvando produto...";
-
-              const resultado = await banco.from("produtos").insert([{
-                restaurante_id: restaurante.id,
-                nome: nomeProduto,
-                preco: precoProduto,
-                imagem_url: imagemUrl
-              }]);
-
-              if (resultado.error) throw resultado.error;
-
-              informar("Produto cadastrado com sucesso!");
-
-              await carregarRestaurantesAdmin();
-
-              if (typeof carregarRestaurantes === "function") {
-                await carregarRestaurantes();
-              }
-
-            } catch (erro) {
-              informar("Erro ao cadastrar produto: " + erro.message);
-              botaoAdicionar.disabled = false;
-              botaoAdicionar.textContent = "Cadastrar produto";
-            }
-          });
-
-          conteudo.appendChild(formulario);
-
-          // LISTA DE PRODUTOS DO RESTAURANTE
           const produtosRestaurante = produtos.filter(
             p => String(p.restaurante_id) === String(restaurante.id)
           );
 
-          const tituloProdutos = document.createElement("p");
-          tituloProdutos.style.fontWeight = "bold";
-          tituloProdutos.textContent =
-            "📦 Produtos cadastrados: " + produtosRestaurante.length;
+          const cabecalho = document.createElement("div");
+          cabecalho.className = "cabecalho-cardapio-admin";
 
-          conteudo.appendChild(tituloProdutos);
+          const tituloProdutos = document.createElement("h4");
+          tituloProdutos.textContent =
+            "🍽️ Cardápio — " + produtosRestaurante.length + " produto(s)";
+
+          cabecalho.appendChild(tituloProdutos);
+          areaCardapio.appendChild(cabecalho);
+
+          // BOTÃO QUE ABRE O CADASTRO
+          const botaoNovo = document.createElement("button");
+          botaoNovo.type = "button";
+          botaoNovo.className = "botao-abrir-produto";
+          botaoNovo.textContent = "➕ Adicionar produto";
+
+          areaCardapio.appendChild(botaoNovo);
+
+          const formularioNovo = criarFormularioProduto(null);
+          areaCardapio.appendChild(formularioNovo);
+
+          botaoNovo.addEventListener("click", () => {
+            const abrir = !formularioNovo.classList.contains("aberto");
+
+            formularioNovo.classList.toggle("aberto", abrir);
+            botaoNovo.textContent = abrir
+              ? "✖ Fechar cadastro"
+              : "➕ Adicionar produto";
+
+            if (abrir) {
+              formularioNovo.scrollIntoView({
+                behavior: "smooth",
+                block: "center"
+              });
+            }
+          });
+
+          // LISTA VISUAL DOS PRODUTOS
+          const grade = document.createElement("div");
+          grade.className = "lista-produtos-admin";
+          areaCardapio.appendChild(grade);
 
           if (produtosRestaurante.length === 0) {
             const vazio = document.createElement("p");
             vazio.textContent = "Este restaurante ainda não possui produtos.";
-            conteudo.appendChild(vazio);
+            grade.appendChild(vazio);
           }
 
           produtosRestaurante.forEach(produto => {
-            const item = document.createElement("div");
+            const item = document.createElement("article");
             item.className = "produto-admin";
 
             if (produto.imagem_url) {
               const img = document.createElement("img");
               img.className = "imagem-admin";
               img.src = produto.imagem_url;
-              img.alt = produto.nome;
+              img.alt = produto.nome || "Foto do produto";
               item.appendChild(img);
             }
 
             const nome = document.createElement("p");
-            nome.style.fontWeight = "bold";
-            nome.textContent = produto.nome;
+            nome.className = "produto-admin-nome";
+            nome.textContent = produto.nome || "Produto sem nome";
+            item.appendChild(nome);
 
             const preco = document.createElement("p");
+            preco.className = "produto-admin-preco";
             preco.textContent = dinheiro(produto.preco);
+            item.appendChild(preco);
 
+            if (produto.descricao) {
+              const descricao = document.createElement("p");
+              descricao.textContent = produto.descricao;
+              item.appendChild(descricao);
+            }
+
+            if (produto.categoria) {
+              const categoria = document.createElement("small");
+              categoria.textContent = "Categoria: " + produto.categoria;
+              item.appendChild(categoria);
+            }
+
+            const ativo = produto.ativo !== false;
+
+            const etiqueta = document.createElement("p");
+            etiqueta.className = "produto-admin-status" +
+              (ativo ? "" : " inativo");
+            etiqueta.textContent = ativo ? "🟢 ATIVO" : "🔴 INATIVO";
+            item.appendChild(etiqueta);
+
+            // BOTÕES DO PRODUTO
             const acoes = document.createElement("div");
             acoes.className = "produto-admin-acoes";
 
             const editar = document.createElement("button");
             editar.type = "button";
-            editar.textContent = "✏️ Editar produto";
+            editar.textContent = "✏️ Editar";
 
-            editar.onclick = async () => {
-              const novoNome = prompt("Novo nome:", produto.nome);
-              if (novoNome === null || !novoNome.trim()) return;
-
-              const novoPreco = prompt("Novo preço:", produto.preco);
-
-              if (
-                novoPreco === null ||
-                !Number.isFinite(Number(novoPreco)) ||
-                Number(novoPreco) <= 0
-              ) {
-                informar("Preço inválido.");
-                return;
-              }
-
-              try {
-                const r = await banco.from("produtos")
-                  .update({
-                    nome: novoNome.trim(),
-                    preco: Number(novoPreco)
-                  })
-                  .eq("id", produto.id);
-
-                if (r.error) throw r.error;
-
-                informar("Produto atualizado com sucesso!");
-                await carregarRestaurantesAdmin();
-
-                if (typeof carregarRestaurantes === "function") {
-                  await carregarRestaurantes();
-                }
-
-              } catch (erro) {
-                informar("Erro ao editar produto: " + erro.message);
-              }
-            };
+            const alternar = document.createElement("button");
+            alternar.type = "button";
+            alternar.className = "botao-inativar-produto";
+            alternar.textContent = ativo ? "🔴 Desativar" : "🟢 Ativar";
 
             const excluir = document.createElement("button");
             excluir.type = "button";
             excluir.className = "botao-excluir-produto";
-            excluir.textContent = "🗑️ Excluir produto";
+            excluir.textContent = "🗑️ Excluir";
 
-            excluir.onclick = async () => {
-              if (!confirm("Tem certeza que deseja excluir " + produto.nome + "?")) {
-                return;
+            acoes.appendChild(editar);
+            acoes.appendChild(alternar);
+            acoes.appendChild(excluir);
+            item.appendChild(acoes);
+
+            // FORMULÁRIO DE EDIÇÃO DO PRODUTO
+            const formularioEditar = criarFormularioProduto(produto);
+            formularioEditar.classList.remove("form-produto-restaurante");
+            formularioEditar.classList.add("editar-produto-admin");
+            item.appendChild(formularioEditar);
+
+            editar.addEventListener("click", () => {
+              const abrir = !formularioEditar.classList.contains("aberto");
+              formularioEditar.classList.toggle("aberto", abrir);
+              editar.textContent = abrir ? "✖ Fechar edição" : "✏️ Editar";
+
+              if (abrir) {
+                formularioEditar.scrollIntoView({
+                  behavior: "smooth",
+                  block: "center"
+                });
               }
+            });
+
+            // ATIVAR OU DESATIVAR PRODUTO
+            alternar.addEventListener("click", async () => {
+              alternar.disabled = true;
 
               try {
-                const r = await banco.from("produtos")
+                const resultado = await banco.from("produtos")
+                  .update({ ativo: !ativo })
+                  .eq("id", produto.id);
+
+                if (resultado.error) throw resultado.error;
+
+                informar(ativo
+                  ? "Produto desativado!"
+                  : "Produto ativado!");
+
+                await carregarRestaurantesAdmin();
+                await atualizarSite();
+
+              } catch (erro) {
+                informar("Erro ao alterar produto: " + erro.message);
+                alternar.disabled = false;
+              }
+            });
+
+            // EXCLUIR PRODUTO
+            excluir.addEventListener("click", async () => {
+              if (!confirm(
+                "Tem certeza que deseja excluir o produto " +
+                produto.nome + "?"
+              )) return;
+
+              excluir.disabled = true;
+
+              try {
+                const resultado = await banco.from("produtos")
                   .delete()
                   .eq("id", produto.id);
 
-                if (r.error) throw r.error;
+                if (resultado.error) throw resultado.error;
 
                 informar("Produto excluído com sucesso!");
                 await carregarRestaurantesAdmin();
-
-                if (typeof carregarRestaurantes === "function") {
-                  await carregarRestaurantes();
-                }
+                await atualizarSite();
 
               } catch (erro) {
                 informar("Erro ao excluir produto: " + erro.message);
+                excluir.disabled = false;
               }
-            };
+            });
 
-            acoes.appendChild(editar);
-            acoes.appendChild(excluir);
-
-            item.appendChild(nome);
-            item.appendChild(preco);
-            item.appendChild(acoes);
-
-            conteudo.appendChild(item);
+            grade.appendChild(item);
           });
 
+          conteudo.appendChild(areaCardapio);
           lista.appendChild(secao);
         });
 
-        // BUSCA INSTANTÂNEA PELO NOME
+        // BUSCA INSTANTÂNEA
         busca.addEventListener("input", () => {
           const termo = busca.value.trim().toLowerCase();
+          let encontrados = 0;
 
           Array.from(lista.children).forEach(caixa => {
-            const nome = caixa.querySelector("summary").textContent.toLowerCase();
-            caixa.style.display = nome.includes(termo) ? "block" : "none";
-          });
+            const nome = caixa.querySelector("summary")
+              .textContent.toLowerCase();
 
-          const encontrados = restaurantes.filter(r =>
-            r.nome.toLowerCase().includes(termo)
-          ).length;
+            const mostrar = nome.includes(termo);
+            caixa.style.display = mostrar ? "" : "none";
+
+            if (mostrar) encontrados++;
+          });
 
           contador.textContent = encontrados +
             (encontrados === 1
@@ -999,8 +1114,18 @@
 
       } catch (erro) {
         informar("Erro ao carregar restaurantes e produtos: " + erro.message);
+        console.error("Erro no Bloco 7:", erro);
       }
-    }      
+    }
+
+
+
+
+
+
+
+       
+         
 
     // ==================================================
     // BLOCO 8 — ABRIR PAINEL
