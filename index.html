@@ -95,15 +95,46 @@
       <hr>
       <h3>🍽️ Cadastrar restaurante</h3>
       <form id="form-restaurante">
-        <input id="restaurante-nome" type="text" placeholder="Nome do restaurante" required>
-        <input id="restaurante-categoria" type="text" placeholder="Categoria (ex.: Lanches)" required>
-        <textarea id="restaurante-descricao" placeholder="Descrição do restaurante"></textarea>
-        <label for="restaurante-logo">🏪 Logo do restaurante</label>
-        <input id="restaurante-logo" type="file" accept="image/jpeg,image/png,image/webp">
-        <label for="restaurante-capa">🖼️ Foto de capa do restaurante</label>
-        <input id="restaurante-capa" type="file" accept="image/jpeg,image/png,image/webp">
-        <button type="submit">Cadastrar restaurante</button>
-      </form>
+  <h3>🏪 Dados do restaurante</h3>
+
+  <label for="restaurante-nome">Nome do restaurante</label>
+  <input id="restaurante-nome" type="text"
+    placeholder="Nome do restaurante" required>
+
+  <label for="restaurante-categoria">Categoria</label>
+  <input id="restaurante-categoria" type="text"
+    placeholder="Ex.: Pizzaria, Lanches, Marmitex" required>
+
+  <label for="restaurante-descricao">Descrição</label>
+  <textarea id="restaurante-descricao"
+    placeholder="Conte um pouco sobre o restaurante"></textarea>
+
+  <label for="restaurante-endereco">📍 Endereço completo</label>
+  <input id="restaurante-endereco" type="text"
+    placeholder="Rua, número, bairro e cidade" required>
+
+  <label for="restaurante-telefone">📱 Telefone ou WhatsApp</label>
+  <input id="restaurante-telefone" type="tel"
+    placeholder="(11) 99999-9999" required>
+
+  <label for="restaurante-abertura">🕒 Horário de abertura</label>
+  <input id="restaurante-abertura" type="time" required>
+
+  <label for="restaurante-fechamento">🕒 Horário de fechamento</label>
+  <input id="restaurante-fechamento" type="time" required>
+
+  <hr>
+
+  <label for="restaurante-logo">🏪 Logo do restaurante</label>
+  <input id="restaurante-logo" type="file"
+    accept="image/jpeg,image/png,image/webp">
+
+  <label for="restaurante-capa">🖼️ Foto de capa do restaurante</label>
+  <input id="restaurante-capa" type="file"
+    accept="image/jpeg,image/png,image/webp">
+
+  <button type="submit">Cadastrar restaurante</button>
+</form>
       <div id="listaRestaurantesAdmin"><h3>Restaurantes e produtos cadastrados</h3><p>Carregando...</p></div>
       <button type="button" class="botao-secundario" id="master-sair">Sair do Painel Master</button>
     </div>
