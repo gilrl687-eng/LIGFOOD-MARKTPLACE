@@ -1471,6 +1471,8 @@ function nomeStatusPedidoLigfood(status) {
   return nomes[status] || status || "Sem status";
 }
 
+
+// INÍCIO — ALTERAR STATUS DO PEDIDO
 async function alterarStatusPedidoLigfood(id, novoStatus) {
   const banco = obterBancoLigfood();
   if (!banco) return;
@@ -1486,12 +1488,11 @@ async function alterarStatusPedidoLigfood(id, novoStatus) {
     return;
   }
 
-  if (novoStatus === "preparing" || novoStatus === "cancelled") {
-    pararSomPedidosLigfood();
-  }
-
+  // Atualiza a lista para verificar os pedidos que continuam aguardando.
   await carregarPedidosAdminLigfood(true);
 }
+// FIM — ALTERAR STATUS DO PEDIDO
+
 
 async function carregarPedidosAdminLigfood(forcar = false) {
   const banco = obterBancoLigfood();
