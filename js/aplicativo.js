@@ -1110,7 +1110,97 @@ conteudo.appendChild(descricao);
       lista.appendChild(cartao);
 
     }
+    // ==================================================
+    // FILTROS DE CATEGORIA — INÍCIO
+    // ==================================================
 
+    const botoesCategoria = document.querySelectorAll(
+      "#categorias [data-categoria]"
+    );
+
+    function normalizarCategoriaLigfood(texto) {
+      return (texto || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .trim()
+        .toLowerCase();
+    }
+
+    function aplicarFiltroCategoriaLigfood(selecionada) {
+
+      const todosCartoes = lista.querySelectorAll(
+        ".cartao-restaurante"
+      );
+
+      todosCartoes.forEach(cartao => {
+
+        const categoriaCartao = normalizarCategoriaLigfood(
+          cartao.dataset.categoria
+        );
+
+        const categoriaSelecionada = normalizarCategoriaLigfood(
+          selecionada
+        );
+
+        const corresponde =
+          categoriaSelecionada === "todos" ||
+          categoriaCartao === categoriaSelecionada;
+
+        cartao.hidden = !corresponde;
+
+        const cardapio = cartao.querySelector(".cardapio");
+
+        const botaoCardapio = cartao.querySelector(
+          ".cartao-conteudo > button"
+        );
+
+        if (cardapio) cardapio.hidden = true;
+
+        if (botaoCardapio) botaoCardapio.hidden = false;
+
+      });
+
+    }
+
+    botoesCategoria.forEach(botao => {
+
+      botao.onclick = () => {
+
+        const selecionada = botao.dataset.categoria;
+
+        botoesCategoria.forEach(outroBotao => {
+          outroBotao.classList.toggle(
+            "ativa",
+            outroBotao === botao
+          );
+        });
+
+        aplicarFiltroCategoriaLigfood(selecionada);
+
+        lista.scrollIntoView({
+          behavior: "smooth",
+          block: "start"
+        });
+
+      };
+
+    });
+
+    // DEIXAR TODOS SELECIONADO AO ABRIR
+
+    botoesCategoria.forEach(botao => {
+      botao.classList.toggle(
+        "ativa",
+        botao.dataset.categoria === "TODOS"
+      );
+    });
+
+    // ==================================================
+    // FILTROS DE CATEGORIA — FIM
+    // ==================================================
+
+
+     
     // ATUALIZAR CARRINHO
 
     mostrarCarrinhoLigfood();
