@@ -39,7 +39,19 @@
     .aviso-novo-pedido{padding:10px;margin:10px 0;border-radius:8px;color:#8a4b00;background:#fff0c2;font-weight:bold}
     .imagem-admin{display:block;width:100%;max-width:180px;max-height:130px;object-fit:cover;border-radius:8px;margin:8px 0}
     body.master-aberto #inicio,body.master-aberto #rodape{display:none!important}
-    body.master-login-aberto .area-master{display:block!important}
+    /* ==================================================
+   CORREÇÃO — EXIBIR PAINEL MASTER
+   INÍCIO
+   ================================================== */
+
+body.master-login-aberto .area-master,
+body.master-aberto .area-master {
+  display: block !important;
+}
+
+/* ==================================================
+   FIM — CORREÇÃO PAINEL MASTER
+   ================================================== */
     @media(max-width:600px){.area-master{margin:10px;padding:13px}.acoes-pedido-admin,.produto-admin-acoes{flex-direction:column}.acoes-pedido-admin button,.produto-admin-acoes button{width:100%;flex:1 1 auto}}
 
       /* =========================================
