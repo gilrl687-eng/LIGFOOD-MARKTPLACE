@@ -392,7 +392,32 @@
     const painel = document.getElementById("master-painel");
     const mensagem = document.getElementById("master-mensagem");
     const identificacao = document.getElementById("master-identificacao");
+// ==================================================
+// ABRIR A TELA DE LOGIN AO TOCAR EM ÁREA MASTER
+// INÍCIO
+// ==================================================
 
+const areaMaster = document.getElementById("area-master");
+const linkAreaMaster = document.querySelector('.menu-principal a[href="#area-master"]');
+
+if (linkAreaMaster && areaMaster) {
+  linkAreaMaster.addEventListener("click", function(evento) {
+    evento.preventDefault();
+
+    if (document.body.classList.contains("master-aberto")) return;
+
+    document.body.classList.add("master-login-aberto");
+
+    areaMaster.scrollIntoView({
+      behavior: "smooth",
+      block: "start"
+    });
+  });
+}
+
+// ==================================================
+// FIM — ABRIR A TELA DE LOGIN
+// ==================================================
     function informar(texto) { mensagem.textContent = texto; }
     function dinheiro(valor) {
       return Number(valor || 0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
