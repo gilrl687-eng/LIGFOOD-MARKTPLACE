@@ -4,11 +4,10 @@
    VERSÃO: IMAGENS + CARRINHO FIXO + PAINEL DE COMPRA
    ================================================== */
 
-
 // ==================================================
-// BLOCO 1 — CONFIGURAÇÕES
-// INÍCIO
-// ==================================================
+ // BLOCO 1 — CONFIGURAÇÕES
+ // INÍCIO
+ // ==================================================
 
 window.carrinhoLigfood = window.carrinhoLigfood || [];
 window.carrinhoAbertoLigfood = false;
@@ -45,11 +44,13 @@ function criarElementoLigfood(tag, classe, texto) {
   return elemento;
 }
 
+// ==================================================
+// BLOCO 2 — FUNÇÕES AUXILIARES
+// FIM
+// ==================================================
 
 
-
-
-==================================================
+// ==================================================
 // CRIAR IMAGENS COM ALTERNATIVA LIGFOOD
 // INÍCIO
 // ==================================================
@@ -68,7 +69,8 @@ function criarImagemLigfood(url, textoAlternativo, tipo) {
   area.style.justifyContent = "center";
   area.style.borderRadius = "12px";
   area.style.flexShrink = "0";
-  
+
+  // TAMANHO DA CAPA
   if (tipo === "capa") {
     area.style.width = "100%";
     area.style.height = "180px";
@@ -76,6 +78,7 @@ function criarImagemLigfood(url, textoAlternativo, tipo) {
     area.style.borderRadius = "14px";
   }
 
+  // TAMANHO DO PRODUTO
   if (tipo === "produto") {
     area.style.width = "100%";
     area.style.height = "150px";
@@ -83,6 +86,21 @@ function criarImagemLigfood(url, textoAlternativo, tipo) {
     area.style.borderRadius = "12px";
   }
 
+  // LOGO REDONDO DO RESTAURANTE
+  if (tipo === "logo") {
+    area.classList.add("logo-restaurante");
+
+    area.style.width = "100px";
+    area.style.height = "100px";
+    area.style.minWidth = "100px";
+    area.style.minHeight = "100px";
+    area.style.borderRadius = "50%";
+    area.style.overflow = "hidden";
+    area.style.margin = "0 auto 12px";
+    area.style.background = "#ffffff";
+  }
+
+  // NOME LIGFOOD QUANDO NÃO EXISTIR FOTO
   const alternativa = document.createElement("span");
 
   alternativa.textContent = "LIGFOOD";
@@ -93,6 +111,7 @@ function criarImagemLigfood(url, textoAlternativo, tipo) {
 
   area.appendChild(alternativa);
 
+  // MOSTRAR FOTO QUANDO EXISTIR
   if (url) {
 
     const imagem = document.createElement("img");
@@ -107,18 +126,11 @@ function criarImagemLigfood(url, textoAlternativo, tipo) {
     imagem.style.width = "100%";
     imagem.style.height = "100%";
     imagem.style.objectFit = "cover";
-     if (tipo === "logo") {
-  area.classList.add("logo-restaurante");
-  area.style.width = "90px";
-  area.style.height = "90px";
-  area.style.minWidth = "90px";
-  area.style.minHeight = "90px";
-  area.style.borderRadius = "50%";
-  area.style.overflow = "hidden";
-  area.style.margin = "0 auto 12px";
-  area.style.background = "#ffffff";
-}
     imagem.style.background = "#edf3ef";
+
+    if (tipo === "logo") {
+      imagem.style.borderRadius = "50%";
+    }
 
     imagem.onerror = function() {
       imagem.remove();
@@ -136,15 +148,13 @@ function criarImagemLigfood(url, textoAlternativo, tipo) {
 // ==================================================
 
 
-
-
-
 // ==================================================
 // BLOCO 3 — CRIAR BARRA FIXA E PAINEL DO CARRINHO
 // INÍCIO
 // ==================================================
 
 function prepararCarrinhoLigfood() {
+
   let barra = document.getElementById("barraCarrinhoLigfood");
 
   if (!barra) {
@@ -171,6 +181,8 @@ function prepararCarrinhoLigfood() {
 // BLOCO 3 — CRIAR BARRA FIXA E PAINEL DO CARRINHO
 // FIM
 // ==================================================
+
+
 
 
 // ==================================================
