@@ -425,6 +425,17 @@
           const secao=document.createElement("section");secao.className="restaurante-admin";
           const titulo=document.createElement("h4");
           titulo.textContent="🍽️ "+restaurante.nome+" — "+(restaurante.ativo?"🟢 ATIVO":"🔴 INATIVO");secao.appendChild(titulo);
+            // Dados de contato e funcionamento
+          const dados = document.createElement("div");
+          dados.innerHTML = `
+            <p>📍 <strong>Endereço:</strong> ${restaurante.endereco || "Não informado"}</p>
+            <p>📱 <strong>Telefone:</strong> ${restaurante.telefone || "Não informado"}</p>
+            <p>🕒 <strong>Funcionamento:</strong>
+              ${restaurante.horario_abertura || "--:--"} às
+              ${restaurante.horario_fechamento || "--:--"}
+            </p>
+          `;
+          secao.appendChild(dados); 
 
           // Pré-visualização das imagens já cadastradas
           [["logo_url","Logo"],["capa_url","Foto de capa"]].forEach(([campo,rotulo])=>{
