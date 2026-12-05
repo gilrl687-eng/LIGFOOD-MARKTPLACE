@@ -852,6 +852,7 @@ async function carregarRestaurantes() {
         "article",
         "cartao cartao-restaurante"
       );
+       cartao.dataset.categoria = restaurante.categoria || "Diversos";
 
       const conteudo = criarElementoLigfood(
         "div",
