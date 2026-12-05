@@ -55,7 +55,7 @@ function criarImagemLigfood(url, textoAlternativo, tipo) {
 
   const area = document.createElement("div");
 
-  area.className = "imagem-ligfood imagem-ligfood-" + tipo;
+  area.className = "imagem-ligfood imagebm-ligfood-" + tipo;
 if (tipo === "logo") {
   area.classList.add("logo-restaurante");
 }
@@ -67,14 +67,18 @@ if (tipo === "logo") {
   area.style.justifyContent = "center";
   area.style.borderRadius = "12px";
   area.style.flexShrink = "0";
-
-  if (tipo === "logo") {
-    area.style.width = "90px";
-    area.style.height = "90px";
-    area.style.borderRadius = "50%";
-    area.style.margin = "0 auto 12px";
-  }
-
+if (tipo === "logo") {
+  area.classList.add("logo-restaurante");
+  area.style.width = "90px";
+  area.style.height = "90px";
+  area.style.minWidth = "90px";
+  area.style.minHeight = "90px";
+  area.style.borderRadius = "50%";
+  area.style.overflow = "hidden";
+  area.style.margin = "0 auto 12px";
+  area.style.background = "#ffffff";
+}
+  
   if (tipo === "capa") {
     area.style.width = "100%";
     area.style.height = "180px";
@@ -113,6 +117,17 @@ if (tipo === "logo") {
     imagem.style.width = "100%";
     imagem.style.height = "100%";
     imagem.style.objectFit = tipo === "logo" ? "contain" : "cover";
+     if (tipo === "logo") {
+  area.classList.add("logo-restaurante");
+  area.style.width = "90px";
+  area.style.height = "90px";
+  area.style.minWidth = "90px";
+  area.style.minHeight = "90px";
+  area.style.borderRadius = "50%";
+  area.style.overflow = "hidden";
+  area.style.margin = "0 auto 12px";
+  area.style.background = "#ffffff";
+}
     imagem.style.background = "#edf3ef";
 
     imagem.onerror = function() {
