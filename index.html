@@ -552,37 +552,84 @@
       }catch(erro){informar("Não foi possível entrar: "+erro.message);await banco.auth.signOut();}
     });
 
-    // ==================================================
-    // BLOCO 10 — CADASTRAR RESTAURANTE COM LOGO E CAPA
-    // ==================================================
-    document.getElementById("form-restaurante").addEventListener("submit",async function(evento){
-      evento.preventDefault();
-      const nome=document.getElementById("restaurante-nome").value.trim();
-      const categoria=document.getElementById("restaurante-categoria").value.trim();
-      const descricao=document.getElementById("restaurante-descricao").value.trim();
-      if(!nome||!categoria){informar("Preencha o nome e a categoria do restaurante.");return;}
 
-      const botao=this.querySelector('button[type="submit"]');
-      botao.disabled=true;
-      const textoOriginal=botao.textContent;
-      try{
-        const arquivoLogo=document.getElementById("restaurante-logo").files[0];
-        const arquivoCapa=document.getElementById("restaurante-capa").files[0];
-        let logoUrl=null,capaUrl=null;
-        if(arquivoLogo){informar("Enviando logo do restaurante...");logoUrl=await enviarImagemLigfood(arquivoLogo,"restaurantes");}
-        if(arquivoCapa){informar("Enviando capa do restaurante...");capaUrl=await enviarImagemLigfood(arquivoCapa,"restaurantes");}
+// ==================================================
+    // BLOCO 10 — CADASTRAR RESTAURANTE COMPLETO
+    // ==================================================
+    document.getElementById("form-restaurante").addEventListener("submit", async function(evento) {
+      evento.preventDefault();
+
+      const nome = document.getElementById("restaurante-nome").value.trim();
+      const categoria = document.getElementById("restaurante-categoria").value.trim();
+      const descricao = document.getElementById("restaurante-descricao").value.trim();
+      const endereco = document.getElementById("restaurante-endereco").value.trim();
+      const telefone = document.getElementById("restaurante-telefone").value.trim();
+      const abertura = document.getElementById("restaurante-abertura").value;
+      const fechamento = document.getElementById("restaurante-fechamento").value;
+
+      if (!nome || !categoria || !endereco || !telefone || !abertura || !fechamento) {
+        informar("Preencha todos os campos obrigatórios do restaurante.");
+        return;
+      }
+
+      const botao = this.querySelector('button[type="submit"]');
+      botao.disabled = true;
+      const textoOriginal = botao.textContent;
+
+      try {
+        const arquivoLogo = document.getElementById("restaurante-logo").files[0];
+        const arquivoCapa = document.getElementById("restaurante-capa").files[0];
+
+        let logoUrl = null;
+        let capaUrl = null;
+
+        if (arquivoLogo) {
+          informar("Enviando logo do restaurante...");
+          logoUrl = await enviarImagemLigfood(arquivoLogo, "restaurantes");
+        }
+
+        if (arquivoCapa) {
+          informar("Enviando foto de capa...");
+          capaUrl = await enviarImagemLigfood(arquivoCapa, "restaurantes");
+        }
+
         informar("Salvando cadastro do restaurante...");
-        const resultado=await banco.from("restaurantes").insert([{
-          nome:nome,categoria:categoria,descricao:descricao,logo_url:logoUrl,capa_url:capaUrl,ativo:true
+
+        const resultado = await banco.from("restaurantes").insert([{
+          nome: nome,
+          categoria: categoria,
+          descricao: descricao,
+          endereco: endereco,
+          telefone: telefone,
+          horario_abertura: abertura,
+          horario_fechamento: fechamento,
+          logo_url: logoUrl,
+          capa_url: capaUrl,
+          ativo: true
         }]);
-        if(resultado.error)throw resultado.error;
+
+        if (resultado.error) throw resultado.error;
+
         this.reset();
+
         await carregarRestaurantesAdmin();
-        if(typeof carregarRestaurantes==="function")await carregarRestaurantes();
-        informar("Restaurante cadastrado com sucesso!");
-      }catch(erro){informar("Erro ao cadastrar restaurante: "+erro.message);}
-      finally{botao.disabled=false;botao.textContent=textoOriginal;}
+
+        if (typeof carregarRestaurantes === "function") {
+          await carregarRestaurantes();
+        }
+
+        informar("✅ Restaurante cadastrado com todos os dados!");
+
+      } catch (erro) {
+        informar("Erro ao cadastrar restaurante: " + erro.message);
+      } finally {
+        botao.disabled = false;
+        botao.textContent = textoOriginal;
+      }
     });
+
+
+       
 
     // ==================================================
     // BLOCO 11 — SAIR DO PAINEL MASTER
