@@ -1587,7 +1587,13 @@ async function carregarPedidosAdminLigfood(forcar = false) {
         const data = pedido.criado_em
           ? new Date(pedido.criado_em).toLocaleString("pt-BR")
           : "";
-
+         
+cartao.appendChild(criarElementoLigfood(
+          "p",
+          "",
+          "Data: " + data
+        ));
+         
         cartao.appendChild(criarElementoLigfood(
           "h4",
           "",
@@ -1611,13 +1617,19 @@ async function carregarPedidosAdminLigfood(forcar = false) {
           "",
           "Endereço: " + (pedido.endereco_entrega || "Não informado")
         ));
+         
+// INÍCIO — MOSTRAR OBSERVAÇÕES DO CLIENTE
+const observacaoPedido = String(pedido.observacoes || "").trim();
 
-        cartao.appendChild(criarElementoLigfood(
-          "p",
-          "",
-          "Data: " + data
-        ));
-
+if (observacaoPedido) {
+  cartao.appendChild(criarElementoLigfood(
+    "p",
+    "observacao-pedido-admin",
+    "Observações do cliente: " + observacaoPedido
+  ));
+}
+// FIM — MOSTRAR OBSERVAÇÕES DO CLIENTE
+         
         const itens = Array.isArray(pedido.itens) ? pedido.itens : [];
 
         const listaItens = criarElementoLigfood("ul", "itens-pedido-admin");
