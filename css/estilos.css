@@ -1187,3 +1187,86 @@ body.master-aberto {
    ========================================================= */
 
 
+
+
+
+
+/* =========================================================
+   CORREÇÃO DO CARRINHO — CAIXA BRANCA OPACA
+   INÍCIO
+   ========================================================= */
+
+#carrinhoLigfood.painel-carrinho-ligfood:not([hidden]) {
+    position: fixed !important;
+    inset: 12px !important;
+    z-index: 99999 !important;
+
+    width: auto !important;
+    max-width: 520px !important;
+    height: auto !important;
+    max-height: calc(100vh - 24px) !important;
+
+    margin: auto !important;
+    padding: 20px !important;
+    box-sizing: border-box !important;
+
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    opacity: 1 !important;
+
+    border: 1px solid #dce9df !important;
+    border-radius: 18px !important;
+    box-shadow: 0 12px 45px rgba(0, 0, 0, 0.30) !important;
+}
+
+#carrinhoLigfood .cabecalho-carrinho {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding-bottom: 14px;
+    margin-bottom: 15px;
+    border-bottom: 1px solid #e5eee7;
+    background: #ffffff;
+}
+
+#carrinhoLigfood .cabecalho-carrinho h2 {
+    color: #174a2a;
+    margin: 0;
+}
+
+#carrinhoLigfood .botao-fechar-carrinho {
+    min-width: 40px;
+    min-height: 40px;
+    border: none;
+    border-radius: 10px;
+    background: #e8f5ec;
+    color: #174a2a;
+    font-size: 25px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+#carrinhoLigfood .lista-itens-carrinho,
+#carrinhoLigfood .formulario-finalizacao,
+#carrinhoLigfood .resumo-carrinho {
+    background: #ffffff;
+    color: #263b2c;
+}
+
+@media (max-width: 600px) {
+    #carrinhoLigfood.painel-carrinho-ligfood:not([hidden]) {
+        inset: 8px !important;
+        max-height: calc(100vh - 16px) !important;
+        padding: 15px !important;
+    }
+}
+
+/* =========================================================
+   CORREÇÃO DO CARRINHO — FIM
+   ========================================================= */
+
+
