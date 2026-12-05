@@ -588,12 +588,16 @@ async function finalizarPedidoLigfood() {
   const frete = FRETE_LIGFOOD;
   const total = subtotal + frete;
 
-  const endereco = [
-    rua,
-    "Nº " + numero,
-    bairro,
-    complemento
-  ].filter(Boolean).join(", ");
+// INÍCIO — ENDEREÇO ORGANIZADO
+const endereco = [
+  rua ? "Rua: " + rua : "",
+  numero ? "Nº " + numero : "",
+  bairro ? "Bairro: " + bairro : "",
+  complemento ? "Complemento: " + complemento : ""
+].filter(Boolean).join(" | ");
+// FIM — ENDEREÇO ORGANIZADO
+
+   
 
   const restauranteId = window.carrinhoLigfood[0].restaurante_id;
 
