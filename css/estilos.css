@@ -948,7 +948,19 @@ footer a {
    BLOCO 14 — FIM
    ===================================================== */
 
-
+/* INÍCIO — LOGOTIPO REDONDO LIGFOOD */
+.logo-restaurante {
+    width: 90px;
+    height: 90px;
+    border-radius: 50%;
+    object-fit: contain;
+    object-position: center;
+    background: #ffffff;
+    display: block;
+    margin: 10px auto;
+    padding: 5px;
+}
+/* FIM — LOGOTIPO REDONDO LIGFOOD */
 /* =====================================================
    FIM DO CSS — LIGFOOD MARKETPLACE
    VERDE DE ESPERANÇA 💚
