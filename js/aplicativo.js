@@ -1340,19 +1340,17 @@ async function enviarImagemLigfood(arquivo, pasta) {
 
 
 /* =========================================================
-   BLOCO 14 — ALERTA SONORO DE PEDIDOS
+   BLOCO 14 — ALERTA SONORO CONTÍNUO DE PEDIDOS
    INÍCIO
    ========================================================= */
 
+// Controle da repetição do alerta
+let intervaloAlertaLigfood = null;
+
+
+// INÍCIO — TOCAR SEQUÊNCIA SONORA
 function tocarAlertaLigfood() {
-  if (!audioLigfood) {
-    const AudioContextLigfood =
-      window.AudioContext || window.webkitAudioContext;
-
-    if (!AudioContextLigfood) return;
-
-    audioLigfood = new AudioContextLigfood();
-  }
+  if (!audioLigfood) return;
 
   if (audioLigfood.state === "suspended") {
     audioLigfood.resume();
@@ -1367,43 +1365,61 @@ function tocarAlertaLigfood() {
     oscilador.type = "square";
     oscilador.frequency.value = frequencia;
 
-    volume.gain.setValueAtTime(
-      0.0001,
-      audioLigfood.currentTime + indice * 0.18
-    );
+    const inicio = audioLigfood.currentTime + indice * 0.18;
 
-    volume.gain.exponentialRampToValueAtTime(
-      0.18,
-      audioLigfood.currentTime + indice * 0.18 + 0.03
-    );
-
-    volume.gain.exponentialRampToValueAtTime(
-      0.0001,
-      audioLigfood.currentTime + indice * 0.18 + 0.16
-    );
+    volume.gain.setValueAtTime(0.0001, inicio);
+    volume.gain.exponentialRampToValueAtTime(0.18, inicio + 0.03);
+    volume.gain.exponentialRampToValueAtTime(0.0001, inicio + 0.16);
 
     oscilador.connect(volume);
     volume.connect(audioLigfood.destination);
 
-    oscilador.start(audioLigfood.currentTime + indice * 0.18);
-    oscilador.stop(audioLigfood.currentTime + indice * 0.18 + 0.18);
+    oscilador.start(inicio);
+    oscilador.stop(inicio + 0.18);
   });
 }
+// FIM — TOCAR SEQUÊNCIA SONORA
 
+
+// INÍCIO — COMEÇAR ALERTA REPETITIVO
 function iniciarSomPedidosLigfood() {
   if (!somLiberadoLigfood) return;
+
+  // Evita criar vários alertas ao mesmo tempo.
+  if (intervaloAlertaLigfood !== null) return;
 
   somAtivoLigfood = true;
 
   const estado = document.getElementById("estado-som-pedidos");
-  if (estado) estado.textContent = "🔔 Alerta sonoro ativado para novos pedidos.";
+
+  if (estado) {
+    estado.textContent =
+      "🔔 NOVO PEDIDO! Alerta sonoro repetindo até o atendimento.";
+  }
 
   tocarAlertaLigfood();
-}
 
+  intervaloAlertaLigfood = setInterval(() => {
+    if (somLiberadoLigfood && somAtivoLigfood) {
+      tocarAlertaLigfood();
+    } else {
+      pararSomPedidosLigfood();
+    }
+  }, 1400);
+}
+// FIM — COMEÇAR ALERTA REPETITIVO
+
+
+// INÍCIO — PARAR ALERTA
 function pararSomPedidosLigfood() {
   somAtivoLigfood = false;
+
+  if (intervaloAlertaLigfood !== null) {
+    clearInterval(intervaloAlertaLigfood);
+    intervaloAlertaLigfood = null;
+  }
 }
+// FIM — PARAR ALERTA
 
 
 // INÍCIO — ATIVAR ALERTAS DE NOVOS PEDIDOS
@@ -1428,16 +1444,18 @@ function iniciarBotaoTesteSomLigfood() {
       await audioLigfood.resume();
 
       somLiberadoLigfood = true;
-      somAtivoLigfood = true;
 
       const estado = document.getElementById("estado-som-pedidos");
 
       if (estado) {
         estado.textContent =
-          "Alertas ativados! Você será avisado quando chegar um novo pedido.";
+          "Alertas ativados! Aguardando novos pedidos.";
       }
 
       botao.textContent = "🔔 Alertas ativados";
+
+      // Verifica se já existe pedido aguardando.
+      carregarPedidosAdminLigfood(true);
 
     } catch (erro) {
       console.error("Erro ao ativar alertas:", erro);
@@ -1451,6 +1469,22 @@ function iniciarBotaoTesteSomLigfood() {
 /* =========================================================
    BLOCO 14 — FIM
    ========================================================= */
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 /* =========================================================
