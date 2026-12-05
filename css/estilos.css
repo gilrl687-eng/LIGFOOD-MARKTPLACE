@@ -1482,6 +1482,176 @@ footer a {
 
 
 
+/* ==================================================
+   LIGFOOD — AJUSTE DEFINITIVO DO FORMULÁRIO
+   INÍCIO
+   ================================================== */
+
+#carrinhoLigfood.painel-carrinho-ligfood {
+  position: fixed !important;
+  left: 50% !important;
+  right: auto !important;
+  top: auto !important;
+  bottom: 12px !important;
+  transform: translateX(-50%) !important;
+  width: calc(100% - 24px) !important;
+  max-width: 520px !important;
+  max-height: 85vh !important;
+  max-height: 85dvh !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  display: block !important;
+  z-index: 99999 !important;
+  padding: 18px !important;
+  background: #ffffff !important;
+  border-radius: 20px !important;
+}
+
+#carrinhoLigfood .formulario-finalizacao {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 12px !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 18px 0 !important;
+  padding: 0 !important;
+  float: none !important;
+}
+
+#carrinhoLigfood .formulario-finalizacao > * {
+  position: static !important;
+  display: block !important;
+  float: none !important;
+  clear: both !important;
+  transform: none !important;
+  grid-column: 1 / -1 !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+}
+
+#carrinhoLigfood .formulario-finalizacao input,
+#carrinhoLigfood .formulario-finalizacao select,
+#carrinhoLigfood .formulario-finalizacao textarea {
+  height: auto !important;
+  min-height: 54px !important;
+  padding: 14px !important;
+  border: 1px solid #d5dfd8 !important;
+  border-radius: 12px !important;
+  background: #ffffff !important;
+  color: #26352b !important;
+  font-size: 16px !important;
+  line-height: 1.4 !important;
+  box-sizing: border-box !important;
+}
+
+#carrinhoLigfood .formulario-finalizacao textarea {
+  min-height: 100px !important;
+}
+
+#carrinhoLigfood .botao-finalizar-pedido {
+  display: block !important;
+  position: static !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-height: 58px !important;
+  margin: 18px 0 5px !important;
+  box-sizing: border-box !important;
+  transform: none !important;
+}
+
+/* ==================================================
+   FIM — AJUSTE DO FORMULÁRIO
+   ================================================== */
+
+
+/* ==================================================
+   LIGFOOD — AJUSTE DEFINITIVO DO FORMULÁRIO
+   INÍCIO
+   ================================================== */
+
+#carrinhoLigfood.painel-carrinho-ligfood {
+  position: fixed !important;
+  left: 50% !important;
+  right: auto !important;
+  top: auto !important;
+  bottom: 12px !important;
+  transform: translateX(-50%) !important;
+  width: calc(100% - 24px) !important;
+  max-width: 520px !important;
+  max-height: 85vh !important;
+  max-height: 85dvh !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  display: block !important;
+  z-index: 99999 !important;
+  padding: 18px !important;
+  background: #ffffff !important;
+  border-radius: 20px !important;
+}
+
+#carrinhoLigfood .formulario-finalizacao {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 12px !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 18px 0 !important;
+  padding: 0 !important;
+  float: none !important;
+}
+
+#carrinhoLigfood .formulario-finalizacao > * {
+  position: static !important;
+  display: block !important;
+  float: none !important;
+  clear: both !important;
+  transform: none !important;
+  grid-column: 1 / -1 !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+}
+
+#carrinhoLigfood .formulario-finalizacao input,
+#carrinhoLigfood .formulario-finalizacao select,
+#carrinhoLigfood .formulario-finalizacao textarea {
+  height: auto !important;
+  min-height: 54px !important;
+  padding: 14px !important;
+  border: 1px solid #d5dfd8 !important;
+  border-radius: 12px !important;
+  background: #ffffff !important;
+  color: #26352b !important;
+  font-size: 16px !important;
+  line-height: 1.4 !important;
+  box-sizing: border-box !important;
+}
+
+#carrinhoLigfood .formulario-finalizacao textarea {
+  min-height: 100px !important;
+}
+
+#carrinhoLigfood .botao-finalizar-pedido {
+  display: block !important;
+  position: static !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-height: 58px !important;
+  margin: 18px 0 5px !important;
+  box-sizing: border-box !important;
+  transform: none !important;
+}
+
+/* ==================================================
+   FIM — AJUSTE DO FORMULÁRIO
+   ================================================== */
+
+
 /* =====================================================
    FIM DO CSS — LIGFOOD MARKETPLACE
    VERDE DE ESPERANÇA 💚 chatgpt esperança de um sonhador 
