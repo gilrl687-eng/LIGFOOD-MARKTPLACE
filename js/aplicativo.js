@@ -774,6 +774,41 @@ async function finalizarPedidoLigfood(
 // ==================================================
 
 
+
+
+
+
+
+
+
+
+
+      // BOTÃO VER CARDÁPIO
+
+      const botaoCardapio = criarElementoLigfood(
+        "button",
+        "botao botao-principal botao-largo",
+        "VER CARDÁPIO"
+      );
+
+      botaoCardapio.type = "button";
+
+      // ÁREA DOS PRODUTOS
+
+      const cardapio = criarElementoLigfood(
+        "div",
+        "cardapio"
+      );
+
+      ,
+            "Foto de " + (produto.nome || "Produto"),
+            "produto"
+          );
+
+          
+
+        
+
 // ==================================================
 // BLOCO 10 — CARREGAR RESTAURANTES E PRODUTOS
 // INÍCIO
@@ -859,7 +894,7 @@ async function carregarRestaurantes() {
 
       conteudo.appendChild(logo);
 
-      // NOME DO RESTAURANTE
+      // NOME E DESCRIÇÃO
 
       const titulo = criarElementoLigfood(
         "h2",
@@ -895,7 +930,7 @@ async function carregarRestaurantes() {
 
       cardapio.hidden = true;
 
-      // FOTO DE CAPA DO RESTAURANTE
+      // FOTO DE CAPA
 
       const capa = criarImagemLigfood(
         restaurante.capa_url,
@@ -913,7 +948,7 @@ async function carregarRestaurantes() {
         )
       );
 
-      // BUSCAR PRODUTOS DESTE RESTAURANTE
+      // BUSCAR PRODUTOS DO RESTAURANTE
 
       const { data: produtos, error: erroProdutos } = await banco
         .from("produtos")
@@ -1004,8 +1039,20 @@ async function carregarRestaurantes() {
 
       botaoVoltar.addEventListener("click", () => {
 
+        // FECHAR O CARDÁPIO ATUAL
+
         cardapio.hidden = true;
         botaoCardapio.hidden = false;
+
+        // MOSTRAR TODOS OS RESTAURANTES NOVAMENTE
+
+        const todosCartoes = lista.querySelectorAll(
+          ".cartao-restaurante"
+        );
+
+        todosCartoes.forEach(outroCartao => {
+          outroCartao.hidden = false;
+        });
 
         cartao.scrollIntoView({
           behavior: "smooth",
@@ -1016,14 +1063,26 @@ async function carregarRestaurantes() {
 
       cardapio.appendChild(botaoVoltar);
 
-      // ABRIR CARDÁPIO
+      // ABRIR CARDÁPIO E ESCONDER OS OUTROS
 
       botaoCardapio.addEventListener("click", () => {
+
+        const todosCartoes = lista.querySelectorAll(
+          ".cartao-restaurante"
+        );
+
+        todosCartoes.forEach(outroCartao => {
+
+          if (outroCartao !== cartao) {
+            outroCartao.hidden = true;
+          }
+
+        });
 
         cardapio.hidden = false;
         botaoCardapio.hidden = true;
 
-        cardapio.scrollIntoView({
+        cartao.scrollIntoView({
           behavior: "smooth",
           block: "start"
         });
@@ -1063,6 +1122,14 @@ async function carregarRestaurantes() {
 // BLOCO 10 — CARREGAR RESTAURANTES E PRODUTOS
 // FIM
 // ==================================================
+
+
+
+
+
+
+
+
 
 
 // ==================================================
