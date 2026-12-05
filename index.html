@@ -822,7 +822,7 @@
 
                 informar("✅ Produto atualizado com sucesso!");
               } else {
-                dados.restaurante_id = restauranteAtual.id;
+                dados.restaurante_id = restaurante.id;
                 dados.ativo = true;
 
                 const resultado = await banco.from("produtos")
