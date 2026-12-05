@@ -1567,7 +1567,9 @@ if (linkAreaMaster && areaMaster) {
       pararAtualizacaoAutomatica();somAtivado=false;
       if(contextoAudio){try{await contextoAudio.close();}catch(erro){console.warn("Não foi possível fechar o áudio:",erro);}contextoAudio=null;}
       if(banco)await banco.auth.signOut();
-      document.body.classList.remove("master-aberto");painel.style.display="none";login.style.display="block";
+      document.body.classList.remove("master-aberto","master-login-aberto");
+painel.style.display="none";
+login.style.display="block";
       document.getElementById("master-senha").value="";
       atualizarEstadoSom("🔇 Som ainda não foi liberado.");informar("Você saiu do Painel Master.");
     });
