@@ -776,8 +776,16 @@ async function finalizarPedidoLigfood(
 
 
 
+
+
+
+
+    
+
+        
 // ==================================================
 // BLOCO 10 — CARREGAR RESTAURANTES E PRODUTOS
+// VERSÃO CORRIGIDA — LIGFOOD MARKETPLACE
 // INÍCIO
 // ==================================================
 
@@ -830,19 +838,9 @@ async function carregarRestaurantes() {
 
     lista.innerHTML = "";
 
+    // VERIFICAR RESTAURANTES
+
     if (!restaurantes || restaurantes.length === 0) {
-
-      lista.appendChild(
-        criarElementoLigfood(
-          "p",
-          "mensagem-vazia",
-          "Nenhum restaurante ativo cadastrado no momento."
-        )
-      );
-
-
-
-           if (!restaurantes || restaurantes.length === 0) {
 
       lista.appendChild(
         criarElementoLigfood(
@@ -857,11 +855,6 @@ async function carregarRestaurantes() {
     }
 
     // CRIAR CARTÕES DOS RESTAURANTES
-      
-      return;
-    }
-
-    // CRIAR CARTÕES DOS RESTAURANTES
 
     for (const restaurante of restaurantes) {
 
@@ -869,14 +862,15 @@ async function carregarRestaurantes() {
         "article",
         "cartao cartao-restaurante"
       );
-       cartao.dataset.categoria = restaurante.categoria || "Diversos";
+
+      cartao.dataset.categoria = restaurante.categoria || "Diversos";
 
       const conteudo = criarElementoLigfood(
         "div",
         "cartao-conteudo"
       );
 
-      // LOGOTIPO REDONDO
+      // LOGOTIPO DO RESTAURANTE
 
       const logo = criarImagemLigfood(
         restaurante.logo_url,
@@ -894,30 +888,28 @@ async function carregarRestaurantes() {
         restaurante.nome || "Restaurante"
       );
 
+      conteudo.appendChild(titulo);
+
+      // CATEGORIA
+
+      const categoria = criarElementoLigfood(
+        "span",
+        "categoria-restaurante",
+        restaurante.categoria || "Diversos"
+      );
+
+      conteudo.appendChild(categoria);
+
+      // DESCRIÇÃO
+
       const descricao = criarElementoLigfood(
         "p",
         "cartao-descricao",
         restaurante.descricao || "Confira nosso cardápio."
       );
 
-conteudo.appendChild(titulo);
+      conteudo.appendChild(descricao);
 
-// CATEGORIA DO RESTAURANTE
-
-const categoriaTexto = restaurante.categoria || "Diversos";
-
-const categoria = criarElementoLigfood(
-  "span",
-  "categoria-restaurante",
-  categoriaTexto
-);
-
-conteudo.appendChild(categoria);
-conteudo.appendChild(descricao);
-
-
-       
-      
       // BOTÃO VER CARDÁPIO
 
       const botaoCardapio = criarElementoLigfood(
@@ -927,6 +919,8 @@ conteudo.appendChild(descricao);
       );
 
       botaoCardapio.type = "button";
+
+      conteudo.appendChild(botaoCardapio);
 
       // ÁREA DO CARDÁPIO
 
@@ -947,6 +941,8 @@ conteudo.appendChild(descricao);
 
       cardapio.appendChild(capa);
 
+      // TÍTULO DO CARDÁPIO
+
       cardapio.appendChild(
         criarElementoLigfood(
           "h3",
@@ -955,7 +951,7 @@ conteudo.appendChild(descricao);
         )
       );
 
-      // BUSCAR PRODUTOS DO RESTAURANTE
+      // BUSCAR PRODUTOS
 
       const { data: produtos, error: erroProdutos } = await banco
         .from("produtos")
@@ -965,7 +961,7 @@ conteudo.appendChild(descricao);
 
       if (erroProdutos) throw erroProdutos;
 
-      // VERIFICAR SE EXISTEM PRODUTOS
+      // VERIFICAR PRODUTOS
 
       if (!produtos || produtos.length === 0) {
 
@@ -979,7 +975,7 @@ conteudo.appendChild(descricao);
 
       } else {
 
-        // MOSTRAR CADA PRODUTO
+        // MOSTRAR PRODUTOS
 
         produtos.forEach(produto => {
 
@@ -1012,7 +1008,7 @@ conteudo.appendChild(descricao);
             dinheiroLigfood(produto.preco)
           );
 
-          // BOTÃO ADICIONAR
+          // BOTÃO ADICIONAR AO CARRINHO
 
           const botao = criarElementoLigfood(
             "button",
@@ -1043,7 +1039,7 @@ conteudo.appendChild(descricao);
 
       }
 
-      // BOTÃO VOLTAR
+      // BOTÃO VOLTAR AOS RESTAURANTES
 
       const botaoVoltar = criarElementoLigfood(
         "button",
@@ -1054,16 +1050,16 @@ conteudo.appendChild(descricao);
       botaoVoltar.type = "button";
       botaoVoltar.style.marginTop = "22px";
 
+      cardapio.appendChild(botaoVoltar);
+
+      // AÇÃO DO BOTÃO VOLTAR
+
       botaoVoltar.addEventListener("click", () => {
 
         cardapio.hidden = true;
         botaoCardapio.hidden = false;
 
-        const todosCartoes = lista.querySelectorAll(
-          ".cartao-restaurante"
-        );
-
-        todosCartoes.forEach(outroCartao => {
+        lista.querySelectorAll(".cartao-restaurante").forEach(outroCartao => {
           outroCartao.hidden = false;
         });
 
@@ -1074,20 +1070,12 @@ conteudo.appendChild(descricao);
 
       });
 
-      cardapio.appendChild(botaoVoltar);
-
-      // ABRIR CARDÁPIO
+      // AÇÃO DO BOTÃO VER CARDÁPIO
 
       botaoCardapio.addEventListener("click", () => {
 
-        const todosCartoes = lista.querySelectorAll(
-          ".cartao-restaurante"
-        );
-
-        todosCartoes.forEach(outroCartao => {
-
+        lista.querySelectorAll(".cartao-restaurante").forEach(outroCartao => {
           outroCartao.hidden = outroCartao !== cartao;
-
         });
 
         cardapio.hidden = false;
@@ -1100,18 +1088,15 @@ conteudo.appendChild(descricao);
 
       });
 
-      // MONTAR CARTÃO
-
-      conteudo.appendChild(botaoCardapio);
       conteudo.appendChild(cardapio);
-
       cartao.appendChild(conteudo);
-
       lista.appendChild(cartao);
 
     }
+
     // ==================================================
-    // FILTROS DE CATEGORIA — INÍCIO
+    // FILTROS DE CATEGORIA
+    // INÍCIO
     // ==================================================
 
     const botoesCategoria = document.querySelectorAll(
@@ -1119,11 +1104,13 @@ conteudo.appendChild(descricao);
     );
 
     function normalizarCategoriaLigfood(texto) {
+
       return (texto || "")
         .normalize("NFD")
         .replace(/[\u0300-\u036f]/g, "")
         .trim()
         .toLowerCase();
+
     }
 
     function aplicarFiltroCategoriaLigfood(selecionada) {
@@ -1154,9 +1141,13 @@ conteudo.appendChild(descricao);
           ".cartao-conteudo > button"
         );
 
-        if (cardapio) cardapio.hidden = true;
+        if (cardapio) {
+          cardapio.hidden = true;
+        }
 
-        if (botaoCardapio) botaoCardapio.hidden = false;
+        if (botaoCardapio) {
+          botaoCardapio.hidden = false;
+        }
 
       });
 
@@ -1169,10 +1160,12 @@ conteudo.appendChild(descricao);
         const selecionada = botao.dataset.categoria;
 
         botoesCategoria.forEach(outroBotao => {
+
           outroBotao.classList.toggle(
             "ativa",
             outroBotao === botao
           );
+
         });
 
         aplicarFiltroCategoriaLigfood(selecionada);
@@ -1186,21 +1179,22 @@ conteudo.appendChild(descricao);
 
     });
 
-    // DEIXAR TODOS SELECIONADO AO ABRIR
+    // SELECIONAR TODOS AO ABRIR
 
     botoesCategoria.forEach(botao => {
+
       botao.classList.toggle(
         "ativa",
-        botao.dataset.categoria === "TODOS"
+        normalizarCategoriaLigfood(botao.dataset.categoria) === "todos"
       );
+
     });
 
     // ==================================================
-    // FILTROS DE CATEGORIA — FIM
+    // FILTROS DE CATEGORIA
+    // FIM
     // ==================================================
 
-
-     
     // ATUALIZAR CARRINHO
 
     mostrarCarrinhoLigfood();
@@ -1235,9 +1229,6 @@ conteudo.appendChild(descricao);
 // BLOCO 10 — CARREGAR RESTAURANTES E PRODUTOS
 // FIM
 // ==================================================
-
-
-
 
 
 
