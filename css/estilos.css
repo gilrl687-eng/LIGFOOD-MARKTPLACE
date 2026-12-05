@@ -1652,6 +1652,40 @@ footer a {
    ================================================== */
 
 
+/* ==================================================
+   LIGFOOD — CARRINHO EM TELA CHEIA
+   INÍCIO
+   ================================================== */
+
+#carrinhoLigfood.painel-carrinho-ligfood:not([hidden]) {
+  position: fixed !important;
+  top: 8px !important;
+  bottom: 8px !important;
+  left: 8px !important;
+  right: 8px !important;
+
+  width: auto !important;
+  height: auto !important;
+  max-width: none !important;
+  max-height: none !important;
+
+  transform: none !important;
+
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+
+  background: #ffffff !important;
+  border-radius: 18px !important;
+
+  z-index: 999999 !important;
+  padding: 18px !important;
+  box-sizing: border-box !important;
+}
+
+/* ==================================================
+   FIM — CARRINHO EM TELA CHEIA
+   ================================================== */
+
 /* =====================================================
    FIM DO CSS — LIGFOOD MARKETPLACE
    VERDE DE ESPERANÇA 💚 chatgpt esperança de um sonhador 
