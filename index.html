@@ -106,6 +106,152 @@
 }
 
 /* FIM — CAIXAS DE RESTAURANTES */ 
+
+       /* =========================================
+   LIGFOOD — ORGANIZAÇÃO DO CARDÁPIO MASTER
+   INÍCIO
+========================================= */
+
+.area-cardapio-admin {
+  margin-top: 22px;
+  padding: 15px;
+  border: 1px solid #d7eadc;
+  border-radius: 14px;
+  background: #f8fcf9;
+}
+
+.cabecalho-cardapio-admin {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.cabecalho-cardapio-admin h4 {
+  color: #168a45;
+  margin: 5px 0;
+}
+
+.botao-abrir-produto {
+  background: #168a45 !important;
+  margin: 10px 0 !important;
+}
+
+.form-produto-restaurante {
+  display: none;
+  padding: 15px;
+  margin: 12px 0;
+  border: 1px solid #b9ddc3;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.form-produto-restaurante.aberto {
+  display: block;
+}
+
+.form-produto-restaurante label,
+.editar-produto-admin label {
+  display: block;
+  margin-top: 12px;
+  font-weight: bold;
+}
+
+.form-produto-restaurante input,
+.form-produto-restaurante textarea,
+.editar-produto-admin input,
+.editar-produto-admin textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px;
+  margin: 6px 0;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  font-size: 16px;
+}
+
+.lista-produtos-admin {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+  margin-top: 15px;
+}
+
+.produto-admin {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid #dce5df;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 2px 6px #0000000a;
+}
+
+.produto-admin .imagem-admin {
+  width: 100%;
+  max-width: none;
+  height: 155px;
+  max-height: none;
+  object-fit: cover;
+  border-radius: 9px;
+}
+
+.produto-admin-nome {
+  font-size: 17px;
+  font-weight: bold;
+  color: #245b38;
+  margin: 10px 0 5px;
+}
+
+.produto-admin-preco {
+  font-size: 19px;
+  font-weight: bold;
+  color: #168a45;
+}
+
+.produto-admin-status {
+  display: inline-block;
+  padding: 5px 9px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: bold;
+  background: #e4f5e8;
+  color: #168a45;
+}
+
+.produto-admin-status.inativo {
+  background: #fde8e7;
+  color: #b42318;
+}
+
+.editar-produto-admin {
+  display: none;
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 10px;
+  background: #f1f7ff;
+  border: 1px solid #cbdcf0;
+}
+
+.editar-produto-admin.aberto {
+  display: block;
+}
+
+.botao-inativar-produto {
+  background: #315b86 !important;
+}
+
+@media(max-width:600px) {
+  .lista-produtos-admin {
+    grid-template-columns: 1fr;
+  }
+
+  .produto-admin .imagem-admin {
+    height: 190px;
+  }
+}
+
+/* FIM — ORGANIZAÇÃO DO CARDÁPIO MASTER */
   </style>
 </head>
 
