@@ -1084,6 +1084,33 @@ footer a {
    BLOCO 15 — FIM
    ===================================================== */
 
+
+
+/* =====================================================
+   BLOCO 16 — CORREÇÃO DA ABERTURA DOS CARDÁPIOS
+   INÍCIO
+   ===================================================== */
+
+/* Mantém todos os cardápios fechados na tela inicial */
+
+.cardapio[hidden] {
+  display: none !important;
+}
+
+/* O cardápio só aparece quando o cliente escolher */
+
+.cardapio:not([hidden]) {
+  display: block !important;
+}
+
+/* =====================================================
+   BLOCO 16 — FIM
+   ===================================================== */
+
+
+
+
+
 /* =====================================================
    FIM DO CSS — LIGFOOD MARKETPLACE
    VERDE DE ESPERANÇA 💚 chatgpt esperança de um sonhador 
