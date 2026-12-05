@@ -1554,6 +1554,12 @@ if (!forcar && assinatura === ultimoEstadoPedidosLigfood) {
   return;
 }
 // FIM — EVITAR RECARREGAMENTO DESNECESSÁRIO
+     
+// INÍCIO — EVITAR RECARREGAMENTO DESNECESSÁRIO
+if (!forcar && assinatura === ultimoEstadoPedidosLigfood) {
+  return;
+}
+// FIM — EVITAR RECARREGAMENTO DESNECESSÁRIO
 // Identifica pedidos que ainda aguardam atendimento.
 const existemPedidosAguardando = registros.some(pedido =>
   pedido.status === "pending"
