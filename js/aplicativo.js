@@ -882,9 +882,24 @@ async function carregarRestaurantes() {
         restaurante.descricao || "Confira nosso cardápio."
       );
 
-      conteudo.appendChild(titulo);
-      conteudo.appendChild(descricao);
+conteudo.appendChild(titulo);
 
+// CATEGORIA DO RESTAURANTE
+
+const categoriaTexto = restaurante.categoria || "Diversos";
+
+const categoria = criarElementoLigfood(
+  "span",
+  "categoria-restaurante",
+  categoriaTexto
+);
+
+conteudo.appendChild(categoria);
+conteudo.appendChild(descricao);
+
+
+       
+      
       // BOTÃO VER CARDÁPIO
 
       const botaoCardapio = criarElementoLigfood(
