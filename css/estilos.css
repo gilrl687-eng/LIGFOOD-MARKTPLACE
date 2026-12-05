@@ -1686,6 +1686,63 @@ footer a {
    FIM — CARRINHO EM TELA CHEIA
    ================================================== */
 
+/* ==================================================
+   LIGFOOD — CORREÇÃO FINAL DO CARRINHO
+   INÍCIO
+   ================================================== */
+
+/* Impede a rolagem da página por trás do carrinho */
+body:has(#carrinhoLigfood:not([hidden])) {
+  overflow: hidden !important;
+}
+
+/* Carrinho ocupa a tela inteira */
+#carrinhoLigfood.painel-carrinho-ligfood:not([hidden]) {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  max-width: none !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 20px 16px 35px !important;
+  transform: none !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  border-radius: 0 !important;
+  background: #ffffff !important;
+  z-index: 999999 !important;
+  box-sizing: border-box !important;
+}
+
+/* Botão VER MEU CARRINHO */
+#barraCarrinhoLigfood .botao-abrir-carrinho {
+  background: #168a45 !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  font-size: 16px !important;
+  font-weight: 800 !important;
+  border: none !important;
+  border-radius: 12px !important;
+  padding: 14px 20px !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+
+/* Texto da barra */
+#barraCarrinhoLigfood {
+  background: #ffffff !important;
+  color: #168a45 !important;
+}
+
+/* ==================================================
+   FIM — CORREÇÃO FINAL
+   ================================================== */
+
+
+
+
 /* =====================================================
    FIM DO CSS — LIGFOOD MARKETPLACE
    VERDE DE ESPERANÇA 💚 chatgpt esperança de um sonhador 
