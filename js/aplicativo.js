@@ -774,6 +774,14 @@ async function finalizarPedidoLigfood(
 // ==================================================
 
 
+
+
+
+
+
+
+
+
 // ==================================================
 // BLOCO 10 — CARREGAR RESTAURANTES E PRODUTOS
 // INÍCIO
@@ -956,6 +964,192 @@ async function carregarRestaurantes() {
             produto.nome || "Produto"
           );
 
+
+
+
+
+// ==================================================
+// BLOCO 10 — CARREGAR RESTAURANTES E PRODUTOS
+// INÍCIO
+// ==================================================
+
+async function carregarRestaurantes() {
+
+  const lista = document.getElementById("listaRestaurantes");
+
+  if (!lista) return;
+
+  lista.classList.add("grade-cartoes");
+  lista.innerHTML = "";
+
+  lista.appendChild(
+    criarElementoLigfood(
+      "p",
+      "mensagem-carregamento",
+      "Carregando restaurantes..."
+    )
+  );
+
+  try {
+
+    let tentativas = 0;
+
+    while (!window.bancoLigfood && tentativas < 20) {
+      await new Promise(resolve => setTimeout(resolve, 250));
+      tentativas++;
+    }
+
+    const banco = window.bancoLigfood;
+
+    if (!banco) {
+      throw new Error("Conexão com Supabase não encontrada.");
+    }
+
+    const { data: restaurantes, error } = await banco
+      .from("restaurantes")
+      .select("*")
+      .eq("ativo", true)
+      .order("nome");
+
+    if (error) throw error;
+
+    lista.innerHTML = "";
+
+    if (!restaurantes || restaurantes.length === 0) {
+
+      lista.appendChild(
+        criarElementoLigfood(
+          "p",
+          "mensagem-vazia",
+          "Nenhum restaurante ativo cadastrado no momento."
+        )
+      );
+
+      mostrarCarrinhoLigfood();
+      return;
+    }
+
+    // MOSTRAR CADA RESTAURANTE
+
+    for (const restaurante of restaurantes) {
+
+      const cartao = criarElementoLigfood(
+        "article",
+        "cartao cartao-restaurante"
+      );
+
+      const conteudo = criarElementoLigfood(
+        "div",
+        "cartao-conteudo"
+      );
+
+      // LOGO DO RESTAURANTE
+
+      const logo = criarImagemLigfood(
+        restaurante.logo_url,
+        "Logo de " + (restaurante.nome || "Restaurante"),
+        "logo"
+      );
+
+      conteudo.appendChild(logo);
+
+      // NOME E DESCRIÇÃO
+
+      const titulo = criarElementoLigfood(
+        "h2",
+        "cartao-titulo",
+        restaurante.nome || "Restaurante"
+      );
+
+      const descricao = criarElementoLigfood(
+        "p",
+        "cartao-descricao",
+        restaurante.descricao || "Confira nosso cardápio."
+      );
+
+      conteudo.appendChild(titulo);
+      conteudo.appendChild(descricao);
+
+      // BOTÃO VER CARDÁPIO
+
+      const botaoCardapio = criarElementoLigfood(
+        "button",
+        "botao botao-principal botao-largo",
+        "VER CARDÁPIO"
+      );
+
+      botaoCardapio.type = "button";
+
+      // ÁREA DOS PRODUTOS
+
+      const cardapio = criarElementoLigfood(
+        "div",
+        "cardapio"
+      );
+
+      cardapio.hidden = true;
+
+      // FOTO DE CAPA
+
+      const capa = criarImagemLigfood(
+        restaurante.capa_url,
+        "Foto de capa de " + (restaurante.nome || "Restaurante"),
+        "capa"
+      );
+
+      cardapio.appendChild(capa);
+
+      cardapio.appendChild(
+        criarElementoLigfood(
+          "h3",
+          "",
+          "Cardápio de " + (restaurante.nome || "Restaurante")
+        )
+      );
+
+      // BUSCAR PRODUTOS DO RESTAURANTE
+
+      const { data: produtos, error: erroProdutos } = await banco
+        .from("produtos")
+        .select("*")
+        .eq("restaurante_id", restaurante.id)
+        .eq("ativo", true);
+
+      if (erroProdutos) throw erroProdutos;
+
+      if (!produtos || produtos.length === 0) {
+
+        cardapio.appendChild(
+          criarElementoLigfood(
+            "p",
+            "mensagem-vazia",
+            "Este restaurante ainda não possui produtos cadastrados."
+          )
+        );
+
+      } else {
+
+        produtos.forEach(produto => {
+
+          const item = criarElementoLigfood(
+            "div",
+            "produto"
+          );
+
+          // FOTO DO PRODUTO
+
+          const imagemProduto = criarImagemLigfood(
+            produto.imagem_url,
+            "Foto de " + (produto.nome || "Produto"),
+            "produto"
+          );
+
+          const nome = criarElementoLigfood(
+            "h4",
+            "produto-titulo",
+            produto.nome || "Produto"
+          );
+
           const preco = criarElementoLigfood(
             "p",
             "cartao-preco",
@@ -1004,8 +1198,20 @@ async function carregarRestaurantes() {
 
       botaoVoltar.addEventListener("click", () => {
 
+        // FECHAR O CARDÁPIO ATUAL
+
         cardapio.hidden = true;
         botaoCardapio.hidden = false;
+
+        // MOSTRAR TODOS OS RESTAURANTES NOVAMENTE
+
+        const todosCartoes = lista.querySelectorAll(
+          ".cartao-restaurante"
+        );
+
+        todosCartoes.forEach(outroCartao => {
+          outroCartao.hidden = false;
+        });
 
         cartao.scrollIntoView({
           behavior: "smooth",
@@ -1016,14 +1222,26 @@ async function carregarRestaurantes() {
 
       cardapio.appendChild(botaoVoltar);
 
-      // ABRIR CARDÁPIO
+      // ABRIR CARDÁPIO E ESCONDER OS OUTROS
 
       botaoCardapio.addEventListener("click", () => {
+
+        const todosCartoes = lista.querySelectorAll(
+          ".cartao-restaurante"
+        );
+
+        todosCartoes.forEach(outroCartao => {
+
+          if (outroCartao !== cartao) {
+            outroCartao.hidden = true;
+          }
+
+        });
 
         cardapio.hidden = false;
         botaoCardapio.hidden = true;
 
-        cardapio.scrollIntoView({
+        cartao.scrollIntoView({
           behavior: "smooth",
           block: "start"
         });
@@ -1063,6 +1281,27 @@ async function carregarRestaurantes() {
 // BLOCO 10 — CARREGAR RESTAURANTES E PRODUTOS
 // FIM
 // ==================================================
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 // ==================================================
