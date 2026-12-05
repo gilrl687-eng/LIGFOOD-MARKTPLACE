@@ -110,7 +110,12 @@ function criarImagemLigfood(url, textoAlternativo, tipo) {
   alternativa.style.letterSpacing = "1px";
 
   area.appendChild(alternativa);
-
+// GARANTIR CÍRCULO QUANDO NÃO EXISTIR FOTO
+if (tipo === "logo" && !url) {
+  area.style.borderRadius = "50%";
+  area.style.background = "#ffffff";
+  area.style.border = "2px solid #168a45";
+}
   // MOSTRAR FOTO QUANDO EXISTIR
   if (url) {
 
