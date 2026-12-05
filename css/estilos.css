@@ -1,14 +1,15 @@
-/* =====================================================
+
+/* =========================================================
    LIGFOOD MARKETPLACE
    ARQUIVO: css/estilos.css
-   VERSÃO: VISUAL PROFISSIONAL — VERDE DE ESPERANÇA
-   ===================================================== */
+   VERSÃO: VISUAL PROFISSIONAL ORGANIZADO
+   ========================================================= */
 
 
-/* =====================================================
+/* =========================================================
    BLOCO 1 — CORES E CONFIGURAÇÕES GERAIS
    INÍCIO
-   ===================================================== */
+   ========================================================= */
 
 :root {
   --verde: #168a45;
@@ -27,6 +28,7 @@
   --texto-suave: #68766d;
 
   --borda: #e2eae3;
+
   --sombra: 0 5px 18px rgba(20, 70, 35, 0.08);
   --sombra-forte: 0 10px 28px rgba(20, 70, 35, 0.13);
 
@@ -87,16 +89,15 @@ textarea:focus-visible {
   outline-offset: 3px;
 }
 
-
-/* =====================================================
+/* =========================================================
    BLOCO 1 — FIM
-   ===================================================== */
+   ========================================================= */
 
 
-/* =====================================================
+/* =========================================================
    BLOCO 2 — CABEÇALHO E LOGOTIPO
    INÍCIO
-   ===================================================== */
+   ========================================================= */
 
 .topo {
   width: 100%;
@@ -158,16 +159,15 @@ textarea:focus-visible {
   background: rgba(0, 0, 0, 0.17);
 }
 
-
-/* =====================================================
+/* =========================================================
    BLOCO 2 — FIM
-   ===================================================== */
+   ========================================================= */
 
 
-/* =====================================================
+/* =========================================================
    BLOCO 3 — CONTEÚDO PRINCIPAL
    INÍCIO
-   ===================================================== */
+   ========================================================= */
 
 .conteudo {
   width: 100%;
@@ -221,16 +221,15 @@ textarea:focus-visible {
   box-shadow: 0 0 0 4px rgba(22, 138, 69, 0.12);
 }
 
-
-/* =====================================================
+/* =========================================================
    BLOCO 3 — FIM
-   ===================================================== */
+   ========================================================= */
 
 
-/* =====================================================
-   BLOCO 4 — CATEGORIAS
+/* =========================================================
+   BLOCO 4 — CATEGORIAS E FILTROS
    INÍCIO
-   ===================================================== */
+   ========================================================= */
 
 .lista-categorias {
   display: flex;
@@ -246,32 +245,61 @@ textarea:focus-visible {
   gap: 8px;
   padding: 11px 17px;
   background: var(--branco);
-  color: var(--texto);
-  border: 1px solid var(--borda);
+  color: var(--verde-escuro);
+  border: 2px solid var(--verde);
   border-radius: 30px;
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.04);
   font-weight: bold;
   transition: var(--transicao);
+  cursor: pointer;
 }
 
 .categoria-item:hover {
   background: var(--verde);
   color: var(--branco);
   border-color: var(--verde);
-  transform: translateY(-3px);
-  box-shadow: var(--sombra);
+  transform: translateY(-2px);
 }
 
+#categorias .categoria-item.ativa {
+  background: var(--verde);
+  color: var(--branco);
+  border-color: var(--verde);
+  box-shadow: 0 4px 12px rgba(22, 138, 69, 0.25);
+  transform: translateY(-2px);
+}
 
-/* =====================================================
+.categoria-item:active {
+  transform: scale(0.97);
+}
+
+.categoria-restaurante {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  max-width: 100%;
+  margin: 5px auto 12px;
+  padding: 7px 16px;
+  border: 1px solid #cce8d3;
+  border-radius: 30px;
+  background: var(--verde-claro);
+  color: var(--verde-escuro);
+  font-size: 13px;
+  font-weight: 900;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+/* =========================================================
    BLOCO 4 — FIM
-   ===================================================== */
+   ========================================================= */
 
 
-/* =====================================================
-   BLOCO 5 — RESTAURANTES E PRODUTOS
+/* =========================================================
+   BLOCO 5 — LISTAGEM E CARTÕES DOS RESTAURANTES
    INÍCIO
-   ===================================================== */
+   ========================================================= */
 
 .grade-cartoes,
 #listaRestaurantes {
@@ -297,9 +325,6 @@ textarea:focus-visible {
   border-radius: var(--raio);
   box-shadow: var(--sombra);
   overflow: hidden;
-  transition: transform var(--transicao),
-              box-shadow var(--transicao),
-              border-color var(--transicao);
 }
 
 #listaRestaurantes > div:hover,
@@ -307,9 +332,46 @@ textarea:focus-visible {
 .cartao-restaurante:hover,
 .cartao-produto:hover,
 .card:hover {
-  transform: translateY(-4px);
   border-color: #c7dfcd;
   box-shadow: var(--sombra-forte);
+}
+
+#listaRestaurantes .cartao-restaurante {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 22px;
+  background: linear-gradient(
+    180deg,
+    #ffffff 0%,
+    #f8fcf9 100%
+  );
+  border: 1px solid #dcebe0;
+  border-radius: 22px;
+  box-shadow: 0 7px 22px rgba(20, 70, 35, 0.09);
+}
+
+#listaRestaurantes .cartao-restaurante::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 6px;
+  background: linear-gradient(
+    90deg,
+    #168a45,
+    #8bd49d,
+    #168a45
+  );
+}
+
+#listaRestaurantes .cartao-conteudo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  text-align: center;
 }
 
 #listaRestaurantes h3,
@@ -331,869 +393,10 @@ textarea:focus-visible {
   margin-top: 6px;
 }
 
-/* Imagens dos restaurantes e produtos */
-
-#listaRestaurantes img,
-.cartao img,
-.cartao-restaurante img,
-.cartao-produto img {
-  display: block;
-  max-width: 100%;
-  border-radius: 12px;
-  object-fit: cover;
-}
-
-/* Botões dentro dos cartões */
-
-#listaRestaurantes button,
-.cartao button,
-.cartao-restaurante button,
-.cartao-produto button {
-  margin-top: 10px;
-}
-
-/* Destaque para preços */
-
-.preco,
-.preco-produto {
-  color: var(--verde-escuro);
-  font-size: 19px;
-  font-weight: 900;
-}
-
-
-/* =====================================================
-   BLOCO 5 — FIM
-   ===================================================== */
-
-
-/* =====================================================
-   BLOCO 6 — BOTÕES
-   INÍCIO
-   ===================================================== */
-
-button,
-.botao,
-.btn {
-  border: none;
-  border-radius: 11px;
-  padding: 12px 18px;
-  background: linear-gradient(
-    135deg,
-    var(--verde),
-    var(--verde-escuro)
-  );
-  color: var(--branco);
-  font-weight: bold;
-  transition: var(--transicao);
-}
-
-button:hover,
-.botao:hover,
-.btn:hover {
-  background: var(--verde-profundo);
-  transform: translateY(-2px);
-  box-shadow: 0 5px 12px rgba(9, 107, 53, 0.18);
-}
-
-button:active,
-.botao:active,
-.btn:active {
-  transform: scale(0.98);
-}
-
-button:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-  transform: none;
-  box-shadow: none;
-}
-
-button.btn-secundario,
-.btn-secundario {
-  background: #e9eee9;
-  color: var(--texto);
-}
-
-button.btn-secundario:hover,
-.btn-secundario:hover {
-  background: #dce6dd;
-  color: var(--texto);
-}
-
-button.btn-perigo,
-.btn-perigo {
-  background: #c62828;
-  color: var(--branco);
-}
-
-button.btn-perigo:hover,
-.btn-perigo:hover {
-  background: #a71919;
-}
-
-
-/* =====================================================
-   BLOCO 6 — FIM
-   ===================================================== */
-
-
-/* =====================================================
-   BLOCO 7 — FORMULÁRIOS
-   INÍCIO
-   ===================================================== */
-
-input,
-select,
-textarea {
-  max-width: 100%;
-  padding: 12px 14px;
-  border: 1px solid #cfd9d1;
-  border-radius: 10px;
-  background: var(--branco);
-  color: var(--texto);
-  outline: none;
-  transition: var(--transicao);
-}
-
-input:focus,
-select:focus,
-textarea:focus {
-  border-color: var(--verde);
-  box-shadow: 0 0 0 3px rgba(22, 138, 69, 0.11);
-}
-
-input::placeholder,
-textarea::placeholder {
-  color: #929e95;
-}
-
-textarea {
-  min-height: 95px;
-  resize: vertical;
-}
-
-
-/* =====================================================
-   BLOCO 7 — FIM
-   ===================================================== */
-
-
-/* =====================================================
-   BLOCO 8 — PAINEL MASTER
-   INÍCIO
-   ===================================================== */
-
-.area-master {
-  width: calc(100% - 30px);
-  max-width: 1100px;
-  margin: 35px auto;
-  padding: 25px;
-  background: var(--branco);
-  color: var(--texto);
-  border: 1px solid var(--borda);
-  border-radius: 18px;
-  box-shadow: var(--sombra-forte);
-}
-
-.area-master h2,
-.area-master h3,
-.area-master h4 {
-  color: var(--verde-escuro);
-  font-weight: 800;
-}
-
-.area-master label {
-  display: block;
-  margin: 10px 0 5px;
-  color: var(--texto);
-  font-weight: bold;
-}
-
-.area-master input,
-.area-master select,
-.area-master textarea {
-  display: block;
-  width: 100%;
-  margin-bottom: 12px;
-}
-
-.area-master button {
-  margin: 5px 5px 5px 0;
-}
-
-.master-painel {
-  margin-top: 20px;
-  padding: 22px;
-  background: var(--verde-suave);
-  border: 1px solid var(--borda);
-  border-radius: 14px;
-}
-
-.mensagem-master {
-  margin: 12px 0;
-  padding: 13px 15px;
-  border-radius: 10px;
-  background: var(--verde-claro);
-  color: var(--verde-escuro);
-  font-weight: bold;
-  border: 1px solid #cce8d3;
-}
-
-#listaPedidos,
-#listaRestaurantesAdmin,
-#listaRestaurantesMaster {
-  display: grid;
-  gap: 15px;
-  margin-top: 18px;
-}
-
-#listaPedidos > div,
-#listaRestaurantesAdmin > div,
-#listaRestaurantesMaster > div {
-  min-width: 0;
-  padding: 17px;
-  background: var(--branco);
-  border: 1px solid var(--borda);
-  border-radius: 13px;
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.04);
-}
-
-
-/* Quando o painel Master estiver aberto */
-
-body.master-aberto #inicio,
-body.master-aberto #rodape {
-  display: none;
-}
-
-
-/* =====================================================
-   BLOCO 8 — FIM
-   ===================================================== */
-
-
-/* =====================================================
-   BLOCO 9 — CARRINHO E PEDIDOS
-   INÍCIO
-   ===================================================== */
-
-#carrinho,
-.carrinho,
-.area-carrinho {
-  padding: 20px;
-  margin: 20px 0;
-  background: var(--branco);
-  border: 1px solid var(--borda);
-  border-radius: 15px;
-  box-shadow: var(--sombra);
-}
-
-.status-pedido {
-  display: inline-block;
-  padding: 6px 12px;
-  border-radius: 30px;
-  background: var(--verde-claro);
-  color: var(--verde-escuro);
-  font-weight: bold;
-  font-size: 13px;
-}
-
-
-/* =====================================================
-   BLOCO 9 — FIM
-   ===================================================== */
-
-
-/* =====================================================
-   BLOCO 10 — RODAPÉ
-   INÍCIO
-   ===================================================== */
-
-#rodape,
-footer {
-  margin-top: 45px;
-  padding: 28px 16px;
-  background: #123d27;
-  color: var(--branco);
-  text-align: center;
-}
-
-#rodape p,
-footer p {
-  color: var(--branco);
-  margin: 5px 0;
-}
-
-#rodape a,
-footer a {
-  color: #ffe082;
-}
-
-
-/* =====================================================
-   BLOCO 10 — FIM
-   ===================================================== */
-
-
-/* =====================================================
-   BLOCO 11 — CARRINHO FIXO NA PARTE INFERIOR
-   INÍCIO
-   ===================================================== */
-
-.barra-carrinho-ligfood {
-  position: fixed !important;
-  bottom: 0 !important;
-  left: 0 !important;
-  right: 0 !important;
-  width: 100% !important;
-  z-index: 9999 !important;
-  background: linear-gradient(
-    135deg,
-    var(--verde),
-    var(--verde-escuro)
-  );
-  color: var(--branco);
-  padding: 14px 16px;
-  box-sizing: border-box;
-  box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.16);
-}
-
-.barra-carrinho-ligfood button {
-  display: block;
-  width: 100%;
-  margin-top: 8px;
-  padding: 13px 18px;
-  background: var(--branco);
-  color: var(--verde-escuro);
-  border: none;
-  border-radius: 11px;
-  font-size: 15px;
-  font-weight: 900;
-  cursor: pointer;
-}
-
-.barra-carrinho-ligfood button:hover {
-  background: #f0f8f2;
-  color: var(--verde-profundo);
-  transform: none;
-}
-
-
-/* =====================================================
-   BLOCO 11 — FIM
-   ===================================================== */
-
-
-/* =====================================================
-   BLOCO 12 — JANELA DO CARRINHO
-   INÍCIO
-   ===================================================== */
-
-/* Área que cobre a tela */
-
-.painel-carrinho-ligfood:not([hidden]) {
-  display: block !important;
-  position: fixed !important;
-  inset: 0 !important;
-  width: 100% !important;
-  height: 100% !important;
-  z-index: 10000 !important;
-  overflow-y: auto !important;
-}
-
-/* Fundo escuro */
-
-.fundo-painel-carrinho {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.65);
-  z-index: 1;
-}
-
-/* Janela do carrinho */
-
-.conteudo-painel-carrinho {
-  position: relative;
-  z-index: 2;
-  background: var(--branco);
-  width: calc(100% - 24px);
-  max-width: 520px;
-  max-height: 90vh;
-  overflow-y: auto;
-  margin: 5vh auto;
-  padding: 22px;
-  border-radius: 18px;
-  box-sizing: border-box;
-  box-shadow: 0 8px 35px rgba(0, 0, 0, 0.28);
-}
-
-/* Cabeçalho */
-
-.cabecalho-carrinho {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 18px;
-}
-
-.botao-fechar-carrinho {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  border: none;
-  background: #eeeeee;
-  color: var(--texto);
-  border-radius: 50%;
-  width: 40px;
-  height: 40px;
-  padding: 0;
-  font-size: 25px;
-  cursor: pointer;
-}
-
-.botao-fechar-carrinho:hover {
-  background: #e1e8e2;
-  color: var(--texto);
-  transform: none;
-}
-
-/* Produtos */
-
-.item-carrinho {
-  padding: 13px 0;
-  border-bottom: 1px solid var(--borda);
-}
-
-.controles-carrinho {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 10px 0;
-  flex-wrap: wrap;
-}
-
-/* Resumo e total */
-
-.resumo-carrinho {
-  background: var(--verde-suave);
-  border: 1px solid var(--borda);
-  padding: 16px;
-  border-radius: 12px;
-  margin: 16px 0;
-}
-
-.total-carrinho {
-  font-size: 22px;
-  font-weight: 900;
-  color: var(--verde-escuro);
-}
-
-
-/* =====================================================
-   BLOCO 12 — FIM
-   ===================================================== */
-
-
-/* =====================================================
-   BLOCO 13 — CELULARES E TELAS PEQUENAS
-   INÍCIO
-   ===================================================== */
-
-@media (max-width: 700px) {
-
-  body {
-    font-size: 15px;
-    padding-bottom: 120px;
-  }
-
-  .topo {
-    padding: 15px 13px;
-  }
-
-  .cabecalho-conteudo {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 13px;
-  }
-
-  .logo {
-    font-size: 28px;
-  }
-
-  .menu-principal {
-    width: 100%;
-    justify-content: flex-start;
-    gap: 5px;
-  }
-
-  .menu-principal a {
-    padding: 8px 10px;
-    font-size: 13px;
-  }
-
-  .conteudo {
-    padding: 20px 14px;
-  }
-
-  .conteudo h1 {
-    font-size: 28px;
-  }
-
-  .conteudo h2 {
-    font-size: 23px;
-    margin-top: 28px;
-  }
-
-  .lista-categorias {
-    gap: 8px;
-  }
-
-  .categoria-item {
-    padding: 9px 12px;
-    font-size: 13px;
-  }
-
-  .grade-cartoes,
-  #listaRestaurantes {
-    grid-template-columns: 1fr;
-    gap: 15px;
-  }
-
-  #listaRestaurantes > div,
-  .cartao,
-  .cartao-restaurante,
-  .cartao-produto,
-  .card {
-    padding: 15px;
-    border-radius: 14px;
-  }
-
-  .area-master {
-    width: calc(100% - 20px);
-    margin: 20px auto;
-    padding: 16px;
-    border-radius: 14px;
-  }
-
-  .master-painel {
-    padding: 15px;
-  }
-
-  button {
-    max-width: 100%;
-  }
-
-  .barra-carrinho-ligfood {
-    padding: 11px 13px;
-  }
-
-  .conteudo-painel-carrinho {
-    width: calc(100% - 18px);
-    max-height: 92vh;
-    margin: 4vh auto;
-    padding: 17px;
-    border-radius: 15px;
-  }
-
-  .total-carrinho {
-    font-size: 21px;
-  }
-}
-
-
-/* =====================================================
-   BLOCO 13 — FIM
-   ===================================================== */
-
-
-/* =====================================================
-   BLOCO 14 — ACESSIBILIDADE E ACABAMENTO
-   INÍCIO
-   ===================================================== */
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    scroll-behavior: auto !important;
-    transition-duration: 0.01ms !important;
-    animation-duration: 0.01ms !important;
-  }
-}
-
-/* Evita que elementos largos provoquem rolagem lateral */
-
-.conteudo,
-.area-master,
-.master-painel,
-#listaRestaurantes {
-  min-width: 0;
-}
-
-/* Mantém textos e imagens dentro dos cartões */
-
-#listaRestaurantes > div,
-.cartao,
-.cartao-restaurante,
-.cartao-produto,
-.card {
-  overflow-wrap: break-word;
-}
-
-
-/* =====================================================
-   BLOCO 14 — FIM
-   ===================================================== */
-
-
-/* =====================================================
-   BLOCO 15 — CARDÁPIO PROFISSIONAL PARA O CLIENTE
-   INÍCIO
-   ===================================================== */
-
-/* Organização dos produtos */
-
-.cardapio {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 20px;
-  width: 100%;
-  margin: 20px 0;
-  align-items: stretch;
-}
-
-/* Cartão individual de cada produto */
-
-.produto {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  padding: 14px;
-  background: #ffffff;
-  border: 1px solid #e3ece5;
-  border-radius: 18px;
-  box-shadow: 0 5px 18px rgba(20, 70, 35, 0.08);
-  overflow: hidden;
-  transition: transform 0.25s ease, box-shadow 0.25s ease;
-}
-
-.produto:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 10px 25px rgba(20, 70, 35, 0.14);
-}
-
-/* Fotografia do produto */
-
-.produto img {
-  display: block;
-  width: 100% !important;
-  height: 190px !important;
-  min-height: 190px;
-  object-fit: cover;
-  border-radius: 13px;
-  margin: 0 auto 12px;
-  background: #f1f5f1;
-}
-
-/* Nome do produto */
-
-.produto .produto-titulo {
-  color: #174d2d;
-  font-size: 19px;
-  font-weight: 900;
-  line-height: 1.3;
-  margin: 5px 0 10px;
-  overflow-wrap: anywhere;
-}
-
-/* Preço em destaque */
-
-.produto .cartao-preco {
-  color: #08763a;
-  font-size: 23px;
-  font-weight: 900;
-  margin: 8px 0 14px;
-}
-
-/* Botão adicionar ao carrinho */
-
-.produto .botao-principal {
-  display: block;
-  width: 100%;
-  min-height: 48px;
-  margin-top: auto;
-  padding: 13px 12px;
-  border-radius: 12px;
-  background: linear-gradient(135deg, #168a45, #096b35);
-  color: #ffffff;
-  font-size: 15px;
-  font-weight: 900;
-  box-shadow: 0 4px 10px rgba(9, 107, 53, 0.15);
-}
-
-.produto .botao-principal:hover {
-  background: #075329;
-  transform: translateY(-2px);
-}
-
-/* Título da área do cardápio */
-
-.cardapio h3,
-.cardapio h2 {
-  color: #096b35;
-}
-
-/* Ajustes para celulares */
-
-@media (max-width: 700px) {
-
-  .cardapio {
-    grid-template-columns: 1fr;
-    gap: 16px;
-    margin-top: 15px;
-  }
-
-  .produto {
-    padding: 13px;
-    border-radius: 16px;
-  }
-
-  .produto img {
-    height: 210px !important;
-    min-height: 210px;
-  }
-
-  .produto .produto-titulo {
-    font-size: 20px;
-  }
-
-  .produto .cartao-preco {
-    font-size: 24px;
-  }
-
-  .produto .botao-principal {
-    min-height: 50px;
-    font-size: 16px;
-  }
-}
-
-/* =====================================================
-   BLOCO 15 — FIM
-   ===================================================== */
-
-
-
-/* =====================================================
-   BLOCO 16 — CORREÇÃO DA ABERTURA DOS CARDÁPIOS
-   INÍCIO
-   ===================================================== */
-
-/* Mantém todos os cardápios fechados na tela inicial */
-
-.cardapio[hidden] {
-  display: none !important;
-}
-
-/* O cardápio só aparece quando o cliente escolher */
-
-.cardapio:not([hidden]) {
-  display: block !important;
-}
-
-/* =====================================================
-   BLOCO 16 — FIM
-   ===================================================== */
-
-
-
-
-
-/* =====================================================
-   BLOCO 17 — CARTÕES PROFISSIONAIS DOS RESTAURANTES
-   LIGFOOD MARKETPLACE
-   INÍCIO
-   ===================================================== */
-
-/* Cartão principal */
-
-#listaRestaurantes .cartao-restaurante {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  padding: 22px;
-  background: linear-gradient(
-    180deg,
-    #ffffff 0%,
-    #f8fcf9 100%
-  );
-  border: 1px solid #dcebe0;
-  border-radius: 22px;
-  box-shadow: 0 7px 22px rgba(20, 70, 35, 0.09);
-  overflow: hidden;
-  transition: transform 0.25s ease,
-              box-shadow 0.25s ease,
-              border-color 0.25s ease;
-}
-
-/* Detalhe verde no topo */
-
-#listaRestaurantes .cartao-restaurante::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 6px;
-  background: linear-gradient(
-    90deg,
-    #168a45,
-    #8bd49d,
-    #168a45
-  );
-}
-
-/* Efeito ao tocar ou passar o mouse */
-
-#listaRestaurantes .cartao-restaurante:hover {
-  transform: translateY(-5px);
-  border-color: #a9d6b5;
-  box-shadow: 0 13px 30px rgba(20, 70, 35, 0.15);
-}
-
-/* Organização interna */
-
-#listaRestaurantes .cartao-conteudo {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: 100%;
-  text-align: center;
-}
-
-/* Logotipo do restaurante */
-
-#listaRestaurantes .cartao-conteudo > img {
-  width: 112px !important;
-  height: 112px !important;
-  min-width: 112px;
-  border-radius: 50% !important;
-  object-fit: cover;
-  border: 4px solid #ffffff;
-  outline: 3px solid #d8efdf;
-  box-shadow: 0 5px 15px rgba(9, 107, 53, 0.13);
-  margin: 8px auto 17px;
-  background: #f1faf4;
-}
-
-/* Nome do restaurante */
-
 #listaRestaurantes .cartao-restaurante .cartao-titulo {
   width: 100%;
   margin: 4px 0 8px;
-  color: #075329;
+  color: var(--verde-profundo);
   font-size: 23px;
   font-weight: 900;
   line-height: 1.25;
@@ -1201,549 +404,786 @@ footer a {
   overflow-wrap: anywhere;
 }
 
-/* Descrição */
-
 #listaRestaurantes .cartao-restaurante .cartao-descricao {
   width: 100%;
   min-height: 48px;
   margin: 0 0 17px;
-  color: #68766d;
+  color: var(--texto-suave);
   font-size: 14px;
   line-height: 1.6;
   text-align: center;
 }
 
-/* Botão VER CARDÁPIO */
+/* =========================================================
+   BLOCO 5 — FIM
+   ========================================================= */
 
-#listaRestaurantes .cartao-restaurante > .cartao-conteudo > button {
-  display: block;
-  width: 100%;
-  min-height: 52px;
-  margin: 5px 0 0;
-  padding: 14px 18px;
-  border: none;
-  border-radius: 14px;
-  background: linear-gradient(
-    135deg,
-    #168a45,
-    #096b35
-  );
-  color: #ffffff;
-  font-size: 16px;
-  font-weight: 900;
-  letter-spacing: 0.4px;
-  box-shadow: 0 5px 13px rgba(9, 107, 53, 0.18);
-  transition: transform 0.2s ease,
-              box-shadow 0.2s ease,
-              background 0.2s ease;
+
+
+
+
+/* =========================================================
+   BLOCO 6 — IMAGENS DOS RESTAURANTES E PRODUTOS
+   INÍCIO
+   ========================================================= */
+
+.logo-restaurante {
+    width: 76px;
+    height: 76px;
+    object-fit: cover;
+    border-radius: 50%;
+    display: block;
+    margin: 0 auto 12px;
+    border: 3px solid #e5f4e9;
+    background: #f1f5f2;
 }
 
-#listaRestaurantes .cartao-restaurante > .cartao-conteudo > button:hover {
-  background: linear-gradient(
-    135deg,
-    #096b35,
-    #075329
-  );
-  transform: translateY(-2px);
-  box-shadow: 0 8px 17px rgba(9, 107, 53, 0.23);
+.capa-restaurante {
+    width: 100%;
+    height: 165px;
+    object-fit: cover;
+    display: block;
+    border-radius: 14px;
+    background: #f1f5f2;
 }
 
-/* Área do cardápio */
-
-#listaRestaurantes .cartao-restaurante .cardapio {
-  width: 100%;
-  margin-top: 20px;
-  text-align: left;
+.imagem-produto {
+    width: 100%;
+    height: 145px;
+    object-fit: cover;
+    display: block;
+    border-radius: 12px;
+    background: #f1f5f2;
 }
 
-/* Ajustes para celulares */
+.imagem-admin {
+    width: 100%;
+    max-width: 180px;
+    height: 115px;
+    object-fit: cover;
+    border-radius: 10px;
+    display: block;
+    margin: 8px 0;
+}
+
+/* =========================================================
+   BLOCO 6 — FIM
+   ========================================================= */
+
+
+/* =========================================================
+   BLOCO 7 — CARDÁPIO E PRODUTOS
+   INÍCIO
+   ========================================================= */
+
+.cardapio {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 14px;
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid #e5eee7;
+}
+
+.cardapio[hidden] {
+    display: none !important;
+}
+
+.cardapio:not([hidden]) {
+    display: grid;
+}
+
+.produto {
+    background: #ffffff;
+    border: 1px solid #e1ebe3;
+    border-radius: 14px;
+    padding: 12px;
+    min-width: 0;
+    box-shadow: 0 3px 10px rgba(20, 70, 35, 0.06);
+}
+
+.produto-titulo {
+    color: #183d25;
+    font-size: 16px;
+    font-weight: 700;
+    margin: 10px 0 6px;
+}
+
+.cartao-preco {
+    color: #168a45;
+    font-size: 18px;
+    font-weight: 800;
+    margin: 10px 0;
+}
+
+.cartao-descricao {
+    color: #647268;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.cartao-titulo {
+    color: #174a2a;
+    font-size: 19px;
+    font-weight: 800;
+    margin: 8px 0;
+}
+
+.cartao-conteudo {
+    padding: 14px;
+}
+
+.categoria-restaurante {
+    display: inline-block;
+    color: #168a45;
+    background: #e8f5ec;
+    border-radius: 20px;
+    padding: 5px 11px;
+    font-size: 12px;
+    font-weight: 700;
+    margin: 5px 0;
+}
+
+/* =========================================================
+   BLOCO 7 — FIM
+   ========================================================= */
+
+
+/* =========================================================
+   BLOCO 8 — BOTÕES E AÇÕES
+   INÍCIO
+   ========================================================= */
+
+button,
+.botao-principal {
+    font-family: inherit;
+}
+
+.botao-principal {
+    border: none;
+    border-radius: 10px;
+    background: #168a45;
+    color: #ffffff;
+    padding: 11px 16px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.botao-principal:hover {
+    background: #106d35;
+    transform: translateY(-1px);
+}
+
+.botao-principal:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.botao-abrir-carrinho,
+.botao-finalizar-pedido {
+    border: none;
+    border-radius: 12px;
+    background: #168a45;
+    color: #ffffff;
+    padding: 13px 18px;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.botao-abrir-carrinho:hover,
+.botao-finalizar-pedido:hover {
+    background: #106d35;
+}
+
+.botao-finalizar-pedido {
+    width: 100%;
+    margin-top: 12px;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+    outline: 3px solid rgba(22, 138, 69, 0.3);
+    outline-offset: 2px;
+}
+
+/* =========================================================
+   BLOCO 8 — FIM
+   ========================================================= */
+
+
+
+/* =========================================================
+   BLOCO 9 — FORMULÁRIOS
+   INÍCIO
+   ========================================================= */
+
+input,
+select,
+textarea {
+    font-family: inherit;
+    font-size: 14px;
+}
+
+input,
+select,
+textarea {
+    max-width: 100%;
+}
+
+.formulario-finalizacao,
+.form-produto-restaurante {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.formulario-finalizacao input,
+.formulario-finalizacao select,
+.formulario-finalizacao textarea,
+.form-produto-restaurante input,
+.form-produto-restaurante select,
+.form-produto-restaurante textarea,
+.area-master input,
+.area-master select,
+.area-master textarea {
+    width: 100%;
+    box-sizing: border-box;
+    border: 1px solid #d7e4da;
+    border-radius: 9px;
+    padding: 11px 12px;
+    background: #ffffff;
+    color: #263b2c;
+}
+
+.formulario-finalizacao textarea,
+.form-produto-restaurante textarea,
+.area-master textarea {
+    min-height: 80px;
+    resize: vertical;
+}
+
+.formulario-finalizacao label,
+.area-master label {
+    color: #36513d;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.formulario-finalizacao {
+    margin-top: 14px;
+}
+
+/* =========================================================
+   BLOCO 9 — FIM
+   ========================================================= */
+
+
+/* =========================================================
+   BLOCO 10 — PAINEL MASTER
+   INÍCIO
+   ========================================================= */
+
+.area-master {
+    width: calc(100% - 24px);
+    max-width: 1000px;
+    margin: 18px auto;
+    padding: 18px;
+    box-sizing: border-box;
+    background: #ffffff;
+    border: 1px solid #e1ebe3;
+    border-radius: 16px;
+    box-shadow: 0 5px 20px rgba(20, 70, 35, 0.08);
+}
+
+.area-master h2,
+.area-master h3,
+.area-master h4 {
+    color: #174a2a;
+}
+
+.area-master h2 {
+    margin-top: 0;
+}
+
+#master-login,
+#master-painel {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+#master-login {
+    max-width: 430px;
+    margin: 20px auto;
+}
+
+#master-login button,
+#master-entrar {
+    width: 100%;
+    margin-top: 10px;
+}
+
+#master-mensagem,
+.mensagem-master {
+    padding: 11px;
+    margin: 12px 0;
+    border-radius: 9px;
+    background: #edf7ef;
+    color: #245c34;
+    font-size: 14px;
+}
+
+body.master-aberto #inicio,
+body.master-aberto #rodape {
+    display: none !important;
+}
+
+body.master-login-aberto .area-master,
+body.master-aberto .area-master {
+    display: block !important;
+}
+
+/* =========================================================
+   BLOCO 10 — FIM
+   ========================================================= */
+
+
+/* =========================================================
+   BLOCO 11 — MENU E INDICADORES MASTER
+   INÍCIO
+   ========================================================= */
+
+#master-menu-principal {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 14px;
+    margin: 18px 0;
+}
+
+#master-cartao-menu,
+#master-menu-principal button,
+#abrir-pedidos-master,
+#abrir-restaurantes-master {
+    border: 1px solid #dcebe0;
+    border-radius: 13px;
+    padding: 16px;
+    background: #f5faf6;
+    color: #174a2a;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+#master-cartao-menu:hover,
+#master-menu-principal button:hover,
+#abrir-pedidos-master:hover,
+#abrir-restaurantes-master:hover {
+    background: #e6f4e9;
+}
+
+#master-subarea {
+    width: 100%;
+}
+
+#master-voltar,
+#master-sair {
+    border: none;
+    border-radius: 9px;
+    padding: 10px 15px;
+    margin: 8px 5px 12px 0;
+    background: #e8f3eb;
+    color: #18552d;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+#master-sair {
+    background: #b83232;
+    color: #ffffff;
+}
+
+#master-boas-vindas {
+    color: #315b3c;
+    font-weight: 700;
+    margin: 12px 0;
+}
+
+#indicador-pendentes,
+#indicador-pedidos,
+#indicador-restaurantes,
+#indicador-produtos {
+    display: inline-flex;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 115px;
+    margin: 5px;
+    padding: 13px;
+    border: 1px solid #dcebe0;
+    border-radius: 12px;
+    background: #f5faf6;
+    color: #174a2a;
+    font-weight: 700;
+}
+
+/* =========================================================
+   BLOCO 11 — FIM
+   ========================================================= */
+
+
+/* =========================================================
+   BLOCO 12 — LISTAS E CARTÕES ADMINISTRATIVOS
+   INÍCIO
+   ========================================================= */
+
+#listaPedidosAdmin,
+#listaRestaurantesAdmin {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-top: 15px;
+}
+
+.grupo-restaurante-admin {
+    border: 1px solid #dce9df;
+    border-left: 5px solid #168a45;
+    border-radius: 13px;
+    padding: 14px;
+    margin: 10px 0;
+    background: #fbfdfb;
+}
+
+.restaurante-admin,
+.cartao-pedido-admin,
+.produto-admin {
+    background: #ffffff;
+    border: 1px solid #e1ebe3;
+    border-radius: 12px;
+    padding: 14px;
+    margin: 9px 0;
+    box-shadow: 0 2px 8px rgba(20, 70, 35, 0.05);
+}
+
+.restaurante-admin h3,
+.cartao-pedido-admin h3,
+.produto-admin h4 {
+    color: #174a2a;
+    margin-top: 0;
+}
+
+.pedido-novo {
+    border-left: 5px solid #e49b21;
+    background: #fffaf0;
+}
+
+.status-pedido-admin {
+    display: inline-block;
+    padding: 5px 9px;
+    border-radius: 20px;
+    background: #e8f5ec;
+    color: #176333;
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.acoes-pedido-admin {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.acoes-pedido-admin button,
+.restaurante-admin button,
+.produto-admin button {
+    border: none;
+    border-radius: 8px;
+    padding: 9px 12px;
+    background: #168a45;
+    color: #ffffff;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.acoes-pedido-admin button:hover,
+.restaurante-admin button:hover,
+.produto-admin button:hover {
+    background: #106d35;
+}
+
+.aviso-novo-pedido {
+    padding: 12px;
+    margin: 12px 0;
+    border-radius: 10px;
+    background: #fff3d8;
+    color: #80530a;
+    font-weight: 800;
+}
+
+/* =========================================================
+   BLOCO 12 — FIM
+   ========================================================= */
+
+
+
+/* =========================================================
+   BLOCO 13 — BARRA DO CARRINHO
+   INÍCIO
+   ========================================================= */
+
+.barra-carrinho-ligfood {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 900;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    background: #ffffff;
+    border-top: 1px solid #dce9df;
+    box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.09);
+}
+
+.barra-carrinho-ligfood[hidden] {
+    display: none !important;
+}
+
+#barraCarrinhoLigfood .botao-abrir-carrinho {
+    min-width: 190px;
+}
+
+/* =========================================================
+   BLOCO 13 — FIM
+   ========================================================= */
+
+
+/* =========================================================
+   BLOCO 14 — PAINEL DO CARRINHO
+   INÍCIO
+   ========================================================= */
+
+.painel-carrinho-ligfood:not([hidden]) {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    overflow-y: auto;
+    padding: 16px;
+    box-sizing: border-box;
+    background: rgba(10, 25, 14, 0.58);
+}
+
+.painel-carrinho-ligfood[hidden] {
+    display: none !important;
+}
+
+.fundo-painel-carrinho {
+    position: fixed;
+    inset: 0;
+    background: transparent;
+}
+
+.conteudo-painel-carrinho {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    max-width: 520px;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-sizing: border-box;
+    margin: 3vh auto;
+    padding: 20px;
+    border-radius: 17px;
+    background: #ffffff;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.22);
+}
+
+.conteudo-painel-carrinho h2 {
+    color: #174a2a;
+    margin-top: 0;
+}
+
+.item-carrinho {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid #e5eee7;
+}
+
+.controles-quantidade-carrinho {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.controles-quantidade-carrinho button,
+.botao-remover-item {
+    border: none;
+    border-radius: 7px;
+    padding: 7px 10px;
+    background: #e8f5ec;
+    color: #176333;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.botao-remover-item {
+    background: #fdeaea;
+    color: #a52d2d;
+}
+
+.resumo-carrinho {
+    margin-top: 15px;
+    padding: 13px;
+    border-radius: 10px;
+    background: #f3f8f4;
+    color: #244b30;
+}
+
+.resumo-carrinho strong {
+    color: #168a45;
+}
+
+/* =========================================================
+   BLOCO 14 — FIM
+   ========================================================= */
+
+
+/* =========================================================
+   BLOCO 15 — ACESSIBILIDADE E ESTADOS
+   INÍCIO
+   ========================================================= */
+
+[hidden] {
+    display: none !important;
+}
+
+button {
+    -webkit-tap-highlight-color: transparent;
+}
+
+button:active {
+    transform: scale(0.98);
+}
+
+input::placeholder,
+textarea::placeholder {
+    color: #929e95;
+}
+
+body {
+    padding-bottom: 75px;
+}
+
+body.master-aberto {
+    padding-bottom: 0;
+}
+
+/* =========================================================
+   BLOCO 15 — FIM
+   ========================================================= */
+
+
+/* =========================================================
+   BLOCO 16 — AJUSTES PARA CELULARES
+   INÍCIO
+   ========================================================= */
 
 @media (max-width: 700px) {
+    .area-master {
+        width: calc(100% - 16px);
+        padding: 13px;
+        margin: 10px auto;
+    }
 
-  #listaRestaurantes {
-    grid-template-columns: 1fr;
-    gap: 17px;
-  }
+    .cardapio {
+        grid-template-columns: 1fr;
+    }
 
-  #listaRestaurantes .cartao-restaurante {
-    padding: 19px;
-    border-radius: 19px;
-  }
+    .capa-restaurante {
+        height: 145px;
+    }
 
-  #listaRestaurantes .cartao-conteudo > img {
-    width: 105px !important;
-    height: 105px !important;
-    min-width: 105px;
-    margin-bottom: 15px;
-  }
+    .imagem-produto {
+        height: 160px;
+    }
 
-  #listaRestaurantes .cartao-restaurante .cartao-titulo {
-    font-size: 22px;
-  }
+    .conteudo-painel-carrinho {
+        max-height: 94vh;
+        margin: 2vh auto;
+        padding: 16px;
+    }
 
-  #listaRestaurantes .cartao-restaurante .cartao-descricao {
-    font-size: 14px;
-  }
+    .painel-carrinho-ligfood:not([hidden]) {
+        padding: 8px;
+    }
 
-  #listaRestaurantes .cartao-restaurante > .cartao-conteudo > button {
-    min-height: 52px;
-    font-size: 16px;
-  }
+    .item-carrinho {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .acoes-pedido-admin {
+        flex-direction: column;
+    }
+
+    .acoes-pedido-admin button {
+        width: 100%;
+    }
+
+    #indicador-pendentes,
+    #indicador-pedidos,
+    #indicador-restaurantes,
+    #indicador-produtos {
+        min-width: 0;
+        width: calc(50% - 18px);
+        box-sizing: border-box;
+    }
 }
 
-/* =====================================================
+/* =========================================================
+   BLOCO 16 — FIM
+   ========================================================= */
+
+
+/* =========================================================
+   BLOCO 17 — TELAS MUITO PEQUENAS
+   INÍCIO
+   ========================================================= */
+
+@media (max-width: 380px) {
+    .cartao-titulo {
+        font-size: 17px;
+    }
+
+    .conteudo-painel-carrinho {
+        padding: 12px;
+    }
+
+    .barra-carrinho-ligfood {
+        flex-wrap: wrap;
+        padding: 9px;
+    }
+
+    #barraCarrinhoLigfood .botao-abrir-carrinho {
+        width: 100%;
+    }
+}
+
+/* =========================================================
    BLOCO 17 — FIM
-   ===================================================== */
+   ========================================================= */
 
 
-/* =====================================================
-   BLOCO 18 — ETIQUETA DE CATEGORIA DO RESTAURANTE
-   INÍCIO
-   ===================================================== */
-
-#listaRestaurantes .categoria-restaurante {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: fit-content;
-  max-width: 100%;
-  margin: 5px auto 12px;
-  padding: 7px 16px;
-  border: 1px solid #cce8d3;
-  border-radius: 30px;
-  background: #e8f6ed;
-  color: #096b35;
-  font-size: 13px;
-  font-weight: 900;
-  line-height: 1.4;
-  text-align: center;
-  overflow-wrap: anywhere;
-}
-
-/* =====================================================
-   BLOCO 18 — FIM
-   ===================================================== */
-
-/* ==================================================
-   BLOCO 19 — FILTROS DE CATEGORIA
-   INÍCIO
-   ================================================== */
-
-#categorias .categoria-item {
-  background: #ffffff;
-  color: #168a45;
-  border: 2px solid #168a45;
-  border-radius: 25px;
-  padding: 11px 18px;
-  margin: 5px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: all 0.25s ease;
-}
-
-#categorias .categoria-item.ativa {
-  background: #168a45;
-  color: #ffffff;
-  border-color: #168a45;
-  box-shadow: 0 4px 12px #168a4540;
-  transform: translateY(-2px);
-}
-
-#categorias .categoria-item:active {
-  transform: scale(0.96);
-}
-
-/* ==================================================
-   BLOCO 19 — FILTROS DE CATEGORIA
-   FIM
-   ================================================== */
-
-
-/* ==================================================
-   LIGFOOD — CORREÇÃO VISUAL DO CARRINHO
-   INÍCIO
-   ================================================== */
-
-#carrinhoLigfood,
-#carrinhoLigfood * {
-  box-sizing: border-box;
-}
-
-#carrinhoLigfood.painel-carrinho-ligfood:not([hidden]) {
-  width: 92vw;
-  max-width: 560px;
-  max-height: 82vh;
-  max-height: 82dvh;
-  overflow-y: auto;
-  padding: 20px;
-  left: 50%;
-  right: auto;
-  top: auto;
-  bottom: 12px;
-  transform: translateX(-50%);
-}
-
-#carrinhoLigfood .formulario-finalizacao {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  width: 100%;
-  margin-top: 20px;
-}
-
-#carrinhoLigfood input,
-#carrinhoLigfood select,
-#carrinhoLigfood textarea {
-  display: block;
-  width: 100%;
-  max-width: 100%;
-  min-width: 0;
-  min-height: 52px;
-  padding: 13px 15px;
-  margin: 0;
-  border: 1px solid #d5dfd8;
-  border-radius: 12px;
-  background: #ffffff;
-  color: #26352b;
-  font-size: 16px;
-  font-family: inherit;
-}
-
-#carrinhoLigfood textarea {
-  min-height: 95px;
-  resize: vertical;
-}
-
-#carrinhoLigfood .botao-finalizar-pedido {
-  display: block;
-  width: 100%;
-  min-height: 58px;
-  margin-top: 18px;
-  padding: 14px;
-  border: none;
-  border-radius: 14px;
-  background: #168a45;
-  color: #ffffff;
-  font-size: 17px;
-  font-weight: 800;
-  cursor: pointer;
-}
-
-#carrinhoLigfood .botao-finalizar-pedido:disabled {
-  opacity: 0.65;
-  cursor: wait;
-}
-
-#carrinhoLigfood .resumo-carrinho {
-  width: 100%;
-  margin-top: 18px;
-  padding: 15px;
-  border-radius: 12px;
-  background: #f0f8f2;
-}
-
-#carrinhoLigfood .item-carrinho {
-  width: 100%;
-  padding: 14px 0;
-  border-bottom: 1px solid #e2eae4;
-}
-
-#carrinhoLigfood .controles-quantidade-carrinho {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 12px 0;
-}
-
-#carrinhoLigfood .controles-quantidade-carrinho button {
-  min-width: 42px;
-  min-height: 42px;
-  border: none;
-  border-radius: 10px;
-  background: #168a45;
-  color: white;
-  font-size: 20px;
-}
-
-#carrinhoLigfood .botao-remover-item {
-  display: block;
-  margin-top: 10px;
-  padding: 10px 16px;
-  border: none;
-  border-radius: 10px;
-  background: #168a45;
-  color: white;
-  font-weight: bold;
-}
-
-/* ==================================================
-   FIM — CORREÇÃO VISUAL DO CARRINHO
-   ================================================== */
-
-
-
-/* ==================================================
-   LIGFOOD — AJUSTE DEFINITIVO DO FORMULÁRIO
-   INÍCIO
-   ================================================== */
-
-#carrinhoLigfood.painel-carrinho-ligfood {
-  position: fixed !important;
-  left: 50% !important;
-  right: auto !important;
-  top: auto !important;
-  bottom: 12px !important;
-  transform: translateX(-50%) !important;
-  width: calc(100% - 24px) !important;
-  max-width: 520px !important;
-  max-height: 85vh !important;
-  max-height: 85dvh !important;
-  overflow-x: hidden !important;
-  overflow-y: auto !important;
-  display: block !important;
-  z-index: 99999 !important;
-  padding: 18px !important;
-  background: #ffffff !important;
-  border-radius: 20px !important;
-}
-
-#carrinhoLigfood .formulario-finalizacao {
-  display: grid !important;
-  grid-template-columns: minmax(0, 1fr) !important;
-  gap: 12px !important;
-  width: 100% !important;
-  max-width: 100% !important;
-  margin: 18px 0 !important;
-  padding: 0 !important;
-  float: none !important;
-}
-
-#carrinhoLigfood .formulario-finalizacao > * {
-  position: static !important;
-  display: block !important;
-  float: none !important;
-  clear: both !important;
-  transform: none !important;
-  grid-column: 1 / -1 !important;
-  width: 100% !important;
-  min-width: 0 !important;
-  max-width: 100% !important;
-  margin: 0 !important;
-  box-sizing: border-box !important;
-}
-
-#carrinhoLigfood .formulario-finalizacao input,
-#carrinhoLigfood .formulario-finalizacao select,
-#carrinhoLigfood .formulario-finalizacao textarea {
-  height: auto !important;
-  min-height: 54px !important;
-  padding: 14px !important;
-  border: 1px solid #d5dfd8 !important;
-  border-radius: 12px !important;
-  background: #ffffff !important;
-  color: #26352b !important;
-  font-size: 16px !important;
-  line-height: 1.4 !important;
-  box-sizing: border-box !important;
-}
-
-#carrinhoLigfood .formulario-finalizacao textarea {
-  min-height: 100px !important;
-}
-
-#carrinhoLigfood .botao-finalizar-pedido {
-  display: block !important;
-  position: static !important;
-  width: 100% !important;
-  max-width: 100% !important;
-  min-height: 58px !important;
-  margin: 18px 0 5px !important;
-  box-sizing: border-box !important;
-  transform: none !important;
-}
-
-/* ==================================================
-   FIM — AJUSTE DO FORMULÁRIO
-   ================================================== */
-
-
-/* ==================================================
-   LIGFOOD — AJUSTE DEFINITIVO DO FORMULÁRIO
-   INÍCIO
-   ================================================== */
-
-#carrinhoLigfood.painel-carrinho-ligfood {
-  position: fixed !important;
-  left: 50% !important;
-  right: auto !important;
-  top: auto !important;
-  bottom: 12px !important;
-  transform: translateX(-50%) !important;
-  width: calc(100% - 24px) !important;
-  max-width: 520px !important;
-  max-height: 85vh !important;
-  max-height: 85dvh !important;
-  overflow-x: hidden !important;
-  overflow-y: auto !important;
-  display: block !important;
-  z-index: 99999 !important;
-  padding: 18px !important;
-  background: #ffffff !important;
-  border-radius: 20px !important;
-}
-
-#carrinhoLigfood .formulario-finalizacao {
-  display: grid !important;
-  grid-template-columns: minmax(0, 1fr) !important;
-  gap: 12px !important;
-  width: 100% !important;
-  max-width: 100% !important;
-  margin: 18px 0 !important;
-  padding: 0 !important;
-  float: none !important;
-}
-
-#carrinhoLigfood .formulario-finalizacao > * {
-  position: static !important;
-  display: block !important;
-  float: none !important;
-  clear: both !important;
-  transform: none !important;
-  grid-column: 1 / -1 !important;
-  width: 100% !important;
-  min-width: 0 !important;
-  max-width: 100% !important;
-  margin: 0 !important;
-  box-sizing: border-box !important;
-}
-
-#carrinhoLigfood .formulario-finalizacao input,
-#carrinhoLigfood .formulario-finalizacao select,
-#carrinhoLigfood .formulario-finalizacao textarea {
-  height: auto !important;
-  min-height: 54px !important;
-  padding: 14px !important;
-  border: 1px solid #d5dfd8 !important;
-  border-radius: 12px !important;
-  background: #ffffff !important;
-  color: #26352b !important;
-  font-size: 16px !important;
-  line-height: 1.4 !important;
-  box-sizing: border-box !important;
-}
-
-#carrinhoLigfood .formulario-finalizacao textarea {
-  min-height: 100px !important;
-}
-
-#carrinhoLigfood .botao-finalizar-pedido {
-  display: block !important;
-  position: static !important;
-  width: 100% !important;
-  max-width: 100% !important;
-  min-height: 58px !important;
-  margin: 18px 0 5px !important;
-  box-sizing: border-box !important;
-  transform: none !important;
-}
-
-/* ==================================================
-   FIM — AJUSTE DO FORMULÁRIO
-   ================================================== */
-
-
-/* ==================================================
-   LIGFOOD — CARRINHO EM TELA CHEIA
-   INÍCIO
-   ================================================== */
-
-#carrinhoLigfood.painel-carrinho-ligfood:not([hidden]) {
-  position: fixed !important;
-  top: 8px !important;
-  bottom: 8px !important;
-  left: 8px !important;
-  right: 8px !important;
-
-  width: auto !important;
-  height: auto !important;
-  max-width: none !important;
-  max-height: none !important;
-
-  transform: none !important;
-
-  overflow-x: hidden !important;
-  overflow-y: auto !important;
-
-  background: #ffffff !important;
-  border-radius: 18px !important;
-
-  z-index: 999999 !important;
-  padding: 18px !important;
-  box-sizing: border-box !important;
-}
-
-/* ==================================================
-   FIM — CARRINHO EM TELA CHEIA
-   ================================================== */
-
-/* ==================================================
-   LIGFOOD — CORREÇÃO FINAL DO CARRINHO
-   INÍCIO
-   ================================================== */
-
-/* Impede a rolagem da página por trás do carrinho */
-body:has(#carrinhoLigfood:not([hidden])) {
-  overflow: hidden !important;
-}
-
-/* Carrinho ocupa a tela inteira */
-#carrinhoLigfood.painel-carrinho-ligfood:not([hidden]) {
-  position: fixed !important;
-  inset: 0 !important;
-  width: 100vw !important;
-  height: 100vh !important;
-  height: 100dvh !important;
-  max-width: none !important;
-  max-height: none !important;
-  margin: 0 !important;
-  padding: 20px 16px 35px !important;
-  transform: none !important;
-  overflow-x: hidden !important;
-  overflow-y: auto !important;
-  border-radius: 0 !important;
-  background: #ffffff !important;
-  z-index: 999999 !important;
-  box-sizing: border-box !important;
-}
-
-/* Botão VER MEU CARRINHO */
-#barraCarrinhoLigfood .botao-abrir-carrinho {
-  background: #168a45 !important;
-  color: #ffffff !important;
-  -webkit-text-fill-color: #ffffff !important;
-  font-size: 16px !important;
-  font-weight: 800 !important;
-  border: none !important;
-  border-radius: 12px !important;
-  padding: 14px 20px !important;
-  opacity: 1 !important;
-  visibility: visible !important;
-}
-
-/* Texto da barra */
-#barraCarrinhoLigfood {
-  background: #ffffff !important;
-  color: #168a45 !important;
-}
-
-/* ==================================================
-   FIM — CORREÇÃO FINAL
-   ================================================== */
-
-
-
-
-/* =====================================================
+/* =========================================================
    FIM DO CSS — LIGFOOD MARKETPLACE
-   VERDE DE ESPERANÇA 💚 chatgpt esperança de um sonhador 
-   ===================================================== */
+   ========================================================= */
+
+
