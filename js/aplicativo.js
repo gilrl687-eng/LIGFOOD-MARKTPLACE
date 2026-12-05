@@ -1,30 +1,41 @@
 
-/* ==================================================
-   LIGFOOD — APLICATIVO DO CLIENTE
+/* =========================================================
+   LIGFOOD MARKETPLACE
    ARQUIVO: js/aplicativo.js
-   VERSÃO: CORRIGIDA — VISUAL + CARRINHO + FILTROS
-   ================================================== */
+   VERSÃO: INTEGRADA E ORGANIZADA
+   PARTE 1 DE 4
+   ========================================================= */
 
 
-// ==================================================
-// BLOCO 1 — CONFIGURAÇÕES
-// INÍCIO
-// ==================================================
+/* =========================================================
+   BLOCO 1 — CONFIGURAÇÕES GERAIS
+   INÍCIO
+   ========================================================= */
 
 window.carrinhoLigfood = window.carrinhoLigfood || [];
 window.carrinhoAbertoLigfood = false;
 
 const FRETE_LIGFOOD = 5.00;
+const EMAIL_MASTER_LIGFOOD = "gilrl218@gmail.com";
+const INTERVALO_PEDIDOS_LIGFOOD = 5000;
 
-// ==================================================
-// BLOCO 1 — FIM
-// ==================================================
+let intervaloPedidosLigfood = null;
+let ultimoEstadoPedidosLigfood = "";
+let somLiberadoLigfood = false;
+let somAtivoLigfood = false;
+let audioLigfood = null;
+let formularioProdutoLigfood = null;
 
 
-// ==================================================
-// BLOCO 2 — FUNÇÕES AUXILIARES
-// INÍCIO
-// ==================================================
+/* =========================================================
+   BLOCO 1 — FIM
+   ========================================================= */
+
+
+/* =========================================================
+   BLOCO 2 — FUNÇÕES AUXILIARES
+   INÍCIO
+   ========================================================= */
 
 function dinheiroLigfood(valor) {
   return Number(valor || 0).toLocaleString("pt-BR", {
@@ -33,13 +44,10 @@ function dinheiroLigfood(valor) {
   });
 }
 
-
 function criarElementoLigfood(tag, classe, texto) {
   const elemento = document.createElement(tag);
 
-  if (classe) {
-    elemento.className = classe;
-  }
+  if (classe) elemento.className = classe;
 
   if (texto !== undefined && texto !== null) {
     elemento.textContent = texto;
@@ -47,7 +55,6 @@ function criarElementoLigfood(tag, classe, texto) {
 
   return elemento;
 }
-
 
 function normalizarCategoriaLigfood(texto) {
   return String(texto || "")
@@ -57,17 +64,30 @@ function normalizarCategoriaLigfood(texto) {
     .toLowerCase();
 }
 
+function escaparHTMLLigfood(valor) {
+  return String(valor ?? "").replace(/[&<>"']/g, caractere => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#039;"
+  })[caractere]);
+}
 
-function categoriaCorrespondeLigfood(
-  categoriaProduto,
-  categoriaSelecionada
-) {
+function informarMasterLigfood(mensagem, erro = false) {
+  const area = document.getElementById("master-mensagem");
+  if (!area) return;
+
+  area.textContent = mensagem;
+  area.style.color = erro ? "#b42318" : "#168a45";
+}
+
+function categoriaCorrespondeLigfood(categoriaProduto, categoriaSelecionada) {
   const produto = normalizarCategoriaLigfood(categoriaProduto);
   const selecionada = normalizarCategoriaLigfood(categoriaSelecionada);
 
-  if (!produto || !selecionada) return false;
-
-  if (selecionada === "todos") return true;
+  if (!selecionada || selecionada === "todos") return true;
+  if (!produto) return false;
 
   const equivalencias = {
     hamburguer: ["hamburguer", "hamburgueres", "lanche", "lanches"],
@@ -80,21 +100,30 @@ function categoriaCorrespondeLigfood(
 
   const grupo = equivalencias[selecionada] || [selecionada];
 
-  return grupo.some(categoria =>
-    produto === categoria || produto.includes(categoria)
+  return grupo.some(item =>
+    produto === item || produto.includes(item)
   );
 }
 
+function obterBancoLigfood() {
+  if (!window.bancoLigfood) {
+    console.error("LIGFOOD: conexão Supabase não encontrada.");
+    return null;
+  }
 
-// ==================================================
-// BLOCO 2 — FIM
-// ==================================================
+  return window.bancoLigfood;
+}
 
 
-// ==================================================
-// BLOCO 3 — CRIAR IMAGENS
-// INÍCIO
-// ==================================================
+/* =========================================================
+   BLOCO 2 — FIM
+   ========================================================= */
+
+
+/* =========================================================
+   BLOCO 3 — CRIAÇÃO DE IMAGENS
+   INÍCIO
+   ========================================================= */
 
 function criarImagemLigfood(url, textoAlternativo, tipo) {
   const imagem = document.createElement("img");
@@ -103,51 +132,12 @@ function criarImagemLigfood(url, textoAlternativo, tipo) {
   imagem.loading = "lazy";
   imagem.decoding = "async";
 
-  // LOGOTIPO DO RESTAURANTE
   if (tipo === "logo") {
     imagem.className = "logo-restaurante";
-
-    imagem.style.width = "112px";
-    imagem.style.height = "112px";
-    imagem.style.minWidth = "112px";
-    imagem.style.borderRadius = "50%";
-    imagem.style.objectFit = "cover";
-    imagem.style.border = "4px solid #ffffff";
-    imagem.style.outline = "3px solid #d8efdf";
-    imagem.style.background = "#f1faf4";
-    imagem.style.margin = "8px auto 17px";
-  }
-
-  // CAPA DO RESTAURANTE
-  else if (tipo === "capa") {
+  } else if (tipo === "capa") {
     imagem.className = "capa-restaurante";
-
-    imagem.style.display = "block";
-    imagem.style.width = "100%";
-    imagem.style.height = "180px";
-    imagem.style.objectFit = "cover";
-    imagem.style.borderRadius = "14px";
-    imagem.style.marginBottom = "15px";
-  }
-
-  // FOTO DO PRODUTO
-  else if (tipo === "produto") {
+  } else if (tipo === "produto") {
     imagem.className = "imagem-produto";
-
-    imagem.style.display = "block";
-    imagem.style.width = "100%";
-    imagem.style.height = "190px";
-    imagem.style.minHeight = "190px";
-    imagem.style.objectFit = "cover";
-    imagem.style.borderRadius = "13px";
-    imagem.style.marginBottom = "12px";
-    imagem.style.background = "#f1f5f1";
-  }
-
-  // IMAGEM PADRÃO
-  else {
-    imagem.style.width = "100%";
-    imagem.style.objectFit = "cover";
   }
 
   if (url) {
@@ -156,39 +146,32 @@ function criarImagemLigfood(url, textoAlternativo, tipo) {
     imagem.onerror = function() {
       imagem.removeAttribute("src");
       imagem.alt = "Imagem indisponível";
-      imagem.style.objectFit = "contain";
-      imagem.style.padding = "15px";
     };
   } else {
     imagem.alt = "Imagem não cadastrada";
-    imagem.style.objectFit = "contain";
-    imagem.style.padding = "15px";
   }
 
   return imagem;
 }
 
 
-// ==================================================
-// BLOCO 3 — FIM
-// ==================================================
+/* =========================================================
+   BLOCO 3 — FIM
+   ========================================================= */
 
 
-// ==================================================
-// BLOCO 4 — PREPARAR CARRINHO
-// INÍCIO
-// ==================================================
+/* =========================================================
+   BLOCO 4 — PREPARAR CARRINHO
+   INÍCIO
+   ========================================================= */
 
 function prepararCarrinhoLigfood() {
-
   let barra = document.getElementById("barraCarrinhoLigfood");
 
   if (!barra) {
     barra = document.createElement("div");
-
     barra.id = "barraCarrinhoLigfood";
     barra.className = "barra-carrinho-ligfood";
-
     document.body.appendChild(barra);
   }
 
@@ -196,78 +179,55 @@ function prepararCarrinhoLigfood() {
 
   if (!painel) {
     painel = document.createElement("section");
-
     painel.id = "carrinhoLigfood";
     painel.className = "painel-carrinho-ligfood";
     painel.hidden = true;
-
     document.body.appendChild(painel);
   }
 
   atualizarBarraCarrinhoLigfood();
 }
 
-
-// ==================================================
-// BLOCO 4 — FIM
-// ==================================================
-
-
-// ==================================================
-// BLOCO 5 — ATUALIZAR BARRA DO CARRINHO
-// INÍCIO
-// ==================================================
-
 function atualizarBarraCarrinhoLigfood() {
-
   const barra = document.getElementById("barraCarrinhoLigfood");
-
   if (!barra) return;
 
   const quantidade = window.carrinhoLigfood.reduce(
-    (soma, produto) =>
-      soma + Number(produto.quantidade || 0),
+    (soma, produto) => soma + Number(produto.quantidade || 0),
     0
   );
 
   const subtotal = window.carrinhoLigfood.reduce(
     (soma, produto) =>
-      soma +
-      Number(produto.preco || 0) *
-      Number(produto.quantidade || 0),
+      soma + Number(produto.preco || 0) * Number(produto.quantidade || 0),
     0
   );
 
+  barra.innerHTML = "";
+
   if (quantidade === 0) {
     barra.hidden = true;
-    barra.innerHTML = "";
     return;
   }
 
   barra.hidden = false;
-  barra.innerHTML = "";
 
   const informacoes = criarElementoLigfood(
     "div",
     "barra-carrinho-informacoes"
   );
 
-  informacoes.appendChild(
-    criarElementoLigfood(
-      "span",
-      "barra-carrinho-quantidade",
-      quantidade +
-      (quantidade === 1 ? " produto" : " produtos")
-    )
-  );
+  informacoes.appendChild(criarElementoLigfood(
+    "span",
+    "barra-carrinho-quantidade",
+    quantidade + (quantidade === 1 ? " produto" : " produtos")
+  ));
 
-  informacoes.appendChild(
-    criarElementoLigfood(
-      "strong",
-      "barra-carrinho-valor",
-      dinheiroLigfood(subtotal)
-    )
-  );
+  informacoes.appendChild(criarElementoLigfood(
+    "strong",
+    "barra-carrinho-valor",
+    dinheiroLigfood(subtotal)
+  ));
 
   const botao = criarElementoLigfood(
     "button",
@@ -276,61 +236,31 @@ function atualizarBarraCarrinhoLigfood() {
   );
 
   botao.type = "button";
-
   botao.addEventListener("click", abrirCarrinhoLigfood);
 
-  barra.appendChild(informacoes);
-  barra.appendChild(botao);
+  barra.append(informacoes, botao);
 }
-
-
-// ==================================================
-// BLOCO 5 — FIM
-// ==================================================
-
-
-// ==================================================
-// BLOCO 6 — ABRIR E FECHAR CARRINHO
-// INÍCIO
-// ==================================================
 
 function abrirCarrinhoLigfood() {
   window.carrinhoAbertoLigfood = true;
   mostrarCarrinhoLigfood();
 }
 
-
 function fecharCarrinhoLigfood() {
   window.carrinhoAbertoLigfood = false;
 
   const painel = document.getElementById("carrinhoLigfood");
 
-  if (painel) {
-    painel.hidden = true;
-  }
+  if (painel) painel.hidden = true;
 
   atualizarBarraCarrinhoLigfood();
 }
 
-
-// ==================================================
-// BLOCO 6 — FIM
-// ==================================================
-
-
-// ==================================================
-// BLOCO 7 — ALTERAR QUANTIDADE E REMOVER PRODUTOS
-// INÍCIO
-// ==================================================
-
 function alterarQuantidadeLigfood(indice, alteracao) {
-
   const produto = window.carrinhoLigfood[indice];
-
   if (!produto) return;
 
-  produto.quantidade =
-    Number(produto.quantidade || 1) + alteracao;
+  produto.quantidade = Number(produto.quantidade || 1) + alteracao;
 
   if (produto.quantidade <= 0) {
     window.carrinhoLigfood.splice(indice, 1);
@@ -339,59 +269,38 @@ function alterarQuantidadeLigfood(indice, alteracao) {
   mostrarCarrinhoLigfood();
 }
 
-
 function removerProdutoLigfood(indice) {
-
   if (!window.carrinhoLigfood[indice]) return;
 
   window.carrinhoLigfood.splice(indice, 1);
-
   mostrarCarrinhoLigfood();
 }
 
 
-// ==================================================
-// BLOCO 7 — FIM
-// ==================================================
+/* =========================================================
+   BLOCO 4 — FIM
+   ========================================================= */
 
 
-// ==================================================
-// FIM DA PARTE 1
-// AGUARDAR PARTE 2
-// ==================================================
-
-
-
-
-// ==================================================
-// BLOCO 8 — MOSTRAR CARRINHO COMPLETO
-// INÍCIO
-// ==================================================
+/* =========================================================
+   BLOCO 5 — MOSTRAR CARRINHO
+   INÍCIO
+   ========================================================= */
 
 function mostrarCarrinhoLigfood() {
-
   const painel = document.getElementById("carrinhoLigfood");
-
   if (!painel) return;
 
   painel.innerHTML = "";
   painel.hidden = false;
 
-  const cabecalho = criarElementoLigfood(
-    "div",
-    "cabecalho-carrinho"
-  );
+  const cabecalho = criarElementoLigfood("div", "cabecalho-carrinho");
 
   cabecalho.appendChild(
     criarElementoLigfood("h2", "", "Meu carrinho")
   );
 
-  const fechar = criarElementoLigfood(
-    "button",
-    "botao-fechar-carrinho",
-    "✕"
-  );
-
+  const fechar = criarElementoLigfood("button", "botao-fechar-carrinho", "✕");
   fechar.type = "button";
   fechar.addEventListener("click", fecharCarrinhoLigfood);
 
@@ -399,108 +308,69 @@ function mostrarCarrinhoLigfood() {
   painel.appendChild(cabecalho);
 
   if (window.carrinhoLigfood.length === 0) {
-
-    painel.appendChild(
-      criarElementoLigfood(
-        "p",
-        "carrinho-vazio",
-        "Seu carrinho está vazio."
-      )
-    );
+    painel.appendChild(criarElementoLigfood(
+      "p",
+      "carrinho-vazio",
+      "Seu carrinho está vazio."
+    ));
 
     atualizarBarraCarrinhoLigfood();
     return;
   }
 
-  const lista = criarElementoLigfood(
-    "div",
-    "lista-itens-carrinho"
-  );
-
+  const lista = criarElementoLigfood("div", "lista-itens-carrinho");
   let subtotal = 0;
 
   window.carrinhoLigfood.forEach((produto, indice) => {
-
     const quantidade = Number(produto.quantidade || 1);
     const preco = Number(produto.preco || 0);
     const totalProduto = preco * quantidade;
 
     subtotal += totalProduto;
 
-    const item = criarElementoLigfood(
-      "div",
-      "item-carrinho"
-    );
+    const item = criarElementoLigfood("div", "item-carrinho");
 
-    item.appendChild(
-      criarElementoLigfood(
-        "h3",
-        "nome-item-carrinho",
-        produto.nome
-      )
-    );
+    item.appendChild(criarElementoLigfood(
+      "h3",
+      "nome-item-carrinho",
+      produto.nome
+    ));
 
-    item.appendChild(
-      criarElementoLigfood(
-        "p",
-        "",
-        dinheiroLigfood(preco) + " cada"
-      )
-    );
+    item.appendChild(criarElementoLigfood(
+      "p",
+      "",
+      dinheiroLigfood(preco) + " cada"
+    ));
 
     const controles = criarElementoLigfood(
       "div",
       "controles-quantidade-carrinho"
     );
 
-    const diminuir = criarElementoLigfood(
-      "button",
-      "",
-      "−"
-    );
-
+    const diminuir = criarElementoLigfood("button", "", "−");
     diminuir.type = "button";
     diminuir.addEventListener("click", () =>
       alterarQuantidadeLigfood(indice, -1)
     );
 
-    const numero = criarElementoLigfood(
-      "span",
-      "",
-      String(quantidade)
-    );
+    const numero = criarElementoLigfood("span", "", String(quantidade));
 
-    const aumentar = criarElementoLigfood(
-      "button",
-      "",
-      "+"
-    );
-
+    const aumentar = criarElementoLigfood("button", "", "+");
     aumentar.type = "button";
     aumentar.addEventListener("click", () =>
       alterarQuantidadeLigfood(indice, 1)
     );
 
-    controles.appendChild(diminuir);
-    controles.appendChild(numero);
-    controles.appendChild(aumentar);
-
+    controles.append(diminuir, numero, aumentar);
     item.appendChild(controles);
 
-    item.appendChild(
-      criarElementoLigfood(
-        "strong",
-        "total-item-carrinho",
-        dinheiroLigfood(totalProduto)
-      )
-    );
+    item.appendChild(criarElementoLigfood(
+      "strong",
+      "total-item-carrinho",
+      dinheiroLigfood(totalProduto)
+    ));
 
-    const remover = criarElementoLigfood(
-      "button",
-      "botao-remover-item",
-      "Remover"
-    );
-
+    const remover = criarElementoLigfood("button", "botao-remover-item", "Remover");
     remover.type = "button";
     remover.addEventListener("click", () =>
       removerProdutoLigfood(indice)
@@ -512,53 +382,28 @@ function mostrarCarrinhoLigfood() {
 
   painel.appendChild(lista);
 
-  const formulario = criarElementoLigfood(
-    "div",
-    "formulario-finalizacao"
-  );
+  const formulario = criarElementoLigfood("div", "formulario-finalizacao");
 
   formulario.appendChild(
-    criarElementoLigfood(
-      "h3",
-      "",
-      "Dados para entrega"
-    )
+    criarElementoLigfood("h3", "", "Dados para entrega")
   );
 
-  function criarCampo(id, placeholder, tipo) {
-
+  function criarCampo(id, placeholder, tipo = "text", obrigatorio = true) {
     const campo = document.createElement("input");
-
     campo.id = id;
-    campo.type = tipo || "text";
+    campo.type = tipo;
     campo.placeholder = placeholder;
-    campo.required = true;
-
+    campo.required = obrigatorio;
     return campo;
   }
 
-  formulario.appendChild(
-    criarCampo("clienteNome", "Seu nome completo")
-  );
-
-  formulario.appendChild(
-    criarCampo("clienteTelefone", "Seu telefone", "tel")
-  );
-
-  formulario.appendChild(
-    criarCampo("clienteRua", "Rua ou avenida")
-  );
-
-  formulario.appendChild(
-    criarCampo("clienteNumero", "Número")
-  );
-
-  formulario.appendChild(
-    criarCampo("clienteBairro", "Bairro")
-  );
-
-  formulario.appendChild(
-    criarCampo("clienteComplemento", "Complemento (opcional)")
+  formulario.append(
+    criarCampo("clienteNome", "Seu nome completo"),
+    criarCampo("clienteTelefone", "Seu telefone", "tel"),
+    criarCampo("clienteRua", "Rua ou avenida"),
+    criarCampo("clienteNumero", "Número"),
+    criarCampo("clienteBairro", "Bairro"),
+    criarCampo("clienteComplemento", "Complemento (opcional)", "text", false)
   );
 
   const pagamento = document.createElement("select");
@@ -571,56 +416,28 @@ function mostrarCarrinhoLigfood() {
     ["Dinheiro", "Dinheiro"],
     ["Cartão na entrega", "Cartão na entrega"]
   ].forEach(opcao => {
-
     const item = document.createElement("option");
-
     item.value = opcao[0];
     item.textContent = opcao[1];
-
     pagamento.appendChild(item);
   });
 
   formulario.appendChild(pagamento);
 
   const observacoes = document.createElement("textarea");
-
   observacoes.id = "clienteObservacoes";
   observacoes.placeholder = "Observações do pedido (opcional)";
-
   formulario.appendChild(observacoes);
 
   painel.appendChild(formulario);
 
+  const resumo = criarElementoLigfood("div", "resumo-carrinho");
   const frete = FRETE_LIGFOOD;
-  const total = subtotal + frete;
 
-  const resumo = criarElementoLigfood(
-    "div",
-    "resumo-carrinho"
-  );
-
-  resumo.appendChild(
-    criarElementoLigfood(
-      "p",
-      "",
-      "Subtotal: " + dinheiroLigfood(subtotal)
-    )
-  );
-
-  resumo.appendChild(
-    criarElementoLigfood(
-      "p",
-      "",
-      "Entrega: " + dinheiroLigfood(frete)
-    )
-  );
-
-  resumo.appendChild(
-    criarElementoLigfood(
-      "h3",
-      "",
-      "Total: " + dinheiroLigfood(total)
-    )
+  resumo.append(
+    criarElementoLigfood("p", "", "Subtotal: " + dinheiroLigfood(subtotal)),
+    criarElementoLigfood("p", "", "Entrega: " + dinheiroLigfood(frete)),
+    criarElementoLigfood("h3", "", "Total: " + dinheiroLigfood(subtotal + frete))
   );
 
   painel.appendChild(resumo);
@@ -632,31 +449,113 @@ function mostrarCarrinhoLigfood() {
   );
 
   finalizar.type = "button";
-
   finalizar.addEventListener("click", finalizarPedidoLigfood);
 
   painel.appendChild(finalizar);
-
   atualizarBarraCarrinhoLigfood();
 }
 
 
-// ==================================================
-// BLOCO 8 — FIM
-// ==================================================
+/* =========================================================
+   BLOCO 5 — FIM
+   ========================================================= */
 
 
-// ==================================================
-// BLOCO 9 — ENVIAR PEDIDO PARA O SUPABASE
-// INÍCIO
-// ==================================================
+/* =========================================================
+   BLOCO 6 — ADICIONAR PRODUTO AO CARRINHO
+   INÍCIO
+   ========================================================= */
+
+function adicionarProdutoLigfood(produto, restaurante) {
+  if (!produto || !restaurante) return;
+
+  const restauranteAtual = window.carrinhoLigfood.length
+    ? window.carrinhoLigfood[0].restaurante_id
+    : null;
+
+  if (
+    restauranteAtual !== null &&
+    String(restauranteAtual) !== String(restaurante.id)
+  ) {
+    const confirmar = confirm(
+      "Seu carrinho possui produtos de outro restaurante. " +
+      "Deseja limpar o carrinho e adicionar este produto?"
+    );
+
+    if (!confirmar) return;
+
+    window.carrinhoLigfood = [];
+  }
+
+  const existente = window.carrinhoLigfood.find(item =>
+    String(item.id) === String(produto.id)
+  );
+
+  if (existente) {
+    existente.quantidade = Number(existente.quantidade || 1) + 1;
+  } else {
+    window.carrinhoLigfood.push({
+      id: produto.id,
+      restaurante_id: restaurante.id,
+      restaurante_nome: restaurante.nome,
+      nome: produto.nome,
+      preco: Number(produto.preco || 0),
+      quantidade: 1,
+      imagem_url: produto.imagem_url || ""
+    });
+  }
+
+  atualizarBarraCarrinhoLigfood();
+
+  const barra = document.getElementById("barraCarrinhoLigfood");
+
+  if (barra) {
+    barra.scrollIntoView({
+      behavior: "smooth",
+      block: "nearest"
+    });
+  }
+}
+
+
+/* =========================================================
+   BLOCO 6 — FIM
+   ========================================================= */
+
+
+
+
+
+
+
+/* =========================================================
+   FIM DA PARTE 1 DE 4
+   NÃO SALVAR AINDA
+   ========================================================= */
+
+
+
+
+
+
+
+/* =========================================================
+   LIGFOOD MARKETPLACE
+   ARQUIVO: js/aplicativo.js
+   PARTE 2 DE 4
+   ========================================================= */
+
+
+/* =========================================================
+   BLOCO 7 — ENVIAR PEDIDO PARA O SUPABASE
+   INÍCIO
+   ========================================================= */
 
 async function finalizarPedidoLigfood() {
-
-  const banco = window.bancoLigfood;
+  const banco = obterBancoLigfood();
 
   if (!banco) {
-    alert("Não foi possível conectar ao sistema. Tente novamente.");
+    alert("Não foi possível conectar ao sistema.");
     return;
   }
 
@@ -675,15 +574,13 @@ async function finalizarPedidoLigfood() {
   const observacoes = document.getElementById("clienteObservacoes")?.value.trim();
 
   if (!nome || !telefone || !rua || !numero || !bairro || !pagamento) {
-    alert("Preencha seu nome, telefone, endereço e forma de pagamento.");
+    alert("Preencha nome, telefone, endereço e forma de pagamento.");
     return;
   }
 
   const subtotal = window.carrinhoLigfood.reduce(
     (soma, produto) =>
-      soma +
-      Number(produto.preco || 0) *
-      Number(produto.quantidade || 1),
+      soma + Number(produto.preco || 0) * Number(produto.quantidade || 1),
     0
   );
 
@@ -711,11 +608,11 @@ async function finalizarPedidoLigfood() {
     nome_cliente: nome,
     telefone_cliente: telefone,
     endereco_entrega: endereco,
-    itens: itens,
-    subtotal: subtotal,
+    itens,
+    subtotal,
     taxa_entrega: frete,
     desconto: 0,
-    total: total,
+    total,
     forma_pagamento: pagamento,
     observacoes: observacoes || "",
     status: "pending"
@@ -729,36 +626,21 @@ async function finalizarPedidoLigfood() {
   }
 
   try {
-
     const { error } = await banco
       .from("pedidos")
       .insert([pedido]);
 
-    if (error) {
-      console.error("Erro ao enviar pedido:", error);
-      alert("Não foi possível enviar o pedido. Tente novamente.");
-
-      if (botao) {
-        botao.disabled = false;
-        botao.textContent = "FINALIZAR PEDIDO";
-      }
-
-      return;
-    }
+    if (error) throw error;
 
     alert("Pedido enviado com sucesso! Obrigado por comprar no LIGFOOD.");
 
     window.carrinhoLigfood = [];
-
     fecharCarrinhoLigfood();
-
     atualizarBarraCarrinhoLigfood();
 
   } catch (erro) {
-
-    console.error("Erro inesperado:", erro);
-
-    alert("Ocorreu um erro ao enviar seu pedido.");
+    console.error("Erro ao enviar pedido:", erro);
+    alert("Não foi possível enviar o pedido. Verifique sua conexão e tente novamente.");
 
     if (botao) {
       botao.disabled = false;
@@ -768,26 +650,21 @@ async function finalizarPedidoLigfood() {
 }
 
 
-// ==================================================
-// BLOCO 9 — FIM
-// ==================================================
+/* =========================================================
+   BLOCO 7 — FIM
+   ========================================================= */
 
 
-// ==================================================
-// BLOCO 10 — CARREGAR RESTAURANTES E PRODUTOS
-// INÍCIO
-// ==================================================
+/* =========================================================
+   BLOCO 8 — CARREGAR RESTAURANTES E PRODUTOS
+   INÍCIO
+   ========================================================= */
 
 async function carregarRestaurantes() {
-
   const lista = document.getElementById("listaRestaurantes");
+  const banco = obterBancoLigfood();
 
-  if (!lista) {
-    console.error("LIGFOOD: Área listaRestaurantes não encontrada.");
-    return;
-  }
-
-  const banco = window.bancoLigfood;
+  if (!lista) return;
 
   if (!banco) {
     lista.textContent = "Conexão com o sistema indisponível.";
@@ -797,7 +674,6 @@ async function carregarRestaurantes() {
   lista.innerHTML = "<p>Carregando restaurantes...</p>";
 
   try {
-
     const { data: restaurantes, error } = await banco
       .from("restaurantes")
       .select("*")
@@ -807,32 +683,18 @@ async function carregarRestaurantes() {
     if (error) throw error;
 
     lista.innerHTML = "";
-
-    // Remove a grade externa duplicada, se existir.
-    if (
-      lista.parentElement &&
-      lista.parentElement.classList.contains("grade-cartoes")
-    ) {
-      lista.parentElement.classList.remove("grade-cartoes");
-    }
-
     lista.classList.add("grade-cartoes");
 
     if (!restaurantes || restaurantes.length === 0) {
-
-      lista.appendChild(
-        criarElementoLigfood(
-          "p",
-          "mensagem-sem-restaurantes",
-          "Nenhum restaurante disponível no momento."
-        )
-      );
-
+      lista.appendChild(criarElementoLigfood(
+        "p",
+        "mensagem-sem-restaurantes",
+        "Nenhum restaurante disponível no momento."
+      ));
       return;
     }
 
     for (const restaurante of restaurantes) {
-
       const { data: produtos, error: erroProdutos } = await banco
         .from("produtos")
         .select("*")
@@ -846,67 +708,55 @@ async function carregarRestaurantes() {
 
       const produtosRestaurante = produtos || [];
 
-      const cartao = criarElementoLigfood(
-        "article",
-        "cartao-restaurante"
-      );
+      const cartao = criarElementoLigfood("article", "cartao-restaurante");
 
       cartao.dataset.restaurante = restaurante.nome || "";
       cartao.dataset.categoria = restaurante.categoria || "";
-
       cartao._produtosLigfood = produtosRestaurante;
 
-      const conteudo = criarElementoLigfood(
-        "div",
-        "cartao-conteudo"
-      );
+      const conteudo = criarElementoLigfood("div", "cartao-conteudo");
 
-      const logoUrl =
-        restaurante.logo_url ||
-        restaurante.imagem_url ||
-        "";
+      const logoUrl = restaurante.logo_url || restaurante.imagem_url || "";
 
       if (logoUrl) {
-        conteudo.appendChild(
-          criarImagemLigfood(
-            logoUrl,
-            "Logo de " + restaurante.nome,
-            "logo"
-          )
-        );
+        conteudo.appendChild(criarImagemLigfood(
+          logoUrl,
+          "Logo de " + restaurante.nome,
+          "logo"
+        ));
       } else {
-        conteudo.appendChild(
-          criarElementoLigfood(
-            "div",
-            "logo-restaurante logo-sem-imagem",
-            "🍽️"
-          )
-        );
+        conteudo.appendChild(criarElementoLigfood(
+          "div",
+          "logo-restaurante logo-sem-imagem",
+          "🍽️"
+        ));
       }
 
-      conteudo.appendChild(
-        criarElementoLigfood(
-          "h2",
-          "cartao-titulo",
-          restaurante.nome
-        )
-      );
+      conteudo.appendChild(criarElementoLigfood(
+        "h2",
+        "cartao-titulo",
+        restaurante.nome
+      ));
 
-      conteudo.appendChild(
-        criarElementoLigfood(
-          "p",
-          "cartao-descricao",
-          restaurante.descricao || "Conheça nosso cardápio."
-        )
-      );
+      conteudo.appendChild(criarElementoLigfood(
+        "p",
+        "cartao-descricao",
+        restaurante.descricao || "Conheça nosso cardápio."
+      ));
 
-      conteudo.appendChild(
-        criarElementoLigfood(
+      conteudo.appendChild(criarElementoLigfood(
+        "p",
+        "categoria-restaurante",
+        restaurante.categoria || "Restaurante"
+      ));
+
+      if (restaurante.endereco) {
+        conteudo.appendChild(criarElementoLigfood(
           "p",
-          "categoria-restaurante",
-          restaurante.categoria || "Restaurante"
-        )
-      );
+          "endereco-restaurante",
+          "📍 " + restaurante.endereco
+        ));
+      }
 
       const botaoCardapio = criarElementoLigfood(
         "button",
@@ -915,98 +765,65 @@ async function carregarRestaurantes() {
       );
 
       botaoCardapio.type = "button";
-
       conteudo.appendChild(botaoCardapio);
-
       cartao.appendChild(conteudo);
 
-      const cardapio = criarElementoLigfood(
-        "div",
-        "cardapio"
-      );
-
+      const cardapio = criarElementoLigfood("div", "cardapio");
       cardapio.hidden = true;
 
-      const capaUrl =
-        restaurante.capa_url ||
-        restaurante.imagem_url ||
-        "";
+      const capaUrl = restaurante.capa_url || restaurante.imagem_url || "";
 
       if (capaUrl) {
-        cardapio.appendChild(
-          criarImagemLigfood(
-            capaUrl,
-            "Capa de " + restaurante.nome,
-            "capa"
-          )
-        );
+        cardapio.appendChild(criarImagemLigfood(
+          capaUrl,
+          "Capa de " + restaurante.nome,
+          "capa"
+        ));
       }
 
-      cardapio.appendChild(
-        criarElementoLigfood(
-          "h3",
-          "titulo-cardapio",
-          "Cardápio de " + restaurante.nome
-        )
-      );
+      cardapio.appendChild(criarElementoLigfood(
+        "h3",
+        "titulo-cardapio",
+        "Cardápio de " + restaurante.nome
+      ));
 
-      const gradeProdutos = criarElementoLigfood(
-        "div",
-        "grade-produtos"
-      );
+      const gradeProdutos = criarElementoLigfood("div", "grade-produtos");
 
       if (produtosRestaurante.length === 0) {
-
-        gradeProdutos.appendChild(
-          criarElementoLigfood(
-            "p",
-            "",
-            "Este restaurante ainda não possui produtos cadastrados."
-          )
-        );
-
+        gradeProdutos.appendChild(criarElementoLigfood(
+          "p",
+          "",
+          "Este restaurante ainda não possui produtos cadastrados."
+        ));
       } else {
-
         produtosRestaurante.forEach(produto => {
-
-          const produtoCard = criarElementoLigfood(
-            "article",
-            "produto"
-          );
+          const produtoCard = criarElementoLigfood("article", "produto");
 
           if (produto.imagem_url) {
-            produtoCard.appendChild(
-              criarImagemLigfood(
-                produto.imagem_url,
-                produto.nome,
-                "produto"
-              )
-            );
+            produtoCard.appendChild(criarImagemLigfood(
+              produto.imagem_url,
+              produto.nome,
+              "produto"
+            ));
           }
 
-          produtoCard.appendChild(
-            criarElementoLigfood(
-              "h4",
-              "produto-titulo",
-              produto.nome
-            )
-          );
+          produtoCard.appendChild(criarElementoLigfood(
+            "h4",
+            "produto-titulo",
+            produto.nome
+          ));
 
-          produtoCard.appendChild(
-            criarElementoLigfood(
-              "p",
-              "descricao-produto",
-              produto.descricao || ""
-            )
-          );
+          produtoCard.appendChild(criarElementoLigfood(
+            "p",
+            "descricao-produto",
+            produto.descricao || ""
+          ));
 
-          produtoCard.appendChild(
-            criarElementoLigfood(
-              "strong",
-              "cartao-preco",
-              dinheiroLigfood(produto.preco)
-            )
-          );
+          produtoCard.appendChild(criarElementoLigfood(
+            "strong",
+            "cartao-preco",
+            dinheiroLigfood(produto.preco)
+          ));
 
           const adicionar = criarElementoLigfood(
             "button",
@@ -1015,13 +832,11 @@ async function carregarRestaurantes() {
           );
 
           adicionar.type = "button";
-
-          adicionar.addEventListener("click", () => {
-            adicionarProdutoLigfood(produto, restaurante);
-          });
+          adicionar.addEventListener("click", () =>
+            adicionarProdutoLigfood(produto, restaurante)
+          );
 
           produtoCard.appendChild(adicionar);
-
           gradeProdutos.appendChild(produtoCard);
         });
       }
@@ -1030,77 +845,53 @@ async function carregarRestaurantes() {
       cartao.appendChild(cardapio);
 
       botaoCardapio.addEventListener("click", () => {
-
-        const aberto = !cardapio.hidden;
-
-        cardapio.hidden = aberto;
-
-        botaoCardapio.textContent = aberto
+        cardapio.hidden = !cardapio.hidden;
+        botaoCardapio.textContent = cardapio.hidden
           ? "VER CARDÁPIO"
           : "FECHAR CARDÁPIO";
-
       });
 
       lista.appendChild(cartao);
     }
 
     aplicarFiltroCategoriaLigfood();
+    aplicarBuscaLigfood();
 
   } catch (erro) {
-
     console.error("Erro ao carregar restaurantes:", erro);
-
     lista.innerHTML =
       "<p>Não foi possível carregar os restaurantes. Atualize a página.</p>";
   }
 }
 
 
-// ==================================================
-// BLOCO 10 — FIM
-// ==================================================
+/* =========================================================
+   BLOCO 8 — FIM
+   ========================================================= */
 
 
-// ==================================================
-// FIM DA PARTE 2
-// AGUARDAR PARTE 3
-// ==================================================
-
-
-
-// ==================================================
-// BLOCO 11 — FILTRO REAL DE CATEGORIAS
-// INÍCIO
-// ==================================================
+/* =========================================================
+   BLOCO 9 — FILTRO DE CATEGORIAS
+   INÍCIO
+   ========================================================= */
 
 function aplicarFiltroCategoriaLigfood() {
-
   const lista = document.getElementById("listaRestaurantes");
-
   if (!lista) return;
 
-  const botoes = document.querySelectorAll(
-    ".categoria-item[data-categoria]"
+  const botaoAtivo = document.querySelector(
+    ".categoria-item[data-categoria].ativa"
   );
 
-  let categoriaSelecionada = "TODOS";
+  const categoriaSelecionada = botaoAtivo
+    ? botaoAtivo.dataset.categoria
+    : "TODOS";
 
-  botoes.forEach(botao => {
-
-    if (botao.classList.contains("ativa")) {
-      categoriaSelecionada = botao.dataset.categoria;
-    }
-
-  });
-
-  const restaurantes = lista.querySelectorAll(
-    ".cartao-restaurante"
-  );
+  const restaurantes = lista.querySelectorAll(".cartao-restaurante");
 
   restaurantes.forEach(restaurante => {
-
     if (normalizarCategoriaLigfood(categoriaSelecionada) === "todos") {
-      restaurante.style.display = "";
+      restaurante.dataset.filtroCategoria = "sim";
       return;
     }
 
@@ -1113,155 +904,1548 @@ function aplicarFiltroCategoriaLigfood() {
       )
     );
 
-    restaurante.style.display = encontrou ? "" : "none";
+    restaurante.dataset.filtroCategoria = encontrou ? "sim" : "nao";
   });
 
+  aplicarBuscaLigfood();
 }
 
-
 function iniciarFiltrosCategoriaLigfood() {
-
   const botoes = document.querySelectorAll(
     ".categoria-item[data-categoria]"
   );
 
   botoes.forEach(botao => {
-
     botao.addEventListener("click", () => {
-
-      botoes.forEach(item =>
-        item.classList.remove("ativa")
-      );
-
+      botoes.forEach(item => item.classList.remove("ativa"));
       botao.classList.add("ativa");
-
       aplicarFiltroCategoriaLigfood();
-
     });
-
   });
-
 }
 
 
-// ==================================================
-// BLOCO 11 — FIM
-// ==================================================
+/* =========================================================
+   BLOCO 9 — FIM
+   ========================================================= */
 
 
-// ==================================================
-// BLOCO 12 — ADICIONAR PRODUTOS AO CARRINHO
-// INÍCIO
-// ==================================================
+/* =========================================================
+   BLOCO 10 — BUSCA DE RESTAURANTES E PRODUTOS
+   INÍCIO
+   ========================================================= */
 
-function adicionarProdutoLigfood(produto, restaurante) {
+function aplicarBuscaLigfood() {
+  const lista = document.getElementById("listaRestaurantes");
+  const campo = document.getElementById("campo-busca");
 
-  if (!produto || !restaurante) return;
+  if (!lista) return;
 
-  const restauranteAtual = window.carrinhoLigfood.length
-    ? window.carrinhoLigfood[0].restaurante_id
-    : null;
+  const termo = normalizarCategoriaLigfood(campo?.value || "");
 
-  if (
-    restauranteAtual !== null &&
-    String(restauranteAtual) !== String(restaurante.id)
-  ) {
-
-    const confirmar = confirm(
-      "Seu carrinho possui produtos de outro restaurante. " +
-      "Deseja limpar o carrinho e adicionar este produto?"
+  lista.querySelectorAll(".cartao-restaurante").forEach(restaurante => {
+    const nome = normalizarCategoriaLigfood(
+      restaurante.dataset.restaurante
     );
 
-    if (!confirmar) return;
+    const categoria = normalizarCategoriaLigfood(
+      restaurante.dataset.categoria
+    );
 
-    window.carrinhoLigfood = [];
-  }
+    const produtos = restaurante._produtosLigfood || [];
 
-  const existente = window.carrinhoLigfood.find(item =>
-    String(item.id) === String(produto.id)
-  );
+    const encontrouProduto = produtos.some(produto => {
+      const nomeProduto = normalizarCategoriaLigfood(produto.nome);
+      const descricao = normalizarCategoriaLigfood(produto.descricao);
+      const categoriaProduto = normalizarCategoriaLigfood(produto.categoria);
 
-  if (existente) {
-
-    existente.quantidade =
-      Number(existente.quantidade || 1) + 1;
-
-  } else {
-
-    window.carrinhoLigfood.push({
-
-      id: produto.id,
-      restaurante_id: restaurante.id,
-      restaurante_nome: restaurante.nome,
-      nome: produto.nome,
-      preco: Number(produto.preco || 0),
-      quantidade: 1,
-      imagem_url: produto.imagem_url || ""
-
+      return (
+        nomeProduto.includes(termo) ||
+        descricao.includes(termo) ||
+        categoriaProduto.includes(termo)
+      );
     });
 
-  }
+    const encontrouBusca =
+      !termo ||
+      nome.includes(termo) ||
+      categoria.includes(termo) ||
+      encontrouProduto;
 
-  atualizarBarraCarrinhoLigfood();
+    const encontrouCategoria =
+      restaurante.dataset.filtroCategoria !== "nao";
 
-  const barra = document.getElementById(
-    "barraCarrinhoLigfood"
-  );
+    restaurante.style.display =
+      encontrouBusca && encontrouCategoria ? "" : "none";
+  });
+}
 
-  if (barra) {
-    barra.scrollIntoView({
-      behavior: "smooth",
-      block: "nearest"
-    });
-  }
+function iniciarBuscaLigfood() {
+  const campo = document.getElementById("campo-busca");
+  if (!campo) return;
 
+  campo.addEventListener("input", aplicarBuscaLigfood);
 }
 
 
-// ==================================================
-// BLOCO 12 — FIM
-// ==================================================
+/* =========================================================
+   BLOCO 10 — FIM
+   ========================================================= */
 
 
-// ==================================================
-// BLOCO 13 — INICIALIZAÇÃO DO LIGFOOD
-// INÍCIO
-// ==================================================
+/* =========================================================
+   FIM DA PARTE 2 DE 4
+   NÃO SALVAR AINDA
+   ========================================================= */
+
+
+
+
+/* =========================================================
+   LIGFOOD MARKETPLACE
+   ARQUIVO: js/aplicativo.js
+   PARTE 3 DE 4
+   ========================================================= */
+
+
+/* =========================================================
+   BLOCO 11 — VERIFICAR ACESSO MASTER
+   INÍCIO
+   ========================================================= */
+
+async function verificarMasterLigfood(usuario) {
+  const banco = obterBancoLigfood();
+
+  if (!banco || !usuario) return false;
+
+  if (
+    String(usuario.email || "").toLowerCase() !==
+    EMAIL_MASTER_LIGFOOD.toLowerCase()
+  ) {
+    return false;
+  }
+
+  const { data, error } = await banco
+    .from("admin_users")
+    .select("user_id")
+    .eq("user_id", usuario.id)
+    .maybeSingle();
+
+  if (error) {
+    console.error("Erro ao verificar administrador:", error);
+    return false;
+  }
+
+  return Boolean(data);
+}
+
+function mostrarPainelMasterLigfood(autorizado) {
+  const login = document.getElementById("master-login");
+  const painel = document.getElementById("master-painel");
+  const identificacao = document.getElementById("master-identificacao");
+
+  if (login) login.style.display = autorizado ? "none" : "block";
+  if (painel) painel.style.display = autorizado ? "block" : "none";
+
+  document.body.classList.toggle("master-aberto", autorizado);
+  document.body.classList.toggle("master-login-aberto", !autorizado);
+
+  if (autorizado && identificacao) {
+    identificacao.textContent = "Administrador LIGFOOD";
+  }
+
+  if (!autorizado) {
+    pararSomPedidosLigfood();
+    pararAtualizacaoPedidosLigfood();
+  }
+}
+
+async function restaurarSessaoMasterLigfood() {
+  const banco = obterBancoLigfood();
+  if (!banco) return;
+
+  try {
+    const { data, error } = await banco.auth.getSession();
+
+    if (error) throw error;
+
+    const usuario = data?.session?.user;
+
+    if (usuario && await verificarMasterLigfood(usuario)) {
+      mostrarPainelMasterLigfood(true);
+      iniciarPainelMasterLigfood();
+    } else {
+      mostrarPainelMasterLigfood(false);
+    }
+  } catch (erro) {
+    console.error("Erro ao restaurar sessão Master:", erro);
+    mostrarPainelMasterLigfood(false);
+  }
+}
+
+function iniciarLoginMasterLigfood() {
+  const banco = obterBancoLigfood();
+  const botao = document.getElementById("master-entrar");
+
+  if (!banco || !botao) return;
+
+  botao.addEventListener("click", async () => {
+    const email = document.getElementById("master-email")?.value.trim();
+    const senha = document.getElementById("master-senha")?.value;
+
+    if (!email || !senha) {
+      informarMasterLigfood("Informe seu e-mail e sua senha.", true);
+      return;
+    }
+
+    botao.disabled = true;
+    botao.textContent = "VERIFICANDO...";
+
+    try {
+      const { data, error } = await banco.auth.signInWithPassword({
+        email,
+        password: senha
+      });
+
+      if (error) throw error;
+
+      const autorizado = await verificarMasterLigfood(data.user);
+
+      if (!autorizado) {
+        await banco.auth.signOut();
+        mostrarPainelMasterLigfood(false);
+        informarMasterLigfood(
+          "Este usuário não possui autorização para acessar o painel Master.",
+          true
+        );
+        return;
+      }
+
+      mostrarPainelMasterLigfood(true);
+      informarMasterLigfood("Acesso autorizado. Bem-vindo ao painel Master!");
+      iniciarPainelMasterLigfood();
+
+    } catch (erro) {
+      console.error("Erro no login Master:", erro);
+      informarMasterLigfood(
+        "Não foi possível entrar. Confira seu e-mail e sua senha.",
+        true
+      );
+    } finally {
+      botao.disabled = false;
+      botao.textContent = "Entrar no Painel Master";
+    }
+  });
+
+  document.getElementById("master-senha")?.addEventListener("keydown", evento => {
+    if (evento.key === "Enter") botao.click();
+  });
+}
+
+async function sairMasterLigfood() {
+  const banco = obterBancoLigfood();
+
+  pararSomPedidosLigfood();
+  pararAtualizacaoPedidosLigfood();
+
+  if (banco) {
+    const { error } = await banco.auth.signOut();
+
+    if (error) {
+      console.error("Erro ao sair:", error);
+    }
+  }
+
+  mostrarPainelMasterLigfood(false);
+  informarMasterLigfood("Você saiu do painel Master.");
+}
+
+
+/* =========================================================
+   BLOCO 11 — FIM
+   ========================================================= */
+
+
+/* =========================================================
+   BLOCO 12 — MENU DA ÁREA MASTER
+   INÍCIO
+   ========================================================= */
+
+function prepararMenuMasterLigfood() {
+  const painel = document.getElementById("master-painel");
+  if (!painel || document.getElementById("master-menu-principal")) return;
+
+  const menu = criarElementoLigfood("div", "master-menu-principal");
+  menu.id = "master-menu-principal";
+
+  const titulo = criarElementoLigfood("h3", "", "Central de administração");
+  const descricao = criarElementoLigfood(
+    "p",
+    "",
+    "Escolha a área que deseja administrar."
+  );
+
+  const botoes = criarElementoLigfood("div", "master-menu-botoes");
+
+  const botaoPedidos = criarElementoLigfood(
+    "button",
+    "botao-principal",
+    "📦 Pedidos"
+  );
+
+  const botaoRestaurantes = criarElementoLigfood(
+    "button",
+    "botao-principal",
+    "🏪 Restaurantes e cardápios"
+  );
+
+  botaoPedidos.type = "button";
+  botaoRestaurantes.type = "button";
+
+  botoes.append(botaoPedidos, botaoRestaurantes);
+  menu.append(titulo, descricao, botoes);
+
+  const areaPedidos = criarElementoLigfood("div", "master-subarea");
+  areaPedidos.id = "master-area-pedidos";
+
+  const areaRestaurantes = criarElementoLigfood("div", "master-subarea");
+  areaRestaurantes.id = "master-area-restaurantes";
+
+  const botaoVoltarPedidos = criarElementoLigfood(
+    "button",
+    "botao-secundario",
+    "← Voltar ao menu"
+  );
+
+  const botaoVoltarRestaurantes = criarElementoLigfood(
+    "button",
+    "botao-secundario",
+    "← Voltar ao menu"
+  );
+
+  botaoVoltarPedidos.type = "button";
+  botaoVoltarRestaurantes.type = "button";
+
+  const alerta = document.getElementById("area-alerta-pedidos");
+  const listaPedidos = document.getElementById("listaPedidosAdmin");
+  const formulario = document.getElementById("form-restaurante");
+  const listaRestaurantes = document.getElementById("listaRestaurantesAdmin");
+  const sair = document.getElementById("master-sair");
+
+  if (alerta) areaPedidos.appendChild(alerta);
+  if (listaPedidos) areaPedidos.appendChild(listaPedidos);
+
+  if (formulario) areaRestaurantes.appendChild(formulario);
+  if (listaRestaurantes) areaRestaurantes.appendChild(listaRestaurantes);
+
+  areaPedidos.prepend(botaoVoltarPedidos);
+  areaRestaurantes.prepend(botaoVoltarRestaurantes);
+
+  painel.insertBefore(menu, painel.firstChild);
+  painel.insertBefore(areaPedidos, menu.nextSibling);
+  painel.insertBefore(areaRestaurantes, areaPedidos.nextSibling);
+
+  function mostrarMenu() {
+    menu.style.display = "block";
+    areaPedidos.style.display = "none";
+    areaRestaurantes.style.display = "none";
+  }
+
+  botaoPedidos.addEventListener("click", () => {
+    menu.style.display = "none";
+    areaPedidos.style.display = "block";
+    areaRestaurantes.style.display = "none";
+    carregarPedidosAdminLigfood();
+  });
+
+  botaoRestaurantes.addEventListener("click", () => {
+    menu.style.display = "none";
+    areaPedidos.style.display = "none";
+    areaRestaurantes.style.display = "block";
+    carregarRestaurantesAdminLigfood();
+  });
+
+  botaoVoltarPedidos.addEventListener("click", mostrarMenu);
+  botaoVoltarRestaurantes.addEventListener("click", mostrarMenu);
+
+  if (sair) {
+    sair.addEventListener("click", sairMasterLigfood);
+  }
+
+  mostrarMenu();
+}
+
+
+/* =========================================================
+   BLOCO 12 — FIM
+   ========================================================= */
+
+
+/* =========================================================
+   BLOCO 13 — ENVIO DE IMAGENS PARA O SUPABASE
+   INÍCIO
+   ========================================================= */
+
+async function enviarImagemLigfood(arquivo, pasta) {
+  if (!arquivo) return "";
+
+  const banco = obterBancoLigfood();
+  if (!banco) throw new Error("Conexão com Supabase indisponível.");
+
+  const tiposPermitidos = [
+    "image/jpeg",
+    "image/png",
+    "image/webp"
+  ];
+
+  if (!tiposPermitidos.includes(arquivo.type)) {
+    throw new Error("Formato inválido. Use JPG, PNG ou WEBP.");
+  }
+
+  if (arquivo.size > 5 * 1024 * 1024) {
+    throw new Error("A imagem deve ter no máximo 5 MB.");
+  }
+
+  const extensao = arquivo.name.split(".").pop().toLowerCase();
+  const nomeArquivo =
+    pasta + "/" + Date.now() + "-" +
+    Math.random().toString(36).slice(2) + "." + extensao;
+
+  const { data, error } = await banco.storage
+    .from("Imagens-Ligfood")
+    .upload(nomeArquivo, arquivo, {
+      cacheControl: "3600",
+      upsert: false,
+      contentType: arquivo.type
+    });
+
+  if (error) throw error;
+
+  const { data: urlData } = banco.storage
+    .from("Imagens-Ligfood")
+    .getPublicUrl(data.path);
+
+  return urlData.publicUrl;
+}
+
+
+/* =========================================================
+   BLOCO 13 — FIM
+   ========================================================= */
+
+
+/* =========================================================
+   BLOCO 14 — ALERTA SONORO DE PEDIDOS
+   INÍCIO
+   ========================================================= */
+
+function tocarAlertaLigfood() {
+  if (!audioLigfood) {
+    const AudioContextLigfood =
+      window.AudioContext || window.webkitAudioContext;
+
+    if (!AudioContextLigfood) return;
+
+    audioLigfood = new AudioContextLigfood();
+  }
+
+  if (audioLigfood.state === "suspended") {
+    audioLigfood.resume();
+  }
+
+  const frequencias = [880, 660, 990, 740];
+
+  frequencias.forEach((frequencia, indice) => {
+    const oscilador = audioLigfood.createOscillator();
+    const volume = audioLigfood.createGain();
+
+    oscilador.type = "square";
+    oscilador.frequency.value = frequencia;
+
+    volume.gain.setValueAtTime(
+      0.0001,
+      audioLigfood.currentTime + indice * 0.18
+    );
+
+    volume.gain.exponentialRampToValueAtTime(
+      0.18,
+      audioLigfood.currentTime + indice * 0.18 + 0.03
+    );
+
+    volume.gain.exponentialRampToValueAtTime(
+      0.0001,
+      audioLigfood.currentTime + indice * 0.18 + 0.16
+    );
+
+    oscilador.connect(volume);
+    volume.connect(audioLigfood.destination);
+
+    oscilador.start(audioLigfood.currentTime + indice * 0.18);
+    oscilador.stop(audioLigfood.currentTime + indice * 0.18 + 0.18);
+  });
+}
+
+function iniciarSomPedidosLigfood() {
+  if (!somLiberadoLigfood) return;
+
+  somAtivoLigfood = true;
+
+  const estado = document.getElementById("estado-som-pedidos");
+  if (estado) estado.textContent = "🔔 Alerta sonoro ativado para novos pedidos.";
+
+  tocarAlertaLigfood();
+}
+
+function pararSomPedidosLigfood() {
+  somAtivoLigfood = false;
+}
+
+function iniciarBotaoTesteSomLigfood() {
+  const botao = document.getElementById("master-testar-som");
+  if (!botao) return;
+
+  botao.addEventListener("click", async () => {
+    const AudioContextLigfood =
+      window.AudioContext || window.webkitAudioContext;
+
+    if (!AudioContextLigfood) {
+      alert("Este navegador não permite reproduzir o alerta sonoro.");
+      return;
+    }
+
+    if (!audioLigfood) audioLigfood = new AudioContextLigfood();
+
+    try {
+      await audioLigfood.resume();
+      somLiberadoLigfood = true;
+      somAtivoLigfood = true;
+      tocarAlertaLigfood();
+
+      const estado = document.getElementById("estado-som-pedidos");
+      if (estado) {
+        estado.textContent = "Som liberado. Você receberá alertas de novos pedidos enquanto o painel estiver aberto.";
+      }
+    } catch (erro) {
+      console.error("Erro ao liberar som:", erro);
+    }
+  });
+}
+
+
+/* =========================================================
+   BLOCO 14 — FIM
+   ========================================================= */
+
+
+/* =========================================================
+   BLOCO 15 — CARREGAR E ATUALIZAR PEDIDOS
+   INÍCIO
+   ========================================================= */
+
+function nomeStatusPedidoLigfood(status) {
+  const nomes = {
+    pending: "Recebido",
+    received: "Recebido",
+    preparing: "Em preparação",
+    out_for_delivery: "Saiu para entrega",
+    delivered: "Entregue",
+    cancelled: "Cancelado"
+  };
+
+  return nomes[status] || status || "Sem status";
+}
+
+async function alterarStatusPedidoLigfood(id, novoStatus) {
+  const banco = obterBancoLigfood();
+  if (!banco) return;
+
+  const { error } = await banco
+    .from("pedidos")
+    .update({ status: novoStatus })
+    .eq("id", id);
+
+  if (error) {
+    console.error("Erro ao alterar pedido:", error);
+    alert("Não foi possível atualizar o pedido.");
+    return;
+  }
+
+  if (novoStatus === "preparing" || novoStatus === "cancelled") {
+    pararSomPedidosLigfood();
+  }
+
+  await carregarPedidosAdminLigfood(true);
+}
+
+async function carregarPedidosAdminLigfood(forcar = false) {
+  const banco = obterBancoLigfood();
+  const lista = document.getElementById("listaPedidosAdmin");
+
+  if (!banco || !lista) return;
+
+  try {
+    const { data: pedidos, error } = await banco
+      .from("pedidos")
+      .select("*")
+      .order("criado_em", { ascending: false });
+
+    if (error) throw error;
+
+    const registros = pedidos || [];
+
+    const assinatura = registros.map(pedido =>
+      `${pedido.id}:${pedido.status}`
+    ).join("|");
+
+    if (!forcar && assinatura === ultimoEstadoPedidosLigfood) return;
+
+    const haviaPendentes = ultimoEstadoPedidosLigfood
+      .split("|")
+      .some(item => item && item.endsWith(":pending"));
+
+    const existemPendentes = registros.some(pedido =>
+      pedido.status === "pending" || pedido.status === "received"
+    );
+
+    if (
+      haviaPendentes === false &&
+      existemPendentes &&
+      ultimoEstadoPedidosLigfood !== ""
+    ) {
+      if (somLiberadoLigfood && somAtivoLigfood) {
+        tocarAlertaLigfood();
+      }
+    }
+
+    ultimoEstadoPedidosLigfood = assinatura;
+
+    lista.innerHTML = "";
+    lista.appendChild(criarElementoLigfood(
+      "h3",
+      "",
+      "📦 Pedidos por restaurante"
+    ));
+
+    if (registros.length === 0) {
+      lista.appendChild(criarElementoLigfood(
+        "p",
+        "",
+        "Ainda não existem pedidos."
+      ));
+      atualizarIndicadoresMasterLigfood();
+      return;
+    }
+
+    const idsRestaurantes = [...new Set(
+      registros.map(pedido => String(pedido.restaurante_id))
+    )];
+
+    const { data: restaurantes } = await banco
+      .from("restaurantes")
+      .select("id,nome")
+      .in("id", idsRestaurantes);
+
+    const nomes = new Map(
+      (restaurantes || []).map(restaurante => [
+        String(restaurante.id),
+        restaurante.nome
+      ])
+    );
+
+    const grupos = new Map();
+
+    registros.forEach(pedido => {
+      const chave = String(pedido.restaurante_id || "sem-restaurante");
+
+      if (!grupos.has(chave)) grupos.set(chave, []);
+      grupos.get(chave).push(pedido);
+    });
+
+    grupos.forEach((pedidosGrupo, restauranteId) => {
+      const grupo = criarElementoLigfood(
+        "section",
+        "grupo-restaurante-admin"
+      );
+
+      grupo.appendChild(criarElementoLigfood(
+        "h3",
+        "",
+        nomes.get(restauranteId) || "Restaurante não identificado"
+      ));
+
+      pedidosGrupo.forEach(pedido => {
+        const cartao = criarElementoLigfood(
+          "article",
+          "cartao-pedido-admin"
+        );
+
+        const data = pedido.criado_em
+          ? new Date(pedido.criado_em).toLocaleString("pt-BR")
+          : "";
+
+        cartao.appendChild(criarElementoLigfood(
+          "h4",
+          "",
+          "Pedido #" + pedido.id
+        ));
+
+        cartao.appendChild(criarElementoLigfood(
+          "p",
+          "",
+          "Cliente: " + (pedido.nome_cliente || "Não informado")
+        ));
+
+        cartao.appendChild(criarElementoLigfood(
+          "p",
+          "",
+          "Telefone: " + (pedido.telefone_cliente || "Não informado")
+        ));
+
+        cartao.appendChild(criarElementoLigfood(
+          "p",
+          "",
+          "Endereço: " + (pedido.endereco_entrega || "Não informado")
+        ));
+
+        cartao.appendChild(criarElementoLigfood(
+          "p",
+          "",
+          "Data: " + data
+        ));
+
+        const itens = Array.isArray(pedido.itens) ? pedido.itens : [];
+
+        const listaItens = criarElementoLigfood("ul", "itens-pedido-admin");
+
+        itens.forEach(item => {
+          listaItens.appendChild(criarElementoLigfood(
+            "li",
+            "",
+            `${item.quantidade || 1}x ${item.nome || "Produto"} — ${dinheiroLigfood(item.preco)}`
+          ));
+        });
+
+        cartao.appendChild(listaItens);
+
+        cartao.appendChild(criarElementoLigfood(
+          "p",
+          "",
+          "Pagamento: " + (pedido.forma_pagamento || "Não informado")
+        ));
+
+        cartao.appendChild(criarElementoLigfood(
+          "strong",
+          "",
+          "Total: " + dinheiroLigfood(pedido.total)
+        ));
+
+        cartao.appendChild(criarElementoLigfood(
+          "p",
+          "status-pedido-admin",
+          "Status: " + nomeStatusPedidoLigfood(pedido.status)
+        ));
+
+        const acoes = criarElementoLigfood(
+          "div",
+          "acoes-pedido-admin"
+        );
+
+        const opcoes = [
+          ["received", "Recebido"],
+          ["preparing", "Em preparação"],
+          ["out_for_delivery", "Saiu para entrega"],
+          ["delivered", "Entregue"],
+          ["cancelled", "Cancelar"]
+        ];
+
+        opcoes.forEach(([valor, texto]) => {
+          const botao = criarElementoLigfood(
+            "button",
+            "botao-secundario",
+            texto
+          );
+
+          botao.type = "button";
+          botao.addEventListener("click", () =>
+            alterarStatusPedidoLigfood(pedido.id, valor)
+          );
+
+          acoes.appendChild(botao);
+        });
+
+        cartao.appendChild(acoes);
+        grupo.appendChild(cartao);
+      });
+
+      lista.appendChild(grupo);
+    });
+
+    atualizarIndicadoresMasterLigfood();
+
+  } catch (erro) {
+    console.error("Erro ao carregar pedidos:", erro);
+    lista.appendChild(criarElementoLigfood(
+      "p",
+      "",
+      "Não foi possível carregar os pedidos."
+    ));
+  }
+}
+
+function iniciarAtualizacaoPedidosLigfood() {
+  pararAtualizacaoPedidosLigfood();
+
+  carregarPedidosAdminLigfood(true);
+
+  intervaloPedidosLigfood = setInterval(() => {
+    const painel = document.getElementById("master-painel");
+
+    if (
+      painel &&
+      painel.style.display !== "none" &&
+      document.body.classList.contains("master-aberto")
+    ) {
+      carregarPedidosAdminLigfood();
+    }
+  }, INTERVALO_PEDIDOS_LIGFOOD);
+}
+
+function pararAtualizacaoPedidosLigfood() {
+  if (intervaloPedidosLigfood) {
+    clearInterval(intervaloPedidosLigfood);
+    intervaloPedidosLigfood = null;
+  }
+}
+
+
+/* =========================================================
+   BLOCO 15 — FIM
+   ========================================================= */
+
+
+/* =========================================================
+   FIM DA PARTE 3 DE 4
+   NÃO SALVAR AINDA
+   ========================================================= */
+
+
+
+
+
+/* =========================================================
+   LIGFOOD MARKETPLACE
+   ARQUIVO: js/aplicativo.js
+   PARTE 4 DE 4
+   ========================================================= */
+
+
+/* =========================================================
+   BLOCO 16 — CADASTRAR RESTAURANTES
+   INÍCIO
+   ========================================================= */
+
+function iniciarCadastroRestauranteLigfood() {
+  const formulario = document.getElementById("form-restaurante");
+
+  if (!formulario || formulario.dataset.iniciado === "sim") return;
+
+  formulario.dataset.iniciado = "sim";
+
+  formulario.addEventListener("submit", async evento => {
+    evento.preventDefault();
+
+    const banco = obterBancoLigfood();
+    if (!banco) return;
+
+    const nome = document.getElementById("restaurante-nome")?.value.trim();
+    const categoria = document.getElementById("restaurante-categoria")?.value.trim();
+    const descricao = document.getElementById("restaurante-descricao")?.value.trim();
+    const endereco = document.getElementById("restaurante-endereco")?.value.trim();
+    const telefone = document.getElementById("restaurante-telefone")?.value.trim();
+
+    const arquivoLogo = document.getElementById("restaurante-logo")?.files?.[0];
+    const arquivoCapa = document.getElementById("restaurante-capa")?.files?.[0];
+
+    if (!nome || !categoria || !endereco || !telefone) {
+      informarMasterLigfood("Preencha os campos obrigatórios.", true);
+      return;
+    }
+
+    const botao = formulario.querySelector('button[type="submit"]');
+
+    if (botao) {
+      botao.disabled = true;
+      botao.textContent = "CADASTRANDO...";
+    }
+
+    try {
+      let imagemUrl = "";
+
+      // O banco atual possui o campo imagem_url.
+      // A logo será usada como imagem principal do restaurante.
+      if (arquivoLogo) {
+        imagemUrl = await enviarImagemLigfood(
+          arquivoLogo,
+          "restaurantes"
+        );
+      } else if (arquivoCapa) {
+        imagemUrl = await enviarImagemLigfood(
+          arquivoCapa,
+          "restaurantes"
+        );
+      }
+
+      const novoRestaurante = {
+        nome,
+        categoria,
+        descricao: descricao || "",
+        endereco,
+        telefone,
+        ativo: true
+      };
+
+      if (imagemUrl) {
+        novoRestaurante.imagem_url = imagemUrl;
+      }
+
+      const { error } = await banco
+        .from("restaurantes")
+        .insert([novoRestaurante]);
+
+      if (error) throw error;
+
+      formulario.reset();
+
+      informarMasterLigfood(
+        "Restaurante cadastrado com sucesso!"
+      );
+
+      await carregarRestaurantesAdminLigfood();
+      await carregarRestaurantes();
+
+    } catch (erro) {
+      console.error("Erro ao cadastrar restaurante:", erro);
+      informarMasterLigfood(
+        "Não foi possível cadastrar. Confira os campos e o armazenamento de imagens.",
+        true
+      );
+    } finally {
+      if (botao) {
+        botao.disabled = false;
+        botao.textContent = "Cadastrar restaurante";
+      }
+    }
+  });
+}
+
+
+/* =========================================================
+   BLOCO 16 — FIM
+   ========================================================= */
+
+
+/* =========================================================
+   BLOCO 17 — ATIVAR E DESATIVAR RESTAURANTES
+   INÍCIO
+   ========================================================= */
+
+async function alterarAtivoRestauranteLigfood(id, ativo) {
+  const banco = obterBancoLigfood();
+  if (!banco) return;
+
+  const { error } = await banco
+    .from("restaurantes")
+    .update({ ativo })
+    .eq("id", id);
+
+  if (error) {
+    console.error("Erro ao alterar restaurante:", error);
+    alert("Não foi possível alterar o restaurante.");
+    return;
+  }
+
+  await carregarRestaurantesAdminLigfood();
+  await carregarRestaurantes();
+
+  informarMasterLigfood(
+    ativo ? "Restaurante ativado." : "Restaurante desativado."
+  );
+}
+
+
+/* =========================================================
+   BLOCO 17 — FIM
+   ========================================================= */
+
+
+/* =========================================================
+   BLOCO 18 — CADASTRO DE PRODUTOS
+   INÍCIO
+   ========================================================= */
+
+function criarFormularioProdutoLigfood(restaurante) {
+  const formulario = criarElementoLigfood(
+    "form",
+    "form-produto-restaurante"
+  );
+
+  formulario.dataset.restauranteId = restaurante.id;
+
+  formulario.appendChild(criarElementoLigfood(
+    "h4",
+    "",
+    "Adicionar produto ao cardápio"
+  ));
+
+  const nome = document.createElement("input");
+  nome.type = "text";
+  nome.name = "nome";
+  nome.placeholder = "Nome do produto";
+  nome.required = true;
+
+  const descricao = document.createElement("textarea");
+  descricao.name = "descricao";
+  descricao.placeholder = "Descrição do produto";
+
+  const preco = document.createElement("input");
+  preco.type = "number";
+  preco.name = "preco";
+  preco.placeholder = "Preço (ex.: 25.90)";
+  preco.min = "0.01";
+  preco.step = "0.01";
+  preco.required = true;
+
+  const categoria = document.createElement("input");
+  categoria.type = "text";
+  categoria.name = "categoria";
+  categoria.placeholder = "Categoria (ex.: Pizza, Hambúrguer)";
+  categoria.required = true;
+
+  const imagem = document.createElement("input");
+  imagem.type = "file";
+  imagem.name = "imagem";
+  imagem.accept = "image/jpeg,image/png,image/webp";
+
+  const botao = criarElementoLigfood(
+    "button",
+    "botao-principal",
+    "Cadastrar produto"
+  );
+
+  botao.type = "submit";
+
+  formulario.append(
+    nome,
+    descricao,
+    preco,
+    categoria,
+    imagem,
+    botao
+  );
+
+  formulario.addEventListener("submit", async evento => {
+    evento.preventDefault();
+
+    const banco = obterBancoLigfood();
+    if (!banco) return;
+
+    const nomeProduto = nome.value.trim();
+    const descricaoProduto = descricao.value.trim();
+    const precoProduto = Number(preco.value);
+    const categoriaProduto = categoria.value.trim();
+    const arquivo = imagem.files?.[0];
+
+    if (!nomeProduto || !categoriaProduto || !precoProduto || precoProduto <= 0) {
+      alert("Preencha nome, categoria e preço válido.");
+      return;
+    }
+
+    botao.disabled = true;
+    botao.textContent = "CADASTRANDO...";
+
+    try {
+      let imagemUrl = "";
+
+      if (arquivo) {
+        imagemUrl = await enviarImagemLigfood(
+          arquivo,
+          "produtos"
+        );
+      }
+
+      const novoProduto = {
+        restaurante_id: restaurante.id,
+        nome: nomeProduto,
+        descricao: descricaoProduto,
+        preco: precoProduto,
+        categoria: categoriaProduto,
+        imagem_url: imagemUrl,
+        ativo: true
+      };
+
+      const { error } = await banco
+        .from("produtos")
+        .insert([novoProduto]);
+
+      if (error) throw error;
+
+      formulario.reset();
+
+      informarMasterLigfood(
+        "Produto cadastrado no restaurante " + restaurante.nome + "."
+      );
+
+      await carregarRestaurantesAdminLigfood();
+      await carregarRestaurantes();
+
+    } catch (erro) {
+      console.error("Erro ao cadastrar produto:", erro);
+      alert("Não foi possível cadastrar o produto. Confira os dados e a imagem.");
+    } finally {
+      botao.disabled = false;
+      botao.textContent = "Cadastrar produto";
+    }
+  });
+
+  return formulario;
+}
+
+
+/* =========================================================
+   BLOCO 18 — FIM
+   ========================================================= */
+
+
+/* =========================================================
+   BLOCO 19 — ATIVAR, DESATIVAR E EXCLUIR PRODUTOS
+   INÍCIO
+   ========================================================= */
+
+async function alterarAtivoProdutoLigfood(id, ativo) {
+  const banco = obterBancoLigfood();
+  if (!banco) return;
+
+  const { error } = await banco
+    .from("produtos")
+    .update({ ativo })
+    .eq("id", id);
+
+  if (error) {
+    console.error("Erro ao alterar produto:", error);
+    alert("Não foi possível alterar o produto.");
+    return;
+  }
+
+  await carregarRestaurantesAdminLigfood();
+  await carregarRestaurantes();
+}
+
+async function excluirProdutoLigfood(id) {
+  const confirmar = confirm(
+    "Tem certeza de que deseja excluir este produto?"
+  );
+
+  if (!confirmar) return;
+
+  const banco = obterBancoLigfood();
+  if (!banco) return;
+
+  const { error } = await banco
+    .from("produtos")
+    .delete()
+    .eq("id", id);
+
+  if (error) {
+    console.error("Erro ao excluir produto:", error);
+    alert("Não foi possível excluir o produto.");
+    return;
+  }
+
+  await carregarRestaurantesAdminLigfood();
+  await carregarRestaurantes();
+
+  informarMasterLigfood("Produto excluído.");
+}
+
+
+/* =========================================================
+   BLOCO 19 — FIM
+   ========================================================= */
+
+
+/* =========================================================
+   BLOCO 20 — LISTA ADMINISTRATIVA DE RESTAURANTES E PRODUTOS
+   INÍCIO
+   ========================================================= */
+
+async function carregarRestaurantesAdminLigfood() {
+  const banco = obterBancoLigfood();
+  const lista = document.getElementById("listaRestaurantesAdmin");
+
+  if (!banco || !lista) return;
+
+  lista.innerHTML = "<p>Carregando restaurantes e cardápios...</p>";
+
+  try {
+    const { data: restaurantes, error } = await banco
+      .from("restaurantes")
+      .select("*")
+      .order("nome");
+
+    if (error) throw error;
+
+    lista.innerHTML = "";
+
+    lista.appendChild(criarElementoLigfood(
+      "h3",
+      "",
+      "Restaurantes e produtos cadastrados"
+    ));
+
+    if (!restaurantes || restaurantes.length === 0) {
+      lista.appendChild(criarElementoLigfood(
+        "p",
+        "",
+        "Nenhum restaurante cadastrado."
+      ));
+      return;
+    }
+
+    for (const restaurante of restaurantes) {
+      const { data: produtos, error: erroProdutos } = await banco
+        .from("produtos")
+        .select("*")
+        .eq("restaurante_id", restaurante.id)
+        .order("nome");
+
+      if (erroProdutos) {
+        console.error("Erro ao buscar produtos:", erroProdutos);
+      }
+
+      const cartao = criarElementoLigfood(
+        "section",
+        "restaurante-admin"
+      );
+
+      cartao.dataset.nome = normalizarCategoriaLigfood(restaurante.nome);
+
+      const titulo = criarElementoLigfood(
+        "h3",
+        "",
+        restaurante.nome
+      );
+
+      const estado = criarElementoLigfood(
+        "p",
+        "",
+        restaurante.ativo ? "🟢 Restaurante ativo" : "🔴 Restaurante desativado"
+      );
+
+      cartao.append(titulo, estado);
+
+      cartao.appendChild(criarElementoLigfood(
+        "p",
+        "",
+        "Categoria: " + (restaurante.categoria || "Não informada")
+      ));
+
+      cartao.appendChild(criarElementoLigfood(
+        "p",
+        "",
+        "Endereço: " + (restaurante.endereco || "Não informado")
+      ));
+
+      cartao.appendChild(criarElementoLigfood(
+        "p",
+        "",
+        "Telefone: " + (restaurante.telefone || "Não informado")
+      ));
+
+      const botaoAtivo = criarElementoLigfood(
+        "button",
+        "botao-secundario",
+        restaurante.ativo ? "Desativar restaurante" : "Ativar restaurante"
+      );
+
+      botaoAtivo.type = "button";
+      botaoAtivo.addEventListener("click", () =>
+        alterarAtivoRestauranteLigfood(
+          restaurante.id,
+          !restaurante.ativo
+        )
+      );
+
+      cartao.appendChild(botaoAtivo);
+
+      const produtosArea = criarElementoLigfood(
+        "div",
+        "produtos-restaurante-admin"
+      );
+
+      produtosArea.appendChild(criarElementoLigfood(
+        "h4",
+        "",
+        "Produtos deste restaurante"
+      ));
+
+      const produtosLista = produtos || [];
+
+      if (produtosLista.length === 0) {
+        produtosArea.appendChild(criarElementoLigfood(
+          "p",
+          "",
+          "Nenhum produto cadastrado."
+        ));
+      }
+
+      produtosLista.forEach(produto => {
+        const produtoAdmin = criarElementoLigfood(
+          "div",
+          "produto-admin"
+        );
+
+        produtoAdmin.appendChild(criarElementoLigfood(
+          "strong",
+          "",
+          produto.nome
+        ));
+
+        produtoAdmin.appendChild(criarElementoLigfood(
+          "p",
+          "",
+          dinheiroLigfood(produto.preco) +
+          " • " +
+          (produto.ativo ? "Ativo" : "Desativado")
+        ));
+
+        if (produto.imagem_url) {
+          produtoAdmin.appendChild(criarImagemLigfood(
+            produto.imagem_url,
+            produto.nome,
+            "produto"
+          ));
+        }
+
+        const botaoProduto = criarElementoLigfood(
+          "button",
+          "botao-secundario",
+          produto.ativo ? "Desativar produto" : "Ativar produto"
+        );
+
+        botaoProduto.type = "button";
+        botaoProduto.addEventListener("click", () =>
+          alterarAtivoProdutoLigfood(
+            produto.id,
+            !produto.ativo
+          )
+        );
+
+        const botaoExcluir = criarElementoLigfood(
+          "button",
+          "botao-secundario",
+          "Excluir produto"
+        );
+
+        botaoExcluir.type = "button";
+        botaoExcluir.addEventListener("click", () =>
+          excluirProdutoLigfood(produto.id)
+        );
+
+        produtoAdmin.append(botaoProduto, botaoExcluir);
+        produtosArea.appendChild(produtoAdmin);
+      });
+
+      cartao.appendChild(produtosArea);
+      cartao.appendChild(criarFormularioProdutoLigfood(restaurante));
+
+      lista.appendChild(cartao);
+    }
+
+  } catch (erro) {
+    console.error("Erro ao carregar área administrativa:", erro);
+    lista.innerHTML =
+      "<p>Não foi possível carregar os restaurantes. Confira as permissões do banco.</p>";
+  }
+
+  atualizarIndicadoresMasterLigfood();
+}
+
+
+/* =========================================================
+   BLOCO 20 — FIM
+   ========================================================= */
+
+
+/* =========================================================
+   BLOCO 21 — INDICADORES DO PAINEL MASTER
+   INÍCIO
+   ========================================================= */
+
+async function atualizarIndicadoresMasterLigfood() {
+  const banco = obterBancoLigfood();
+  const painel = document.getElementById("master-painel");
+
+  if (!banco || !painel) return;
+
+  let indicadores = document.getElementById("indicadores-master-ligfood");
+
+  if (!indicadores) {
+    indicadores = criarElementoLigfood(
+      "div",
+      "indicadores-master"
+    );
+
+    indicadores.id = "indicadores-master-ligfood";
+
+    const menu = document.getElementById("master-menu-principal");
+
+    if (menu) {
+      menu.insertBefore(indicadores, menu.firstChild);
+    } else {
+      painel.insertBefore(indicadores, painel.firstChild);
+    }
+  }
+
+  const [
+    resultadoPedidos,
+    resultadoRestaurantes,
+    resultadoProdutos
+  ] = await Promise.all([
+    banco.from("pedidos").select("id,status"),
+    banco.from("restaurantes").select("id,ativo"),
+    banco.from("produtos").select("id,ativo")
+  ]);
+
+  if (resultadoPedidos.error) {
+    console.error("Erro nos indicadores de pedidos:", resultadoPedidos.error);
+  }
+
+  if (resultadoRestaurantes.error) {
+    console.error("Erro nos indicadores de restaurantes:", resultadoRestaurantes.error);
+  }
+
+  if (resultadoProdutos.error) {
+    console.error("Erro nos indicadores de produtos:", resultadoProdutos.error);
+  }
+
+  const pedidos = resultadoPedidos.data || [];
+  const restaurantes = resultadoRestaurantes.data || [];
+  const produtos = resultadoProdutos.data || [];
+
+  const pendentes = pedidos.filter(pedido =>
+    pedido.status === "pending" || pedido.status === "received"
+  ).length;
+
+  const ativosRestaurantes = restaurantes.filter(item => item.ativo).length;
+  const ativosProdutos = produtos.filter(item => item.ativo).length;
+
+  indicadores.innerHTML = "";
+
+  const dados = [
+    ["Pedidos pendentes", pendentes],
+    ["Total de pedidos", pedidos.length],
+    ["Restaurantes ativos", ativosRestaurantes],
+    ["Produtos ativos", ativosProdutos]
+  ];
+
+  dados.forEach(([rotulo, valor]) => {
+    const caixa = criarElementoLigfood("div", "indicador-master");
+
+    caixa.append(
+      criarElementoLigfood("span", "", rotulo),
+      criarElementoLigfood("strong", "", String(valor))
+    );
+
+    indicadores.appendChild(caixa);
+  });
+}
+
+
+/* =========================================================
+   BLOCO 21 — FIM
+   ========================================================= */
+
+
+/* =========================================================
+   BLOCO 22 — INICIAR PAINEL MASTER
+   INÍCIO
+   ========================================================= */
+
+let painelMasterIniciadoLigfood = false;
+
+function iniciarPainelMasterLigfood() {
+  if (painelMasterIniciadoLigfood) {
+    carregarPedidosAdminLigfood(true);
+    carregarRestaurantesAdminLigfood();
+    return;
+  }
+
+  painelMasterIniciadoLigfood = true;
+
+  prepararMenuMasterLigfood();
+  iniciarCadastroRestauranteLigfood();
+  iniciarBotaoTesteSomLigfood();
+  iniciarAtualizacaoPedidosLigfood();
+  carregarRestaurantesAdminLigfood();
+  atualizarIndicadoresMasterLigfood();
+}
+
+
+/* =========================================================
+   BLOCO 22 — FIM
+   ========================================================= */
+
+
+/* =========================================================
+   BLOCO 23 — INICIALIZAÇÃO GERAL
+   INÍCIO
+   ========================================================= */
 
 function iniciarAplicativoLigfood() {
+  if (window.ligfoodAplicativoIniciado) return;
+
+  window.ligfoodAplicativoIniciado = true;
 
   prepararCarrinhoLigfood();
-
   iniciarFiltrosCategoriaLigfood();
+  iniciarBuscaLigfood();
+  iniciarLoginMasterLigfood();
+
+  // Abre a área Master ao tocar no link do menu.
+  document.querySelectorAll('.menu-principal a[href="#area-master"]').forEach(link => {
+    link.addEventListener("click", () => {
+      document.body.classList.add("master-login-aberto");
+    });
+  });
+
+  // Mantém o painel fechado até confirmar a autorização.
+  mostrarPainelMasterLigfood(false);
 
   carregarRestaurantes();
+  restaurarSessaoMasterLigfood();
 
-  console.log("LIGFOOD iniciado com sucesso.");
+  console.log("LIGFOOD Marketplace iniciado.");
 }
 
-
 if (document.readyState === "loading") {
-
   document.addEventListener(
     "DOMContentLoaded",
     iniciarAplicativoLigfood
   );
-
 } else {
-
   iniciarAplicativoLigfood();
-
 }
 
 
-// ==================================================
-// BLOCO 13 — FIM
-// ==================================================
+/* =========================================================
+   BLOCO 23 — FIM
+   ========================================================= */
 
 
-// ==================================================
-// FIM DO ARQUIVO aplicativo.js
-// LIGFOOD MARKETPLACE
-// ==================================================
+/* =========================================================
+   FIM DO ARQUIVO aplicativo.js
+   LIGFOOD MARKETPLACE
+   ========================================================= */
+
 
 
