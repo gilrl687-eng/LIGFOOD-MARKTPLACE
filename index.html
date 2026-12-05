@@ -561,29 +561,9 @@
 
           const produtosRestaurante=produtos.filter(p=>String(p.restaurante_id)===String(restaurante.id));
           const tituloProdutos=document.createElement("p");tituloProdutos.style.fontWeight="bold";
-          tituloProdutos.textContent="📦 Produtos cadastrados: "+produtosRestaurante.length;secao.appendChild(tituloProdutos);
-          if(produtosRestaurante.length===0){const v=document.createElement("p");v.textContent="Este restaurante ainda não possui produtos.";secao.appendChild(v);}
 
-          produtosRestaurante.forEach(produto=>{
-            const item=document.createElement("div");item.className="produto-admin";
-            if(produto.imagem_url){const img=document.createElement("img");img.className="imagem-admin";img.src=produto.imagem_url;img.alt=produto.nome;item.appendChild(img);}
-            const nome=document.createElement("p");nome.style.fontWeight="bold";nome.textContent=produto.nome;
-            const preco=document.createElement("p");preco.textContent=dinheiro(produto.preco);
-            const acoes=document.createElement("div");acoes.className="produto-admin-acoes";
 
-            const editar=document.createElement("button");editar.textContent="✏️ Editar produto";
-            editar.onclick=async()=>{
-              const novoNome=prompt("Novo nome:",produto.nome);if(novoNome===null||!novoNome.trim())return;
-              const novoPreco=prompt("Novo preço:",produto.preco);
-              if(novoPreco===null||!Number.isFinite(Number(novoPreco))||Number(novoPreco)<=0){informar("Preço inválido.");return;}
-              try{
-                const r=await banco.from("produtos").update({nome:novoNome.trim(),preco:Number(novoPreco)}).eq("id",produto.id);
-                if(r.error)throw r.error;
-                informar("Produto atualizado com sucesso!");await carregarRestaurantesAdmin();
-                if(typeof carregarRestaurantes==="function")await carregarRestaurantes();
-              }catch(e){informar("Erro ao editar produto: "+e.message);}
-            };
-
+             
 
          // ==================================================
     // BLOCO 7 — RESTAURANTES EM CAIXAS, BUSCA E EDIÇÃO
