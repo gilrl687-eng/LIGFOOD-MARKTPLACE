@@ -1405,6 +1405,8 @@ function pararSomPedidosLigfood() {
   somAtivoLigfood = false;
 }
 
+
+// INÍCIO — ATIVAR ALERTAS DE NOVOS PEDIDOS
 function iniciarBotaoTesteSomLigfood() {
   const botao = document.getElementById("master-testar-som");
   if (!botao) return;
@@ -1414,27 +1416,36 @@ function iniciarBotaoTesteSomLigfood() {
       window.AudioContext || window.webkitAudioContext;
 
     if (!AudioContextLigfood) {
-      alert("Este navegador não permite reproduzir o alerta sonoro.");
+      alert("Este navegador não permite reproduzir alertas sonoros.");
       return;
     }
 
-    if (!audioLigfood) audioLigfood = new AudioContextLigfood();
-
     try {
+      if (!audioLigfood) {
+        audioLigfood = new AudioContextLigfood();
+      }
+
       await audioLigfood.resume();
+
       somLiberadoLigfood = true;
       somAtivoLigfood = true;
-      tocarAlertaLigfood();
 
       const estado = document.getElementById("estado-som-pedidos");
+
       if (estado) {
-        estado.textContent = "Som liberado. Você receberá alertas de novos pedidos enquanto o painel estiver aberto.";
+        estado.textContent =
+          "Alertas ativados! Você será avisado quando chegar um novo pedido.";
       }
+
+      botao.textContent = "🔔 Alertas ativados";
+
     } catch (erro) {
-      console.error("Erro ao liberar som:", erro);
+      console.error("Erro ao ativar alertas:", erro);
+      alert("Não foi possível ativar o som. Tente novamente.");
     }
   });
 }
+// FIM — ATIVAR ALERTAS DE NOVOS PEDIDOS
 
 
 /* =========================================================
