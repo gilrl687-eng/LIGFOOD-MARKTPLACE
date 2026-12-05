@@ -1577,8 +1577,6 @@ ultimoEstadoPedidosLigfood = assinatura;
 // FIM — CONTROLE AUTOMÁTICO DOS ALERTAS
 
      
-    ultimoEstadoPedidosLigfood = assinatura;
-
     lista.innerHTML = "";
     lista.appendChild(criarElementoLigfood(
       "h3",
