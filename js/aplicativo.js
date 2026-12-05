@@ -56,7 +56,9 @@ function criarImagemLigfood(url, textoAlternativo, tipo) {
   const area = document.createElement("div");
 
   area.className = "imagem-ligfood imagem-ligfood-" + tipo;
-
+if (tipo === "logo") {
+  area.classList.add("logo-restaurante");
+}
   area.style.position = "relative";
   area.style.overflow = "hidden";
   area.style.background = "#edf3ef";
