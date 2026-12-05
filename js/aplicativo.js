@@ -21,6 +21,7 @@ const INTERVALO_PEDIDOS_LIGFOOD = 5000;
 
 let intervaloPedidosLigfood = null;
 let ultimoEstadoPedidosLigfood = "";
+let idsPedidosConhecidosLigfood = null;
 let somLiberadoLigfood = false;
 let somAtivoLigfood = false;
 let audioLigfood = null;
