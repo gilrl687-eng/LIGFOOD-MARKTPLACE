@@ -1270,3 +1270,178 @@ body.master-aberto {
    ========================================================= */
 
 
+
+
+
+/* =========================================================
+   LIGFOOD — CORREÇÃO DO CABEÇALHO, MENU E RODAPÉ
+   INÍCIO
+   ========================================================= */
+
+/* CABEÇALHO VERDE */
+
+.topo {
+    width: 100%;
+    background: #168a45 !important;
+    color: #ffffff !important;
+    padding: 14px 16px;
+    box-sizing: border-box;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.15);
+    position: relative;
+    z-index: 100;
+}
+
+.cabecalho-conteudo {
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+}
+
+.logo {
+    color: #ffffff !important;
+    font-size: 27px;
+    font-weight: 900;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+
+.logo-destaque {
+    color: #d5ff72 !important;
+}
+
+/* MENU SUPERIOR */
+
+.menu-principal {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 9px;
+}
+
+.menu-principal a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 13px;
+    border-radius: 9px;
+    color: #ffffff !important;
+    text-decoration: none !important;
+    font-size: 14px;
+    font-weight: 700;
+    white-space: nowrap;
+    transition: background 0.2s ease;
+}
+
+.menu-principal a:hover {
+    background: rgba(255, 255, 255, 0.17);
+}
+
+/* DESTAQUE DO ACESSO MASTER */
+
+.menu-principal a[href="#area-master"] {
+    background: #ffffff !important;
+    color: #168a45 !important;
+    border: 2px solid #ffffff;
+}
+
+.menu-principal a[href="#area-master"]:hover {
+    background: #e8f5ec !important;
+    color: #106d35 !important;
+}
+
+/* RODAPÉ VERDE */
+
+.rodape {
+    width: 100%;
+    box-sizing: border-box;
+    margin-top: 35px;
+    padding: 25px 15px;
+    background: #126d37 !important;
+    color: #ffffff !important;
+    text-align: center;
+    border-top: 4px solid #d5ff72;
+}
+
+.rodape p {
+    color: #ffffff !important;
+    margin: 7px 0;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.rodape p:first-child {
+    font-weight: 800;
+    font-size: 16px;
+}
+
+/* BOTÕES DA ÁREA MASTER */
+
+#master-entrar,
+#form-restaurante button[type="submit"] {
+    background: #168a45 !important;
+    color: #ffffff !important;
+    border: none;
+    border-radius: 10px;
+    padding: 13px 18px;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+#master-entrar:hover,
+#form-restaurante button[type="submit"]:hover {
+    background: #106d35 !important;
+}
+
+.botao-teste-som {
+    background: #168a45 !important;
+    color: #ffffff !important;
+    border: none;
+    border-radius: 9px;
+    padding: 11px 16px;
+    font-weight: 700;
+}
+
+/* ORGANIZAÇÃO NO CELULAR */
+
+@media (max-width: 700px) {
+    .topo {
+        padding: 13px 10px;
+    }
+
+    .cabecalho-conteudo {
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .logo {
+        text-align: center;
+        font-size: 25px;
+    }
+
+    .menu-principal {
+        width: 100%;
+        justify-content: center;
+        gap: 6px;
+    }
+
+    .menu-principal a {
+        padding: 9px 10px;
+        font-size: 12px;
+    }
+
+    .rodape {
+        padding: 22px 12px;
+    }
+}
+
+/* =========================================================
+   LIGFOOD — CORREÇÃO DO CABEÇALHO, MENU E RODAPÉ
+   FIM
+   ========================================================= */
+
+
