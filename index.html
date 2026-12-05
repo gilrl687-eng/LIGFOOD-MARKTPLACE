@@ -586,6 +586,175 @@
     restaurarSessaoMaster();
   });
   </script>
+     <!-- ============================================
+     LIGFOOD — NOVO MENU DO PAINEL MASTER
+     INÍCIO
+     ============================================ -->
+<style>
+  .master-menu-principal {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 18px;
+    margin: 25px 0;
+  }
+
+  .master-cartao-menu {
+    background: linear-gradient(145deg, #168a45, #08652f);
+    color: white;
+    border-radius: 16px;
+    padding: 25px 15px;
+    min-height: 145px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    cursor: pointer;
+    border: 0;
+    box-shadow: 0 5px 14px #0002;
+  }
+
+  .master-cartao-menu strong {
+    font-size: 19px;
+    margin-bottom: 9px;
+  }
+
+  .master-cartao-menu span {
+    font-size: 38px;
+    margin-bottom: 10px;
+  }
+
+  .master-cartao-menu:hover {
+    transform: translateY(-3px);
+  }
+
+  .master-subarea {
+    display: none;
+    margin-top: 20px;
+  }
+
+  .master-voltar {
+    background: #315b86 !important;
+    margin-bottom: 20px !important;
+  }
+
+  .master-boas-vindas {
+    text-align: center;
+    padding: 15px;
+    background: #f0f8f2;
+    border-radius: 12px;
+    color: #168a45;
+  }
+</style>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const painel = document.getElementById("master-painel");
+  if (!painel) return;
+
+  const alerta = document.getElementById("area-alerta-pedidos");
+  const pedidos = document.getElementById("listaPedidosAdmin");
+  const formulario = document.getElementById("form-restaurante");
+  const restaurantes = document.getElementById("listaRestaurantesAdmin");
+  const sair = document.getElementById("master-sair");
+
+  if (!alerta || !pedidos || !formulario || !restaurantes || !sair) return;
+
+  // Evita criar o menu duas vezes.
+  if (document.getElementById("master-menu-principal")) return;
+
+  const menu = document.createElement("div");
+  menu.id = "master-menu-principal";
+  menu.className = "master-menu-principal";
+
+  menu.innerHTML = `
+    <button type="button" class="master-cartao-menu" id="abrir-pedidos-master">
+      <span>📦</span>
+      <strong>Pedidos</strong>
+      <small>Atender e acompanhar pedidos</small>
+    </button>
+
+    <button type="button" class="master-cartao-menu" id="abrir-restaurantes-master">
+      <span>🏪</span>
+      <strong>Restaurantes e cardápios</strong>
+      <small>Cadastrar restaurantes, fotos e produtos</small>
+    </button>
+  `;
+
+  const boasVindas = document.createElement("div");
+  boasVindas.className = "master-boas-vindas";
+  boasVindas.innerHTML = `
+    <h2>🌱 LIGFOOD MASTER</h2>
+    <p>Bem-vindo ao centro de administração!</p>
+    <p>Escolha abaixo a área que deseja acessar.</p>
+  `;
+
+  const areaPedidos = document.createElement("section");
+  areaPedidos.className = "master-subarea";
+  areaPedidos.id = "master-area-pedidos";
+
+  const areaRestaurantes = document.createElement("section");
+  areaRestaurantes.className = "master-subarea";
+  areaRestaurantes.id = "master-area-restaurantes";
+
+  function criarBotaoVoltar() {
+    const botao = document.createElement("button");
+    botao.type = "button";
+    botao.className = "master-voltar";
+    botao.textContent = "← VOLTAR AO PAINEL";
+    botao.addEventListener("click", mostrarMenu);
+    return botao;
+  }
+
+  areaPedidos.appendChild(criarBotaoVoltar());
+  areaPedidos.appendChild(alerta);
+  areaPedidos.appendChild(pedidos);
+
+  areaRestaurantes.appendChild(criarBotaoVoltar());
+
+  const tituloCadastro = document.createElement("h3");
+  tituloCadastro.textContent = "🍽️ Cadastrar restaurante";
+  areaRestaurantes.appendChild(tituloCadastro);
+  areaRestaurantes.appendChild(formulario);
+  areaRestaurantes.appendChild(restaurantes);
+
+  painel.insertBefore(boasVindas, painel.querySelector("h3"));
+  painel.insertBefore(menu, sair);
+  painel.insertBefore(areaPedidos, sair);
+  painel.insertBefore(areaRestaurantes, sair);
+
+  function mostrarMenu() {
+    boasVindas.style.display = "block";
+    menu.style.display = "grid";
+    areaPedidos.style.display = "none";
+    areaRestaurantes.style.display = "none";
+    window.scrollTo({top: painel.offsetTop, behavior: "smooth"});
+  }
+
+  function abrirArea(area) {
+    boasVindas.style.display = "none";
+    menu.style.display = "none";
+    areaPedidos.style.display = area === "pedidos" ? "block" : "none";
+    areaRestaurantes.style.display = area === "restaurantes" ? "block" : "none";
+    window.scrollTo({top: painel.offsetTop, behavior: "smooth"});
+  }
+
+  document.getElementById("abrir-pedidos-master")
+    .addEventListener("click", function () {
+      abrirArea("pedidos");
+    });
+
+  document.getElementById("abrir-restaurantes-master")
+    .addEventListener("click", function () {
+      abrirArea("restaurantes");
+    });
+
+  mostrarMenu();
+});
+</script>
+<!-- FIM — NOVO MENU DO PAINEL MASTER -->
+</body>
+</html>
 </body>
 </html>
 <!-- FIM DO ARQUIVO INDEX.HTML -->
