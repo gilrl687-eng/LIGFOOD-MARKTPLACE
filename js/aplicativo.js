@@ -1339,6 +1339,8 @@ async function enviarImagemLigfood(arquivo, pasta) {
    ========================================================= */
 
 
+
+
 /* =========================================================
    BLOCO 14 — ALERTAS SONOROS CORRIGIDOS
    INÍCIO
@@ -1346,7 +1348,10 @@ async function enviarImagemLigfood(arquivo, pasta) {
 
 let intervaloAlertaLigfood = null;
 
-// Tocar sequência de alerta
+// =========================================================
+// TOCAR SEQUÊNCIA DE ALERTA
+// =========================================================
+
 function tocarAlertaLigfood() {
   if (!audioLigfood || audioLigfood.state !== "running") return;
 
@@ -1372,7 +1377,11 @@ function tocarAlertaLigfood() {
   });
 }
 
-// Iniciar alerta contínuo
+
+// =========================================================
+// INICIAR ALERTA CONTÍNUO
+// =========================================================
+
 function iniciarSomPedidosLigfood() {
   if (!somLiberadoLigfood || somAtivoLigfood) return;
 
@@ -1389,20 +1398,29 @@ function iniciarSomPedidosLigfood() {
   tocarAlertaLigfood();
 
   intervaloAlertaLigfood = setInterval(() => {
+    // Se não existem mais pedidos pendentes, parar o som.
     if (
-      somLiberadoLigfood &&
-      somAtivoLigfood &&
-      audioLigfood &&
-      audioLigfood.state === "running"
+      !somLiberadoLigfood ||
+      !somAtivoLigfood ||
+      !audioLigfood ||
+      audioLigfood.state !== "running" ||
+      (typeof idsPedidosComAlertaLigfood !== "undefined" &&
+        idsPedidosComAlertaLigfood.size === 0)
     ) {
-      tocarAlertaLigfood();
-    } else {
       pararSomPedidosLigfood();
+      return;
     }
+
+    tocarAlertaLigfood();
+
   }, 1400);
 }
 
-// Parar alerta imediatamente
+
+// =========================================================
+// PARAR ALERTA IMEDIATAMENTE
+// =========================================================
+
 function pararSomPedidosLigfood() {
   somAtivoLigfood = false;
 
@@ -1420,7 +1438,11 @@ function pararSomPedidosLigfood() {
   }
 }
 
-// Botão único para liberar o som
+
+// =========================================================
+// BOTÃO ÚNICO PARA LIBERAR O SOM
+// =========================================================
+
 function iniciarBotaoTesteSomLigfood() {
   const botao = document.getElementById("master-testar-som");
 
@@ -1460,11 +1482,12 @@ function iniciarBotaoTesteSomLigfood() {
         estado.textContent = "Verificando pedidos pendentes...";
       }
 
-      // A consulta vai incluir também pedidos que já estavam pendentes.
+      // Consultar todos os pedidos, inclusive os antigos.
       await carregarPedidosAdminLigfood(true);
 
     } catch (erro) {
       console.error("Erro ao ativar alertas:", erro);
+
       somLiberadoLigfood = false;
       pararSomPedidosLigfood();
 
@@ -1478,6 +1501,7 @@ function iniciarBotaoTesteSomLigfood() {
    ========================================================= */
 
 
+ 
 
 /* =========================================================
    BLOCO 15 — PEDIDOS, ATUALIZAÇÃO E ALERTAS CORRIGIDOS
@@ -1518,11 +1542,9 @@ async function carregarPedidosAdminLigfood(forcar = false) {
 
   if (!banco || !lista) return;
 
-  // Não perder uma atualização solicitada durante outra consulta.
+  // Se já existe uma consulta, agendar outra sem duplicar.
   if (carregandoPedidosLigfood) {
-    if (forcar) {
-      atualizarPedidosNovamenteLigfood = true;
-    }
+    atualizarPedidosNovamenteLigfood = true;
     return;
   }
 
@@ -1538,7 +1560,7 @@ async function carregarPedidosAdminLigfood(forcar = false) {
 
     const registros = pedidos || [];
 
-    // Identificar todos os pedidos que ainda aguardam atendimento.
+    // Identificar todos os pedidos ainda pendentes.
     const pendentes = registros.filter(pedido =>
       pedido.status === "pending"
     );
@@ -1547,31 +1569,23 @@ async function carregarPedidosAdminLigfood(forcar = false) {
       pendentes.map(pedido => String(pedido.id))
     );
 
-    // Remover da lista de alertas os pedidos que já foram atendidos.
-    idsPedidosComAlertaLigfood.forEach(id => {
-      if (!idsPendentes.has(id)) {
-        idsPedidosComAlertaLigfood.delete(id);
-      }
-    });
+    // Atualizar a lista de alertas com base no banco.
+    idsPedidosComAlertaLigfood.clear();
 
-    // Se o som foi liberado, todos os pedidos pendentes devem alertar.
     if (somLiberadoLigfood) {
-      pendentes.forEach(pedido => {
-        idsPedidosComAlertaLigfood.add(String(pedido.id));
+      idsPendentes.forEach(id => {
+        idsPedidosComAlertaLigfood.add(id);
       });
     }
 
-    // Controlar o som.
-    if (
-      somLiberadoLigfood &&
-      idsPedidosComAlertaLigfood.size > 0
-    ) {
+    // O som depende diretamente dos pedidos pendentes.
+    if (somLiberadoLigfood && pendentes.length > 0) {
       iniciarSomPedidosLigfood();
     } else {
       pararSomPedidosLigfood();
     }
 
-    // Assinatura para evitar redesenhar a lista sem alterações.
+    // Criar assinatura dos dados para evitar redesenhos.
     const assinatura = registros.map(pedido =>
       [
         pedido.id,
@@ -1580,20 +1594,27 @@ async function carregarPedidosAdminLigfood(forcar = false) {
         pedido.telefone_cliente,
         pedido.endereco_entrega,
         pedido.total,
-        pedido.criado_em
+        pedido.criado_em,
+        pedido.observacoes,
+        pedido.forma_pagamento,
+        JSON.stringify(pedido.itens || [])
       ].join(":")
     ).join("|");
 
     const houveAlteracao =
       assinatura !== ultimoEstadoPedidosLigfood;
 
-    if (!forcar && !houveAlteracao) {
+    // IMPORTANTE:
+    // Mesmo quando a chamada é forçada, não redesenhar
+    // a lista se os dados forem iguais.
+    if (!houveAlteracao) {
+      await atualizarIndicadoresMasterLigfood();
       return;
     }
 
     ultimoEstadoPedidosLigfood = assinatura;
 
-    // Montar a lista.
+    // Montar novamente somente quando houver mudança real.
     lista.innerHTML = "";
 
     lista.appendChild(criarElementoLigfood(
@@ -1786,12 +1807,17 @@ async function carregarPedidosAdminLigfood(forcar = false) {
 
           botao.type = "button";
 
-          // Destacar o status atual e evitar clique repetido.
           botao.disabled =
             pedido.status === valor ||
             idsPedidosEmAtualizacaoLigfood.has(String(pedido.id));
 
           botao.addEventListener("click", async () => {
+            if (idsPedidosEmAtualizacaoLigfood.has(String(pedido.id))) {
+              return;
+            }
+
+            botao.disabled = true;
+
             await alterarStatusPedidoLigfood(pedido.id, valor);
           });
 
@@ -1821,14 +1847,14 @@ async function carregarPedidosAdminLigfood(forcar = false) {
   } finally {
     carregandoPedidosLigfood = false;
 
-    // Executar a atualização que tenha sido solicitada enquanto
-    // a consulta anterior ainda estava em andamento.
+    // Se outra atualização foi solicitada durante a consulta,
+    // executar uma nova consulta sem perder a solicitação.
     if (atualizarPedidosNovamenteLigfood) {
       atualizarPedidosNovamenteLigfood = false;
 
       setTimeout(() => {
         carregarPedidosAdminLigfood(true);
-      }, 150);
+      }, 200);
     }
   }
 }
@@ -1859,12 +1885,10 @@ async function alterarStatusPedidoLigfood(id, novoStatus) {
 
     if (error) throw error;
 
-    // Ao sair de pending, o alerta será removido na próxima consulta.
+    // Retirar imediatamente o pedido do alerta.
     if (novoStatus !== "pending") {
       idsPedidosComAlertaLigfood.delete(identificador);
     }
-
-    await carregarPedidosAdminLigfood(true);
 
     informarMasterLigfood(
       "Pedido #" + id + " atualizado: " +
@@ -1873,13 +1897,14 @@ async function alterarStatusPedidoLigfood(id, novoStatus) {
 
   } catch (erro) {
     console.error("Erro ao alterar pedido:", erro);
+
     alert("Não foi possível atualizar o pedido. Tente novamente.");
 
   } finally {
     idsPedidosEmAtualizacaoLigfood.delete(identificador);
 
-    // Atualizar os botões depois que a alteração terminar.
-    carregarPedidosAdminLigfood(true);
+    // Fazer somente uma solicitação de atualização.
+    await carregarPedidosAdminLigfood(true);
   }
 }
 
@@ -1928,7 +1953,11 @@ function pararAtualizacaoPedidosLigfood() {
 
 
 
-         
+
+
+
+
+           
 
 /* =========================================================
    BLOCO 16 — CADASTRAR RESTAURANTES
