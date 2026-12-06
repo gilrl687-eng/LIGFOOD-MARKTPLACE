@@ -1339,23 +1339,16 @@ async function enviarImagemLigfood(arquivo, pasta) {
    ========================================================= */
 
 
-
 /* =========================================================
-   LIGFOOD MARKETPLACE
-   BLOCO 14 — ALERTAS INTELIGENTES
+   BLOCO 14 — ALERTAS SONOROS CORRIGIDOS
    INÍCIO
    ========================================================= */
 
 let intervaloAlertaLigfood = null;
 
-
-// TOCAR UM ALERTA
+// Tocar sequência de alerta
 function tocarAlertaLigfood() {
-  if (!audioLigfood) return;
-
-  if (audioLigfood.state === "suspended") {
-    audioLigfood.resume();
-  }
+  if (!audioLigfood || audioLigfood.state !== "running") return;
 
   const frequencias = [880, 660, 990, 740];
 
@@ -1379,24 +1372,29 @@ function tocarAlertaLigfood() {
   });
 }
 
-
-// INICIAR ALERTA REPETITIVO
+// Iniciar alerta contínuo
 function iniciarSomPedidosLigfood() {
-  if (!somLiberadoLigfood) return;
-  if (intervaloAlertaLigfood !== null) return;
+  if (!somLiberadoLigfood || somAtivoLigfood) return;
+
+  if (!audioLigfood || audioLigfood.state !== "running") return;
 
   somAtivoLigfood = true;
 
   const estado = document.getElementById("estado-som-pedidos");
 
   if (estado) {
-    estado.textContent = "🔔 NOVO PEDIDO! Aguardando atendimento.";
+    estado.textContent = "🔔 PEDIDO AGUARDANDO ATENDIMENTO!";
   }
 
   tocarAlertaLigfood();
 
   intervaloAlertaLigfood = setInterval(() => {
-    if (somLiberadoLigfood && somAtivoLigfood) {
+    if (
+      somLiberadoLigfood &&
+      somAtivoLigfood &&
+      audioLigfood &&
+      audioLigfood.state === "running"
+    ) {
       tocarAlertaLigfood();
     } else {
       pararSomPedidosLigfood();
@@ -1404,8 +1402,7 @@ function iniciarSomPedidosLigfood() {
   }, 1400);
 }
 
-
-// PARAR ALERTA
+// Parar alerta imediatamente
 function pararSomPedidosLigfood() {
   somAtivoLigfood = false;
 
@@ -1416,13 +1413,14 @@ function pararSomPedidosLigfood() {
 
   const estado = document.getElementById("estado-som-pedidos");
 
-  if (estado && somLiberadoLigfood) {
-    estado.textContent = "🔕 Sem pedidos aguardando. Alertas ativados.";
+  if (estado) {
+    estado.textContent = somLiberadoLigfood
+      ? "🔕 Sem pedidos pendentes."
+      : "Som ainda não ativado.";
   }
 }
 
-
-// BOTÃO ATIVAR ALERTAS
+// Botão único para liberar o som
 function iniciarBotaoTesteSomLigfood() {
   const botao = document.getElementById("master-testar-som");
 
@@ -1448,34 +1446,42 @@ function iniciarBotaoTesteSomLigfood() {
 
       await audioLigfood.resume();
 
-      somLiberadoLigfood = true;
-      somAtivoLigfood = false;
+      if (audioLigfood.state !== "running") {
+        throw new Error("O áudio não foi liberado pelo navegador.");
+      }
 
-      pararSomPedidosLigfood();
+      somLiberadoLigfood = true;
+
+      botao.textContent = "🔔 Alertas ativados";
 
       const estado = document.getElementById("estado-som-pedidos");
 
       if (estado) {
-        estado.textContent = "🔔 Alertas ativados! Aguardando novos pedidos.";
+        estado.textContent = "Verificando pedidos pendentes...";
       }
 
-      botao.textContent = "🔔 Alertas ativados";
-
-      if (typeof carregarPedidosAdminLigfood === "function") {
-        await carregarPedidosAdminLigfood(true);
-      }
+      // A consulta vai incluir também pedidos que já estavam pendentes.
+      await carregarPedidosAdminLigfood(true);
 
     } catch (erro) {
       console.error("Erro ao ativar alertas:", erro);
-      alert("Não foi possível ativar os alertas. Tente novamente.");
+      somLiberadoLigfood = false;
+      pararSomPedidosLigfood();
+
+      alert("Não foi possível ativar o som. Toque novamente no botão.");
     }
   });
 }
 
-
 /* =========================================================
    BLOCO 14 — FIM
    ========================================================= */
+
+
+
+
+
+
 
 
 
