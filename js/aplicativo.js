@@ -1071,39 +1071,8 @@ botaoCardapio.addEventListener("click", () => {
 
   cardapio.insertBefore(botaoVoltar, cardapio.firstChild);
 });
-
-
-
-
-
-
-       
-       
-  cardapio.hidden = false;
-  botaoCardapio.hidden = true;
-
-  const botaoVoltar = criarElementoLigfood(
-    "button",
-    "botao-principal",
-    "VOLTAR AOS RESTAURANTES"
-  );
-
-  botaoVoltar.type = "button";
-
-  botaoVoltar.addEventListener("click", () => {
-
-    cardapio.hidden = true;
-    botaoCardapio.hidden = false;
-
-    document.querySelectorAll(".cartao-restaurante").forEach(outroCartao => {
-      outroCartao.style.display = "";
-    });
-
-    botaoVoltar.remove();
-  });
-
-  cardapio.insertBefore(botaoVoltar, cardapio.firstChild);
-});
+   
+  
       // ATUALIZAR STATUS E BOTÕES DE COMPRA
       cartao._atualizarStatusLigfood = () => {
         const situacao =
