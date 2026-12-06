@@ -2296,11 +2296,8 @@ async function editarRestauranteLigfood(restaurante) {
 
 
 
-           
-
-
 /* =========================================================
-   BLOCO 17 — ATIVAR E DESATIVAR RESTAURANTES
+   BLOCO 17 — GERENCIAR RESTAURANTES
    INÍCIO
    ========================================================= */
 
@@ -2315,7 +2312,7 @@ async function alterarAtivoRestauranteLigfood(id, ativo) {
 
   if (error) {
     console.error("Erro ao alterar restaurante:", error);
-    alert("Não foi possível alterar o restaurante.");
+    informarMasterLigfood("Não foi possível alterar o restaurante.", true);
     return;
   }
 
@@ -2327,10 +2324,67 @@ async function alterarAtivoRestauranteLigfood(id, ativo) {
   );
 }
 
+// EXCLUIR SOMENTE QUANDO NÃO EXISTIREM VÍNCULOS
+async function excluirRestauranteLigfood(id) {
+  const banco = obterBancoLigfood();
+  if (!banco) return;
+
+  const confirmar = confirm(
+    "Deseja realmente excluir este restaurante?\n\n" +
+    "A exclusão só será permitida se ele não possuir produtos ou pedidos vinculados."
+  );
+
+  if (!confirmar) return;
+
+  try {
+    const { count: totalProdutos, error: erroProdutos } = await banco
+      .from("produtos")
+      .select("id", { count: "exact", head: true })
+      .eq("restaurante_id", id);
+
+    if (erroProdutos) throw erroProdutos;
+
+    const { count: totalPedidos, error: erroPedidos } = await banco
+      .from("pedidos")
+      .select("id", { count: "exact", head: true })
+      .eq("restaurante_id", id);
+
+    if (erroPedidos) throw erroPedidos;
+
+    if (totalProdutos > 0 || totalPedidos > 0) {
+      informarMasterLigfood(
+        "Este restaurante possui produtos ou pedidos vinculados. Desative-o em vez de excluí-lo.",
+        true
+      );
+      return;
+    }
+
+    const { error } = await banco
+      .from("restaurantes")
+      .delete()
+      .eq("id", id);
+
+    if (error) throw error;
+
+    informarMasterLigfood("Restaurante excluído.");
+
+    await carregarRestaurantesAdminLigfood();
+    await carregarRestaurantes();
+
+  } catch (erro) {
+    console.error("Erro ao excluir restaurante:", erro);
+    informarMasterLigfood("Não foi possível excluir o restaurante.", true);
+  }
+}
 
 /* =========================================================
    BLOCO 17 — FIM
    ========================================================= */
+
+           
+
+
+
 
 
 /* =========================================================
