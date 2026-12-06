@@ -936,29 +936,34 @@ async function carregarRestaurantes() {
 
       cardapio.hidden = true;
 
-      // CAPA HORIZONTAL
-      const capaUrl =
-        restaurante.capa_url ||
-        restaurante.imagem_url ||
-        "";
+  
+/* CAPA DO RESTAURANTE — PARTE SUPERIOR DO CARTÃO
+   INÍCIO */
 
-      if (capaUrl) {
-        const imagemCapa = criarImagemLigfood(
-          capaUrl,
-          "Capa de " + restaurante.nome,
-          "capa"
-        );
+const capaUrl =
+  restaurante.capa_url ||
+  restaurante.imagem_url ||
+  "";
 
-        imagemCapa.style.display = "block";
-        imagemCapa.style.width = "100%";
-        imagemCapa.style.height = "170px";
-        imagemCapa.style.objectFit = "cover";
-        imagemCapa.style.borderRadius = "12px";
-        imagemCapa.style.marginBottom = "15px";
+if (capaUrl) {
+  const imagemCapa = criarImagemLigfood(
+    capaUrl,
+    "Capa de " + restaurante.nome,
+    "capa"
+  );
 
-        cardapio.appendChild(imagemCapa);
-      }
+  imagemCapa.style.display = "block";
+  imagemCapa.style.width = "100%";
+  imagemCapa.style.height = "170px";
+  imagemCapa.style.objectFit = "cover";
+  imagemCapa.style.borderRadius = "18px 18px 0 0";
+  imagemCapa.style.marginBottom = "0";
 
+  cartao.appendChild(imagemCapa);
+}
+
+/* FIM — CAPA DO RESTAURANTE */
+    
       cardapio.appendChild(criarElementoLigfood(
         "h3",
         "titulo-cardapio",
