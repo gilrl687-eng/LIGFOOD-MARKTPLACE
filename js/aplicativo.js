@@ -3097,7 +3097,94 @@ async function carregarRestaurantesAdminLigfood() {
    ========================================================= */
 
 
+BLOCO 21 — INDICADORES DO PAINEL MASTER
+INÍCIO
+========================================================= */
 
+async function atualizarIndicadoresMasterLigfood() {
+const banco = obterBancoLigfood();
+const painel = document.getElementById("master-painel");
+
+if (!banco || !painel) return;
+
+let indicadores = document.getElementById("indicadores-master-ligfood");
+
+if (!indicadores) {
+indicadores = criarElementoLigfood(
+"div",
+"indicadores-master"
+);
+
+indicadores.id = "indicadores-master-ligfood";  
+
+const menu = document.getElementById("master-menu-principal");  
+
+if (menu) {  
+  menu.insertBefore(indicadores, menu.firstChild);  
+} else {  
+  painel.insertBefore(indicadores, painel.firstChild);  
+}
+
+}
+
+const [
+resultadoPedidos,
+resultadoRestaurantes,
+resultadoProdutos
+] = await Promise.all([
+banco.from("pedidos").select("id,status"),
+banco.from("restaurantes").select("id,ativo"),
+banco.from("produtos").select("id,ativo")
+]);
+
+if (resultadoPedidos.error) {
+console.error("Erro nos indicadores de pedidos:", resultadoPedidos.error);
+}
+
+if (resultadoRestaurantes.error) {
+console.error("Erro nos indicadores de restaurantes:", resultadoRestaurantes.error);
+}
+
+if (resultadoProdutos.error) {
+console.error("Erro nos indicadores de produtos:", resultadoProdutos.error);
+}
+
+const pedidos = resultadoPedidos.data || [];
+const restaurantes = resultadoRestaurantes.data || [];
+const produtos = resultadoProdutos.data || [];
+
+const pendentes = pedidos.filter(pedido =>
+pedido.status === "pending" || pedido.status === "received"
+).length;
+
+const ativosRestaurantes = restaurantes.filter(item => item.ativo).length;
+const ativosProdutos = produtos.filter(item => item.ativo).length;
+
+indicadores.innerHTML = "";
+
+const dados = [
+["Pedidos pendentes", pendentes],
+["Total de pedidos", pedidos.length],
+["Restaurantes ativos", ativosRestaurantes],
+["Produtos ativos", ativosProdutos]
+];
+
+dados.forEach(([rotulo, valor]) => {
+const caixa = criarElementoLigfood("div", "indicador-master");
+
+caixa.append(  
+  criarElementoLigfood("span", "", rotulo),  
+  criarElementoLigfood("strong", "", String(valor))  
+);  
+
+indicadores.appendChild(caixa);
+
+});
+}
+
+/* =========================================================
+BLOCO 21 — FIM
+========================================================= */
 
 
 
