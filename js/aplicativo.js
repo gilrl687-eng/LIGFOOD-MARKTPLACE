@@ -2002,15 +2002,77 @@ function pararAtualizacaoPedidosLigfood() {
    ========================================================= */
 
 
-
-
-           
-
 /* =========================================================
-   BLOCO 16 — CADASTRAR RESTAURANTES
+   BLOCO 16 — CADASTRO E EDIÇÃO COMPLETA DE RESTAURANTES
    INÍCIO
    ========================================================= */
 
+// DIAS DISPONÍVEIS PARA FUNCIONAMENTO
+const diasLigfood = [
+  { id: "segunda", nome: "Segunda-feira" },
+  { id: "terca", nome: "Terça-feira" },
+  { id: "quarta", nome: "Quarta-feira" },
+  { id: "quinta", nome: "Quinta-feira" },
+  { id: "sexta", nome: "Sexta-feira" },
+  { id: "sabado", nome: "Sábado" },
+  { id: "domingo", nome: "Domingo" }
+];
+
+// CRIAR SELEÇÃO DOS DIAS NO FORMULÁRIO
+function prepararDiasRestauranteLigfood() {
+  const formulario = document.getElementById("form-restaurante");
+
+  if (!formulario || document.getElementById("dias-funcionamento-ligfood")) {
+    return;
+  }
+
+  const area = document.createElement("div");
+  area.id = "dias-funcionamento-ligfood";
+  area.style.margin = "15px 0";
+  area.style.padding = "12px";
+  area.style.border = "1px solid #ddd";
+  area.style.borderRadius = "10px";
+
+  const titulo = document.createElement("strong");
+  titulo.textContent = "Dias de funcionamento";
+
+  const explicacao = document.createElement("p");
+  explicacao.textContent = "Selecione os dias em que o restaurante funciona.";
+
+  area.append(titulo, explicacao);
+
+  diasLigfood.forEach(dia => {
+    const label = document.createElement("label");
+    label.style.display = "block";
+    label.style.margin = "7px 0";
+
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.value = dia.id;
+    checkbox.checked = true;
+    checkbox.className = "dia-funcionamento-ligfood";
+
+    label.append(checkbox, document.createTextNode(" " + dia.nome));
+    area.appendChild(label);
+  });
+
+  const horario = document.getElementById("restaurante-abertura");
+
+  if (horario) {
+    horario.parentElement.insertAdjacentElement("afterend", area);
+  } else {
+    formulario.appendChild(area);
+  }
+}
+
+// LER OS DIAS MARCADOS
+function obterDiasFuncionamentoLigfood() {
+  return Array.from(
+    document.querySelectorAll(".dia-funcionamento-ligfood:checked")
+  ).map(campo => campo.value);
+}
+
+// INICIAR FORMULÁRIO
 function iniciarCadastroRestauranteLigfood() {
   const formulario = document.getElementById("form-restaurante");
 
@@ -2018,23 +2080,42 @@ function iniciarCadastroRestauranteLigfood() {
 
   formulario.dataset.iniciado = "sim";
 
+  prepararDiasRestauranteLigfood();
+
   formulario.addEventListener("submit", async evento => {
     evento.preventDefault();
 
     const banco = obterBancoLigfood();
     if (!banco) return;
 
-    const nome = document.getElementById("restaurante-nome")?.value.trim();
-    const categoria = document.getElementById("restaurante-categoria")?.value.trim();
-    const descricao = document.getElementById("restaurante-descricao")?.value.trim();
-    const endereco = document.getElementById("restaurante-endereco")?.value.trim();
-    const telefone = document.getElementById("restaurante-telefone")?.value.trim();
+    const campo = id => document.getElementById(id);
 
-    const arquivoLogo = document.getElementById("restaurante-logo")?.files?.[0];
-    const arquivoCapa = document.getElementById("restaurante-capa")?.files?.[0];
+    const nome = campo("restaurante-nome")?.value.trim();
+    const categoria = campo("restaurante-categoria")?.value.trim();
+    const descricao = campo("restaurante-descricao")?.value.trim();
+    const endereco = campo("restaurante-endereco")?.value.trim();
+    const telefone = campo("restaurante-telefone")?.value.trim();
+
+    const abertura = campo("restaurante-abertura")?.value || "";
+    const fechamento = campo("restaurante-fechamento")?.value || "";
+
+    const arquivoLogo = campo("restaurante-logo")?.files?.[0];
+    const arquivoCapa = campo("restaurante-capa")?.files?.[0];
+
+    const dias = obterDiasFuncionamentoLigfood();
 
     if (!nome || !categoria || !endereco || !telefone) {
-      informarMasterLigfood("Preencha os campos obrigatórios.", true);
+      informarMasterLigfood("Preencha nome, categoria, endereço e telefone.", true);
+      return;
+    }
+
+    if (!abertura || !fechamento) {
+      informarMasterLigfood("Informe o horário de abertura e fechamento.", true);
+      return;
+    }
+
+    if (dias.length === 0) {
+      informarMasterLigfood("Selecione pelo menos um dia de funcionamento.", true);
       return;
     }
 
@@ -2046,17 +2127,18 @@ function iniciarCadastroRestauranteLigfood() {
     }
 
     try {
-      let imagemUrl = "";
+      let logoUrl = "";
+      let capaUrl = "";
 
-      // O banco atual possui o campo imagem_url.
-      // A logo será usada como imagem principal do restaurante.
       if (arquivoLogo) {
-        imagemUrl = await enviarImagemLigfood(
+        logoUrl = await enviarImagemLigfood(
           arquivoLogo,
           "restaurantes"
         );
-      } else if (arquivoCapa) {
-        imagemUrl = await enviarImagemLigfood(
+      }
+
+      if (arquivoCapa) {
+        capaUrl = await enviarImagemLigfood(
           arquivoCapa,
           "restaurantes"
         );
@@ -2068,11 +2150,19 @@ function iniciarCadastroRestauranteLigfood() {
         descricao: descricao || "",
         endereco,
         telefone,
+        horario_abertura: abertura,
+        horario_fechamento: fechamento,
+        dias_funcionamento: dias,
         ativo: true
       };
 
-      if (imagemUrl) {
-        novoRestaurante.imagem_url = imagemUrl;
+      if (logoUrl) {
+        novoRestaurante.logo_url = logoUrl;
+        novoRestaurante.imagem_url = logoUrl;
+      }
+
+      if (capaUrl) {
+        novoRestaurante.capa_url = capaUrl;
       }
 
       const { error } = await banco
@@ -2083,19 +2173,22 @@ function iniciarCadastroRestauranteLigfood() {
 
       formulario.reset();
 
-      informarMasterLigfood(
-        "Restaurante cadastrado com sucesso!"
-      );
+      document.querySelectorAll(".dia-funcionamento-ligfood")
+        .forEach(campo => campo.checked = true);
+
+      informarMasterLigfood("Restaurante cadastrado com sucesso!");
 
       await carregarRestaurantesAdminLigfood();
       await carregarRestaurantes();
 
     } catch (erro) {
       console.error("Erro ao cadastrar restaurante:", erro);
+
       informarMasterLigfood(
-        "Não foi possível cadastrar. Confira os campos e o armazenamento de imagens.",
+        "Não foi possível cadastrar. Verifique os dados e o armazenamento de imagens.",
         true
       );
+
     } finally {
       if (botao) {
         botao.disabled = false;
@@ -2105,10 +2198,105 @@ function iniciarCadastroRestauranteLigfood() {
   });
 }
 
+// EDITAR DADOS DO RESTAURANTE
+async function editarRestauranteLigfood(restaurante) {
+  const banco = obterBancoLigfood();
+  if (!banco) return;
+
+  const nome = prompt("Nome do restaurante:", restaurante.nome || "");
+  if (nome === null) return;
+
+  const categoria = prompt("Categoria:", restaurante.categoria || "");
+  if (categoria === null) return;
+
+  const descricao = prompt("Descrição:", restaurante.descricao || "");
+  if (descricao === null) return;
+
+  const endereco = prompt("Endereço:", restaurante.endereco || "");
+  if (endereco === null) return;
+
+  const telefone = prompt("Telefone:", restaurante.telefone || "");
+  if (telefone === null) return;
+
+  const abertura = prompt(
+    "Horário de abertura (HH:MM):",
+    (restaurante.horario_abertura || "").slice(0, 5)
+  );
+  if (abertura === null) return;
+
+  const fechamento = prompt(
+    "Horário de fechamento (HH:MM):",
+    (restaurante.horario_fechamento || "").slice(0, 5)
+  );
+  if (fechamento === null) return;
+
+  const diasAtuais = Array.isArray(restaurante.dias_funcionamento)
+    ? restaurante.dias_funcionamento.join(",")
+    : "segunda,terca,quarta,quinta,sexta,sabado,domingo";
+
+  const diasTexto = prompt(
+    "Dias de funcionamento, separados por vírgula:\nsegunda, terca, quarta, quinta, sexta, sabado, domingo",
+    diasAtuais
+  );
+
+  if (diasTexto === null) return;
+
+  const dias = diasTexto
+    .split(",")
+    .map(dia => dia.trim().toLowerCase())
+    .filter(dia => diasLigfood.some(item => item.id === dia));
+
+  if (!nome.trim() || !categoria.trim() || !endereco.trim() || !telefone.trim()) {
+    alert("Preencha todos os campos obrigatórios.");
+    return;
+  }
+
+  if (!/^\d{2}:\d{2}$/.test(abertura) ||
+      !/^\d{2}:\d{2}$/.test(fechamento)) {
+    alert("Informe os horários no formato HH:MM.");
+    return;
+  }
+
+  if (dias.length === 0) {
+    alert("Informe pelo menos um dia válido.");
+    return;
+  }
+
+  try {
+    const { error } = await banco
+      .from("restaurantes")
+      .update({
+        nome: nome.trim(),
+        categoria: categoria.trim(),
+        descricao: descricao.trim(),
+        endereco: endereco.trim(),
+        telefone: telefone.trim(),
+        horario_abertura: abertura,
+        horario_fechamento: fechamento,
+        dias_funcionamento: dias
+      })
+      .eq("id", restaurante.id);
+
+    if (error) throw error;
+
+    informarMasterLigfood("Dados do restaurante atualizados!");
+
+    await carregarRestaurantesAdminLigfood();
+    await carregarRestaurantes();
+
+  } catch (erro) {
+    console.error("Erro ao editar restaurante:", erro);
+    informarMasterLigfood("Não foi possível atualizar o restaurante.", true);
+  }
+}
 
 /* =========================================================
    BLOCO 16 — FIM
    ========================================================= */
+
+
+
+           
 
 
 /* =========================================================
