@@ -923,6 +923,14 @@ async function carregarRestaurantes() {
         "taxa-entrega-restaurante",
         "🚴 Entrega: R$ 5,00 (valor ilustrativo)"
       ));
+       
+      // TEMPO DE ENTREGA — VALOR DEMONSTRATIVO
+      conteudo.appendChild(criarElementoLigfood(
+        "p",
+        "tempo-entrega-restaurante",
+        "🕒 Previsão: 30 a 50 minutos (estimativa)"
+      ));
+
 
       // TELEFONE
       if (restaurante.telefone) {
