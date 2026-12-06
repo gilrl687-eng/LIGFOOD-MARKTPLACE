@@ -225,75 +225,67 @@ textarea:focus-visible {
    BLOCO 3 — FIM
    ========================================================= */
 
-
-/* =========================================================
-   BLOCO 4 — CATEGORIAS E FILTROS
+/* =========================================
+  BLOCO 4 LIGFOOD — CATEGORIAS COM ROLAGEM HORIZONTAL
    INÍCIO
-   ========================================================= */
+   ========================================= */
 
 .lista-categorias {
   display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin: 20px 0 32px;
+  flex-wrap: nowrap;
+  gap: 10px;
+
+  width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+
+  white-space: nowrap;
+  padding: 8px 4px 12px;
+
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
 }
 
+/* ESCONDER BARRA DE ROLAGEM */
+.lista-categorias::-webkit-scrollbar {
+  display: none;
+}
+
+/* CADA CATEGORIA */
 .categoria-item {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  padding: 11px 17px;
-  background: var(--branco);
-  color: var(--verde-escuro);
-  border: 2px solid var(--verde);
-  border-radius: 30px;
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.04);
-  font-weight: bold;
-  transition: var(--transicao);
+
+  flex: 0 0 auto;
+  white-space: nowrap;
+
+  padding: 10px 16px;
+  border-radius: 25px;
+
+  background: #f1f1f1;
+  color: #333333;
+
+  font-size: 14px;
+  font-weight: 600;
+
   cursor: pointer;
+  transition: 0.2s;
 }
 
-.categoria-item:hover {
-  background: var(--verde);
-  color: var(--branco);
-  border-color: var(--verde);
-  transform: translateY(-2px);
+/* CATEGORIA SELECIONADA */
+.categoria-item.ativa {
+  background: #168a45;
+  color: #ffffff;
 }
 
-#categorias .categoria-item.ativa {
-  background: var(--verde);
-  color: var(--branco);
-  border-color: var(--verde);
-  box-shadow: 0 4px 12px rgba(22, 138, 69, 0.25);
-  transform: translateY(-2px);
-}
 
-.categoria-item:active {
-  transform: scale(0.97);
-}
+/* =========================================
+  BLOCO 4 LIGFOOD — CATEGORIAS COM ROLAGEM HORIZONTAL
+   FIM
+   ========================================= */
 
-.categoria-restaurante {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: fit-content;
-  max-width: 100%;
-  margin: 5px auto 12px;
-  padding: 7px 16px;
-  border: 1px solid #cce8d3;
-  border-radius: 30px;
-  background: var(--verde-claro);
-  color: var(--verde-escuro);
-  font-size: 13px;
-  font-weight: 900;
-  text-align: center;
-  overflow-wrap: anywhere;
-}
-
-/* =========================================================
-   BLOCO 4 — FIM
-   ========================================================= */
 
 
 /* =========================================================
