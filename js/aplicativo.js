@@ -660,10 +660,99 @@ const endereco = [
    ========================================================= */
 
 
+
 /* =========================================================
    BLOCO 8 — CARREGAR RESTAURANTES E PRODUTOS
    INÍCIO
    ========================================================= */
+
+// VERIFICAR SE O RESTAURANTE ESTÁ DENTRO DO HORÁRIO
+function verificarFuncionamentoRestauranteLigfood(restaurante) {
+  const agora = new Date();
+
+  const diasSemana = [
+    "domingo",
+    "segunda",
+    "terca",
+    "quarta",
+    "quinta",
+    "sexta",
+    "sabado"
+  ];
+
+  const diaHoje = diasSemana[agora.getDay()];
+  const diaAnterior = diasSemana[(agora.getDay() + 6) % 7];
+
+  const dias = Array.isArray(restaurante.dias_funcionamento)
+    ? restaurante.dias_funcionamento
+    : diasSemana;
+
+  const abertura = (restaurante.horario_abertura || "").slice(0, 5);
+  const fechamento = (restaurante.horario_fechamento || "").slice(0, 5);
+
+  if (!abertura || !fechamento) {
+    return {
+      aberto: false,
+      mensagem: "HORÁRIO NÃO CADASTRADO"
+    };
+  }
+
+  const horarioAtual =
+    String(agora.getHours()).padStart(2, "0") +
+    ":" +
+    String(agora.getMinutes()).padStart(2, "0");
+
+  // FUNCIONAMENTO NORMAL: EXEMPLO 08:00 ATÉ 22:00
+  if (abertura < fechamento) {
+    const diaPermitido = dias.includes(diaHoje);
+    const dentroHorario =
+      horarioAtual >= abertura && horarioAtual < fechamento;
+
+    return {
+      aberto: diaPermitido && dentroHorario,
+      mensagem: diaPermitido && dentroHorario
+        ? "ABERTO AGORA"
+        : "FECHADO"
+    };
+  }
+
+  // FUNCIONAMENTO QUE ATRAVESSA A MEIA-NOITE:
+  // EXEMPLO 18:00 ATÉ 02:00
+  if (abertura > fechamento) {
+    const abertoHoje =
+      dias.includes(diaHoje) && horarioAtual >= abertura;
+
+    const abertoOntem =
+      dias.includes(diaAnterior) && horarioAtual < fechamento;
+
+    return {
+      aberto: abertoHoje || abertoOntem,
+      mensagem: abertoHoje || abertoOntem
+        ? "ABERTO AGORA"
+        : "FECHADO"
+    };
+  }
+
+  return {
+    aberto: false,
+    mensagem: "FECHADO"
+  };
+}
+
+
+// ATUALIZAR STATUS DOS CARTÕES SEM RECARREGAR A PÁGINA
+function iniciarAtualizacaoStatusRestaurantesLigfood() {
+  if (window.intervaloStatusRestaurantesLigfood) return;
+
+  window.intervaloStatusRestaurantesLigfood = setInterval(() => {
+    document.querySelectorAll(".cartao-restaurante").forEach(cartao => {
+      if (typeof cartao._atualizarStatusLigfood === "function") {
+        cartao._atualizarStatusLigfood();
+      }
+    });
+  }, 60000);
+}
+
 
 async function carregarRestaurantes() {
   const lista = document.getElementById("listaRestaurantes");
@@ -713,28 +802,58 @@ async function carregarRestaurantes() {
 
       const produtosRestaurante = produtos || [];
 
-      const cartao = criarElementoLigfood("article", "cartao-restaurante");
+      const cartao = criarElementoLigfood(
+        "article",
+        "cartao-restaurante"
+      );
 
       cartao.dataset.restaurante = restaurante.nome || "";
       cartao.dataset.categoria = restaurante.categoria || "";
       cartao._produtosLigfood = produtosRestaurante;
 
-      const conteudo = criarElementoLigfood("div", "cartao-conteudo");
+      const conteudo = criarElementoLigfood(
+        "div",
+        "cartao-conteudo"
+      );
 
-      const logoUrl = restaurante.logo_url || restaurante.imagem_url || "";
+      // LOGOTIPO REDONDO
+      const logoUrl =
+        restaurante.logo_url ||
+        restaurante.imagem_url ||
+        "";
 
       if (logoUrl) {
-        conteudo.appendChild(criarImagemLigfood(
+        const imagemLogo = criarImagemLigfood(
           logoUrl,
           "Logo de " + restaurante.nome,
           "logo"
-        ));
+        );
+
+        imagemLogo.style.width = "82px";
+        imagemLogo.style.height = "82px";
+        imagemLogo.style.objectFit = "cover";
+        imagemLogo.style.borderRadius = "50%";
+        imagemLogo.style.display = "block";
+        imagemLogo.style.margin = "0 auto 12px";
+
+        conteudo.appendChild(imagemLogo);
+
       } else {
-        conteudo.appendChild(criarElementoLigfood(
+        const logoVazio = criarElementoLigfood(
           "div",
           "logo-restaurante logo-sem-imagem",
           "🍽️"
-        ));
+        );
+
+        logoVazio.style.width = "82px";
+        logoVazio.style.height = "82px";
+        logoVazio.style.borderRadius = "50%";
+        logoVazio.style.display = "flex";
+        logoVazio.style.alignItems = "center";
+        logoVazio.style.justifyContent = "center";
+        logoVazio.style.margin = "0 auto 12px";
+
+        conteudo.appendChild(logoVazio);
       }
 
       conteudo.appendChild(criarElementoLigfood(
@@ -763,6 +882,41 @@ async function carregarRestaurantes() {
         ));
       }
 
+      if (restaurante.telefone) {
+        conteudo.appendChild(criarElementoLigfood(
+          "p",
+          "telefone-restaurante",
+          "☎️ " + restaurante.telefone
+        ));
+      }
+
+      // INDICADOR DE ABERTO OU FECHADO
+      const statusRestaurante = criarElementoLigfood(
+        "p",
+        "status-funcionamento-restaurante"
+      );
+
+      statusRestaurante.style.display = "inline-block";
+      statusRestaurante.style.padding = "7px 12px";
+      statusRestaurante.style.borderRadius = "20px";
+      statusRestaurante.style.fontWeight = "bold";
+      statusRestaurante.style.fontSize = "13px";
+      statusRestaurante.style.margin = "10px 0";
+
+      conteudo.appendChild(statusRestaurante);
+
+      // HORÁRIOS CADASTRADOS
+      const horarioTexto =
+        (restaurante.horario_abertura || "--:--").slice(0, 5) +
+        " às " +
+        (restaurante.horario_fechamento || "--:--").slice(0, 5);
+
+      conteudo.appendChild(criarElementoLigfood(
+        "p",
+        "horario-restaurante",
+        "🕒 " + horarioTexto
+      ));
+
       const botaoCardapio = criarElementoLigfood(
         "button",
         "botao-principal",
@@ -771,19 +925,38 @@ async function carregarRestaurantes() {
 
       botaoCardapio.type = "button";
       conteudo.appendChild(botaoCardapio);
+
       cartao.appendChild(conteudo);
 
-      const cardapio = criarElementoLigfood("div", "cardapio");
+      // CARDÁPIO
+      const cardapio = criarElementoLigfood(
+        "div",
+        "cardapio"
+      );
+
       cardapio.hidden = true;
 
-      const capaUrl = restaurante.capa_url || restaurante.imagem_url || "";
+      // CAPA HORIZONTAL
+      const capaUrl =
+        restaurante.capa_url ||
+        restaurante.imagem_url ||
+        "";
 
       if (capaUrl) {
-        cardapio.appendChild(criarImagemLigfood(
+        const imagemCapa = criarImagemLigfood(
           capaUrl,
           "Capa de " + restaurante.nome,
           "capa"
-        ));
+        );
+
+        imagemCapa.style.display = "block";
+        imagemCapa.style.width = "100%";
+        imagemCapa.style.height = "170px";
+        imagemCapa.style.objectFit = "cover";
+        imagemCapa.style.borderRadius = "12px";
+        imagemCapa.style.marginBottom = "15px";
+
+        cardapio.appendChild(imagemCapa);
       }
 
       cardapio.appendChild(criarElementoLigfood(
@@ -792,7 +965,10 @@ async function carregarRestaurantes() {
         "Cardápio de " + restaurante.nome
       ));
 
-      const gradeProdutos = criarElementoLigfood("div", "grade-produtos");
+      const gradeProdutos = criarElementoLigfood(
+        "div",
+        "grade-produtos"
+      );
 
       if (produtosRestaurante.length === 0) {
         gradeProdutos.appendChild(criarElementoLigfood(
@@ -800,9 +976,13 @@ async function carregarRestaurantes() {
           "",
           "Este restaurante ainda não possui produtos cadastrados."
         ));
+
       } else {
         produtosRestaurante.forEach(produto => {
-          const produtoCard = criarElementoLigfood("article", "produto");
+          const produtoCard = criarElementoLigfood(
+            "article",
+            "produto"
+          );
 
           if (produto.imagem_url) {
             produtoCard.appendChild(criarImagemLigfood(
@@ -837,9 +1017,18 @@ async function carregarRestaurantes() {
           );
 
           adicionar.type = "button";
-          adicionar.addEventListener("click", () =>
-            adicionarProdutoLigfood(produto, restaurante)
-          );
+          adicionar.addEventListener("click", () => {
+            const situacao =
+              verificarFuncionamentoRestauranteLigfood(restaurante);
+
+            if (!situacao.aberto) {
+              alert("Este restaurante está fechado no momento.");
+              cartao._atualizarStatusLigfood();
+              return;
+            }
+
+            adicionarProdutoLigfood(produto, restaurante);
+          });
 
           produtoCard.appendChild(adicionar);
           gradeProdutos.appendChild(produtoCard);
@@ -849,21 +1038,53 @@ async function carregarRestaurantes() {
       cardapio.appendChild(gradeProdutos);
       cartao.appendChild(cardapio);
 
+      // ABRIR E FECHAR CARDÁPIO
       botaoCardapio.addEventListener("click", () => {
         cardapio.hidden = !cardapio.hidden;
+
         botaoCardapio.textContent = cardapio.hidden
           ? "VER CARDÁPIO"
           : "FECHAR CARDÁPIO";
       });
 
+      // ATUALIZAR STATUS E BOTÕES DE COMPRA
+      cartao._atualizarStatusLigfood = () => {
+        const situacao =
+          verificarFuncionamentoRestauranteLigfood(restaurante);
+
+        statusRestaurante.textContent = situacao.mensagem;
+
+        statusRestaurante.style.color =
+          situacao.aberto ? "#ffffff" : "#ffffff";
+
+        statusRestaurante.style.backgroundColor =
+          situacao.aberto ? "#168a45" : "#c62828";
+
+        cartao.querySelectorAll(".botao-adicionar").forEach(botao => {
+          botao.disabled = !situacao.aberto;
+
+          botao.textContent = situacao.aberto
+            ? "ADICIONAR AO CARRINHO"
+            : "INDISPONÍVEL — FECHADO";
+
+          botao.style.opacity = situacao.aberto ? "1" : "0.55";
+          botao.style.cursor = situacao.aberto ? "pointer" : "not-allowed";
+        });
+      };
+
+      cartao._atualizarStatusLigfood();
+
       lista.appendChild(cartao);
     }
+
+    iniciarAtualizacaoStatusRestaurantesLigfood();
 
     aplicarFiltroCategoriaLigfood();
     aplicarBuscaLigfood();
 
   } catch (erro) {
     console.error("Erro ao carregar restaurantes:", erro);
+
     lista.innerHTML =
       "<p>Não foi possível carregar os restaurantes. Atualize a página.</p>";
   }
@@ -873,6 +1094,7 @@ async function carregarRestaurantes() {
 /* =========================================================
    BLOCO 8 — FIM
    ========================================================= */
+
 
 
 /* =========================================================
