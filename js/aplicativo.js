@@ -932,6 +932,13 @@ async function carregarRestaurantes() {
       ));
 
 
+      // AVALIAÇÕES DOS CLIENTES — SISTEMA FUTURO
+      conteudo.appendChild(criarElementoLigfood(
+        "p",
+        "avaliacao-restaurante",
+        "⭐ Ainda sem avaliações"
+      ));
+
       // TELEFONE
       if (restaurante.telefone) {
         conteudo.appendChild(criarElementoLigfood(
