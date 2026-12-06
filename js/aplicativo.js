@@ -1339,16 +1339,17 @@ async function enviarImagemLigfood(arquivo, pasta) {
    ========================================================= */
 
 
+
 /* =========================================================
-   BLOCO 14 — ALERTA SONORO CONTÍNUO DE PEDIDOS
+   LIGFOOD MARKETPLACE
+   BLOCO 14 — ALERTAS INTELIGENTES
    INÍCIO
    ========================================================= */
 
-// Controle da repetição do alerta
 let intervaloAlertaLigfood = null;
 
 
-// INÍCIO — TOCAR SEQUÊNCIA SONORA
+// TOCAR UM ALERTA
 function tocarAlertaLigfood() {
   if (!audioLigfood) return;
 
@@ -1361,14 +1362,13 @@ function tocarAlertaLigfood() {
   frequencias.forEach((frequencia, indice) => {
     const oscilador = audioLigfood.createOscillator();
     const volume = audioLigfood.createGain();
+    const inicio = audioLigfood.currentTime + indice * 0.18;
 
     oscilador.type = "square";
     oscilador.frequency.value = frequencia;
 
-    const inicio = audioLigfood.currentTime + indice * 0.18;
-
     volume.gain.setValueAtTime(0.0001, inicio);
-    volume.gain.exponentialRampToValueAtTime(0.18, inicio + 0.03);
+    volume.gain.exponentialRampToValueAtTime(0.15, inicio + 0.03);
     volume.gain.exponentialRampToValueAtTime(0.0001, inicio + 0.16);
 
     oscilador.connect(volume);
@@ -1378,14 +1378,11 @@ function tocarAlertaLigfood() {
     oscilador.stop(inicio + 0.18);
   });
 }
-// FIM — TOCAR SEQUÊNCIA SONORA
 
 
-// INÍCIO — COMEÇAR ALERTA REPETITIVO
+// INICIAR ALERTA REPETITIVO
 function iniciarSomPedidosLigfood() {
   if (!somLiberadoLigfood) return;
-
-  // Evita criar vários alertas ao mesmo tempo.
   if (intervaloAlertaLigfood !== null) return;
 
   somAtivoLigfood = true;
@@ -1393,8 +1390,7 @@ function iniciarSomPedidosLigfood() {
   const estado = document.getElementById("estado-som-pedidos");
 
   if (estado) {
-    estado.textContent =
-      "🔔 NOVO PEDIDO! Alerta sonoro repetindo até o atendimento.";
+    estado.textContent = "🔔 NOVO PEDIDO! Aguardando atendimento.";
   }
 
   tocarAlertaLigfood();
@@ -1407,10 +1403,9 @@ function iniciarSomPedidosLigfood() {
     }
   }, 1400);
 }
-// FIM — COMEÇAR ALERTA REPETITIVO
 
 
-// INÍCIO — PARAR ALERTA
+// PARAR ALERTA
 function pararSomPedidosLigfood() {
   somAtivoLigfood = false;
 
@@ -1418,14 +1413,24 @@ function pararSomPedidosLigfood() {
     clearInterval(intervaloAlertaLigfood);
     intervaloAlertaLigfood = null;
   }
+
+  const estado = document.getElementById("estado-som-pedidos");
+
+  if (estado && somLiberadoLigfood) {
+    estado.textContent = "🔕 Sem pedidos aguardando. Alertas ativados.";
+  }
 }
-// FIM — PARAR ALERTA
 
 
-// INÍCIO — ATIVAR ALERTAS DE NOVOS PEDIDOS
+// BOTÃO ATIVAR ALERTAS
 function iniciarBotaoTesteSomLigfood() {
   const botao = document.getElementById("master-testar-som");
-  if (!botao) return;
+
+  if (!botao || botao.dataset.alertasConfigurados === "sim") {
+    return;
+  }
+
+  botao.dataset.alertasConfigurados = "sim";
 
   botao.addEventListener("click", async () => {
     const AudioContextLigfood =
@@ -1444,26 +1449,28 @@ function iniciarBotaoTesteSomLigfood() {
       await audioLigfood.resume();
 
       somLiberadoLigfood = true;
+      somAtivoLigfood = false;
+
+      pararSomPedidosLigfood();
 
       const estado = document.getElementById("estado-som-pedidos");
 
       if (estado) {
-        estado.textContent =
-          "Alertas ativados! Aguardando novos pedidos.";
+        estado.textContent = "🔔 Alertas ativados! Aguardando novos pedidos.";
       }
 
       botao.textContent = "🔔 Alertas ativados";
 
-      // Verifica se já existe pedido aguardando.
-      carregarPedidosAdminLigfood(true);
+      if (typeof carregarPedidosAdminLigfood === "function") {
+        await carregarPedidosAdminLigfood(true);
+      }
 
     } catch (erro) {
       console.error("Erro ao ativar alertas:", erro);
-      alert("Não foi possível ativar o som. Tente novamente.");
+      alert("Não foi possível ativar os alertas. Tente novamente.");
     }
   });
 }
-// FIM — ATIVAR ALERTAS DE NOVOS PEDIDOS
 
 
 /* =========================================================
@@ -1477,64 +1484,37 @@ function iniciarBotaoTesteSomLigfood() {
 
 
 
-
-
-
-
-
-
-
-
-
-
 /* =========================================================
-   BLOCO 15 — CARREGAR E ATUALIZAR PEDIDOS
+   LIGFOOD MARKETPLACE
+   BLOCO 15 — PEDIDOS, ATUALIZAÇÃO E ALERTAS
    INÍCIO
    ========================================================= */
 
-function nomeStatusPedidoLigfood(status) {
-  const nomes = {
-    pending: "Recebido",
-    received: "Recebido",
-    preparing: "Em preparação",
-    out_for_delivery: "Saiu para entrega",
-    delivered: "Entregue",
-    cancelled: "Cancelado"
-  };
+// CONTROLE PARA EVITAR CONSULTAS SIMULTÂNEAS
+let carregandoPedidosLigfood = false;
 
-  return nomes[status] || status || "Sem status";
-}
+// GUARDA OS PEDIDOS NOVOS QUE PRECISAM DE ALERTA
+let idsPedidosComAlertaLigfood = new Set();
 
 
-// INÍCIO — ALTERAR STATUS DO PEDIDO
-async function alterarStatusPedidoLigfood(id, novoStatus) {
-  const banco = obterBancoLigfood();
-  if (!banco) return;
-
-  const { error } = await banco
-    .from("pedidos")
-    .update({ status: novoStatus })
-    .eq("id", id);
-
-  if (error) {
-    console.error("Erro ao alterar pedido:", error);
-    alert("Não foi possível atualizar o pedido.");
-    return;
-  }
-
-  // Atualiza a lista para verificar os pedidos que continuam aguardando.
-  await carregarPedidosAdminLigfood(true);
-}
-// FIM — ALTERAR STATUS DO PEDIDO
-
+// =========================================================
+// CARREGAR PEDIDOS DO MASTER
+// =========================================================
 
 async function carregarPedidosAdminLigfood(forcar = false) {
+
   const banco = obterBancoLigfood();
   const lista = document.getElementById("listaPedidosAdmin");
 
   if (!banco || !lista) return;
 
+  // Evita duas consultas ao mesmo tempo.
+  if (carregandoPedidosLigfood) return;
+
+  carregandoPedidosLigfood = true;
+
   try {
+
     const { data: pedidos, error } = await banco
       .from("pedidos")
       .select("*")
@@ -1544,46 +1524,93 @@ async function carregarPedidosAdminLigfood(forcar = false) {
 
     const registros = pedidos || [];
 
-// INÍCIO — CONTROLE AUTOMÁTICO DOS ALERTAS
+    // ASSINATURA DOS PEDIDOS E SEUS STATUS
+    const assinatura = registros.map(pedido =>
+      `${pedido.id}:${pedido.status}`
+    ).join("|");
 
-const assinatura = registros.map(pedido =>
-  `${pedido.id}:${pedido.status}`
-).join("|");
-// INÍCIO — EVITAR RECARREGAMENTO DESNECESSÁRIO
-if (!forcar && assinatura === ultimoEstadoPedidosLigfood) {
-  return;
-}
-// FIM — EVITAR RECARREGAMENTO DESNECESSÁRIO
-     
-// INÍCIO — EVITAR RECARREGAMENTO DESNECESSÁRIO
-if (!forcar && assinatura === ultimoEstadoPedidosLigfood) {
-  return;
-}
-// FIM — EVITAR RECARREGAMENTO DESNECESSÁRIO
-// Identifica pedidos que ainda aguardam atendimento.
-const existemPedidosAguardando = registros.some(pedido =>
-  pedido.status === "pending"
-);
 
-// Se houver pedido aguardando, mantém o alerta tocando.
-if (existemPedidosAguardando && somLiberadoLigfood) {
-  iniciarSomPedidosLigfood();
-} else {
-  // Se todos foram atendidos ou cancelados, para o alerta.
-  pararSomPedidosLigfood();
-}
+    // =====================================================
+    // IDENTIFICAR PEDIDOS NOVOS
+    // =====================================================
 
-// Registra os pedidos conhecidos.
-idsPedidosConhecidosLigfood = new Set(
-  registros.map(pedido => String(pedido.id))
-);
+    const pedidosConhecidosAntes = idsPedidosConhecidosLigfood !== null;
 
-ultimoEstadoPedidosLigfood = assinatura;
+    if (pedidosConhecidosAntes) {
 
-// FIM — CONTROLE AUTOMÁTICO DOS ALERTAS
+      registros.forEach(pedido => {
 
-     
+        const id = String(pedido.id);
+        const eraConhecido = idsPedidosConhecidosLigfood.has(id);
+
+        // Só adiciona ao alerta se for um pedido realmente novo.
+        if (!eraConhecido && pedido.status === "pending") {
+          idsPedidosComAlertaLigfood.add(id);
+        }
+
+      });
+
+    }
+
+
+    // =====================================================
+    // REMOVER ALERTAS DE PEDIDOS JÁ ATENDIDOS
+    // =====================================================
+
+    const pedidosPendentesAtuais = new Set(
+      registros
+        .filter(pedido => pedido.status === "pending")
+        .map(pedido => String(pedido.id))
+    );
+
+    idsPedidosComAlertaLigfood.forEach(id => {
+
+      if (!pedidosPendentesAtuais.has(id)) {
+        idsPedidosComAlertaLigfood.delete(id);
+      }
+
+    });
+
+
+    // =====================================================
+    // CONTROLAR O SOM
+    // =====================================================
+
+    if (idsPedidosComAlertaLigfood.size > 0 && somLiberadoLigfood) {
+      iniciarSomPedidosLigfood();
+    } else {
+      pararSomPedidosLigfood();
+    }
+
+
+    // =====================================================
+    // ATUALIZAR PEDIDOS CONHECIDOS
+    // =====================================================
+
+    idsPedidosConhecidosLigfood = new Set(
+      registros.map(pedido => String(pedido.id))
+    );
+
+    ultimoEstadoPedidosLigfood = assinatura;
+
+
+    // =====================================================
+    // EVITAR REDESENHAR A TELA SEM NECESSIDADE
+    // =====================================================
+
+    if (!forcar && assinatura === ultimoEstadoPedidosLigfoodAnterior) {
+      return;
+    }
+
+    ultimoEstadoPedidosLigfoodAnterior = assinatura;
+
+
+    // =====================================================
+    // MONTAR LISTA DE PEDIDOS
+    // =====================================================
+
     lista.innerHTML = "";
+
     lista.appendChild(criarElementoLigfood(
       "h3",
       "",
@@ -1591,41 +1618,70 @@ ultimoEstadoPedidosLigfood = assinatura;
     ));
 
     if (registros.length === 0) {
+
       lista.appendChild(criarElementoLigfood(
         "p",
         "",
         "Ainda não existem pedidos."
       ));
+
       atualizarIndicadoresMasterLigfood();
       return;
     }
 
+
+    // BUSCAR NOMES DOS RESTAURANTES
     const idsRestaurantes = [...new Set(
-      registros.map(pedido => String(pedido.restaurante_id))
+      registros
+        .map(pedido => pedido.restaurante_id)
+        .filter(id => id !== null && id !== undefined)
+        .map(id => String(id))
     )];
 
-    const { data: restaurantes } = await banco
-      .from("restaurantes")
-      .select("id,nome")
-      .in("id", idsRestaurantes);
+    let restaurantes = [];
+
+    if (idsRestaurantes.length > 0) {
+
+      const respostaRestaurantes = await banco
+        .from("restaurantes")
+        .select("id,nome")
+        .in("id", idsRestaurantes);
+
+      restaurantes = respostaRestaurantes.data || [];
+    }
 
     const nomes = new Map(
-      (restaurantes || []).map(restaurante => [
+      restaurantes.map(restaurante => [
         String(restaurante.id),
         restaurante.nome
       ])
     );
 
+
+    // AGRUPAR PEDIDOS POR RESTAURANTE
     const grupos = new Map();
 
     registros.forEach(pedido => {
-      const chave = String(pedido.restaurante_id || "sem-restaurante");
 
-      if (!grupos.has(chave)) grupos.set(chave, []);
+      const chave = String(
+        pedido.restaurante_id || "sem-restaurante"
+      );
+
+      if (!grupos.has(chave)) {
+        grupos.set(chave, []);
+      }
+
       grupos.get(chave).push(pedido);
+
     });
 
+
+    // =====================================================
+    // EXIBIR CADA RESTAURANTE
+    // =====================================================
+
     grupos.forEach((pedidosGrupo, restauranteId) => {
+
       const grupo = criarElementoLigfood(
         "section",
         "grupo-restaurante-admin"
@@ -1637,7 +1693,10 @@ ultimoEstadoPedidosLigfood = assinatura;
         nomes.get(restauranteId) || "Restaurante não identificado"
       ));
 
+
+      // EXIBIR CADA PEDIDO
       pedidosGrupo.forEach(pedido => {
+
         const cartao = criarElementoLigfood(
           "article",
           "cartao-pedido-admin"
@@ -1646,13 +1705,13 @@ ultimoEstadoPedidosLigfood = assinatura;
         const data = pedido.criado_em
           ? new Date(pedido.criado_em).toLocaleString("pt-BR")
           : "";
-         
-cartao.appendChild(criarElementoLigfood(
+
+        cartao.appendChild(criarElementoLigfood(
           "p",
           "",
           "Data: " + data
         ));
-         
+
         cartao.appendChild(criarElementoLigfood(
           "h4",
           "",
@@ -1676,51 +1735,72 @@ cartao.appendChild(criarElementoLigfood(
           "",
           "Endereço: " + (pedido.endereco_entrega || "Não informado")
         ));
-         
-// INÍCIO — MOSTRAR OBSERVAÇÕES DO CLIENTE
-const observacaoPedido = String(pedido.observacoes || "").trim();
 
-if (observacaoPedido) {
-  cartao.appendChild(criarElementoLigfood(
-    "p",
-    "observacao-pedido-admin",
-    "Observações do cliente: " + observacaoPedido
-  ));
-}
-// FIM — MOSTRAR OBSERVAÇÕES DO CLIENTE
-         
-        const itens = Array.isArray(pedido.itens) ? pedido.itens : [];
 
-        const listaItens = criarElementoLigfood("ul", "itens-pedido-admin");
+        // OBSERVAÇÕES DO CLIENTE
+        const observacaoPedido = String(
+          pedido.observacoes || ""
+        ).trim();
+
+        if (observacaoPedido) {
+
+          cartao.appendChild(criarElementoLigfood(
+            "p",
+            "observacao-pedido-admin",
+            "Observações do cliente: " + observacaoPedido
+          ));
+
+        }
+
+
+        // ITENS DO PEDIDO
+        const itens = Array.isArray(pedido.itens)
+          ? pedido.itens
+          : [];
+
+        const listaItens = criarElementoLigfood(
+          "ul",
+          "itens-pedido-admin"
+        );
 
         itens.forEach(item => {
+
           listaItens.appendChild(criarElementoLigfood(
             "li",
             "",
             `${item.quantidade || 1}x ${item.nome || "Produto"} — ${dinheiroLigfood(item.preco)}`
           ));
+
         });
 
         cartao.appendChild(listaItens);
 
+
+        // PAGAMENTO
         cartao.appendChild(criarElementoLigfood(
           "p",
           "",
           "Pagamento: " + (pedido.forma_pagamento || "Não informado")
         ));
 
+
+        // TOTAL
         cartao.appendChild(criarElementoLigfood(
           "strong",
           "",
           "Total: " + dinheiroLigfood(pedido.total)
         ));
 
+
+        // STATUS
         cartao.appendChild(criarElementoLigfood(
           "p",
           "status-pedido-admin",
           "Status: " + nomeStatusPedidoLigfood(pedido.status)
         ));
 
+
+        // BOTÕES DE ATENDIMENTO
         const acoes = criarElementoLigfood(
           "div",
           "acoes-pedido-admin"
@@ -1735,6 +1815,7 @@ if (observacaoPedido) {
         ];
 
         opcoes.forEach(([valor, texto]) => {
+
           const botao = criarElementoLigfood(
             "button",
             "botao-secundario",
@@ -1742,38 +1823,58 @@ if (observacaoPedido) {
           );
 
           botao.type = "button";
-          botao.addEventListener("click", () =>
-            alterarStatusPedidoLigfood(pedido.id, valor)
-          );
+
+          botao.addEventListener("click", () => {
+            alterarStatusPedidoLigfood(pedido.id, valor);
+          });
 
           acoes.appendChild(botao);
+
         });
 
         cartao.appendChild(acoes);
         grupo.appendChild(cartao);
+
       });
 
       lista.appendChild(grupo);
+
     });
+
 
     atualizarIndicadoresMasterLigfood();
 
   } catch (erro) {
+
     console.error("Erro ao carregar pedidos:", erro);
+
     lista.appendChild(criarElementoLigfood(
       "p",
       "",
       "Não foi possível carregar os pedidos."
     ));
+
+  } finally {
+
+    carregandoPedidosLigfood = false;
+
   }
+
 }
 
+
+// =========================================================
+// INICIAR ATUALIZAÇÃO AUTOMÁTICA
+// =========================================================
+
 function iniciarAtualizacaoPedidosLigfood() {
+
   pararAtualizacaoPedidosLigfood();
 
   carregarPedidosAdminLigfood(true);
 
   intervaloPedidosLigfood = setInterval(() => {
+
     const painel = document.getElementById("master-painel");
 
     if (
@@ -1781,22 +1882,43 @@ function iniciarAtualizacaoPedidosLigfood() {
       painel.style.display !== "none" &&
       document.body.classList.contains("master-aberto")
     ) {
+
       carregarPedidosAdminLigfood();
+
     }
+
   }, INTERVALO_PEDIDOS_LIGFOOD);
+
 }
 
+
+// =========================================================
+// PARAR ATUALIZAÇÃO AUTOMÁTICA
+// =========================================================
+
 function pararAtualizacaoPedidosLigfood() {
+
   if (intervaloPedidosLigfood) {
+
     clearInterval(intervaloPedidosLigfood);
     intervaloPedidosLigfood = null;
+
   }
+
 }
 
 
 /* =========================================================
    BLOCO 15 — FIM
    ========================================================= */
+
+
+
+
+
+
+
+
 
 
 /* =========================================================
