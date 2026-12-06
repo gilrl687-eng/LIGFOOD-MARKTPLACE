@@ -1067,12 +1067,18 @@ botaoCardapio.addEventListener("click", () => {
     });
 
     botaoVoltar.remove();
-
   });
 
   cardapio.insertBefore(botaoVoltar, cardapio.firstChild);
+});
 
-}); 
+
+
+
+
+
+       
+       
   cardapio.hidden = false;
   botaoCardapio.hidden = true;
 
