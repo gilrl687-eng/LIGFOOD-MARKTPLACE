@@ -1551,3 +1551,128 @@ body.master-aberto {
 /* FIM — NOVO VISUAL DOS CARTÕES */
 /* ===================================================== */
 
+
+
+
+
+/* =====================================================
+   LIGFOOD — ACABAMENTO PROFISSIONAL DOS CARTÕES
+   INÍCIO
+   ===================================================== */
+
+.cartao-restaurante {
+  background: #ffffff;
+  border: 1px solid #e8eee9;
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 5px 18px rgba(0, 0, 0, 0.07);
+  transition: box-shadow 0.2s ease;
+}
+
+.cartao-restaurante .capa-restaurante {
+  width: 100%;
+  height: 175px;
+  object-fit: cover;
+  display: block;
+}
+
+.cartao-conteudo {
+  padding: 18px;
+  text-align: left;
+}
+
+.cartao-restaurante .logo-restaurante {
+  margin: -5px auto 12px;
+  border: 4px solid #ffffff;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.13);
+}
+
+.cartao-titulo {
+  text-align: center;
+  font-size: 21px;
+  font-weight: 800;
+  color: #202820;
+  margin: 8px 0;
+}
+
+.cartao-descricao {
+  text-align: center;
+  color: #707870;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.categoria-restaurante {
+  display: table;
+  margin: 10px auto 15px;
+  padding: 6px 14px;
+  background: #eaf6ee;
+  color: #168a45;
+  border-radius: 20px;
+  font-weight: 700;
+}
+
+.endereco-restaurante,
+.telefone-restaurante,
+.taxa-entrega-restaurante,
+.tempo-entrega-restaurante,
+.avaliacao-restaurante,
+.horario-restaurante {
+  font-size: 13px;
+  color: #505b52;
+  line-height: 1.5;
+  padding: 9px 11px;
+  margin: 5px 0;
+  background: #f7f9f7;
+  border-radius: 9px;
+}
+
+.avaliacao-restaurante {
+  color: #8a6410;
+  background: #fff9e9;
+  font-weight: 700;
+}
+
+.status-funcionamento-restaurante {
+  font-weight: 800;
+  text-align: center;
+  padding: 8px 14px !important;
+  border-radius: 20px;
+}
+
+.cartao-restaurante .botao-principal {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 15px;
+  border: none;
+  border-radius: 12px;
+  background: #168a45;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+  box-shadow: 0 3px 9px rgba(22, 138, 69, 0.2);
+}
+
+.cartao-restaurante .botao-principal:active {
+  transform: scale(0.98);
+}
+
+@media (max-width: 600px) {
+  .cartao-restaurante {
+    width: 100%;
+    margin: 13px auto;
+    border-radius: 16px;
+  }
+
+  .cartao-conteudo {
+    padding: 15px;
+  }
+
+  .cartao-titulo {
+    font-size: 19px;
+  }
+}
+
+/* FIM — ACABAMENTO PROFISSIONAL */
