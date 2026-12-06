@@ -1344,6 +1344,157 @@ async function enviarImagemLigfood(arquivo, pasta) {
 
 
 
+/* =========================================================
+   BLOCO 14 — ALERTAS SONOROS DOS PEDIDOS
+   INÍCIO
+   ========================================================= */
+
+let intervaloAlertaLigfood = null;
+
+// Tocar sequência de alerta
+function tocarAlertaLigfood() {
+  if (!audioLigfood || audioLigfood.state !== "running") return;
+
+  const frequencias = [880, 660, 990, 740];
+
+  frequencias.forEach((frequencia, indice) => {
+    const oscilador = audioLigfood.createOscillator();
+    const volume = audioLigfood.createGain();
+    const inicio = audioLigfood.currentTime + indice * 0.18;
+
+    oscilador.type = "square";
+    oscilador.frequency.value = frequencia;
+
+    volume.gain.setValueAtTime(0.0001, inicio);
+    volume.gain.exponentialRampToValueAtTime(0.15, inicio + 0.03);
+    volume.gain.exponentialRampToValueAtTime(0.0001, inicio + 0.16);
+
+    oscilador.connect(volume);
+    volume.connect(audioLigfood.destination);
+
+    oscilador.start(inicio);
+    oscilador.stop(inicio + 0.18);
+  });
+}
+
+// Iniciar alerta contínuo
+function iniciarSomPedidosLigfood() {
+  if (!somLiberadoLigfood || somAtivoLigfood) return;
+  if (!audioLigfood || audioLigfood.state !== "running") return;
+
+  if (
+    typeof idsPedidosComAlertaLigfood === "undefined" ||
+    idsPedidosComAlertaLigfood.size === 0
+  ) {
+    pararSomPedidosLigfood();
+    return;
+  }
+
+  // Garantir que exista somente um intervalo
+  if (intervaloAlertaLigfood !== null) {
+    clearInterval(intervaloAlertaLigfood);
+    intervaloAlertaLigfood = null;
+  }
+
+  somAtivoLigfood = true;
+
+  const estado = document.getElementById("estado-som-pedidos");
+
+  if (estado) {
+    estado.textContent = "🔔 PEDIDO AGUARDANDO ATENDIMENTO!";
+  }
+
+  tocarAlertaLigfood();
+
+  intervaloAlertaLigfood = setInterval(() => {
+    if (
+      !somLiberadoLigfood ||
+      !somAtivoLigfood ||
+      !audioLigfood ||
+      audioLigfood.state !== "running" ||
+      typeof idsPedidosComAlertaLigfood === "undefined" ||
+      idsPedidosComAlertaLigfood.size === 0
+    ) {
+      pararSomPedidosLigfood();
+      return;
+    }
+
+    tocarAlertaLigfood();
+  }, 1400);
+}
+
+// Parar alerta
+function pararSomPedidosLigfood() {
+  somAtivoLigfood = false;
+
+  if (intervaloAlertaLigfood !== null) {
+    clearInterval(intervaloAlertaLigfood);
+    intervaloAlertaLigfood = null;
+  }
+
+  const estado = document.getElementById("estado-som-pedidos");
+
+  if (estado) {
+    estado.textContent = somLiberadoLigfood
+      ? "🔕 Sem pedidos pendentes."
+      : "Som ainda não ativado.";
+  }
+}
+
+// Configurar botão de teste do som
+function iniciarBotaoTesteSomLigfood() {
+  const botao = document.getElementById("master-testar-som");
+
+  if (!botao || botao.dataset.alertasConfigurados === "sim") return;
+
+  botao.dataset.alertasConfigurados = "sim";
+
+  botao.addEventListener("click", async () => {
+    const AudioContextLigfood =
+      window.AudioContext || window.webkitAudioContext;
+
+    if (!AudioContextLigfood) {
+      alert("Seu navegador não oferece suporte ao alerta sonoro.");
+      return;
+    }
+
+    try {
+      if (!audioLigfood) {
+        audioLigfood = new AudioContextLigfood();
+      }
+
+      await audioLigfood.resume();
+
+      if (audioLigfood.state !== "running") {
+        throw new Error("Não foi possível ativar o áudio.");
+      }
+
+      somLiberadoLigfood = true;
+      botao.textContent = "🔔 Alertas ativados";
+
+      const estado = document.getElementById("estado-som-pedidos");
+
+      if (estado) {
+        estado.textContent = "Verificando pedidos pendentes...";
+      }
+
+      await carregarPedidosAdminLigfood(true);
+
+    } catch (erro) {
+      console.error("Erro ao ativar o som:", erro);
+
+      somLiberadoLigfood = false;
+      pararSomPedidosLigfood();
+
+      alert("Não foi possível ativar o alerta sonoro.");
+    }
+  });
+}
+
+/* =========================================================
+   BLOCO 14 — FIM
+   ========================================================= */
+
 
 
 
