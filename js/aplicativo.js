@@ -1038,14 +1038,53 @@ async function carregarRestaurantes() {
       cardapio.appendChild(gradeProdutos);
       cartao.appendChild(cardapio);
 
-      // ABRIR E FECHAR CARDÁPIO
-      botaoCardapio.addEventListener("click", () => {
-        cardapio.hidden = !cardapio.hidden;
 
-        botaoCardapio.textContent = cardapio.hidden
-          ? "VER CARDÁPIO"
-          : "FECHAR CARDÁPIO";
-      });
+       
+// ABRIR CARDÁPIO E ESCONDER OUTROS RESTAURANTES
+botaoCardapio.addEventListener("click", () => {
+
+  // Esconder todos os outros restaurantes
+  document.querySelectorAll(".cartao-restaurante").forEach(outroCartao => {
+    outroCartao.style.display =
+      outroCartao === cartao ? "block" : "none";
+  });
+
+  // Mostrar o cardápio selecionado
+  cardapio.hidden = false;
+
+  botaoCardapio.hidden = true;
+
+  // Criar botão para voltar
+  const botaoVoltar = criarElementoLigfood(
+    "button",
+    "botao-principal",
+    "VOLTAR AOS RESTAURANTES"
+  );
+
+  botaoVoltar.type = "button";
+
+  botaoVoltar.addEventListener("click", () => {
+
+    cardapio.hidden = true;
+
+    botaoCardapio.hidden = false;
+
+    // Mostrar novamente todos os restaurantes
+    document.querySelectorAll(".cartao-restaurante").forEach(outroCartao => {
+      outroCartao.style.display = "block";
+    });
+
+    botaoVoltar.remove();
+
+    aplicarFiltroCategoriaLigfood();
+    aplicarBuscaLigfood();
+
+  });
+
+  cardapio.insertBefore(botaoVoltar, cardapio.firstChild);
+
+});
+
 
       // ATUALIZAR STATUS E BOTÕES DE COMPRA
       cartao._atualizarStatusLigfood = () => {
