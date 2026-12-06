@@ -3096,7 +3096,8 @@ async function carregarRestaurantesAdminLigfood() {
    BLOCO 20 — FIM
    ========================================================= */
 
-
+/*=========================================================
+   BLOCO 20
 BLOCO 21 — INDICADORES DO PAINEL MASTER
 INÍCIO
 ========================================================= */
