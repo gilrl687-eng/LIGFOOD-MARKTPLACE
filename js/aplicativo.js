@@ -660,7 +660,6 @@ const endereco = [
    ========================================================= */
 
 
-
 /* =========================================================
    BLOCO 8 — CARREGAR RESTAURANTES E PRODUTOS
    INÍCIO
@@ -716,8 +715,7 @@ function verificarFuncionamentoRestauranteLigfood(restaurante) {
     };
   }
 
-  // FUNCIONAMENTO QUE ATRAVESSA A MEIA-NOITE:
-  // EXEMPLO 18:00 ATÉ 02:00
+  // FUNCIONAMENTO QUE ATRAVESSA A MEIA-NOITE
   if (abertura > fechamento) {
     const abertoHoje =
       dias.includes(diaHoje) && horarioAtual >= abertura;
@@ -811,10 +809,42 @@ async function carregarRestaurantes() {
       cartao.dataset.categoria = restaurante.categoria || "";
       cartao._produtosLigfood = produtosRestaurante;
 
+
+      // =====================================================
+      // CAPA DO RESTAURANTE — PARTE SUPERIOR DO CARTÃO
+      // INÍCIO
+      // =====================================================
+
+      const capaUrl =
+        restaurante.capa_url ||
+        restaurante.imagem_url ||
+        "";
+
+      if (capaUrl) {
+        const imagemCapa = criarImagemLigfood(
+          capaUrl,
+          "Capa de " + restaurante.nome,
+          "capa"
+        );
+
+        imagemCapa.style.display = "block";
+        imagemCapa.style.width = "100%";
+        imagemCapa.style.height = "170px";
+        imagemCapa.style.objectFit = "cover";
+        imagemCapa.style.borderRadius = "18px 18px 0 0";
+        imagemCapa.style.marginBottom = "0";
+
+        cartao.appendChild(imagemCapa);
+      }
+
+      // FIM — CAPA DO RESTAURANTE
+
+
       const conteudo = criarElementoLigfood(
         "div",
         "cartao-conteudo"
       );
+
 
       // LOGOTIPO REDONDO
       const logoUrl =
@@ -856,24 +886,29 @@ async function carregarRestaurantes() {
         conteudo.appendChild(logoVazio);
       }
 
+
+      // NOME DO RESTAURANTE
       conteudo.appendChild(criarElementoLigfood(
         "h2",
         "cartao-titulo",
         restaurante.nome
       ));
 
+      // DESCRIÇÃO
       conteudo.appendChild(criarElementoLigfood(
         "p",
         "cartao-descricao",
         restaurante.descricao || "Conheça nosso cardápio."
       ));
 
+      // CATEGORIA
       conteudo.appendChild(criarElementoLigfood(
         "p",
         "categoria-restaurante",
         restaurante.categoria || "Restaurante"
       ));
 
+      // ENDEREÇO
       if (restaurante.endereco) {
         conteudo.appendChild(criarElementoLigfood(
           "p",
@@ -882,6 +917,7 @@ async function carregarRestaurantes() {
         ));
       }
 
+      // TELEFONE
       if (restaurante.telefone) {
         conteudo.appendChild(criarElementoLigfood(
           "p",
@@ -889,6 +925,7 @@ async function carregarRestaurantes() {
           "☎️ " + restaurante.telefone
         ));
       }
+
 
       // INDICADOR DE ABERTO OU FECHADO
       const statusRestaurante = criarElementoLigfood(
@@ -905,6 +942,7 @@ async function carregarRestaurantes() {
 
       conteudo.appendChild(statusRestaurante);
 
+
       // HORÁRIOS CADASTRADOS
       const horarioTexto =
         (restaurante.horario_abertura || "--:--").slice(0, 5) +
@@ -917,6 +955,8 @@ async function carregarRestaurantes() {
         "🕒 " + horarioTexto
       ));
 
+
+      // BOTÃO VER CARDÁPIO
       const botaoCardapio = criarElementoLigfood(
         "button",
         "botao-principal",
@@ -928,7 +968,12 @@ async function carregarRestaurantes() {
 
       cartao.appendChild(conteudo);
 
-      // CARDÁPIO
+
+      // =====================================================
+      // CARDÁPIO DO RESTAURANTE
+      // INÍCIO
+      // =====================================================
+
       const cardapio = criarElementoLigfood(
         "div",
         "cardapio"
@@ -936,34 +981,6 @@ async function carregarRestaurantes() {
 
       cardapio.hidden = true;
 
-  
-/* CAPA DO RESTAURANTE — PARTE SUPERIOR DO CARTÃO
-   INÍCIO */
-
-const capaUrl =
-  restaurante.capa_url ||
-  restaurante.imagem_url ||
-  "";
-
-if (capaUrl) {
-  const imagemCapa = criarImagemLigfood(
-    capaUrl,
-    "Capa de " + restaurante.nome,
-    "capa"
-  );
-
-  imagemCapa.style.display = "block";
-  imagemCapa.style.width = "100%";
-  imagemCapa.style.height = "170px";
-  imagemCapa.style.objectFit = "cover";
-  imagemCapa.style.borderRadius = "18px 18px 0 0";
-  imagemCapa.style.marginBottom = "0";
-
-  cartao.appendChild(imagemCapa);
-}
-
-/* FIM — CAPA DO RESTAURANTE */
-    
       cardapio.appendChild(criarElementoLigfood(
         "h3",
         "titulo-cardapio",
@@ -975,6 +992,8 @@ if (capaUrl) {
         "grade-produtos"
       );
 
+
+      // VERIFICAR SE EXISTEM PRODUTOS
       if (produtosRestaurante.length === 0) {
         gradeProdutos.appendChild(criarElementoLigfood(
           "p",
@@ -983,7 +1002,9 @@ if (capaUrl) {
         ));
 
       } else {
+
         produtosRestaurante.forEach(produto => {
+
           const produtoCard = criarElementoLigfood(
             "article",
             "produto"
@@ -1022,7 +1043,9 @@ if (capaUrl) {
           );
 
           adicionar.type = "button";
+
           adicionar.addEventListener("click", () => {
+
             const situacao =
               verificarFuncionamentoRestauranteLigfood(restaurante);
 
@@ -1037,74 +1060,81 @@ if (capaUrl) {
 
           produtoCard.appendChild(adicionar);
           gradeProdutos.appendChild(produtoCard);
+
         });
       }
 
       cardapio.appendChild(gradeProdutos);
       cartao.appendChild(cardapio);
 
-
-       
-// ABRIR CARDÁPIO E ESCONDER OUTROS RESTAURANTES
-botaoCardapio.addEventListener("click", () => {
-
-  // Esconder todos os outros restaurantes
-  document.querySelectorAll(".cartao-restaurante").forEach(outroCartao => {
-    outroCartao.style.display =
-      outroCartao === cartao ? "block" : "none";
-  });
-
-  // Mostrar o cardápio selecionado
-  cardapio.hidden = false;
-
-  botaoCardapio.hidden = true;
-
-  // Criar botão para voltar
-  const botaoVoltar = criarElementoLigfood(
-    "button",
-    "botao-principal",
-    "VOLTAR AOS RESTAURANTES"
-  );
-
-  botaoVoltar.type = "button";
-
-  botaoVoltar.addEventListener("click", () => {
-
-    cardapio.hidden = true;
-
-    botaoCardapio.hidden = false;
-
-    // Mostrar novamente todos os restaurantes
-    document.querySelectorAll(".cartao-restaurante").forEach(outroCartao => {
-      outroCartao.style.display = "block";
-    });
-
-    botaoVoltar.remove();
-
-    aplicarFiltroCategoriaLigfood();
-    aplicarBuscaLigfood();
-
-  });
-
-  cardapio.insertBefore(botaoVoltar, cardapio.firstChild);
-
-});
+      // FIM — CARDÁPIO DO RESTAURANTE
 
 
+      // =====================================================
+      // ABRIR CARDÁPIO E ESCONDER OUTROS RESTAURANTES
+      // =====================================================
+
+      botaoCardapio.addEventListener("click", () => {
+
+        // ESCONDER TODOS OS OUTROS RESTAURANTES
+        document.querySelectorAll(".cartao-restaurante").forEach(outroCartao => {
+          outroCartao.style.display =
+            outroCartao === cartao ? "block" : "none";
+        });
+
+        // MOSTRAR O CARDÁPIO SELECIONADO
+        cardapio.hidden = false;
+        botaoCardapio.hidden = true;
+
+        // CRIAR BOTÃO PARA VOLTAR
+        const botaoVoltar = criarElementoLigfood(
+          "button",
+          "botao-principal",
+          "VOLTAR AOS RESTAURANTES"
+        );
+
+        botaoVoltar.type = "button";
+
+        botaoVoltar.addEventListener("click", () => {
+
+          cardapio.hidden = true;
+          botaoCardapio.hidden = false;
+
+          // MOSTRAR NOVAMENTE TODOS OS RESTAURANTES
+          document.querySelectorAll(".cartao-restaurante").forEach(outroCartao => {
+            outroCartao.style.display = "block";
+          });
+
+          botaoVoltar.remove();
+
+          aplicarFiltroCategoriaLigfood();
+          aplicarBuscaLigfood();
+
+        });
+
+        cardapio.insertBefore(botaoVoltar, cardapio.firstChild);
+
+      });
+
+
+      // =====================================================
       // ATUALIZAR STATUS E BOTÕES DE COMPRA
+      // =====================================================
+
       cartao._atualizarStatusLigfood = () => {
+
         const situacao =
           verificarFuncionamentoRestauranteLigfood(restaurante);
 
         statusRestaurante.textContent = situacao.mensagem;
 
-        statusRestaurante.style.color =
-          situacao.aberto ? "#ffffff" : "#ffffff";
+        statusRestaurante.style.color = "#ffffff";
 
         statusRestaurante.style.backgroundColor =
           situacao.aberto ? "#168a45" : "#c62828";
 
         cartao.querySelectorAll(".botao-adicionar").forEach(botao => {
+
           botao.disabled = !situacao.aberto;
 
           botao.textContent = situacao.aberto
@@ -1113,12 +1143,14 @@ botaoCardapio.addEventListener("click", () => {
 
           botao.style.opacity = situacao.aberto ? "1" : "0.55";
           botao.style.cursor = situacao.aberto ? "pointer" : "not-allowed";
+
         });
       };
 
       cartao._atualizarStatusLigfood();
 
       lista.appendChild(cartao);
+
     }
 
     iniciarAtualizacaoStatusRestaurantesLigfood();
@@ -1127,10 +1159,12 @@ botaoCardapio.addEventListener("click", () => {
     aplicarBuscaLigfood();
 
   } catch (erro) {
+
     console.error("Erro ao carregar restaurantes:", erro);
 
     lista.innerHTML =
       "<p>Não foi possível carregar os restaurantes. Atualize a página.</p>";
+
   }
 }
 
@@ -1138,6 +1172,7 @@ botaoCardapio.addEventListener("click", () => {
 /* =========================================================
    BLOCO 8 — FIM
    ========================================================= */
+
 
 
 
