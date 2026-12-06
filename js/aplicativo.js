@@ -1038,15 +1038,67 @@ async function carregarRestaurantes() {
       cardapio.appendChild(gradeProdutos);
       cartao.appendChild(cardapio);
 
-      // ABRIR E FECHAR CARDÁPIO
-      botaoCardapio.addEventListener("click", () => {
-        cardapio.hidden = !cardapio.hidden;
+        // ABRIR CARDÁPIO E ESCONDER OUTROS RESTAURANTES
+botaoCardapio.addEventListener("click", () => {
 
-        botaoCardapio.textContent = cardapio.hidden
-          ? "VER CARDÁPIO"
-          : "FECHAR CARDÁPIO";
-      });
+  document.querySelectorAll(".cartao-restaurante").forEach(outroCartao => {
+    outroCartao.style.display =
+      outroCartao === cartao ? "block" : "none";
+  });
+     cardapio.hidden = false;
+  botaoCardapio.hidden = true;
 
+  const botaoVoltar = criarElementoLigfood(
+    "button",
+    "botao-principal",
+    "VOLTAR AOS RESTAURANTES"
+  );
+   
+  botaoVoltar.type = "button";
+
+  botaoVoltar.addEventListener("click", () => {
+    cardapio.hidden = true;
+    botaoCardapio.hidden = false;
+
+    document.querySelectorAll(".cartao-restaurante").forEach(outroCartao => {
+      outroCartao.style.display = "";
+    });
+
+    botaoVoltar.remove();
+  });
+
+  cardapio.insertBefore(botaoVoltar, cardapio.firstChild);
+});
+  
+
+  cardapio.insertBefore(botaoVoltar, cardapio.firstChild);
+});
+
+  cardapio.hidden = false;
+  botaoCardapio.hidden = true;
+
+  const botaoVoltar = criarElementoLigfood(
+    "button",
+    "botao-principal",
+    "VOLTAR AOS RESTAURANTES"
+  );
+
+  botaoVoltar.type = "button";
+
+  botaoVoltar.addEventListener("click", () => {
+
+    cardapio.hidden = true;
+    botaoCardapio.hidden = false;
+
+    document.querySelectorAll(".cartao-restaurante").forEach(outroCartao => {
+      outroCartao.style.display = "";
+    });
+
+    botaoVoltar.remove();
+  });
+
+  cardapio.insertBefore(botaoVoltar, cardapio.firstChild);
+});
       // ATUALIZAR STATUS E BOTÕES DE COMPRA
       cartao._atualizarStatusLigfood = () => {
         const situacao =
