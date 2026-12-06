@@ -916,6 +916,13 @@ async function carregarRestaurantes() {
           "📍 " + restaurante.endereco
         ));
       }
+    
+      // TAXA DE ENTREGA — VALOR DEMONSTRATIVO
+      conteudo.appendChild(criarElementoLigfood(
+        "p",
+        "taxa-entrega-restaurante",
+        "🚴 Entrega: R$ 5,00 (valor ilustrativo)"
+      ));
 
       // TELEFONE
       if (restaurante.telefone) {
