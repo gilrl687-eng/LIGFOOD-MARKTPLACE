@@ -5311,6 +5311,92 @@ async function atualizarFinanceiroMasterLigfood() {
 
     });
 
+    // =================================================
+    // PREENCHER CABEÇALHO PROFISSIONAL DO PDF
+    // INÍCIO
+    // =================================================
+
+    const restaurantePdf = (restaurantes || []).find(
+      restaurante =>
+        String(restaurante.id) === restauranteSelecionado
+    );
+
+    const nomePdf = document.getElementById(
+      "relatorio-nome-restaurante"
+    );
+
+    const logoPdf = document.getElementById(
+      "relatorio-logo-restaurante"
+    );
+
+    const periodoPdf = document.getElementById(
+      "relatorio-periodo-pdf"
+    );
+
+    const emissaoPdf = document.getElementById(
+      "relatorio-data-emissao"
+    );
+
+    // NOME DO RESTAURANTE.
+    if (nomePdf) {
+
+      nomePdf.textContent = restaurantePdf
+        ? restaurantePdf.nome
+        : "Demonstrativo Financeiro";
+
+    }
+
+    // LOGOTIPO DO RESTAURANTE.
+    if (logoPdf) {
+
+      logoPdf.onerror = () => {
+        logoPdf.style.display = "none";
+      };
+
+      if (restaurantePdf && restaurantePdf.imagem_url) {
+
+        logoPdf.src = restaurantePdf.imagem_url;
+        logoPdf.style.display = "block";
+
+      } else {
+
+        logoPdf.removeAttribute("src");
+        logoPdf.style.display = "none";
+
+      }
+
+    }
+
+    // PERÍODO DO RELATÓRIO.
+    if (periodoPdf) {
+
+      const nomesPeriodos = {
+        "hoje": "Hoje",
+        "7dias": "Últimos 7 dias",
+        "30dias": "Últimos 30 dias",
+        "todo": "Todo o período"
+      };
+
+      periodoPdf.textContent =
+        nomesPeriodos[periodo] || "Todo o período";
+
+    }
+
+    // DATA E HORA DE EMISSÃO.
+    if (emissaoPdf) {
+
+      emissaoPdf.textContent =
+        new Date().toLocaleString("pt-BR");
+
+    }
+
+    // =================================================
+    // PREENCHER CABEÇALHO PROFISSIONAL DO PDF
+    // FIM
+    // =================================================
+
+     
+
     // FORMATAR VALORES EM REAIS.
     const formatarReais = valor => {
 
