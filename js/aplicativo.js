@@ -4905,7 +4905,7 @@ async function atualizarIndicadoresMasterLigfood() {
 
       banco
         .from("pedidos")
-        .select("id,status,restaurante_id"),
+        .select("id,status,restaurante_id,subtotal,taxa_entrega,desconto,total")
 
       banco
         .from("restaurantes")
