@@ -6053,6 +6053,121 @@ async function atualizarFinanceiroMasterLigfood() {
 
 
 
+/* =========================================================
+   BLOCO 21.2 — CARREGAR HISTÓRICO DE RELATÓRIOS
+   INÍCIO
+   ========================================================= */
+
+async function carregarHistoricoRelatoriosLigfood() {
+
+  const banco = obterBancoLigfood();
+
+  if (!banco) return;
+
+  const tabela = document.getElementById(
+    "listaRelatoriosFinanceirosSalvos"
+  );
+
+  if (!tabela) return;
+
+  tabela.innerHTML = `
+    <tr>
+      <td colspan="5">
+        Carregando relatórios salvos...
+      </td>
+    </tr>
+  `;
+
+  try {
+
+    const { data, error } = await banco
+      .from("relatorios_financeiros")
+      .select(
+        "id,codigo,restaurante_id,nome_restaurante,periodo,data_emissao"
+      )
+      .order("data_emissao", { ascending: false });
+
+    if (error) {
+      throw error;
+    }
+
+    if (!data || data.length === 0) {
+
+      tabela.innerHTML = `
+        <tr>
+          <td colspan="5">
+            Nenhum relatório salvo ainda.
+          </td>
+        </tr>
+      `;
+
+      return;
+
+    }
+
+    const nomesPeriodos = {
+      hoje: "Hoje",
+      "7dias": "Últimos 7 dias",
+      "30dias": "Últimos 30 dias",
+      todo: "Todo o período"
+    };
+
+    tabela.innerHTML = data.map(relatorio => {
+
+      const dataEmissao = relatorio.data_emissao
+        ? new Date(relatorio.data_emissao).toLocaleString("pt-BR")
+        : "Não informada";
+
+      const nomeRestaurante =
+        relatorio.nome_restaurante || "Restaurante";
+
+      const periodo =
+        nomesPeriodos[relatorio.periodo] ||
+        relatorio.periodo ||
+        "Não informado";
+
+      return `
+        <tr>
+          <td>${String(relatorio.codigo || "").replace(/[&<>"']/g, "")}</td>
+          <td>${String(nomeRestaurante).replace(/[&<>"']/g, "")}</td>
+          <td>${String(periodo).replace(/[&<>"']/g, "")}</td>
+          <td>${dataEmissao}</td>
+          <td>
+            <button
+              type="button"
+              onclick="abrirRelatorioSalvoLigfood(${Number(relatorio.id)})"
+            >
+              👁️ Consultar
+            </button>
+          </td>
+        </tr>
+      `;
+
+    }).join("");
+
+  } catch (erro) {
+
+    console.error(
+      "Erro ao carregar histórico de relatórios:",
+      erro
+    );
+
+    tabela.innerHTML = `
+      <tr>
+        <td colspan="5">
+          Não foi possível carregar o histórico.
+        </td>
+      </tr>
+    `;
+
+  }
+
+}
+
+/* =========================================================
+   BLOCO 21.2 — FIM
+   ========================================================= */
+
 
 
 
