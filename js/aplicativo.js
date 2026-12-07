@@ -5290,7 +5290,7 @@ async function atualizarFinanceiroMasterLigfood() {
       error: erroRestaurantes
     } = await banco
       .from("restaurantes")
-      .select("id,nome");
+.select("id,nome,imagem_url");
 
     if (erroRestaurantes) {
 
