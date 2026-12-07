@@ -1800,3 +1800,280 @@ body.master-aberto {
 }
 
 /* FIM — CARTÕES PROFISSIONAIS DOS PRODUTOS */
+
+
+/* =========================================================
+   LIGFOOD — ACABAMENTO PROFISSIONAL DO CARRINHO
+   INÍCIO
+   ========================================================= */
+
+/* CABEÇALHO */
+#carrinhoLigfood .cabecalho-carrinho {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 16px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid #e5eee7;
+}
+
+#carrinhoLigfood .titulo-carrinho h2 {
+  margin: 0;
+  color: #096b35;
+  font-size: 23px;
+  font-weight: 900;
+}
+
+#carrinhoLigfood .titulo-carrinho p {
+  margin: 4px 0 0;
+  color: #718077;
+  font-size: 12px;
+}
+
+/* RESTAURANTE */
+#carrinhoLigfood .restaurante-carrinho {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px;
+  margin-bottom: 14px;
+  border-radius: 12px;
+  background: #eaf6ee;
+}
+
+#carrinhoLigfood .restaurante-carrinho span {
+  color: #68766d;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+#carrinhoLigfood .restaurante-carrinho strong {
+  color: #096b35;
+  font-size: 15px;
+}
+
+/* LISTA DE PRODUTOS */
+#carrinhoLigfood .lista-itens-carrinho {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+#carrinhoLigfood .item-carrinho {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid #e5eee7;
+  border-radius: 14px;
+  background: #ffffff;
+}
+
+#carrinhoLigfood .imagem-item-carrinho {
+  flex: 0 0 76px;
+  width: 76px;
+  height: 76px;
+  object-fit: cover;
+  border-radius: 11px;
+  background: #f1f5f2;
+}
+
+#carrinhoLigfood .conteudo-item-carrinho {
+  flex: 1;
+  min-width: 0;
+}
+
+#carrinhoLigfood .nome-item-carrinho {
+  margin: 0 0 4px;
+  color: #26332b;
+  font-size: 14px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+#carrinhoLigfood .preco-unitario-carrinho {
+  margin: 0 0 9px;
+  color: #78837b;
+  font-size: 12px;
+}
+
+#carrinhoLigfood .total-item-carrinho {
+  flex: 0 0 auto;
+  color: #168a45;
+  font-size: 14px;
+  font-weight: 900;
+  align-self: flex-start;
+}
+
+/* QUANTIDADES */
+#carrinhoLigfood .controles-quantidade-carrinho {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px;
+  border: 1px solid #e0ebe2;
+  border-radius: 10px;
+  background: #f7faf7;
+}
+
+#carrinhoLigfood .botao-quantidade {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: #168a45;
+  color: #ffffff;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+#carrinhoLigfood .numero-quantidade-carrinho {
+  min-width: 18px;
+  color: #26332b;
+  font-weight: 900;
+  text-align: center;
+}
+
+#carrinhoLigfood .botao-remover-item {
+  display: block;
+  margin-top: 7px;
+  padding: 4px 0;
+  background: transparent;
+  color: #b83232;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* FORMULÁRIO */
+#carrinhoLigfood .formulario-finalizacao {
+  margin-top: 20px;
+  padding: 16px;
+  border: 1px solid #e2eae3;
+  border-radius: 14px;
+  background: #f9fcf9;
+}
+
+#carrinhoLigfood .formulario-finalizacao h3 {
+  margin: 0;
+  color: #096b35;
+  font-size: 18px;
+  font-weight: 900;
+}
+
+#carrinhoLigfood .subtitulo-formulario-carrinho {
+  margin: 0 0 5px;
+  color: #718077;
+  font-size: 12px;
+}
+
+#carrinhoLigfood .formulario-finalizacao input,
+#carrinhoLigfood .formulario-finalizacao select,
+#carrinhoLigfood .formulario-finalizacao textarea {
+  width: 100%;
+  min-height: 46px;
+  padding: 12px;
+  border: 1px solid #dce7de;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #26332b;
+  font-size: 14px;
+}
+
+#carrinhoLigfood .formulario-finalizacao textarea {
+  min-height: 85px;
+}
+
+/* RESUMO FINANCEIRO */
+#carrinhoLigfood .resumo-carrinho {
+  margin-top: 17px;
+  padding: 16px;
+  border: 1px solid #dcebe0;
+  border-radius: 14px;
+  background: #f1faf4;
+}
+
+#carrinhoLigfood .resumo-carrinho h3 {
+  margin: 0 0 12px;
+  color: #096b35;
+  font-size: 17px;
+}
+
+#carrinhoLigfood .resumo-carrinho p {
+  display: flex;
+  justify-content: space-between;
+  margin: 7px 0;
+  color: #58675d;
+  font-size: 14px;
+}
+
+#carrinhoLigfood .total-geral-carrinho {
+  display: block;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #d5e6d9;
+  color: #096b35;
+  font-size: 21px;
+  font-weight: 900;
+}
+
+/* FINALIZAR PEDIDO */
+#carrinhoLigfood .botao-finalizar-pedido {
+  min-height: 52px;
+  margin-top: 16px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #168a45, #096b35);
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: 0.4px;
+  box-shadow: 0 4px 12px rgba(22, 138, 69, 0.2);
+}
+
+#carrinhoLigfood .botao-finalizar-pedido:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* CARRINHO VAZIO */
+#carrinhoLigfood .carrinho-vazio {
+  padding: 30px 12px;
+  color: #718077;
+  text-align: center;
+  font-weight: 700;
+}
+
+/* CELULARES */
+@media (max-width: 480px) {
+  #carrinhoLigfood .item-carrinho {
+    gap: 9px;
+    padding: 9px;
+  }
+
+  #carrinhoLigfood .imagem-item-carrinho {
+    flex-basis: 64px;
+    width: 64px;
+    height: 64px;
+  }
+
+  #carrinhoLigfood .nome-item-carrinho {
+    font-size: 13px;
+  }
+
+  #carrinhoLigfood .total-item-carrinho {
+    font-size: 12px;
+  }
+
+  #carrinhoLigfood .titulo-carrinho h2 {
+    font-size: 21px;
+  }
+}
+
+/* =========================================================
+   LIGFOOD — ACABAMENTO PROFISSIONAL DO CARRINHO
+   FIM
+   ========================================================= */
+
+
