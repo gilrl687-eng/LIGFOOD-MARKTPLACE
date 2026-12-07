@@ -4913,7 +4913,7 @@ async function atualizarIndicadoresMasterLigfood() {
 
       banco
         .from("produtos")
-        .select("id,ativo,restaurante_id")
+        .select("id,ativo,restaurante_id"),
 
     ]);
 
