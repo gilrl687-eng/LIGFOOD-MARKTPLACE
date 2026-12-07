@@ -4462,6 +4462,418 @@ window.scrollTo(0, posicaoRolagem);
 }
 
 /* =========================================================
+   BLOCO 20.1 — EDITAR PRODUTO
+   INÍCIO
+   ========================================================= */
+
+function editarProdutoLigfood(produto) {
+
+  const banco = obterBancoLigfood();
+
+  if (!banco) {
+    alert("Conexão com o banco indisponível.");
+    return;
+  }
+
+  // EVITAR ABRIR DUAS JANELAS
+
+  const janelaExistente =
+    document.getElementById("janela-editar-produto");
+
+  if (janelaExistente) janelaExistente.remove();
+
+  // FUNDO DA JANELA
+
+  const fundo = document.createElement("div");
+  fundo.id = "janela-editar-produto";
+
+  Object.assign(fundo.style, {
+    position: "fixed",
+    inset: "0",
+    background: "rgba(0,0,0,0.65)",
+    zIndex: "99999",
+    display: "flex",
+    justifyContent: "center",
+    alignItems: "center",
+    padding: "12px",
+    boxSizing: "border-box"
+  });
+
+  // CARTÃO DA EDIÇÃO
+
+  const painel = document.createElement("div");
+
+  Object.assign(painel.style, {
+    background: "#fff",
+    width: "100%",
+    maxWidth: "480px",
+    maxHeight: "90vh",
+    overflowY: "auto",
+    padding: "20px",
+    borderRadius: "16px",
+    boxSizing: "border-box"
+  });
+
+  const titulo = criarElementoLigfood(
+    "h3",
+    "",
+    "✏️ Editar produto"
+  );
+
+  titulo.style.color = "#168a45";
+
+  painel.appendChild(titulo);
+
+  const formulario = document.createElement("form");
+
+  formulario.style.display = "flex";
+  formulario.style.flexDirection = "column";
+  formulario.style.gap = "12px";
+
+  // FUNÇÃO PARA CRIAR CAMPOS
+
+  function criarCampo(rotulo, tipo, valor) {
+
+    const grupo = document.createElement("div");
+
+    const label = document.createElement("label");
+
+    label.textContent = rotulo;
+    label.style.display = "block";
+    label.style.fontWeight = "bold";
+    label.style.marginBottom = "5px";
+
+    const campo = document.createElement("input");
+
+    campo.type = tipo;
+    campo.value = valor || "";
+
+    Object.assign(campo.style, {
+      width: "100%",
+      padding: "12px",
+      border: "1px solid #ccc",
+      borderRadius: "8px",
+      boxSizing: "border-box",
+      fontSize: "15px"
+    });
+
+    grupo.append(label, campo);
+    formulario.appendChild(grupo);
+
+    return campo;
+  }
+
+  // NOME
+
+  const campoNome = criarCampo(
+    "Nome do produto",
+    "text",
+    produto.nome
+  );
+
+  campoNome.required = true;
+
+  // DESCRIÇÃO
+
+  const campoDescricao = document.createElement("textarea");
+
+  campoDescricao.value = produto.descricao || "";
+  campoDescricao.placeholder = "Descrição do produto";
+
+  Object.assign(campoDescricao.style, {
+    width: "100%",
+    minHeight: "85px",
+    padding: "12px",
+    border: "1px solid #ccc",
+    borderRadius: "8px",
+    boxSizing: "border-box",
+    fontSize: "15px"
+  });
+
+  const grupoDescricao = document.createElement("div");
+
+  grupoDescricao.appendChild(
+    criarElementoLigfood("label", "", "Descrição")
+  );
+
+  grupoDescricao.appendChild(campoDescricao);
+
+  formulario.appendChild(grupoDescricao);
+
+  // CATEGORIA
+
+  const campoCategoria = criarCampo(
+    "Categoria",
+    "text",
+    produto.categoria
+  );
+
+  campoCategoria.required = true;
+
+  // PREÇO
+
+  const campoPreco = criarCampo(
+    "Preço (R$)",
+    "number",
+    produto.preco
+  );
+
+  campoPreco.min = "0.01";
+  campoPreco.step = "0.01";
+  campoPreco.required = true;
+
+  // IMAGEM ATUAL E PRÉVIA
+
+  const grupoImagem = document.createElement("div");
+
+  const labelImagem = criarElementoLigfood(
+    "label",
+    "",
+    "Imagem do produto"
+  );
+
+  labelImagem.style.display = "block";
+  labelImagem.style.fontWeight = "bold";
+  labelImagem.style.marginBottom = "8px";
+
+  grupoImagem.appendChild(labelImagem);
+
+  const previa = document.createElement("img");
+
+  previa.src = produto.imagem_url || "";
+
+  Object.assign(previa.style, {
+    width: "130px",
+    height: "110px",
+    objectFit: "cover",
+    borderRadius: "10px",
+    display: produto.imagem_url ? "block" : "none",
+    marginBottom: "10px"
+  });
+
+  grupoImagem.appendChild(previa);
+
+  const campoImagem = document.createElement("input");
+
+  campoImagem.type = "file";
+  campoImagem.accept = "image/jpeg,image/png,image/webp";
+
+  grupoImagem.appendChild(campoImagem);
+
+  formulario.appendChild(grupoImagem);
+
+  let imagemTemporaria = "";
+
+  campoImagem.addEventListener("change", () => {
+
+    const arquivo = campoImagem.files[0];
+
+    if (!arquivo) return;
+
+    const tiposPermitidos = [
+      "image/jpeg",
+      "image/png",
+      "image/webp"
+    ];
+
+    if (!tiposPermitidos.includes(arquivo.type)) {
+      alert("Use uma imagem JPG, PNG ou WEBP.");
+      campoImagem.value = "";
+      return;
+    }
+
+    if (arquivo.size > 5 * 1024 * 1024) {
+      alert("A imagem deve ter no máximo 5 MB.");
+      campoImagem.value = "";
+      return;
+    }
+
+    if (imagemTemporaria) {
+      URL.revokeObjectURL(imagemTemporaria);
+    }
+
+    imagemTemporaria = URL.createObjectURL(arquivo);
+
+    previa.src = imagemTemporaria;
+    previa.style.display = "block";
+  });
+
+  // DISPONIBILIDADE
+
+  const grupoAtivo = document.createElement("label");
+
+  grupoAtivo.style.display = "flex";
+  grupoAtivo.style.alignItems = "center";
+  grupoAtivo.style.gap = "10px";
+  grupoAtivo.style.padding = "10px 0";
+
+  const campoAtivo = document.createElement("input");
+
+  campoAtivo.type = "checkbox";
+  campoAtivo.checked = produto.ativo === true;
+
+  const textoAtivo = document.createElement("span");
+
+  textoAtivo.textContent = "Produto disponível para venda";
+
+  grupoAtivo.append(campoAtivo, textoAtivo);
+
+  formulario.appendChild(grupoAtivo);
+
+  // MENSAGEM
+
+  const mensagem = document.createElement("p");
+
+  mensagem.style.fontWeight = "bold";
+
+  formulario.appendChild(mensagem);
+
+  // BOTÃO SALVAR
+
+  const botaoSalvar = document.createElement("button");
+
+  botaoSalvar.type = "submit";
+  botaoSalvar.textContent = "💾 SALVAR ALTERAÇÕES";
+
+  Object.assign(botaoSalvar.style, {
+    background: "#168a45",
+    color: "#fff",
+    border: "none",
+    borderRadius: "9px",
+    padding: "14px",
+    fontWeight: "bold",
+    fontSize: "15px",
+    cursor: "pointer"
+  });
+
+  formulario.appendChild(botaoSalvar);
+
+  // BOTÃO CANCELAR
+
+  const botaoCancelar = document.createElement("button");
+
+  botaoCancelar.type = "button";
+  botaoCancelar.textContent = "Cancelar";
+
+  Object.assign(botaoCancelar.style, {
+    background: "#eee",
+    color: "#333",
+    border: "none",
+    borderRadius: "9px",
+    padding: "12px",
+    fontWeight: "bold",
+    cursor: "pointer"
+  });
+
+  botaoCancelar.addEventListener("click", () => {
+    fundo.remove();
+
+    if (imagemTemporaria) {
+      URL.revokeObjectURL(imagemTemporaria);
+    }
+  });
+
+  formulario.appendChild(botaoCancelar);
+
+  // SALVAR ALTERAÇÕES NO SUPABASE
+
+  formulario.addEventListener("submit", async evento => {
+
+    evento.preventDefault();
+
+    const nome = campoNome.value.trim();
+    const descricao = campoDescricao.value.trim();
+    const categoria = campoCategoria.value.trim();
+    const preco = Number(campoPreco.value);
+
+    if (!nome || !categoria || !Number.isFinite(preco) || preco <= 0) {
+      mensagem.style.color = "#c62828";
+      mensagem.textContent =
+        "Confira o nome, a categoria e o preço.";
+      return;
+    }
+
+    botaoSalvar.disabled = true;
+    botaoSalvar.textContent = "Salvando...";
+    mensagem.textContent = "";
+
+    try {
+
+      let imagemUrl = produto.imagem_url || "";
+
+      const arquivo = campoImagem.files[0];
+
+      // ENVIAR NOVA IMAGEM, SE HOUVER
+
+      if (arquivo) {
+        mensagem.textContent = "Enviando imagem...";
+
+        imagemUrl = await enviarImagemLigfood(
+          arquivo,
+          "produtos"
+        );
+      }
+
+      // ATUALIZAR PRODUTO EXISTENTE
+
+      const { error } = await banco
+        .from("produtos")
+        .update({
+          nome: nome,
+          descricao: descricao,
+          categoria: categoria,
+          preco: preco,
+          imagem_url: imagemUrl,
+          ativo: campoAtivo.checked
+        })
+        .eq("id", produto.id);
+
+      if (error) throw error;
+
+      mensagem.style.color = "#168a45";
+      mensagem.textContent = "Produto atualizado com sucesso!";
+
+      if (imagemTemporaria) {
+        URL.revokeObjectURL(imagemTemporaria);
+      }
+
+      fundo.remove();
+
+      if (typeof informarMasterLigfood === "function") {
+        informarMasterLigfood(
+          "Produto atualizado com sucesso!"
+        );
+      }
+
+      await carregarRestaurantesAdminLigfood();
+
+      if (typeof carregarRestaurantes === "function") {
+        await carregarRestaurantes();
+      }
+
+    } catch (erro) {
+
+      console.error("Erro ao editar produto:", erro);
+
+      mensagem.style.color = "#c62828";
+      mensagem.textContent =
+        "Não foi possível salvar. Verifique a conexão e as permissões.";
+
+      botaoSalvar.disabled = false;
+      botaoSalvar.textContent = "💾 SALVAR ALTERAÇÕES";
+    }
+  });
+
+  painel.appendChild(formulario);
+  fundo.appendChild(painel);
+  document.body.appendChild(fundo);
+}
+
+/* =========================================================
+   BLOCO 20.1 — FIM
+   ========================================================= */
+
+/* =========================================================
    BLOCO 20 — FIM
    ========================================================= */
 
