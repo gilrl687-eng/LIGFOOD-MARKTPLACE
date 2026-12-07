@@ -1608,6 +1608,11 @@ function mostrarPainelMasterLigfood(autorizado) {
     identificacao.textContent = "Administrador LIGFOOD";
   }
 
+   if (autorizado) {
+  carregarHistoricoRelatoriosLigfood();
+}
+
+
   if (!autorizado) {
     pararSomPedidosLigfood();
     pararAtualizacaoPedidosLigfood();
