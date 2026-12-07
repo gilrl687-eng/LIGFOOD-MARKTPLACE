@@ -5131,6 +5131,7 @@ async function atualizarIndicadoresMasterLigfood() {
     /* ATUALIZAR PAINEL FINANCEIRO */
 
     await atualizarFinanceiroMasterLigfood();
+    await carregarHistoricoRelatoriosLigfood();
 
   } catch (erro) {
 
