@@ -3610,10 +3610,9 @@ async function excluirProdutoLigfood(id) {
    ========================================================= */
 
 
-
-
 /* =========================================================
    BLOCO 20 — PAINEL ADMINISTRATIVO DE RESTAURANTES
+   VERSÃO COM CARTÕES EXPANSÍVEIS
    INÍCIO
    ========================================================= */
 
@@ -3647,9 +3646,14 @@ async function carregarRestaurantesAdminLigfood() {
         "",
         "Nenhum restaurante cadastrado."
       ));
+
       atualizarIndicadoresMasterLigfood();
       return;
     }
+
+    // =====================================================
+    // CRIAR CARTÃO COMPACTO PARA CADA RESTAURANTE
+    // =====================================================
 
     for (const restaurante of restaurantes) {
       const { data: produtos, error: erroProdutos } = await banco
@@ -3662,40 +3666,104 @@ async function carregarRestaurantesAdminLigfood() {
         console.error("Erro ao buscar produtos:", erroProdutos);
       }
 
+      const produtosLista = produtos || [];
+
       const cartao = criarElementoLigfood(
         "section",
         "restaurante-admin"
       );
 
-      cartao.dataset.nome = normalizarCategoriaLigfood(restaurante.nome);
+      cartao.dataset.nome =
+        normalizarCategoriaLigfood(restaurante.nome);
 
-      cartao.style.padding = "15px";
-      cartao.style.margin = "15px 0";
+      cartao.style.width = "100%";
+      cartao.style.boxSizing = "border-box";
+      cartao.style.padding = "10px";
+      cartao.style.margin = "12px 0";
       cartao.style.border = "1px solid #ddd";
       cartao.style.borderRadius = "12px";
+      cartao.style.background = "#fff";
 
-      const titulo = criarElementoLigfood(
-        "h3",
+      // ===================================================
+      // CABEÇALHO EXPANSÍVEL
+      // ===================================================
+
+      const detalhes = document.createElement("details");
+
+      detalhes.className = "detalhes-restaurante-admin";
+      detalhes.style.width = "100%";
+
+      const resumo = document.createElement("summary");
+
+      resumo.style.cursor = "pointer";
+      resumo.style.padding = "12px";
+      resumo.style.borderRadius = "9px";
+      resumo.style.background = "#f2f7f3";
+      resumo.style.color = "#168a45";
+      resumo.style.fontWeight = "bold";
+      resumo.style.lineHeight = "1.6";
+
+      const nomeResumo = criarElementoLigfood(
+        "strong",
         "",
-        restaurante.nome
+        "🏪 " + restaurante.nome
       );
 
-      const estado = criarElementoLigfood(
-        "p",
+      nomeResumo.style.display = "block";
+      nomeResumo.style.fontSize = "16px";
+
+      const estadoResumo = criarElementoLigfood(
+        "span",
         "",
         restaurante.ativo
           ? "🟢 Restaurante ativo"
           : "🔴 Restaurante desativado"
       );
 
-      cartao.append(titulo, estado);
+      estadoResumo.style.display = "block";
+      estadoResumo.style.fontSize = "13px";
+
+      const quantidadeResumo = criarElementoLigfood(
+        "span",
+        "",
+        produtosLista.length +
+        (produtosLista.length === 1
+          ? " produto cadastrado"
+          : " produtos cadastrados")
+      );
+
+      quantidadeResumo.style.display = "block";
+      quantidadeResumo.style.fontSize = "12px";
+      quantidadeResumo.style.color = "#555";
+      quantidadeResumo.style.fontWeight = "normal";
+
+      resumo.append(
+        nomeResumo,
+        estadoResumo,
+        quantidadeResumo
+      );
+
+      detalhes.appendChild(resumo);
+
+      // ===================================================
+      // CONTEÚDO INTERNO DO RESTAURANTE
+      // ===================================================
+
+      const conteudo = criarElementoLigfood(
+        "div",
+        "conteudo-restaurante-admin"
+      );
+
+      conteudo.style.padding = "12px 4px 4px";
+      conteudo.style.minWidth = "0";
 
       // LOGOTIPO
+
       const logo = restaurante.logo_url ||
                    restaurante.imagem_url || "";
 
       if (logo) {
-        cartao.appendChild(criarImagemLigfood(
+        conteudo.appendChild(criarImagemLigfood(
           logo,
           "Logotipo de " + restaurante.nome,
           "logo-restaurante"
@@ -3703,39 +3771,42 @@ async function carregarRestaurantesAdminLigfood() {
       }
 
       // CAPA
+
       if (restaurante.capa_url) {
-        cartao.appendChild(criarImagemLigfood(
+        conteudo.appendChild(criarImagemLigfood(
           restaurante.capa_url,
           "Capa de " + restaurante.nome,
           "capa-restaurante"
         ));
       }
 
-      cartao.appendChild(criarElementoLigfood(
+      // INFORMAÇÕES
+
+      conteudo.appendChild(criarElementoLigfood(
         "p",
         "",
         "Categoria: " + (restaurante.categoria || "Não informada")
       ));
 
-      cartao.appendChild(criarElementoLigfood(
+      conteudo.appendChild(criarElementoLigfood(
         "p",
         "",
         "Descrição: " + (restaurante.descricao || "Não informada")
       ));
 
-      cartao.appendChild(criarElementoLigfood(
+      conteudo.appendChild(criarElementoLigfood(
         "p",
         "",
         "Endereço: " + (restaurante.endereco || "Não informado")
       ));
 
-      cartao.appendChild(criarElementoLigfood(
+      conteudo.appendChild(criarElementoLigfood(
         "p",
         "",
         "Telefone: " + (restaurante.telefone || "Não informado")
       ));
 
-      cartao.appendChild(criarElementoLigfood(
+      conteudo.appendChild(criarElementoLigfood(
         "p",
         "",
         "Funcionamento: " +
@@ -3752,13 +3823,16 @@ async function carregarRestaurantesAdminLigfood() {
         .filter(dia => dias.includes(dia.id))
         .map(dia => dia.nome);
 
-      cartao.appendChild(criarElementoLigfood(
+      conteudo.appendChild(criarElementoLigfood(
         "p",
         "",
         "Dias: " + (nomesDias.join(", ") || "Não informados")
       ));
 
-      // BOTÃO EDITAR
+      // ===================================================
+      // BOTÃO EDITAR RESTAURANTE
+      // ===================================================
+
       const botaoEditar = criarElementoLigfood(
         "button",
         "botao-secundario",
@@ -3766,11 +3840,15 @@ async function carregarRestaurantesAdminLigfood() {
       );
 
       botaoEditar.type = "button";
+
       botaoEditar.addEventListener("click", () =>
         editarRestauranteLigfood(restaurante)
       );
 
+      // ===================================================
       // BOTÃO ATIVAR / DESATIVAR
+      // ===================================================
+
       const botaoAtivo = criarElementoLigfood(
         "button",
         "botao-secundario",
@@ -3780,6 +3858,7 @@ async function carregarRestaurantesAdminLigfood() {
       );
 
       botaoAtivo.type = "button";
+
       botaoAtivo.addEventListener("click", () =>
         alterarAtivoRestauranteLigfood(
           restaurante.id,
@@ -3787,7 +3866,10 @@ async function carregarRestaurantesAdminLigfood() {
         )
       );
 
-      // BOTÃO EXCLUIR
+      // ===================================================
+      // BOTÃO EXCLUIR RESTAURANTE
+      // ===================================================
+
       const botaoExcluir = criarElementoLigfood(
         "button",
         "botao-secundario",
@@ -3795,25 +3877,49 @@ async function carregarRestaurantesAdminLigfood() {
       );
 
       botaoExcluir.type = "button";
+
       botaoExcluir.addEventListener("click", () =>
         excluirRestauranteLigfood(restaurante.id)
       );
 
-      cartao.append(botaoEditar, botaoAtivo, botaoExcluir);
+      const areaAcoes = criarElementoLigfood(
+        "div",
+        "acoes-restaurante-admin"
+      );
 
-      // PRODUTOS DO RESTAURANTE
+      areaAcoes.style.display = "flex";
+      areaAcoes.style.flexWrap = "wrap";
+      areaAcoes.style.gap = "8px";
+      areaAcoes.style.margin = "15px 0";
+
+      areaAcoes.append(
+        botaoEditar,
+        botaoAtivo,
+        botaoExcluir
+      );
+
+      conteudo.appendChild(areaAcoes);
+
+      // ===================================================
+      // LISTA DE PRODUTOS
+      // ===================================================
+
       const produtosArea = criarElementoLigfood(
         "div",
         "produtos-restaurante-admin"
       );
 
+      produtosArea.style.marginTop = "18px";
+      produtosArea.style.padding = "12px";
+      produtosArea.style.border = "1px solid #e1e1e1";
+      produtosArea.style.borderRadius = "10px";
+      produtosArea.style.background = "#fafafa";
+
       produtosArea.appendChild(criarElementoLigfood(
         "h4",
         "",
-        "Produtos deste restaurante"
+        "📋 Produtos deste restaurante"
       ));
-
-      const produtosLista = produtos || [];
 
       if (produtosLista.length === 0) {
         produtosArea.appendChild(criarElementoLigfood(
@@ -3828,6 +3934,12 @@ async function carregarRestaurantesAdminLigfood() {
           "div",
           "produto-admin"
         );
+
+        produtoAdmin.style.padding = "10px";
+        produtoAdmin.style.margin = "10px 0";
+        produtoAdmin.style.border = "1px solid #ddd";
+        produtoAdmin.style.borderRadius = "9px";
+        produtoAdmin.style.background = "#fff";
 
         produtoAdmin.appendChild(criarElementoLigfood(
           "strong",
@@ -3851,19 +3963,26 @@ async function carregarRestaurantesAdminLigfood() {
           ));
         }
 
+        // ATIVAR / DESATIVAR PRODUTO
+
         const botaoProduto = criarElementoLigfood(
           "button",
           "botao-secundario",
-          produto.ativo ? "Desativar produto" : "Ativar produto"
+          produto.ativo
+            ? "Desativar produto"
+            : "Ativar produto"
         );
 
         botaoProduto.type = "button";
+
         botaoProduto.addEventListener("click", () =>
           alterarAtivoProdutoLigfood(
             produto.id,
             !produto.ativo
           )
         );
+
+        // EXCLUIR PRODUTO
 
         const botaoExcluirProduto = criarElementoLigfood(
           "button",
@@ -3872,24 +3991,44 @@ async function carregarRestaurantesAdminLigfood() {
         );
 
         botaoExcluirProduto.type = "button";
+
         botaoExcluirProduto.addEventListener("click", () =>
           excluirProdutoLigfood(produto.id)
         );
 
-        produtoAdmin.append(botaoProduto, botaoExcluirProduto);
+        produtoAdmin.append(
+          botaoProduto,
+          botaoExcluirProduto
+        );
+
         produtosArea.appendChild(produtoAdmin);
       });
 
-      cartao.appendChild(produtosArea);
+      conteudo.appendChild(produtosArea);
 
-      // FORMULÁRIO DE CADASTRO DE PRODUTOS EXISTENTE
-      cartao.appendChild(criarFormularioProdutoLigfood(restaurante));
+      // ===================================================
+      // FORMULÁRIO DE CADASTRO DE PRODUTOS
+      // ===================================================
 
+      const formularioProduto =
+        criarFormularioProdutoLigfood(restaurante);
+
+      if (formularioProduto) {
+        conteudo.appendChild(formularioProduto);
+      }
+
+      // FINALIZAR CARTÃO
+
+      detalhes.appendChild(conteudo);
+      cartao.appendChild(detalhes);
       lista.appendChild(cartao);
     }
 
   } catch (erro) {
-    console.error("Erro ao carregar área administrativa:", erro);
+    console.error(
+      "Erro ao carregar área administrativa:",
+      erro
+    );
 
     lista.innerHTML =
       "<p>Não foi possível carregar os restaurantes. Confira as permissões do banco.</p>";
@@ -3902,6 +4041,9 @@ async function carregarRestaurantesAdminLigfood() {
    BLOCO 20 — FIM
    ========================================================= */
 
+
+
+/* =========================================================
 /*=========================================================
 
 BLOCO 21 — INDICADORES DO PAINEL MASTER
