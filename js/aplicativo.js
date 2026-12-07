@@ -4878,160 +4878,273 @@ function editarProdutoLigfood(produto) {
    ========================================================= */
 
 
+
 /* =========================================================
-   BLOCO 21 — INDICADORES GERAIS DO PAINEL MASTER
+   BLOCO 21 — INDICADORES E DESEMPENHO DO MASTER
    INÍCIO
    ========================================================= */
 
 async function atualizarIndicadoresMasterLigfood() {
 
   const banco = obterBancoLigfood();
-  const painel = document.getElementById("master-painel");
 
-  if (!banco || !painel) return;
+  if (!banco) {
+    console.error("Banco LIGFOOD não disponível.");
+    return;
+  }
 
-  let indicadores = document.getElementById("indicadores-master-ligfood");
+  try {
 
-  if (!indicadores) {
+    /* BUSCAR DADOS DO SUPABASE */
 
-    indicadores = criarElementoLigfood(
-      "div",
-      "indicadores-master"
-    );
+    const [
+      resultadoPedidos,
+      resultadoRestaurantes,
+      resultadoProdutos
+    ] = await Promise.all([
 
-    indicadores.id = "indicadores-master-ligfood";
+      banco
+        .from("pedidos")
+        .select("id,status,restaurante_id"),
 
-    const menu = document.getElementById("master-menu-principal");
+      banco
+        .from("restaurantes")
+        .select("id,nome,ativo"),
 
-    if (menu) {
-      menu.insertBefore(indicadores, menu.firstChild);
-    } else {
-      painel.insertBefore(indicadores, painel.firstChild);
+      banco
+        .from("produtos")
+        .select("id,ativo,restaurante_id")
+
+    ]);
+
+    if (resultadoPedidos.error) {
+      console.error("Erro ao buscar pedidos:", resultadoPedidos.error);
     }
-  }
 
-  /* CONSULTAR DADOS DO SUPABASE */
+    if (resultadoRestaurantes.error) {
+      console.error("Erro ao buscar restaurantes:", resultadoRestaurantes.error);
+    }
 
-  const [
-    resultadoPedidos,
-    resultadoRestaurantes,
-    resultadoProdutos
-  ] = await Promise.all([
+    if (resultadoProdutos.error) {
+      console.error("Erro ao buscar produtos:", resultadoProdutos.error);
+    }
 
-    banco.from("pedidos").select("id,status"),
+    const pedidos = resultadoPedidos.data || [];
+    const restaurantes = resultadoRestaurantes.data || [];
+    const produtos = resultadoProdutos.data || [];
 
-    banco.from("restaurantes").select("id,ativo"),
+    /* =====================================================
+       INDICADORES GERAIS JÁ EXISTENTES
+       ===================================================== */
 
-    banco.from("produtos").select("id,ativo,restaurante_id")
+    const pedidosPendentes = pedidos.filter(p =>
+      ["pending", "received"].includes(p.status)
+    ).length;
 
-  ]);
+    const totalPedidos = pedidos.length;
 
-  if (resultadoPedidos.error) {
-    console.error("Erro nos indicadores de pedidos:", resultadoPedidos.error);
-  }
+    const restaurantesAtivos = restaurantes.filter(r =>
+      r.ativo === true
+    ).length;
 
-  if (resultadoRestaurantes.error) {
-    console.error("Erro nos indicadores de restaurantes:", resultadoRestaurantes.error);
-  }
+    const produtosAtivos = produtos.filter(p =>
+      p.ativo === true
+    ).length;
 
-  if (resultadoProdutos.error) {
-    console.error("Erro nos indicadores de produtos:", resultadoProdutos.error);
-  }
+    /* CRIAR OU REUTILIZAR O PAINEL DE INDICADORES */
 
-  const pedidos = resultadoPedidos.data || [];
-  const restaurantes = resultadoRestaurantes.data || [];
-  const produtos = resultadoProdutos.data || [];
-
-  /* CALCULAR INDICADORES ANTIGOS */
-
-  const pendentes = pedidos.filter(pedido =>
-    pedido.status === "pending" ||
-    pedido.status === "received"
-  ).length;
-
-  const ativosRestaurantes = restaurantes.filter(
-    item => item.ativo === true
-  ).length;
-
-  const ativosProdutos = produtos.filter(
-    item => item.ativo === true
-  ).length;
-
-  /* ATUALIZAR INDICADORES GERAIS */
-
-  indicadores.innerHTML = "";
-
-  const dados = [
-    ["Pedidos pendentes", pendentes],
-    ["Total de pedidos", pedidos.length],
-    ["Restaurantes ativos", ativosRestaurantes],
-    ["Produtos ativos", ativosProdutos]
-  ];
-
-  dados.forEach(([rotulo, valor]) => {
-
-    const caixa = criarElementoLigfood(
-      "div",
-      "indicador-master"
+    let painelIndicadores = document.getElementById(
+      "indicadores-master-ligfood"
     );
 
-    caixa.append(
-      criarElementoLigfood("span", "", rotulo),
-      criarElementoLigfood("strong", "", String(valor))
+    if (!painelIndicadores) {
+
+      painelIndicadores = document.createElement("div");
+
+      painelIndicadores.id = "indicadores-master-ligfood";
+      painelIndicadores.className = "indicadores-master-ligfood";
+
+      const destino =
+        document.getElementById("master-menu-principal") ||
+        document.getElementById("master-painel");
+
+      if (destino) {
+        destino.prepend(painelIndicadores);
+      }
+
+    }
+
+    if (painelIndicadores) {
+
+      painelIndicadores.innerHTML = `
+        <div class="indicador-master">
+          <span>📦 Pedidos pendentes</span>
+          <strong>${pedidosPendentes}</strong>
+        </div>
+
+        <div class="indicador-master">
+          <span>📊 Total de pedidos</span>
+          <strong>${totalPedidos}</strong>
+        </div>
+
+        <div class="indicador-master">
+          <span>🏪 Restaurantes ativos</span>
+          <strong>${restaurantesAtivos}</strong>
+        </div>
+
+        <div class="indicador-master">
+          <span>🍔 Produtos ativos</span>
+          <strong>${produtosAtivos}</strong>
+        </div>
+      `;
+
+    }
+
+    /* =====================================================
+       RESUMO GERAL DE PRODUTOS
+       ===================================================== */
+
+    const totalProdutos = produtos.length;
+
+    const produtosInativos = produtos.filter(p =>
+      p.ativo !== true
+    ).length;
+
+    const restaurantesComProdutos = new Set(
+      produtos
+        .filter(p => p.restaurante_id != null)
+        .map(p => String(p.restaurante_id))
+    ).size;
+
+    const atualizarNumero = (id, valor) => {
+
+      const elemento = document.getElementById(id);
+
+      if (elemento) {
+        elemento.textContent = valor;
+      }
+
+    };
+
+    atualizarNumero("total-produtos-master", totalProdutos);
+    atualizarNumero("produtos-ativos-master", produtosAtivos);
+    atualizarNumero("produtos-inativos-master", produtosInativos);
+    atualizarNumero(
+      "restaurantes-com-produtos-master",
+      restaurantesComProdutos
     );
 
-    indicadores.appendChild(caixa);
+    /* =====================================================
+       DESEMPENHO DOS PEDIDOS
+       ===================================================== */
 
-  });
+    const recebidos = pedidos.filter(p =>
+      ["pending", "received"].includes(p.status)
+    ).length;
 
-  /* ============================================
-     ATUALIZAR RESUMO GERAL DE PRODUTOS
-     ============================================ */
+    const emPreparacao = pedidos.filter(p =>
+      p.status === "preparing"
+    ).length;
 
-  const totalProdutos = produtos.length;
+    const entregues = pedidos.filter(p =>
+      p.status === "delivered"
+    ).length;
 
-  const produtosInativos = produtos.filter(
-    item => item.ativo !== true
-  ).length;
+    const cancelados = pedidos.filter(p =>
+      p.status === "cancelled"
+    ).length;
 
-  const restaurantesComProdutos = new Set(
-    produtos
-      .map(item => item.restaurante_id)
-      .filter(id => id !== null && id !== undefined)
-  ).size;
+    atualizarNumero("desempenho-total", totalPedidos);
+    atualizarNumero("desempenho-recebidos", recebidos);
+    atualizarNumero("desempenho-preparacao", emPreparacao);
+    atualizarNumero("desempenho-entregues", entregues);
+    atualizarNumero("desempenho-cancelados", cancelados);
 
-  /* MOSTRAR OS NÚMEROS NO HTML */
+    /* =====================================================
+       PEDIDOS AGRUPADOS POR RESTAURANTE
+       ===================================================== */
 
-  const campoTotal = document.getElementById(
-    "total-produtos-master"
-  );
+    const listaPorRestaurante = document.getElementById(
+      "pedidosPorRestauranteMaster"
+    );
 
-  const campoAtivos = document.getElementById(
-    "produtos-ativos-master"
-  );
+    if (listaPorRestaurante) {
 
-  const campoInativos = document.getElementById(
-    "produtos-inativos-master"
-  );
+      listaPorRestaurante.replaceChildren();
 
-  const campoRestaurantes = document.getElementById(
-    "restaurantes-com-produtos-master"
-  );
+      const quantidadePorRestaurante = {};
 
-  if (campoTotal) {
-    campoTotal.textContent = totalProdutos;
-  }
+      pedidos.forEach(pedido => {
 
-  if (campoAtivos) {
-    campoAtivos.textContent = ativosProdutos;
-  }
+        if (pedido.restaurante_id == null) {
+          return;
+        }
 
-  if (campoInativos) {
-    campoInativos.textContent = produtosInativos;
-  }
+        const idRestaurante = String(pedido.restaurante_id);
 
-  if (campoRestaurantes) {
-    campoRestaurantes.textContent = restaurantesComProdutos;
+        quantidadePorRestaurante[idRestaurante] =
+          (quantidadePorRestaurante[idRestaurante] || 0) + 1;
+
+      });
+
+      const grupos = Object.entries(quantidadePorRestaurante)
+        .map(([id, quantidade]) => {
+
+          const restaurante = restaurantes.find(r =>
+            String(r.id) === id
+          );
+
+          return {
+            nome: restaurante
+              ? restaurante.nome
+              : "Restaurante #" + id,
+            quantidade: quantidade
+          };
+
+        })
+        .sort((a, b) => b.quantidade - a.quantidade);
+
+      if (grupos.length === 0) {
+
+        const mensagem = document.createElement("p");
+
+        mensagem.textContent = "Ainda não existem pedidos registrados por restaurante.";
+
+        listaPorRestaurante.appendChild(mensagem);
+
+      } else {
+
+        grupos.forEach(grupo => {
+
+          const cartao = document.createElement("div");
+          cartao.className = "pedido-restaurante-desempenho";
+
+          const nome = document.createElement("span");
+          nome.textContent = grupo.nome;
+
+          const quantidade = document.createElement("strong");
+          quantidade.textContent =
+            grupo.quantidade +
+            (grupo.quantidade === 1 ? " pedido" : " pedidos");
+
+          cartao.appendChild(nome);
+          cartao.appendChild(quantidade);
+
+          listaPorRestaurante.appendChild(cartao);
+
+        });
+
+      }
+
+    }
+
+  } catch (erro) {
+
+    console.error(
+      "Erro ao atualizar indicadores do LIGFOOD:",
+      erro
+    );
+
   }
 
 }
