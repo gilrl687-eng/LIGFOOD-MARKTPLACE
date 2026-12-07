@@ -5137,7 +5137,9 @@ async function atualizarIndicadoresMasterLigfood() {
       }
 
     }
-
+     
+    await atualizarFinanceiroMasterLigfood();
+     
   } catch (erro) {
 
     console.error(
@@ -5153,6 +5155,85 @@ async function atualizarIndicadoresMasterLigfood() {
    BLOCO 21 — FIM
    ========================================================= */
 
+
+/* =========================================================
+   BLOCO 21.1 — ATUALIZAÇÃO FINANCEIRA DO MASTER
+   INÍCIO
+   ========================================================= */
+
+async function atualizarFinanceiroMasterLigfood() {
+
+  const banco = obterBancoLigfood();
+
+  if (!banco) return;
+
+  try {
+
+    // Buscar somente pedidos entregues.
+    const { data, error } = await banco
+      .from("pedidos")
+      .select("subtotal,taxa_entrega,desconto,total")
+      .eq("status", "delivered");
+
+    if (error) {
+      console.error("Erro ao buscar dados financeiros:", error);
+      return;
+    }
+
+    const pedidosEntregues = data || [];
+
+    // Somar os valores dos pedidos entregues.
+    let vendas = 0;
+    let fretes = 0;
+    let descontos = 0;
+    let total = 0;
+
+    pedidosEntregues.forEach(pedido => {
+
+      vendas += Number(pedido.subtotal) || 0;
+      fretes += Number(pedido.taxa_entrega) || 0;
+      descontos += Number(pedido.desconto) || 0;
+      total += Number(pedido.total) || 0;
+
+    });
+
+    // Formatar valores em reais.
+    const formatarReais = valor => {
+
+      return valor.toLocaleString("pt-BR", {
+        style: "currency",
+        currency: "BRL"
+      });
+
+    };
+
+    // Atualizar os quatro indicadores financeiros.
+    const atualizarValor = (id, valor) => {
+
+      const elemento = document.getElementById(id);
+
+      if (elemento) {
+        elemento.textContent = formatarReais(valor);
+      }
+
+    };
+
+    atualizarValor("financeiro-vendas", vendas);
+    atualizarValor("financeiro-fretes", fretes);
+    atualizarValor("financeiro-descontos", descontos);
+    atualizarValor("financeiro-total", total);
+
+  } catch (erro) {
+
+    console.error("Erro no painel financeiro:", erro);
+
+  }
+
+}
+
+/* =========================================================
+   BLOCO 21.1 — FIM
+   ========================================================= */
 
 
 
