@@ -5187,6 +5187,29 @@ async function atualizarFinanceiroMasterLigfood() {
       "filtroRestauranteFinanceiro"
     );
 
+     
+    // CONECTAR BOTÃO DE IMPRESSÃO DO RELATÓRIO.
+    const botaoImprimirRelatorio = document.getElementById(
+      "botaoImprimirRelatorioRestaurante"
+    );
+
+    if (
+      botaoImprimirRelatorio &&
+      botaoImprimirRelatorio.dataset.eventoLigfood !== "1"
+    ) {
+
+      botaoImprimirRelatorio.addEventListener(
+        "click",
+        () => {
+          window.print();
+        }
+      );
+
+      botaoImprimirRelatorio.dataset.eventoLigfood = "1";
+
+    }
+
+
     if (
       seletorRelatorio &&
       seletorRelatorio.dataset.eventoLigfood !== "1"
