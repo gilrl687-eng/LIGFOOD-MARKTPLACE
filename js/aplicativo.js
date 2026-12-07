@@ -4092,6 +4092,10 @@ const posicaoRolagem = window.scrollY;
       // ===================================================
 
       const detalhes = document.createElement("details");
+       
+       detalhes.open = restaurantesExpandidos.has(
+  String(restaurante.id)
+);
 
       detalhes.className = "detalhes-restaurante-admin";
       detalhes.style.width = "100%";
