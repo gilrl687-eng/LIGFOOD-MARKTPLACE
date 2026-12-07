@@ -4878,7 +4878,6 @@ function editarProdutoLigfood(produto) {
    ========================================================= */
 
 
-
 /* =========================================================
    BLOCO 21 — INDICADORES E DESEMPENHO DO MASTER
    INÍCIO
@@ -4905,7 +4904,7 @@ async function atualizarIndicadoresMasterLigfood() {
 
       banco
         .from("pedidos")
-        .select("id,status,restaurante_id,subtotal,taxa_entrega,desconto,total")
+        .select("id,status,restaurante_id,subtotal,taxa_entrega,desconto,total"),
 
       banco
         .from("restaurantes")
@@ -4913,7 +4912,7 @@ async function atualizarIndicadoresMasterLigfood() {
 
       banco
         .from("produtos")
-        .select("id,ativo,restaurante_id"),
+        .select("id,ativo,restaurante_id")
 
     ]);
 
@@ -4933,9 +4932,7 @@ async function atualizarIndicadoresMasterLigfood() {
     const restaurantes = resultadoRestaurantes.data || [];
     const produtos = resultadoProdutos.data || [];
 
-    /* =====================================================
-       INDICADORES GERAIS JÁ EXISTENTES
-       ===================================================== */
+    /* INDICADORES GERAIS */
 
     const pedidosPendentes = pedidos.filter(p =>
       ["pending", "received"].includes(p.status)
@@ -4950,8 +4947,6 @@ async function atualizarIndicadoresMasterLigfood() {
     const produtosAtivos = produtos.filter(p =>
       p.ativo === true
     ).length;
-
-    /* CRIAR OU REUTILIZAR O PAINEL DE INDICADORES */
 
     let painelIndicadores = document.getElementById(
       "indicadores-master-ligfood"
@@ -5000,9 +4995,7 @@ async function atualizarIndicadoresMasterLigfood() {
 
     }
 
-    /* =====================================================
-       RESUMO GERAL DE PRODUTOS
-       ===================================================== */
+    /* RESUMO GERAL DE PRODUTOS */
 
     const totalProdutos = produtos.length;
 
@@ -5029,14 +5022,13 @@ async function atualizarIndicadoresMasterLigfood() {
     atualizarNumero("total-produtos-master", totalProdutos);
     atualizarNumero("produtos-ativos-master", produtosAtivos);
     atualizarNumero("produtos-inativos-master", produtosInativos);
+
     atualizarNumero(
       "restaurantes-com-produtos-master",
       restaurantesComProdutos
     );
 
-    /* =====================================================
-       DESEMPENHO DOS PEDIDOS
-       ===================================================== */
+    /* DESEMPENHO DOS PEDIDOS */
 
     const recebidos = pedidos.filter(p =>
       ["pending", "received"].includes(p.status)
@@ -5060,9 +5052,7 @@ async function atualizarIndicadoresMasterLigfood() {
     atualizarNumero("desempenho-entregues", entregues);
     atualizarNumero("desempenho-cancelados", cancelados);
 
-    /* =====================================================
-       PEDIDOS AGRUPADOS POR RESTAURANTE
-       ===================================================== */
+    /* PEDIDOS POR RESTAURANTE */
 
     const listaPorRestaurante = document.getElementById(
       "pedidosPorRestauranteMaster"
@@ -5076,9 +5066,7 @@ async function atualizarIndicadoresMasterLigfood() {
 
       pedidos.forEach(pedido => {
 
-        if (pedido.restaurante_id == null) {
-          return;
-        }
+        if (pedido.restaurante_id == null) return;
 
         const idRestaurante = String(pedido.restaurante_id);
 
@@ -5098,7 +5086,7 @@ async function atualizarIndicadoresMasterLigfood() {
             nome: restaurante
               ? restaurante.nome
               : "Restaurante #" + id,
-            quantidade: quantidade
+            quantidade
           };
 
         })
@@ -5108,7 +5096,8 @@ async function atualizarIndicadoresMasterLigfood() {
 
         const mensagem = document.createElement("p");
 
-        mensagem.textContent = "Ainda não existem pedidos registrados por restaurante.";
+        mensagem.textContent =
+          "Ainda não existem pedidos registrados por restaurante.";
 
         listaPorRestaurante.appendChild(mensagem);
 
@@ -5123,6 +5112,7 @@ async function atualizarIndicadoresMasterLigfood() {
           nome.textContent = grupo.nome;
 
           const quantidade = document.createElement("strong");
+
           quantidade.textContent =
             grupo.quantidade +
             (grupo.quantidade === 1 ? " pedido" : " pedidos");
@@ -5137,9 +5127,11 @@ async function atualizarIndicadoresMasterLigfood() {
       }
 
     }
-     
+
+    /* ATUALIZAR PAINEL FINANCEIRO */
+
     await atualizarFinanceiroMasterLigfood();
-     
+
   } catch (erro) {
 
     console.error(
@@ -5155,6 +5147,8 @@ async function atualizarIndicadoresMasterLigfood() {
    BLOCO 21 — FIM
    ========================================================= */
 
+
+      
 
 /* =========================================================
    BLOCO 21.1 — ATUALIZAÇÃO FINANCEIRA DO MASTER
