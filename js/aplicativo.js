@@ -3411,16 +3411,17 @@ async function excluirRestauranteLigfood(id) {
 
            
 
-
-
-
-
 /* =========================================================
-   BLOCO 18 — CADASTRO DE PRODUTOS
+   BLOCO 18 — CADASTRO PROFISSIONAL DE PRODUTOS
    INÍCIO
    ========================================================= */
 
 function criarFormularioProdutoLigfood(restaurante) {
+
+  // =======================================================
+  // FORMULÁRIO PRINCIPAL
+  // =======================================================
+
   const formulario = criarElementoLigfood(
     "form",
     "form-produto-restaurante"
@@ -3428,97 +3429,451 @@ function criarFormularioProdutoLigfood(restaurante) {
 
   formulario.dataset.restauranteId = restaurante.id;
 
-  formulario.appendChild(criarElementoLigfood(
+  formulario.style.width = "100%";
+  formulario.style.maxWidth = "100%";
+  formulario.style.boxSizing = "border-box";
+  formulario.style.padding = "15px";
+  formulario.style.marginTop = "18px";
+  formulario.style.border = "1px solid #dce8df";
+  formulario.style.borderRadius = "12px";
+  formulario.style.background = "#ffffff";
+
+  // TÍTULO
+
+  const titulo = criarElementoLigfood(
     "h4",
     "",
-    "Adicionar produto ao cardápio"
-  ));
+    "➕ Adicionar produto ao cardápio"
+  );
+
+  titulo.style.color = "#168a45";
+  titulo.style.marginTop = "0";
+  titulo.style.marginBottom = "15px";
+
+  formulario.appendChild(titulo);
+
+  // =======================================================
+  // FUNÇÃO PARA CRIAR CAMPOS ORGANIZADOS
+  // =======================================================
+
+  function criarGrupo(rotulo, campo) {
+
+    const grupo = document.createElement("div");
+
+    grupo.style.width = "100%";
+    grupo.style.minWidth = "0";
+    grupo.style.marginBottom = "14px";
+
+    const label = document.createElement("label");
+
+    label.textContent = rotulo;
+    label.style.display = "block";
+    label.style.fontWeight = "bold";
+    label.style.marginBottom = "6px";
+    label.style.color = "#333";
+
+    campo.style.width = "100%";
+    campo.style.maxWidth = "100%";
+    campo.style.minWidth = "0";
+    campo.style.padding = "12px";
+    campo.style.border = "1px solid #ccc";
+    campo.style.borderRadius = "8px";
+    campo.style.boxSizing = "border-box";
+    campo.style.fontSize = "15px";
+
+    grupo.append(label, campo);
+
+    return grupo;
+  }
+
+  // =======================================================
+  // NOME DO PRODUTO
+  // =======================================================
 
   const nome = document.createElement("input");
+
   nome.type = "text";
   nome.name = "nome";
-  nome.placeholder = "Nome do produto";
+  nome.placeholder = "Ex.: X-Bacon Especial";
+  nome.maxLength = 100;
   nome.required = true;
 
-  const descricao = document.createElement("textarea");
-  descricao.name = "descricao";
-  descricao.placeholder = "Descrição do produto";
+  formulario.appendChild(
+    criarGrupo("Nome do produto *", nome)
+  );
 
-  const preco = document.createElement("input");
-  preco.type = "number";
-  preco.name = "preco";
-  preco.placeholder = "Preço (ex.: 25.90)";
-  preco.min = "0.01";
-  preco.step = "0.01";
-  preco.required = true;
+  // =======================================================
+  // DESCRIÇÃO
+  // =======================================================
+
+  const descricao = document.createElement("textarea");
+
+  descricao.name = "descricao";
+  descricao.placeholder =
+    "Descreva os ingredientes e detalhes do produto...";
+  descricao.rows = 3;
+  descricao.maxLength = 500;
+
+  descricao.style.resize = "vertical";
+
+  formulario.appendChild(
+    criarGrupo("Descrição do produto", descricao)
+  );
+
+  // =======================================================
+  // CATEGORIA PERSONALIZÁVEL
+  // =======================================================
 
   const categoria = document.createElement("input");
+
   categoria.type = "text";
   categoria.name = "categoria";
-  categoria.placeholder = "Categoria (ex.: Pizza, Hambúrguer)";
+  categoria.placeholder = "Escolha ou digite uma categoria";
+  categoria.setAttribute(
+    "list",
+    "produto-categorias-" + restaurante.id
+  );
+  categoria.maxLength = 60;
   categoria.required = true;
 
+  const opcoesCategoria = document.createElement("datalist");
+
+  opcoesCategoria.id =
+    "produto-categorias-" + restaurante.id;
+
+  [
+    "Hambúrguer",
+    "Pizza",
+    "Lanches",
+    "Porções",
+    "Bebidas",
+    "Sobremesas",
+    "Doces",
+    "Açaí",
+    "Salgados",
+    "Comida brasileira",
+    "Marmitas",
+    "Pizzas doces",
+    "Outros"
+  ].forEach(nomeCategoria => {
+
+    const opcao = document.createElement("option");
+
+    opcao.value = nomeCategoria;
+
+    opcoesCategoria.appendChild(opcao);
+
+  });
+
+  formulario.append(
+    criarGrupo("Categoria do produto *", categoria),
+    opcoesCategoria
+  );
+
+  // =======================================================
+  // PREÇO
+  // =======================================================
+
+  const preco = document.createElement("input");
+
+  preco.type = "number";
+  preco.name = "preco";
+  preco.placeholder = "Ex.: 25.90";
+  preco.min = "0.01";
+  preco.step = "0.01";
+  preco.inputMode = "decimal";
+  preco.required = true;
+
+  formulario.appendChild(
+    criarGrupo("Preço de venda (R$) *", preco)
+  );
+
+  // =======================================================
+  // FOTO DO PRODUTO
+  // =======================================================
+
   const imagem = document.createElement("input");
+
   imagem.type = "file";
   imagem.name = "imagem";
   imagem.accept = "image/jpeg,image/png,image/webp";
 
+  const grupoImagem = document.createElement("div");
+
+  grupoImagem.style.width = "100%";
+  grupoImagem.style.marginBottom = "15px";
+
+  const labelImagem = document.createElement("label");
+
+  labelImagem.textContent = "📷 Foto do produto";
+  labelImagem.style.display = "block";
+  labelImagem.style.fontWeight = "bold";
+  labelImagem.style.marginBottom = "6px";
+
+  imagem.style.width = "100%";
+  imagem.style.maxWidth = "100%";
+  imagem.style.boxSizing = "border-box";
+
+  const ajudaImagem = criarElementoLigfood(
+    "p",
+    "",
+    "Formatos aceitos: JPG, PNG ou WEBP. Máximo de 5 MB."
+  );
+
+  ajudaImagem.style.fontSize = "12px";
+  ajudaImagem.style.color = "#666";
+  ajudaImagem.style.margin = "6px 0";
+
+  // ÁREA DE PRÉ-VISUALIZAÇÃO
+
+  const previaImagem = document.createElement("img");
+
+  previaImagem.alt = "Pré-visualização do produto";
+  previaImagem.style.display = "none";
+  previaImagem.style.width = "140px";
+  previaImagem.style.height = "140px";
+  previaImagem.style.objectFit = "cover";
+  previaImagem.style.borderRadius = "12px";
+  previaImagem.style.marginTop = "10px";
+  previaImagem.style.border = "1px solid #ddd";
+
+  let urlTemporariaImagem = "";
+
+  imagem.addEventListener("change", () => {
+
+    if (urlTemporariaImagem) {
+      URL.revokeObjectURL(urlTemporariaImagem);
+      urlTemporariaImagem = "";
+    }
+
+    const arquivo = imagem.files?.[0];
+
+    if (!arquivo) {
+      previaImagem.removeAttribute("src");
+      previaImagem.style.display = "none";
+      return;
+    }
+
+    const tiposPermitidos = [
+      "image/jpeg",
+      "image/png",
+      "image/webp"
+    ];
+
+    if (!tiposPermitidos.includes(arquivo.type)) {
+
+      imagem.value = "";
+
+      previaImagem.style.display = "none";
+
+      informarMensagem(
+        "Formato inválido. Escolha JPG, PNG ou WEBP.",
+        true
+      );
+
+      return;
+    }
+
+    if (arquivo.size > 5 * 1024 * 1024) {
+
+      imagem.value = "";
+
+      previaImagem.style.display = "none";
+
+      informarMensagem(
+        "A imagem deve ter no máximo 5 MB.",
+        true
+      );
+
+      return;
+    }
+
+    urlTemporariaImagem =
+      URL.createObjectURL(arquivo);
+
+    previaImagem.src = urlTemporariaImagem;
+    previaImagem.style.display = "block";
+
+    informarMensagem("", false);
+
+  });
+
+  grupoImagem.append(
+    labelImagem,
+    imagem,
+    ajudaImagem,
+    previaImagem
+  );
+
+  formulario.appendChild(grupoImagem);
+
+  // =======================================================
+  // DISPONIBILIDADE DO PRODUTO
+  // =======================================================
+
+  const grupoDisponibilidade =
+    document.createElement("label");
+
+  grupoDisponibilidade.style.display = "flex";
+  grupoDisponibilidade.style.alignItems = "center";
+  grupoDisponibilidade.style.gap = "9px";
+  grupoDisponibilidade.style.margin = "15px 0";
+  grupoDisponibilidade.style.fontWeight = "bold";
+
+  const disponibilidade = document.createElement("input");
+
+  disponibilidade.type = "checkbox";
+  disponibilidade.name = "ativo";
+  disponibilidade.checked = true;
+
+  disponibilidade.style.width = "19px";
+  disponibilidade.style.height = "19px";
+  disponibilidade.style.flexShrink = "0";
+
+  grupoDisponibilidade.append(
+    disponibilidade,
+    document.createTextNode(
+      "Produto disponível no cardápio"
+    )
+  );
+
+  formulario.appendChild(grupoDisponibilidade);
+
+  // =======================================================
+  // MENSAGEM DE RETORNO
+  // =======================================================
+
+  const mensagem = document.createElement("p");
+
+  mensagem.style.fontSize = "14px";
+  mensagem.style.fontWeight = "bold";
+  mensagem.style.margin = "10px 0";
+  mensagem.setAttribute("role", "status");
+  mensagem.setAttribute("aria-live", "polite");
+
+  function informarMensagem(texto, erro) {
+
+    mensagem.textContent = texto;
+
+    mensagem.style.color = erro
+      ? "#c62828"
+      : "#168a45";
+
+  }
+
+  formulario.appendChild(mensagem);
+
+  // =======================================================
+  // BOTÃO CADASTRAR
+  // =======================================================
+
   const botao = criarElementoLigfood(
     "button",
     "botao-principal",
-    "Cadastrar produto"
+    "➕ CADASTRAR PRODUTO"
   );
 
   botao.type = "submit";
+  botao.style.width = "100%";
+  botao.style.padding = "14px";
+  botao.style.boxSizing = "border-box";
+  botao.style.fontWeight = "bold";
 
-  formulario.append(
-    nome,
-    descricao,
-    preco,
-    categoria,
-    imagem,
-    botao
-  );
+  formulario.appendChild(botao);
+
+  // =======================================================
+  // ENVIAR CADASTRO PARA O SUPABASE
+  // =======================================================
 
   formulario.addEventListener("submit", async evento => {
+
     evento.preventDefault();
 
     const banco = obterBancoLigfood();
-    if (!banco) return;
+
+    if (!banco) {
+      informarMensagem(
+        "Conexão com o banco indisponível.",
+        true
+      );
+      return;
+    }
 
     const nomeProduto = nome.value.trim();
+
     const descricaoProduto = descricao.value.trim();
+
     const precoProduto = Number(preco.value);
+
     const categoriaProduto = categoria.value.trim();
+
     const arquivo = imagem.files?.[0];
 
-    if (!nomeProduto || !categoriaProduto || !precoProduto || precoProduto <= 0) {
-      alert("Preencha nome, categoria e preço válido.");
+    if (
+      !nomeProduto ||
+      !categoriaProduto ||
+      !Number.isFinite(precoProduto) ||
+      precoProduto <= 0
+    ) {
+
+      informarMensagem(
+        "Preencha nome, categoria e preço válido.",
+        true
+      );
+
       return;
     }
 
     botao.disabled = true;
     botao.textContent = "CADASTRANDO...";
+    botao.style.opacity = "0.7";
+
+    informarMensagem(
+      "Preparando o cadastro do produto...",
+      false
+    );
 
     try {
+
       let imagemUrl = "";
 
+      // ENVIAR FOTO, SE EXISTIR
+
       if (arquivo) {
+
+        informarMensagem(
+          "Enviando imagem do produto...",
+          false
+        );
+
         imagemUrl = await enviarImagemLigfood(
           arquivo,
           "produtos"
         );
+
       }
 
+      // DADOS DO PRODUTO
+
       const novoProduto = {
+
         restaurante_id: restaurante.id,
+
         nome: nomeProduto,
+
         descricao: descricaoProduto,
+
         preco: precoProduto,
+
         categoria: categoriaProduto,
+
         imagem_url: imagemUrl,
-        ativo: true
+
+        ativo: disponibilidade.checked
+
       };
+
+      // SALVAR NO BANCO
 
       const { error } = await banco
         .from("produtos")
@@ -3526,31 +3881,68 @@ function criarFormularioProdutoLigfood(restaurante) {
 
       if (error) throw error;
 
+      // LIMPAR FORMULÁRIO
+
       formulario.reset();
 
-      informarMasterLigfood(
-        "Produto cadastrado no restaurante " + restaurante.nome + "."
+      if (urlTemporariaImagem) {
+        URL.revokeObjectURL(urlTemporariaImagem);
+        urlTemporariaImagem = "";
+      }
+
+      previaImagem.removeAttribute("src");
+      previaImagem.style.display = "none";
+
+      informarMensagem(
+        "Produto cadastrado com sucesso!",
+        false
       );
 
+      informarMasterLigfood(
+        "Produto cadastrado no restaurante " +
+        restaurante.nome + "."
+      );
+
+      // ATUALIZAR LISTAS
+
       await carregarRestaurantesAdminLigfood();
+
       await carregarRestaurantes();
 
     } catch (erro) {
-      console.error("Erro ao cadastrar produto:", erro);
-      alert("Não foi possível cadastrar o produto. Confira os dados e a imagem.");
+
+      console.error(
+        "Erro ao cadastrar produto:",
+        erro
+      );
+
+      informarMensagem(
+        "Não foi possível cadastrar. Confira os dados e a imagem.",
+        true
+      );
+
     } finally {
+
       botao.disabled = false;
-      botao.textContent = "Cadastrar produto";
+      botao.textContent = "➕ CADASTRAR PRODUTO";
+      botao.style.opacity = "1";
+
     }
+
   });
 
   return formulario;
 }
 
-
 /* =========================================================
    BLOCO 18 — FIM
    ========================================================= */
+
+
+
+
+
+
 
 
 /* =========================================================
