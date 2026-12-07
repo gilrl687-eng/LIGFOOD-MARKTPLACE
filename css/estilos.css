@@ -2608,3 +2608,50 @@ body.master-aberto {
    ========================================================= */
 
 
+/* =========================================================
+   BLOCO 20 — FILTRO DE PERÍODO FINANCEIRO
+   INÍCIO
+   ========================================================= */
+
+#filtroPeriodoFinanceiro {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  width: 100%;
+  margin: 20px 0;
+  padding: 16px;
+  box-sizing: border-box;
+  background: #f3f9f5;
+  border: 1px solid #dcebe0;
+  border-radius: 13px;
+}
+
+#filtroPeriodoFinanceiro label {
+  color: #096b35;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+#periodoFinanceiro {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 13px;
+  box-sizing: border-box;
+  background: #ffffff;
+  border: 1px solid #cbded0;
+  border-radius: 10px;
+  color: #245b38;
+  font-size: 14px;
+  font-weight: 700;
+  outline: none;
+}
+
+#periodoFinanceiro:focus {
+  border-color: #168a45;
+  box-shadow: 0 0 0 3px rgba(22, 138, 69, 0.12);
+}
+
+/* =========================================================
+   BLOCO 20 — FIM
+   ========================================================= */
+
