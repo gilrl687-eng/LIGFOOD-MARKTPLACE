@@ -5149,7 +5149,6 @@ async function atualizarIndicadoresMasterLigfood() {
 
 
       
-
 /* =========================================================
    BLOCO 21.1 — ATUALIZAÇÃO FINANCEIRA DO MASTER
    INÍCIO
@@ -5176,18 +5175,37 @@ async function atualizarFinanceiroMasterLigfood() {
 
     const pedidosEntregues = data || [];
 
-    // Somar os valores dos pedidos entregues.
+    // Somar os valores financeiros.
     let vendas = 0;
     let fretes = 0;
     let descontos = 0;
     let total = 0;
+    let comissaoLigfood = 0;
+    let valorRestaurantes = 0;
 
     pedidosEntregues.forEach(pedido => {
 
-      vendas += Number(pedido.subtotal) || 0;
-      fretes += Number(pedido.taxa_entrega) || 0;
-      descontos += Number(pedido.desconto) || 0;
-      total += Number(pedido.total) || 0;
+      const subtotal = Number(pedido.subtotal) || 0;
+      const frete = Number(pedido.taxa_entrega) || 0;
+      const desconto = Number(pedido.desconto) || 0;
+      const totalPedido = Number(pedido.total) || 0;
+
+      // Valor dos produtos após os descontos.
+      const baseComissao = Math.max(0, subtotal - desconto);
+
+      // Comissão da plataforma: 10%.
+      const comissao = baseComissao * 0.10;
+
+      // Valor restante dos produtos para o restaurante.
+      const liquidoRestaurante = baseComissao - comissao;
+
+      vendas += subtotal;
+      fretes += frete;
+      descontos += desconto;
+      total += totalPedido;
+
+      comissaoLigfood += comissao;
+      valorRestaurantes += liquidoRestaurante;
 
     });
 
@@ -5201,7 +5219,7 @@ async function atualizarFinanceiroMasterLigfood() {
 
     };
 
-    // Atualizar os quatro indicadores financeiros.
+    // Atualizar os indicadores financeiros.
     const atualizarValor = (id, valor) => {
 
       const elemento = document.getElementById(id);
@@ -5217,6 +5235,10 @@ async function atualizarFinanceiroMasterLigfood() {
     atualizarValor("financeiro-descontos", descontos);
     atualizarValor("financeiro-total", total);
 
+    // Novos indicadores da plataforma.
+    atualizarValor("financeiro-comissao", comissaoLigfood);
+    atualizarValor("financeiro-restaurantes", valorRestaurantes);
+
   } catch (erro) {
 
     console.error("Erro no painel financeiro:", erro);
@@ -5228,6 +5250,7 @@ async function atualizarFinanceiroMasterLigfood() {
 /* =========================================================
    BLOCO 21.1 — FIM
    ========================================================= */
+
 
 
 
