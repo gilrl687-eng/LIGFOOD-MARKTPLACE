@@ -4014,6 +4014,15 @@ async function carregarRestaurantesAdminLigfood() {
 
   if (!banco || !lista) return;
 
+   // PRESERVAR RESTAURANTES ABERTOS E POSIÇÃO DA TELA
+const restaurantesExpandidos = new Set(
+  Array.from(lista.querySelectorAll(".restaurante-admin"))
+    .filter(cartao => cartao.querySelector("details[open]"))
+    .map(cartao => String(cartao.dataset.restauranteId))
+);
+
+const posicaoRolagem = window.scrollY;
+
   lista.innerHTML = "<p>Carregando restaurantes e cardápios...</p>";
 
   try {
