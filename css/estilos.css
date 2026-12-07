@@ -2285,3 +2285,81 @@ body.master-aberto {
    FIM
    ========================================================= */
 
+/* =========================================================
+   LIGFOOD — CARTÕES DO RESUMO DE PRODUTOS MASTER
+   INÍCIO
+   ========================================================= */
+
+#resumoProdutosMaster {
+  margin: 25px 0;
+  padding: 18px;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.05);
+}
+
+#resumoProdutosMaster h3 {
+  margin: 0 0 18px;
+  color: #168a45;
+  font-size: 19px;
+}
+
+.indicadores-produtos {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.indicador-produto {
+  padding: 18px 12px;
+  background: #f5faf6;
+  border: 1px solid #dcefe1;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 9px;
+  min-height: 95px;
+}
+
+.indicador-produto span {
+  color: #52635a;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.indicador-produto strong {
+  color: #168a45;
+  font-size: 27px;
+  font-weight: 800;
+}
+
+/* CELULAR E TELAS PEQUENAS */
+
+@media (max-width: 600px) {
+
+  #resumoProdutosMaster {
+    padding: 13px;
+  }
+
+  .indicadores-produtos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+
+  .indicador-produto {
+    padding: 14px 10px;
+    min-height: 85px;
+  }
+
+  .indicador-produto strong {
+    font-size: 24px;
+  }
+
+}
+
+/* =========================================================
+   LIGFOOD — FIM DOS CARTÕES DO RESUMO MASTER
+   ========================================================= */
+
