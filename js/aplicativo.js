@@ -4369,7 +4369,21 @@ const posicaoRolagem = window.scrollY;
             "produto"
           ));
         }
+         
+        // EDITAR PRODUTO
 
+        const botaoEditarProduto = criarElementoLigfood(
+          "button",
+          "botao-secundario",
+          "✏️ Editar produto"
+        );
+
+        botaoEditarProduto.type = "button";
+
+        botaoEditarProduto.addEventListener("click", () =>
+          editarProdutoLigfood(produto)
+        );
+         
         // ATIVAR / DESATIVAR PRODUTO
 
         const botaoProduto = criarElementoLigfood(
