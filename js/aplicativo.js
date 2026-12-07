@@ -6175,8 +6175,9 @@ async function carregarHistoricoRelatoriosLigfood() {
    ========================================================= */
 
 
+
 /* =========================================================
-   BLOCO 21.3 — CONSULTAR RELATÓRIO FINANCEIRO SALVO
+   BLOCO 21.3 — CONSULTAR E IMPRIMIR RELATÓRIO FINANCEIRO
    INÍCIO
    ========================================================= */
 
@@ -6225,6 +6226,18 @@ async function abrirRelatorioSalvoLigfood(id) {
       ? new Date(relatorio.data_emissao).toLocaleString("pt-BR")
       : "Não informada";
 
+    const nomesPeriodos = {
+      hoje: "Hoje",
+      "7dias": "Últimos 7 dias",
+      "30dias": "Últimos 30 dias",
+      todo: "Todo o período"
+    };
+
+    const periodo =
+      nomesPeriodos[relatorio.periodo] ||
+      relatorio.periodo ||
+      "Não informado";
+
     const pedidos = Array.isArray(dados.pedidos)
       ? dados.pedidos
       : [];
@@ -6261,7 +6274,66 @@ async function abrirRelatorioSalvoLigfood(id) {
     `;
 
     modal.innerHTML = `
-      <div style="
+
+      <style>
+
+        @media print {
+
+          body > *:not(#modalRelatorioSalvoLigfood) {
+            display:none !important;
+          }
+
+          #modalRelatorioSalvoLigfood {
+            position:static !important;
+            inset:auto !important;
+            width:100% !important;
+            height:auto !important;
+            overflow:visible !important;
+            padding:0 !important;
+            margin:0 !important;
+            background:#ffffff !important;
+          }
+
+          #modalRelatorioSalvoLigfood .conteudo-relatorio {
+            width:100% !important;
+            max-width:none !important;
+            margin:0 !important;
+            padding:10px !important;
+            border:0 !important;
+            border-radius:0 !important;
+            box-shadow:none !important;
+          }
+
+          #modalRelatorioSalvoLigfood .botoes-relatorio {
+            display:none !important;
+          }
+
+          #modalRelatorioSalvoLigfood table {
+            width:100% !important;
+            min-width:0 !important;
+            font-size:9px !important;
+          }
+
+          #modalRelatorioSalvoLigfood th,
+          #modalRelatorioSalvoLigfood td {
+            padding:5px !important;
+            overflow-wrap:anywhere !important;
+          }
+
+          #modalRelatorioSalvoLigfood tr {
+            break-inside:avoid;
+          }
+
+          #modalRelatorioSalvoLigfood h2,
+          #modalRelatorioSalvoLigfood h3 {
+            break-after:avoid;
+          }
+
+        }
+
+      </style>
+
+      <div class="conteudo-relatorio" style="
         background:#ffffff;
         max-width:950px;
         margin:20px auto;
@@ -6271,17 +6343,28 @@ async function abrirRelatorioSalvoLigfood(id) {
         color:#26352b;
       ">
 
-        <div style="
+        <div class="botoes-relatorio" style="
           display:flex;
-          justify-content:space-between;
-          align-items:center;
+          justify-content:flex-end;
           gap:10px;
           flex-wrap:wrap;
+          margin-bottom:15px;
         ">
 
-          <h2 style="color:#168a45;margin:0;">
-            📊 Relatório Financeiro
-          </h2>
+          <button
+            type="button"
+            onclick="window.print()"
+            style="
+              background:#168a45;
+              color:white;
+              border:0;
+              padding:11px 16px;
+              border-radius:8px;
+              font-weight:bold;
+            "
+          >
+            📄 Salvar em PDF / Imprimir
+          </button>
 
           <button
             type="button"
@@ -6290,13 +6373,29 @@ async function abrirRelatorioSalvoLigfood(id) {
               background:#b3261e;
               color:white;
               border:0;
-              padding:10px 15px;
+              padding:11px 16px;
               border-radius:8px;
               font-weight:bold;
             "
           >
             ✖ Fechar
           </button>
+
+        </div>
+
+        <div style="text-align:center;">
+
+          <h2 style="color:#168a45;margin-bottom:5px;">
+            LIGFOOD MARKETPLACE
+          </h2>
+
+          <h3 style="margin-top:5px;">
+            RELATÓRIO FINANCEIRO
+          </h3>
+
+          <p style="color:#66756b;">
+            Demonstrativo financeiro do restaurante
+          </p>
 
         </div>
 
@@ -6311,7 +6410,7 @@ async function abrirRelatorioSalvoLigfood(id) {
         </p>
 
         <p><strong>Período:</strong>
-          ${escapar(relatorio.periodo)}
+          ${escapar(periodo)}
         </p>
 
         <p><strong>Data de emissão:</strong>
@@ -6360,7 +6459,10 @@ async function abrirRelatorioSalvoLigfood(id) {
           ">
 
             <thead>
-              <tr style="background:#168a45;color:white;">
+              <tr style="
+                background:#168a45;
+                color:white;
+              ">
                 <th style="padding:10px;">Pedido</th>
                 <th style="padding:10px;">Data</th>
                 <th style="padding:10px;">Produtos</th>
@@ -6384,6 +6486,8 @@ async function abrirRelatorioSalvoLigfood(id) {
 
         </div>
 
+        <hr>
+
         <p style="
           margin-top:20px;
           color:#66756b;
@@ -6391,6 +6495,14 @@ async function abrirRelatorioSalvoLigfood(id) {
           text-align:center;
         ">
           Relatório histórico — dados originais salvos no LIGFOOD.
+        </p>
+
+        <p style="
+          color:#66756b;
+          font-size:11px;
+          text-align:center;
+        ">
+          Documento emitido pelo sistema LIGFOOD Marketplace.
         </p>
 
       </div>
@@ -6425,6 +6537,8 @@ async function abrirRelatorioSalvoLigfood(id) {
    BLOCO 21.3 — FIM
    ========================================================= */
 
+
+          
 
 
 /* =========================================================
