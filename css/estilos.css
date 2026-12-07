@@ -3240,5 +3240,89 @@ body.master-aberto {
 
 /* =========================================================
    BLOCO 27 — FIM
+
+
    ========================================================= */
+
+/* =========================================================
+   BLOCO 28 — HISTÓRICO DE RELATÓRIOS FINANCEIROS
+   INÍCIO
+   ========================================================= */
+
+#historicoRelatoriosFinanceiros {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  margin: 25px 0;
+  padding: 18px;
+  background: #ffffff;
+  border: 1px solid #dcebe0;
+  border-radius: 16px;
+  box-shadow: 0 5px 18px rgba(20, 70, 35, 0.07);
+}
+
+#historicoRelatoriosFinanceiros .tabela-historico-relatorios {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  border: 1px solid #e1ebe3;
+  border-radius: 10px;
+  -webkit-overflow-scrolling: touch;
+}
+
+#historicoRelatoriosFinanceiros table {
+  width: 100%;
+  min-width: 650px;
+  border-collapse: collapse;
+  background: #ffffff;
+}
+
+#historicoRelatoriosFinanceiros th {
+  padding: 12px 9px;
+  background: #168a45;
+  color: #ffffff;
+  font-size: 12px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+#historicoRelatoriosFinanceiros td {
+  padding: 12px 9px;
+  border-bottom: 1px solid #edf2ee;
+  color: #405047;
+  font-size: 12px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+#historicoRelatoriosFinanceiros td button {
+  display: inline-block;
+  position: static;
+  width: auto;
+  max-width: 100%;
+  padding: 9px 12px;
+  border: none;
+  border-radius: 8px;
+  background: #168a45;
+  color: #ffffff;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+#historicoRelatoriosFinanceiros td button:hover {
+  background: #096b35;
+}
+
+@media (max-width: 600px) {
+  #historicoRelatoriosFinanceiros {
+    padding: 12px;
+  }
+}
+
+/* =========================================================
+   BLOCO 28 — FIM
+   ========================================================= */
+
 
