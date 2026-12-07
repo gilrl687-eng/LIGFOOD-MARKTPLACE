@@ -6538,6 +6538,167 @@ async function abrirRelatorioSalvoLigfood(id) {
    ========================================================= */
 
 
+/* =========================================================
+   BLOCO 21.4 — PREPARAR RELATÓRIO PARA IMPRESSÃO E PDF
+   INÍCIO
+   ========================================================= */
+
+function imprimirRelatorioSalvoLigfood() {
+
+  const conteudo = document.querySelector(
+    "#modalRelatorioSalvoLigfood .conteudo-relatorio"
+  );
+
+  if (!conteudo) {
+    alert("Não foi possível localizar o relatório.");
+    return;
+  }
+
+  /* ABRIR PÁGINA EXCLUSIVA PARA IMPRESSÃO */
+  const janela = window.open("", "_blank");
+
+  if (!janela) {
+    alert(
+      "O navegador bloqueou a página de impressão. " +
+      "Permita a abertura de janelas para o site LIGFOOD."
+    );
+    return;
+  }
+
+  /* COPIAR O RELATÓRIO */
+  const copia = conteudo.cloneNode(true);
+
+  /* REMOVER BOTÕES DA VERSÃO IMPRESSA */
+  const botoes = copia.querySelector(".botoes-relatorio");
+
+  if (botoes) {
+    botoes.remove();
+  }
+
+  /* REMOVER ESTILOS INTERNOS DA JANELA ORIGINAL */
+  copia.querySelectorAll("style").forEach(estilo => {
+    estilo.remove();
+  });
+
+  /* PREPARAR DOCUMENTO INDEPENDENTE */
+  const documento = `
+    <!DOCTYPE html>
+    <html lang="pt-BR">
+
+    <head>
+
+      <meta charset="UTF-8">
+
+      <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1"
+      >
+
+      <title>Relatório Financeiro LIGFOOD</title>
+
+      <style>
+
+        * {
+          box-sizing: border-box;
+        }
+
+        body {
+          margin: 0;
+          padding: 20px;
+          background: #ffffff;
+          color: #26352b;
+          font-family: Arial, sans-serif;
+          font-size: 12px;
+        }
+
+        h2 {
+          color: #168a45;
+          font-size: 23px;
+        }
+
+        h3 {
+          font-size: 16px;
+        }
+
+        table {
+          width: 100%;
+          border-collapse: collapse;
+          table-layout: fixed;
+          font-size: 9px;
+        }
+
+        th {
+          background: #168a45 !important;
+          color: #ffffff !important;
+          padding: 7px 4px;
+          border: 1px solid #cccccc;
+          overflow-wrap: anywhere;
+          -webkit-print-color-adjust: exact;
+          print-color-adjust: exact;
+        }
+
+        td {
+          padding: 7px 4px;
+          border: 1px solid #cccccc;
+          overflow-wrap: anywhere;
+        }
+
+        tr {
+          break-inside: avoid;
+        }
+
+        hr {
+          border: 0;
+          border-top: 1px solid #dddddd;
+          margin: 16px 0;
+        }
+
+        @page {
+          size: A4 landscape;
+          margin: 12mm;
+        }
+
+        @media print {
+
+          body {
+            padding: 0;
+          }
+
+        }
+
+      </style>
+
+    </head>
+
+    <body>
+
+      ${copia.innerHTML}
+
+    </body>
+
+    </html>
+  `;
+
+  /* ESCREVER O DOCUMENTO */
+  janela.document.open();
+  janela.document.write(documento);
+  janela.document.close();
+
+  /* AGUARDAR A PÁGINA FICAR PRONTA */
+  janela.onload = function() {
+
+    janela.focus();
+
+    janela.print();
+
+  };
+
+}
+
+/* =========================================================
+   BLOCO 21.4 — FIM
+   ========================================================= */
+
           
 
 
