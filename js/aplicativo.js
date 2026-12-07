@@ -288,27 +288,79 @@ function removerProdutoLigfood(indice) {
    INÍCIO
    ========================================================= */
 
+
+/* =========================================================
+   LIGFOOD — CARRINHO PROFISSIONAL
+   INÍCIO
+   ========================================================= */
+
 function mostrarCarrinhoLigfood() {
   const painel = document.getElementById("carrinhoLigfood");
   if (!painel) return;
 
+  // PRESERVAR DADOS DIGITADOS PELO CLIENTE
+  const idsCampos = [
+    "clienteNome",
+    "clienteTelefone",
+    "clienteRua",
+    "clienteNumero",
+    "clienteBairro",
+    "clienteComplemento",
+    "clientePagamento",
+    "clienteObservacoes"
+  ];
+
+  const valores = {};
+
+  idsCampos.forEach(id => {
+    const campo = painel.querySelector("#" + id);
+    if (campo) valores[id] = campo.value;
+  });
+
+  // PRESERVAR POSIÇÃO DA ROLAGEM
+  const posicaoRolagem = painel.scrollTop;
+
   painel.innerHTML = "";
   painel.hidden = false;
 
-  const cabecalho = criarElementoLigfood("div", "cabecalho-carrinho");
-
-  cabecalho.appendChild(
-    criarElementoLigfood("h2", "", "Meu carrinho")
+  // CABEÇALHO
+  const cabecalho = criarElementoLigfood(
+    "div",
+    "cabecalho-carrinho"
   );
 
-  const fechar = criarElementoLigfood("button", "botao-fechar-carrinho", "✕");
+  const titulo = criarElementoLigfood(
+    "div",
+    "titulo-carrinho"
+  );
+
+  titulo.appendChild(criarElementoLigfood(
+    "h2",
+    "",
+    "Meu carrinho"
+  ));
+
+  titulo.appendChild(criarElementoLigfood(
+    "p",
+    "",
+    "Confira seus produtos antes de finalizar"
+  ));
+
+  const fechar = criarElementoLigfood(
+    "button",
+    "botao-fechar-carrinho",
+    "✕"
+  );
+
   fechar.type = "button";
+  fechar.setAttribute("aria-label", "Fechar carrinho");
   fechar.addEventListener("click", fecharCarrinhoLigfood);
 
-  cabecalho.appendChild(fechar);
+  cabecalho.append(titulo, fechar);
   painel.appendChild(cabecalho);
 
-  if (window.carrinhoLigfood.length === 0) {
+  // CARRINHO VAZIO
+  if (!window.carrinhoLigfood.length) {
     painel.appendChild(criarElementoLigfood(
       "p",
       "carrinho-vazio",
@@ -319,82 +371,181 @@ function mostrarCarrinhoLigfood() {
     return;
   }
 
-  const lista = criarElementoLigfood("div", "lista-itens-carrinho");
+  // IDENTIFICAÇÃO DO RESTAURANTE
+  const restaurante = criarElementoLigfood(
+    "div",
+    "restaurante-carrinho"
+  );
+
+  restaurante.appendChild(criarElementoLigfood(
+    "span",
+    "",
+    "PEDIDO DE"
+  ));
+
+  restaurante.appendChild(criarElementoLigfood(
+    "strong",
+    "",
+    window.carrinhoLigfood[0].restaurante_nome || "Restaurante"
+  ));
+
+  painel.appendChild(restaurante);
+
+  // LISTA DE PRODUTOS
+  const lista = criarElementoLigfood(
+    "div",
+    "lista-itens-carrinho"
+  );
+
   let subtotal = 0;
 
   window.carrinhoLigfood.forEach((produto, indice) => {
-    const quantidade = Number(produto.quantidade || 1);
-    const preco = Number(produto.preco || 0);
-    const totalProduto = preco * quantidade;
+    const quantidade = Math.max(
+      1,
+      Number(produto.quantidade || 1)
+    );
 
+    const preco = Math.max(
+      0,
+      Number(produto.preco || 0)
+    );
+
+    const totalProduto = preco * quantidade;
     subtotal += totalProduto;
 
-    const item = criarElementoLigfood("div", "item-carrinho");
+    const item = criarElementoLigfood(
+      "div",
+      "item-carrinho"
+    );
 
-    item.appendChild(criarElementoLigfood(
+    // FOTO DO PRODUTO
+    if (produto.imagem_url) {
+      const imagem = document.createElement("img");
+      imagem.className = "imagem-item-carrinho";
+      imagem.src = produto.imagem_url;
+      imagem.alt = produto.nome || "Produto";
+      imagem.loading = "lazy";
+      item.appendChild(imagem);
+    }
+
+    const conteudo = criarElementoLigfood(
+      "div",
+      "conteudo-item-carrinho"
+    );
+
+    conteudo.appendChild(criarElementoLigfood(
       "h3",
       "nome-item-carrinho",
       produto.nome
     ));
 
-    item.appendChild(criarElementoLigfood(
+    conteudo.appendChild(criarElementoLigfood(
       "p",
-      "",
+      "preco-unitario-carrinho",
       dinheiroLigfood(preco) + " cada"
     ));
 
+    // CONTROLES DE QUANTIDADE
     const controles = criarElementoLigfood(
       "div",
       "controles-quantidade-carrinho"
     );
 
-    const diminuir = criarElementoLigfood("button", "", "−");
+    const diminuir = criarElementoLigfood(
+      "button",
+      "botao-quantidade",
+      "−"
+    );
+
     diminuir.type = "button";
-    diminuir.addEventListener("click", () =>
-      alterarQuantidadeLigfood(indice, -1)
+    diminuir.setAttribute("aria-label", "Diminuir quantidade");
+
+    diminuir.addEventListener("click", () => {
+      alterarQuantidadeLigfood(indice, -1);
+    });
+
+    const numero = criarElementoLigfood(
+      "span",
+      "numero-quantidade-carrinho",
+      String(quantidade)
     );
 
-    const numero = criarElementoLigfood("span", "", String(quantidade));
+    const aumentar = criarElementoLigfood(
+      "button",
+      "botao-quantidade",
+      "+"
+    );
 
-    const aumentar = criarElementoLigfood("button", "", "+");
     aumentar.type = "button";
-    aumentar.addEventListener("click", () =>
-      alterarQuantidadeLigfood(indice, 1)
-    );
+    aumentar.setAttribute("aria-label", "Aumentar quantidade");
+
+    aumentar.addEventListener("click", () => {
+      alterarQuantidadeLigfood(indice, 1);
+    });
 
     controles.append(diminuir, numero, aumentar);
-    item.appendChild(controles);
 
+    conteudo.appendChild(controles);
+
+    const remover = criarElementoLigfood(
+      "button",
+      "botao-remover-item",
+      "Remover produto"
+    );
+
+    remover.type = "button";
+
+    remover.addEventListener("click", () => {
+      removerProdutoLigfood(indice);
+    });
+
+    conteudo.appendChild(remover);
+    item.appendChild(conteudo);
+
+    // TOTAL DO PRODUTO
     item.appendChild(criarElementoLigfood(
       "strong",
       "total-item-carrinho",
       dinheiroLigfood(totalProduto)
     ));
 
-    const remover = criarElementoLigfood("button", "botao-remover-item", "Remover");
-    remover.type = "button";
-    remover.addEventListener("click", () =>
-      removerProdutoLigfood(indice)
-    );
-
-    item.appendChild(remover);
     lista.appendChild(item);
   });
 
   painel.appendChild(lista);
 
-  const formulario = criarElementoLigfood("div", "formulario-finalizacao");
-
-  formulario.appendChild(
-    criarElementoLigfood("h3", "", "Dados para entrega")
+  // FORMULÁRIO DE ENTREGA
+  const formulario = criarElementoLigfood(
+    "div",
+    "formulario-finalizacao"
   );
 
-  function criarCampo(id, placeholder, tipo = "text", obrigatorio = true) {
+  formulario.appendChild(criarElementoLigfood(
+    "h3",
+    "",
+    "Dados para entrega"
+  ));
+
+  formulario.appendChild(criarElementoLigfood(
+    "p",
+    "subtitulo-formulario-carrinho",
+    "Informe onde deseja receber seu pedido."
+  ));
+
+  function criarCampo(
+    id,
+    placeholder,
+    tipo = "text",
+    obrigatorio = true
+  ) {
     const campo = document.createElement("input");
+
     campo.id = id;
     campo.type = tipo;
     campo.placeholder = placeholder;
     campo.required = obrigatorio;
+    campo.value = valores[id] ?? "";
+
     return campo;
   }
 
@@ -404,10 +555,17 @@ function mostrarCarrinhoLigfood() {
     criarCampo("clienteRua", "Rua ou avenida"),
     criarCampo("clienteNumero", "Número"),
     criarCampo("clienteBairro", "Bairro"),
-    criarCampo("clienteComplemento", "Complemento (opcional)", "text", false)
+    criarCampo(
+      "clienteComplemento",
+      "Complemento (opcional)",
+      "text",
+      false
+    )
   );
 
+  // FORMA DE PAGAMENTO
   const pagamento = document.createElement("select");
+
   pagamento.id = "clientePagamento";
   pagamento.required = true;
 
@@ -423,26 +581,55 @@ function mostrarCarrinhoLigfood() {
     pagamento.appendChild(item);
   });
 
+  pagamento.value = valores.clientePagamento || "";
   formulario.appendChild(pagamento);
 
+  // OBSERVAÇÕES
   const observacoes = document.createElement("textarea");
+
   observacoes.id = "clienteObservacoes";
   observacoes.placeholder = "Observações do pedido (opcional)";
-  formulario.appendChild(observacoes);
+  observacoes.value = valores.clienteObservacoes || "";
 
+  formulario.appendChild(observacoes);
   painel.appendChild(formulario);
 
-  const resumo = criarElementoLigfood("div", "resumo-carrinho");
-  const frete = FRETE_LIGFOOD;
+  // RESUMO FINANCEIRO
+  const resumo = criarElementoLigfood(
+    "div",
+    "resumo-carrinho"
+  );
+
+  const frete = Number(FRETE_LIGFOOD || 0);
+  const total = subtotal + frete;
+
+  resumo.appendChild(criarElementoLigfood(
+    "h3",
+    "",
+    "Resumo do pedido"
+  ));
 
   resumo.append(
-    criarElementoLigfood("p", "", "Subtotal: " + dinheiroLigfood(subtotal)),
-    criarElementoLigfood("p", "", "Entrega: " + dinheiroLigfood(frete)),
-    criarElementoLigfood("h3", "", "Total: " + dinheiroLigfood(subtotal + frete))
+    criarElementoLigfood(
+      "p",
+      "linha-subtotal-carrinho",
+      "Subtotal: " + dinheiroLigfood(subtotal)
+    ),
+    criarElementoLigfood(
+      "p",
+      "linha-frete-carrinho",
+      "Entrega: " + dinheiroLigfood(frete)
+    ),
+    criarElementoLigfood(
+      "strong",
+      "total-geral-carrinho",
+      "TOTAL: " + dinheiroLigfood(total)
+    )
   );
 
   painel.appendChild(resumo);
 
+  // BOTÃO FINALIZAR
   const finalizar = criarElementoLigfood(
     "button",
     "botao-finalizar-pedido",
@@ -450,12 +637,22 @@ function mostrarCarrinhoLigfood() {
   );
 
   finalizar.type = "button";
-  finalizar.addEventListener("click", finalizarPedidoLigfood);
+  finalizar.addEventListener(
+    "click",
+    finalizarPedidoLigfood
+  );
 
   painel.appendChild(finalizar);
+
+  // ATUALIZAR BARRA E POSIÇÃO
   atualizarBarraCarrinhoLigfood();
+  painel.scrollTop = posicaoRolagem;
 }
 
+/* =========================================================
+   LIGFOOD — CARRINHO PROFISSIONAL
+   FIM
+   ========================================================= */
 
 /* =========================================================
    BLOCO 5 — FIM
