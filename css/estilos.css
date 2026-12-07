@@ -2906,3 +2906,64 @@ body.master-aberto {
    ========================================================= */
 
 
+
+
+/* =========================================================
+   BLOCO 23 — INDICADORES DO RELATÓRIO POR RESTAURANTE
+   INÍCIO
+   ========================================================= */
+
+.indicadores-relatorio-restaurante {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 20px 0;
+}
+
+.card-relatorio {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 95px;
+  padding: 16px;
+  box-sizing: border-box;
+  background: #f7fbf8;
+  border: 1px solid #dcebe0;
+  border-left: 4px solid #168a45;
+  border-radius: 12px;
+}
+
+.card-relatorio span {
+  color: #64746a;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.card-relatorio strong {
+  color: #096b35;
+  font-size: 19px;
+  font-weight: 900;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 700px) {
+  .indicadores-relatorio-restaurante {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 360px) {
+  .card-relatorio {
+    padding: 11px;
+  }
+
+  .card-relatorio strong {
+    font-size: 16px;
+  }
+}
+
+/* =========================================================
+   BLOCO 23 — FIM
+   ========================================================= */
+
