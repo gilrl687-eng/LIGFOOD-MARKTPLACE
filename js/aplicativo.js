@@ -6902,11 +6902,47 @@ function imprimirRelatorioSalvoLigfood() {
    ========================================================= */
 
 
+/* =========================================================
+   BLOCO 22 — INICIAR PAINEL MASTER
+   INÍCIO
+   ========================================================= */
 
+let painelMasterIniciadoLigfood = false;
+
+function iniciarPainelMasterLigfood() {
+
+  if (painelMasterIniciadoLigfood) {
+
+    carregarPedidosAdminLigfood(true);
+
+    carregarRestaurantesAdminLigfood();
+
+    return;
+
+  }
+
+  painelMasterIniciadoLigfood = true;
+
+  prepararMenuMasterLigfood();
+
+  iniciarCadastroRestauranteLigfood();
+
+  iniciarBotaoTesteSomLigfood();
+
+  iniciarAtualizacaoPedidosLigfood();
+
+  carregarRestaurantesAdminLigfood();
+
+  atualizarIndicadoresMasterLigfood();
+
+}
 
 /* =========================================================
    BLOCO 22 — FIM
    ========================================================= */
+
+
+
 
 
 /* =========================================================
