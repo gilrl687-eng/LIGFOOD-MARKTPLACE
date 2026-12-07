@@ -4878,98 +4878,169 @@ function editarProdutoLigfood(produto) {
    ========================================================= */
 
 
-
 /* =========================================================
-/*=========================================================
-
-BLOCO 21 — INDICADORES DO PAINEL MASTER
-INÍCIO
-========================================================= */
+   BLOCO 21 — INDICADORES GERAIS DO PAINEL MASTER
+   INÍCIO
+   ========================================================= */
 
 async function atualizarIndicadoresMasterLigfood() {
-const banco = obterBancoLigfood();
-const painel = document.getElementById("master-painel");
 
-if (!banco || !painel) return;
+  const banco = obterBancoLigfood();
+  const painel = document.getElementById("master-painel");
 
-let indicadores = document.getElementById("indicadores-master-ligfood");
+  if (!banco || !painel) return;
 
-if (!indicadores) {
-indicadores = criarElementoLigfood(
-"div",
-"indicadores-master"
-);
+  let indicadores = document.getElementById("indicadores-master-ligfood");
 
-indicadores.id = "indicadores-master-ligfood";  
+  if (!indicadores) {
 
-const menu = document.getElementById("master-menu-principal");  
+    indicadores = criarElementoLigfood(
+      "div",
+      "indicadores-master"
+    );
 
-if (menu) {  
-  menu.insertBefore(indicadores, menu.firstChild);  
-} else {  
-  painel.insertBefore(indicadores, painel.firstChild);  
-}
+    indicadores.id = "indicadores-master-ligfood";
 
-}
+    const menu = document.getElementById("master-menu-principal");
 
-const [
-resultadoPedidos,
-resultadoRestaurantes,
-resultadoProdutos
-] = await Promise.all([
-banco.from("pedidos").select("id,status"),
-banco.from("restaurantes").select("id,ativo"),
-banco.from("produtos").select("id,ativo")
-]);
+    if (menu) {
+      menu.insertBefore(indicadores, menu.firstChild);
+    } else {
+      painel.insertBefore(indicadores, painel.firstChild);
+    }
+  }
 
-if (resultadoPedidos.error) {
-console.error("Erro nos indicadores de pedidos:", resultadoPedidos.error);
-}
+  /* CONSULTAR DADOS DO SUPABASE */
 
-if (resultadoRestaurantes.error) {
-console.error("Erro nos indicadores de restaurantes:", resultadoRestaurantes.error);
-}
+  const [
+    resultadoPedidos,
+    resultadoRestaurantes,
+    resultadoProdutos
+  ] = await Promise.all([
 
-if (resultadoProdutos.error) {
-console.error("Erro nos indicadores de produtos:", resultadoProdutos.error);
-}
+    banco.from("pedidos").select("id,status"),
 
-const pedidos = resultadoPedidos.data || [];
-const restaurantes = resultadoRestaurantes.data || [];
-const produtos = resultadoProdutos.data || [];
+    banco.from("restaurantes").select("id,ativo"),
 
-const pendentes = pedidos.filter(pedido =>
-pedido.status === "pending" || pedido.status === "received"
-).length;
+    banco.from("produtos").select("id,ativo,restaurante_id")
 
-const ativosRestaurantes = restaurantes.filter(item => item.ativo).length;
-const ativosProdutos = produtos.filter(item => item.ativo).length;
+  ]);
 
-indicadores.innerHTML = "";
+  if (resultadoPedidos.error) {
+    console.error("Erro nos indicadores de pedidos:", resultadoPedidos.error);
+  }
 
-const dados = [
-["Pedidos pendentes", pendentes],
-["Total de pedidos", pedidos.length],
-["Restaurantes ativos", ativosRestaurantes],
-["Produtos ativos", ativosProdutos]
-];
+  if (resultadoRestaurantes.error) {
+    console.error("Erro nos indicadores de restaurantes:", resultadoRestaurantes.error);
+  }
 
-dados.forEach(([rotulo, valor]) => {
-const caixa = criarElementoLigfood("div", "indicador-master");
+  if (resultadoProdutos.error) {
+    console.error("Erro nos indicadores de produtos:", resultadoProdutos.error);
+  }
 
-caixa.append(  
-  criarElementoLigfood("span", "", rotulo),  
-  criarElementoLigfood("strong", "", String(valor))  
-);  
+  const pedidos = resultadoPedidos.data || [];
+  const restaurantes = resultadoRestaurantes.data || [];
+  const produtos = resultadoProdutos.data || [];
 
-indicadores.appendChild(caixa);
+  /* CALCULAR INDICADORES ANTIGOS */
 
-});
+  const pendentes = pedidos.filter(pedido =>
+    pedido.status === "pending" ||
+    pedido.status === "received"
+  ).length;
+
+  const ativosRestaurantes = restaurantes.filter(
+    item => item.ativo === true
+  ).length;
+
+  const ativosProdutos = produtos.filter(
+    item => item.ativo === true
+  ).length;
+
+  /* ATUALIZAR INDICADORES GERAIS */
+
+  indicadores.innerHTML = "";
+
+  const dados = [
+    ["Pedidos pendentes", pendentes],
+    ["Total de pedidos", pedidos.length],
+    ["Restaurantes ativos", ativosRestaurantes],
+    ["Produtos ativos", ativosProdutos]
+  ];
+
+  dados.forEach(([rotulo, valor]) => {
+
+    const caixa = criarElementoLigfood(
+      "div",
+      "indicador-master"
+    );
+
+    caixa.append(
+      criarElementoLigfood("span", "", rotulo),
+      criarElementoLigfood("strong", "", String(valor))
+    );
+
+    indicadores.appendChild(caixa);
+
+  });
+
+  /* ============================================
+     ATUALIZAR RESUMO GERAL DE PRODUTOS
+     ============================================ */
+
+  const totalProdutos = produtos.length;
+
+  const produtosInativos = produtos.filter(
+    item => item.ativo !== true
+  ).length;
+
+  const restaurantesComProdutos = new Set(
+    produtos
+      .map(item => item.restaurante_id)
+      .filter(id => id !== null && id !== undefined)
+  ).size;
+
+  /* MOSTRAR OS NÚMEROS NO HTML */
+
+  const campoTotal = document.getElementById(
+    "total-produtos-master"
+  );
+
+  const campoAtivos = document.getElementById(
+    "produtos-ativos-master"
+  );
+
+  const campoInativos = document.getElementById(
+    "produtos-inativos-master"
+  );
+
+  const campoRestaurantes = document.getElementById(
+    "restaurantes-com-produtos-master"
+  );
+
+  if (campoTotal) {
+    campoTotal.textContent = totalProdutos;
+  }
+
+  if (campoAtivos) {
+    campoAtivos.textContent = ativosProdutos;
+  }
+
+  if (campoInativos) {
+    campoInativos.textContent = produtosInativos;
+  }
+
+  if (campoRestaurantes) {
+    campoRestaurantes.textContent = restaurantesComProdutos;
+  }
+
 }
 
 /* =========================================================
-BLOCO 21 — FIM
-========================================================= */
+   BLOCO 21 — FIM
+   ========================================================= */
+
+
 
 
 
