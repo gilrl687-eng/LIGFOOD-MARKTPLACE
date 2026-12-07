@@ -2363,3 +2363,130 @@ body.master-aberto {
    LIGFOOD — FIM DOS CARTÕES DO RESUMO MASTER
    ========================================================= */
 
+
+
+/* =========================================================
+   BLOCO 18 — PAINEL FINANCEIRO PROFISSIONAL
+   INÍCIO
+   ========================================================= */
+
+#painelFinanceiroMaster {
+  width: 100%;
+  margin: 25px 0;
+  padding: 22px;
+  box-sizing: border-box;
+  background: linear-gradient(145deg, #ffffff, #f5faf6);
+  border: 1px solid #dcebe0;
+  border-radius: 18px;
+  box-shadow: 0 5px 18px rgba(20, 70, 35, 0.08);
+}
+
+#painelFinanceiroMaster h3 {
+  margin: 0 0 8px;
+  color: #096b35;
+  font-size: 22px;
+  font-weight: 900;
+}
+
+#painelFinanceiroMaster > p {
+  color: #68766d;
+  font-size: 13px;
+  margin: 5px 0 17px;
+}
+
+.indicadores-financeiros {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 13px;
+  width: 100%;
+}
+
+.indicador-financeiro {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 105px;
+  padding: 17px;
+  box-sizing: border-box;
+  background: #ffffff;
+  border: 1px solid #e1ebe3;
+  border-left: 5px solid #168a45;
+  border-radius: 13px;
+  box-shadow: 0 3px 10px rgba(20, 70, 35, 0.05);
+}
+
+.indicador-financeiro span {
+  color: #68766d;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.indicador-financeiro strong {
+  color: #168a45;
+  font-size: 23px;
+  font-weight: 900;
+  overflow-wrap: anywhere;
+}
+
+/* DESTAQUE DO TOTAL */
+
+.indicador-financeiro:last-child {
+  grid-column: 1 / -1;
+  min-height: 120px;
+  background: linear-gradient(135deg, #168a45, #096b35);
+  border: none;
+  border-left: 5px solid #ffcf66;
+}
+
+.indicador-financeiro:last-child span,
+.indicador-financeiro:last-child strong {
+  color: #ffffff;
+}
+
+.indicador-financeiro:last-child strong {
+  font-size: 29px;
+}
+
+/* ADAPTAÇÃO PARA CELULARES */
+
+@media (max-width: 480px) {
+
+  #painelFinanceiroMaster {
+    padding: 14px;
+    margin: 20px 0;
+    border-radius: 15px;
+  }
+
+  #painelFinanceiroMaster h3 {
+    font-size: 19px;
+  }
+
+  .indicadores-financeiros {
+    gap: 9px;
+  }
+
+  .indicador-financeiro {
+    min-height: 95px;
+    padding: 11px;
+  }
+
+  .indicador-financeiro span {
+    font-size: 11px;
+  }
+
+  .indicador-financeiro strong {
+    font-size: 19px;
+  }
+
+  .indicador-financeiro:last-child strong {
+    font-size: 25px;
+  }
+}
+
+/* =========================================================
+   BLOCO 18 — FIM
+   ========================================================= */
+
