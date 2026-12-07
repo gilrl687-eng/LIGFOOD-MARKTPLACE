@@ -5148,6 +5148,7 @@ async function atualizarIndicadoresMasterLigfood() {
    ========================================================= */
 
 
+      
 
 /* =========================================================
    BLOCO 21.1 — ATUALIZAÇÃO FINANCEIRA DO MASTER
@@ -5194,7 +5195,6 @@ async function atualizarFinanceiroMasterLigfood() {
 
       const inicio = new Date();
 
-      // Considerar o horário local do Brasil.
       inicio.setHours(0, 0, 0, 0);
 
       if (periodo === "7dias") {
@@ -5218,7 +5218,7 @@ async function atualizarFinanceiroMasterLigfood() {
       .eq("status", "delivered")
       .order("criado_em", { ascending: false });
 
-    // APLICAR FILTRO DE DATA, QUANDO NECESSÁRIO.
+    // APLICAR FILTRO DE DATA.
     if (dataInicio) {
       consulta = consulta.gte("criado_em", dataInicio);
     }
@@ -5260,13 +5260,16 @@ async function atualizarFinanceiroMasterLigfood() {
 
     });
 
-    // INICIALIZAR INDICADORES.
+    // INICIALIZAR INDICADORES GERAIS.
     let vendas = 0;
     let fretes = 0;
     let descontos = 0;
     let total = 0;
     let comissaoLigfood = 0;
     let valorRestaurantes = 0;
+
+    // CRIAR AGRUPAMENTO FINANCEIRO POR RESTAURANTE.
+    const resumosPorRestaurante = {};
 
     // FORMATAR VALORES EM REAIS.
     const formatarReais = valor => {
@@ -5322,7 +5325,7 @@ async function atualizarFinanceiroMasterLigfood() {
 
     let linhasHistorico = "";
 
-    // PROCESSAR OS PEDIDOS.
+    // PROCESSAR OS PEDIDOS ENTREGUES.
     pedidosEntregues.forEach(pedido => {
 
       const subtotal = Number(pedido.subtotal) || 0;
@@ -5344,7 +5347,7 @@ async function atualizarFinanceiroMasterLigfood() {
       const liquidoRestaurante =
         baseComissao - comissao;
 
-      // SOMAR INDICADORES.
+      // SOMAR INDICADORES GERAIS.
       vendas += subtotal;
       fretes += frete;
       descontos += desconto;
@@ -5354,9 +5357,36 @@ async function atualizarFinanceiroMasterLigfood() {
       valorRestaurantes += liquidoRestaurante;
 
       // IDENTIFICAR RESTAURANTE.
+      const idRestaurante = String(
+        pedido.restaurante_id ?? "sem-id"
+      );
+
       const nomeRestaurante =
-        mapaRestaurantes[String(pedido.restaurante_id)] ||
-        "Restaurante #" + pedido.restaurante_id;
+        mapaRestaurantes[idRestaurante] ||
+        "Restaurante #" + idRestaurante;
+
+      // CRIAR RESUMO DO RESTAURANTE SE AINDA NÃO EXISTIR.
+      if (!resumosPorRestaurante[idRestaurante]) {
+
+        resumosPorRestaurante[idRestaurante] = {
+          nome: nomeRestaurante,
+          pedidos: 0,
+          vendas: 0,
+          descontos: 0,
+          comissao: 0,
+          liquido: 0
+        };
+
+      }
+
+      // ATUALIZAR RESUMO INDIVIDUAL DO RESTAURANTE.
+      const resumo = resumosPorRestaurante[idRestaurante];
+
+      resumo.pedidos += 1;
+      resumo.vendas += subtotal;
+      resumo.descontos += desconto;
+      resumo.comissao += comissao;
+      resumo.liquido += liquidoRestaurante;
 
       // MONTAR LINHA DO HISTÓRICO.
       linhasHistorico += `
@@ -5420,6 +5450,65 @@ async function atualizarFinanceiroMasterLigfood() {
 
     }
 
+    // ================================================
+    // RESUMO FINANCEIRO POR RESTAURANTE
+    // INÍCIO
+    // ================================================
+
+    const tabelaResumo = document.getElementById(
+      "listaResumoRestaurantesFinanceiro"
+    );
+
+    if (tabelaResumo) {
+
+      // TRANSFORMAR OS RESUMOS EM LISTA.
+      const listaResumos = Object.values(
+        resumosPorRestaurante
+      );
+
+      // ORGANIZAR OS RESTAURANTES PELO NOME.
+      listaResumos.sort((a, b) =>
+        a.nome.localeCompare(b.nome, "pt-BR")
+      );
+
+      // EXIBIR MENSAGEM QUANDO NÃO EXISTIREM VENDAS.
+      if (listaResumos.length === 0) {
+
+        tabelaResumo.innerHTML = `
+          <tr>
+            <td colspan="6">
+              Nenhum faturamento registrado neste período.
+            </td>
+          </tr>
+        `;
+
+      } else {
+
+        // MONTAR AS LINHAS DO RESUMO.
+        tabelaResumo.innerHTML = listaResumos.map(resumo => {
+
+          return `
+            <tr>
+              <td>${escaparHTML(resumo.nome)}</td>
+              <td>${resumo.pedidos}</td>
+              <td>${formatarReais(resumo.vendas)}</td>
+              <td>${formatarReais(resumo.descontos)}</td>
+              <td>${formatarReais(resumo.comissao)}</td>
+              <td>${formatarReais(resumo.liquido)}</td>
+            </tr>
+          `;
+
+        }).join("");
+
+      }
+
+    }
+
+    // ================================================
+    // RESUMO FINANCEIRO POR RESTAURANTE
+    // FIM
+    // ================================================
+
   } catch (erro) {
 
     console.error(
@@ -5434,8 +5523,6 @@ async function atualizarFinanceiroMasterLigfood() {
 /* =========================================================
    BLOCO 21.1 — FIM
    ========================================================= */
-
-
 
 
 
