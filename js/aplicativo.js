@@ -4430,7 +4430,9 @@ const posicaoRolagem = window.scrollY;
       cartao.appendChild(detalhes);
       lista.appendChild(cartao);
     }
-
+// RESTAURAR POSIÇÃO DA TELA APÓS ATUALIZAÇÃO
+window.scrollTo(0, posicaoRolagem);
+     
   } catch (erro) {
     console.error(
       "Erro ao carregar área administrativa:",
