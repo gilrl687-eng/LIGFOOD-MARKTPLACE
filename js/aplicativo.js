@@ -5168,7 +5168,6 @@ async function atualizarFinanceiroMasterLigfood() {
       "periodoFinanceiro"
     );
 
-    // REGISTRAR O EVENTO APENAS UMA VEZ.
     if (
       periodoSelect &&
       periodoSelect.dataset.eventoLigfood !== "1"
@@ -5182,6 +5181,30 @@ async function atualizarFinanceiroMasterLigfood() {
       periodoSelect.dataset.eventoLigfood = "1";
 
     }
+
+    // CONECTAR O SELETOR DO RELATÓRIO DETALHADO.
+    const seletorRelatorio = document.getElementById(
+      "filtroRestauranteFinanceiro"
+    );
+
+    if (
+      seletorRelatorio &&
+      seletorRelatorio.dataset.eventoLigfood !== "1"
+    ) {
+
+      seletorRelatorio.addEventListener(
+        "change",
+        atualizarFinanceiroMasterLigfood
+      );
+
+      seletorRelatorio.dataset.eventoLigfood = "1";
+
+    }
+
+    // GUARDAR RESTAURANTE SELECIONADO.
+    const restauranteSelecionado = seletorRelatorio
+      ? seletorRelatorio.value
+      : "";
 
     // IDENTIFICAR O PERÍODO SELECIONADO.
     const periodo = periodoSelect
@@ -5226,11 +5249,14 @@ async function atualizarFinanceiroMasterLigfood() {
     const { data, error } = await consulta;
 
     if (error) {
+
       console.error(
         "Erro ao buscar pedidos financeiros:",
         error
       );
+
       return;
+
     }
 
     const pedidosEntregues = data || [];
@@ -5244,10 +5270,12 @@ async function atualizarFinanceiroMasterLigfood() {
       .select("id,nome");
 
     if (erroRestaurantes) {
+
       console.error(
         "Erro ao buscar restaurantes:",
         erroRestaurantes
       );
+
     }
 
     // CRIAR MAPA DE RESTAURANTES.
@@ -5259,17 +5287,6 @@ async function atualizarFinanceiroMasterLigfood() {
         restaurante.nome;
 
     });
-
-    // INICIALIZAR INDICADORES GERAIS.
-    let vendas = 0;
-    let fretes = 0;
-    let descontos = 0;
-    let total = 0;
-    let comissaoLigfood = 0;
-    let valorRestaurantes = 0;
-
-    // CRIAR AGRUPAMENTO FINANCEIRO POR RESTAURANTE.
-    const resumosPorRestaurante = {};
 
     // FORMATAR VALORES EM REAIS.
     const formatarReais = valor => {
@@ -5318,6 +5335,71 @@ async function atualizarFinanceiroMasterLigfood() {
 
     };
 
+    // =================================================
+    // PREENCHER SELETOR DE RESTAURANTES
+    // INÍCIO
+    // =================================================
+
+    if (seletorRelatorio) {
+
+      const listaRestaurantes = [...(restaurantes || [])];
+
+      listaRestaurantes.sort((a, b) =>
+        String(a.nome || "").localeCompare(
+          String(b.nome || ""),
+          "pt-BR"
+        )
+      );
+
+      seletorRelatorio.innerHTML = `
+        <option value="">
+          Selecione um restaurante
+        </option>
+      `;
+
+      listaRestaurantes.forEach(restaurante => {
+
+        const opcao = document.createElement("option");
+
+        opcao.value = String(restaurante.id);
+
+        opcao.textContent = restaurante.nome;
+
+        seletorRelatorio.appendChild(opcao);
+
+      });
+
+      // RESTAURAR A SELEÇÃO ANTERIOR.
+      if (
+        restauranteSelecionado &&
+        listaRestaurantes.some(
+          restaurante =>
+            String(restaurante.id) === restauranteSelecionado
+        )
+      ) {
+
+        seletorRelatorio.value = restauranteSelecionado;
+
+      }
+
+    }
+
+    // =================================================
+    // PREENCHER SELETOR DE RESTAURANTES
+    // FIM
+    // =================================================
+
+    // INICIALIZAR INDICADORES GERAIS.
+    let vendas = 0;
+    let fretes = 0;
+    let descontos = 0;
+    let total = 0;
+    let comissaoLigfood = 0;
+    let valorRestaurantes = 0;
+
+    // CRIAR AGRUPAMENTO FINANCEIRO POR RESTAURANTE.
+    const resumosPorRestaurante = {};
+
     // LOCALIZAR A TABELA DO HISTÓRICO.
     const tabelaHistorico = document.getElementById(
       "listaHistoricoFinanceiro"
@@ -5365,7 +5447,7 @@ async function atualizarFinanceiroMasterLigfood() {
         mapaRestaurantes[idRestaurante] ||
         "Restaurante #" + idRestaurante;
 
-      // CRIAR RESUMO DO RESTAURANTE SE AINDA NÃO EXISTIR.
+      // CRIAR RESUMO DO RESTAURANTE SE NÃO EXISTIR.
       if (!resumosPorRestaurante[idRestaurante]) {
 
         resumosPorRestaurante[idRestaurante] = {
@@ -5379,7 +5461,7 @@ async function atualizarFinanceiroMasterLigfood() {
 
       }
 
-      // ATUALIZAR RESUMO INDIVIDUAL DO RESTAURANTE.
+      // ATUALIZAR RESUMO INDIVIDUAL.
       const resumo = resumosPorRestaurante[idRestaurante];
 
       resumo.pedidos += 1;
@@ -5461,17 +5543,14 @@ async function atualizarFinanceiroMasterLigfood() {
 
     if (tabelaResumo) {
 
-      // TRANSFORMAR OS RESUMOS EM LISTA.
       const listaResumos = Object.values(
         resumosPorRestaurante
       );
 
-      // ORGANIZAR OS RESTAURANTES PELO NOME.
       listaResumos.sort((a, b) =>
         a.nome.localeCompare(b.nome, "pt-BR")
       );
 
-      // EXIBIR MENSAGEM QUANDO NÃO EXISTIREM VENDAS.
       if (listaResumos.length === 0) {
 
         tabelaResumo.innerHTML = `
@@ -5484,7 +5563,6 @@ async function atualizarFinanceiroMasterLigfood() {
 
       } else {
 
-        // MONTAR AS LINHAS DO RESUMO.
         tabelaResumo.innerHTML = listaResumos.map(resumo => {
 
           return `
@@ -5509,6 +5587,94 @@ async function atualizarFinanceiroMasterLigfood() {
     // FIM
     // ================================================
 
+
+    // =================================================
+    // RELATÓRIO DETALHADO POR RESTAURANTE
+    // INÍCIO
+    // =================================================
+
+    const tabelaRelatorio = document.getElementById(
+      "listaPedidosRelatorioRestaurante"
+    );
+
+    if (tabelaRelatorio) {
+
+      const idSelecionado = seletorRelatorio
+        ? seletorRelatorio.value
+        : "";
+
+      // EXIGIR A SELEÇÃO DE UM RESTAURANTE.
+      if (!idSelecionado) {
+
+        tabelaRelatorio.innerHTML = `
+          <tr>
+            <td colspan="6">
+              Selecione um restaurante para consultar.
+            </td>
+          </tr>
+        `;
+
+      } else {
+
+        // FILTRAR PEDIDOS DO RESTAURANTE SELECIONADO.
+        const pedidosRestaurante = pedidosEntregues.filter(
+          pedido =>
+            String(pedido.restaurante_id) === idSelecionado
+        );
+
+        if (pedidosRestaurante.length === 0) {
+
+          tabelaRelatorio.innerHTML = `
+            <tr>
+              <td colspan="6">
+                Nenhum pedido entregue deste restaurante no período selecionado.
+              </td>
+            </tr>
+          `;
+
+        } else {
+
+          // MONTAR LINHAS DO RELATÓRIO DETALHADO.
+          tabelaRelatorio.innerHTML = pedidosRestaurante.map(pedido => {
+
+            const subtotal = Number(pedido.subtotal) || 0;
+            const desconto = Number(pedido.desconto) || 0;
+
+            const baseComissao = Math.max(
+              0,
+              subtotal - desconto
+            );
+
+            const comissao =
+              Math.round(baseComissao * 10) / 100;
+
+            const liquidoRestaurante =
+              baseComissao - comissao;
+
+            return `
+              <tr>
+                <td>${formatarData(pedido.criado_em)}</td>
+                <td>#${escaparHTML(pedido.id)}</td>
+                <td>${formatarReais(subtotal)}</td>
+                <td>${formatarReais(desconto)}</td>
+                <td>${formatarReais(comissao)}</td>
+                <td>${formatarReais(liquidoRestaurante)}</td>
+              </tr>
+            `;
+
+          }).join("");
+
+        }
+
+      }
+
+    }
+
+    // =================================================
+    // RELATÓRIO DETALHADO POR RESTAURANTE
+    // FIM
+    // =================================================
+
   } catch (erro) {
 
     console.error(
@@ -5523,6 +5689,7 @@ async function atualizarFinanceiroMasterLigfood() {
 /* =========================================================
    BLOCO 21.1 — FIM
    ========================================================= */
+
 
 
 
