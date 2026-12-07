@@ -2490,3 +2490,121 @@ body.master-aberto {
    BLOCO 18 — FIM
    ========================================================= */
 
+
+
+/* =========================================================
+   BLOCO 19 — HISTÓRICO FINANCEIRO PROFISSIONAL
+   INÍCIO
+   ========================================================= */
+
+#historicoFinanceiroMaster {
+  width: 100%;
+  margin: 25px 0;
+  padding: 22px;
+  box-sizing: border-box;
+  background: #ffffff;
+  border: 1px solid #dcebe0;
+  border-radius: 18px;
+  box-shadow: 0 5px 18px rgba(20, 70, 35, 0.07);
+}
+
+#historicoFinanceiroMaster h3 {
+  margin: 0 0 8px;
+  color: #096b35;
+  font-size: 22px;
+  font-weight: 900;
+}
+
+#historicoFinanceiroMaster > p {
+  margin: 5px 0 18px;
+  color: #68766d;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* ÁREA DA TABELA */
+
+.historico-financeiro-tabela {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid #e1ebe3;
+  border-radius: 12px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.historico-financeiro-tabela table {
+  width: 100%;
+  min-width: 950px;
+  border-collapse: collapse;
+  background: #ffffff;
+}
+
+.historico-financeiro-tabela th {
+  padding: 15px 12px;
+  background: #168a45;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.historico-financeiro-tabela td {
+  padding: 15px 12px;
+  border-bottom: 1px solid #edf2ee;
+  color: #405047;
+  font-size: 13px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.historico-financeiro-tabela tbody tr:nth-child(even) {
+  background: #f7faf8;
+}
+
+.historico-financeiro-tabela tbody tr:hover {
+  background: #edf7f0;
+}
+
+.historico-financeiro-tabela tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* MENSAGEM QUANDO NÃO HÁ VENDAS */
+
+#listaHistoricoFinanceiro td[colspan] {
+  padding: 28px 15px;
+  color: #78877d;
+  text-align: center;
+  font-weight: 600;
+}
+
+/* ADAPTAÇÃO PARA CELULARES */
+
+@media (max-width: 600px) {
+
+  #historicoFinanceiroMaster {
+    padding: 14px;
+    margin: 20px 0;
+    border-radius: 15px;
+  }
+
+  #historicoFinanceiroMaster h3 {
+    font-size: 19px;
+  }
+
+  #historicoFinanceiroMaster > p {
+    font-size: 12px;
+  }
+
+  .historico-financeiro-tabela {
+    border-radius: 10px;
+  }
+
+}
+
+/* =========================================================
+   BLOCO 19 — FIM
+   ========================================================= */
+
+
