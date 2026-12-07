@@ -2077,3 +2077,109 @@ body.master-aberto {
    ========================================================= */
 
 
+/* =========================================================
+   CORREÇÃO — CENTRALIZAÇÃO DO EDITOR E PAINEL MASTER
+   INÍCIO
+   ========================================================= */
+
+/* Evitar que os elementos do Master ultrapassem a tela */
+.area-master,
+#master-painel,
+#listaRestaurantesAdmin,
+.restaurante-admin,
+.form-produto-restaurante {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Centralizar e dimensionar corretamente o painel Master */
+.area-master {
+  width: calc(100% - 24px);
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* Ajustar a lista de restaurantes */
+#listaRestaurantesAdmin {
+  width: 100%;
+}
+
+/* Ajustar os cartões dos restaurantes */
+.restaurante-admin {
+  width: 100%;
+  margin-left: auto;
+  margin-right: auto;
+  overflow-wrap: anywhere;
+}
+
+/* Ajustar os formulários de produtos */
+.form-produto-restaurante {
+  width: 100%;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* Corrigir a janela de edição de restaurante */
+#editor-restaurante-ligfood {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  max-width: none !important;
+  max-height: none !important;
+  box-sizing: border-box !important;
+  padding: 12px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  z-index: 999999 !important;
+}
+
+/* Cartão branco do editor */
+#editor-restaurante-ligfood > div {
+  width: 100% !important;
+  max-width: 550px !important;
+  max-height: calc(100dvh - 24px) !important;
+  min-width: 0 !important;
+  margin: auto !important;
+  padding: 18px !important;
+  box-sizing: border-box !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  overscroll-behavior: contain;
+}
+
+/* Campos do editor não podem ultrapassar o cartão */
+#editor-restaurante-ligfood input,
+#editor-restaurante-ligfood textarea,
+#editor-restaurante-ligfood button {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+/* Ajustes para celulares */
+@media (max-width: 600px) {
+  .area-master {
+    width: calc(100% - 16px);
+    padding: 13px;
+  }
+
+  #editor-restaurante-ligfood {
+    padding: 8px !important;
+  }
+
+  #editor-restaurante-ligfood > div {
+    max-height: calc(100dvh - 16px) !important;
+    padding: 15px !important;
+    border-radius: 12px !important;
+  }
+}
+
+/* =========================================================
+   CORREÇÃO — FIM
+   ========================================================= */
+
