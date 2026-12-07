@@ -5904,6 +5904,127 @@ async function atualizarFinanceiroMasterLigfood() {
 
         }
 
+        // =================================================
+        // SALVAR RELATÓRIO NO HISTÓRICO DO SUPABASE
+        // INÍCIO
+        // =================================================
+
+        const botaoSalvarHistorico = document.getElementById(
+          "botaoSalvarHistoricoRelatorio"
+        );
+
+        if (
+          botaoSalvarHistorico &&
+          botaoSalvarHistorico.dataset.eventoLigfood !== "1"
+        ) {
+
+          botaoSalvarHistorico.addEventListener("click", async () => {
+
+            if (botaoSalvarHistorico.dataset.salvando === "1") {
+              return;
+            }
+
+            if (!idSelecionado || !restaurantePdf || !codigoRelatorio) {
+              alert("Selecione um restaurante antes de salvar.");
+              return;
+            }
+
+            const codigoAtual = codigoRelatorio.textContent.trim();
+
+            if (!codigoAtual) {
+              alert("Não foi possível identificar o código do relatório.");
+              return;
+            }
+
+            botaoSalvarHistorico.dataset.salvando = "1";
+            botaoSalvarHistorico.disabled = true;
+            botaoSalvarHistorico.textContent = "Salvando...";
+
+            try {
+
+              const dadosRelatorio = {
+                total_pedidos: totalPedidosRelatorio,
+                total_vendas: totalVendasRelatorio,
+                total_descontos: totalDescontosRelatorio,
+                total_comissao: totalComissaoRelatorio,
+                total_liquido: totalLiquidoRelatorio,
+
+                pedidos: pedidosRestaurante.map(pedido => {
+
+                  const subtotal = Number(pedido.subtotal) || 0;
+                  const desconto = Number(pedido.desconto) || 0;
+
+                  const baseComissao = Math.max(
+                    0,
+                    subtotal - desconto
+                  );
+
+                  const comissao =
+                    Math.round(baseComissao * 10) / 100;
+
+                  return {
+                    pedido_id: pedido.id,
+                    data: pedido.criado_em,
+                    produtos: subtotal,
+                    desconto: desconto,
+                    comissao: comissao,
+                    liquido: baseComissao - comissao
+                  };
+
+                })
+              };
+
+              const { error: erroSalvar } = await banco
+                .from("relatorios_financeiros")
+                .insert({
+                  codigo: codigoAtual,
+                  restaurante_id: idSelecionado,
+                  nome_restaurante: restaurantePdf.nome,
+                  periodo: periodo,
+                  dados_relatorio: dadosRelatorio
+                });
+
+              if (erroSalvar) {
+
+                if (erroSalvar.code === "23505") {
+                  alert("Este relatório já está salvo no histórico.");
+                } else {
+                  throw erroSalvar;
+                }
+
+              } else {
+
+                alert("Relatório salvo no histórico com sucesso!");
+
+              }
+
+            } catch (erro) {
+
+              console.error("Erro ao salvar relatório:", erro);
+
+              alert(
+                "Não foi possível salvar o relatório. Verifique sua conexão e as permissões do Supabase."
+              );
+
+            } finally {
+
+              botaoSalvarHistorico.disabled = false;
+              botaoSalvarHistorico.textContent = "💾 Salvar no histórico";
+              botaoSalvarHistorico.dataset.salvando = "0";
+
+            }
+
+          });
+
+          botaoSalvarHistorico.dataset.eventoLigfood = "1";
+
+        }
+
+        // =================================================
+        // SALVAR RELATÓRIO NO HISTÓRICO DO SUPABASE
+        // FIM
+        // =================================================
+
       }
 
     }
