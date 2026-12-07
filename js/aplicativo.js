@@ -4074,6 +4074,8 @@ const posicaoRolagem = window.scrollY;
         "restaurante-admin"
       );
 
+       cartao.dataset.restauranteId = String(restaurante.id);
+
       cartao.dataset.nome =
         normalizarCategoriaLigfood(restaurante.nome);
 
