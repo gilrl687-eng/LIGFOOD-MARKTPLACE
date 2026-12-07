@@ -6353,7 +6353,7 @@ async function abrirRelatorioSalvoLigfood(id) {
 
           <button
             type="button"
-            onclick="window.print()"
+            onclick="imprimirRelatorioSalvoLigfood()"
             style="
               background:#168a45;
               color:white;
