@@ -5148,6 +5148,7 @@ async function atualizarIndicadoresMasterLigfood() {
    ========================================================= */
 
 
+
 /* =========================================================
    BLOCO 21.1 — ATUALIZAÇÃO FINANCEIRA DO MASTER
    INÍCIO
@@ -5161,38 +5162,105 @@ async function atualizarFinanceiroMasterLigfood() {
 
   try {
 
-    // BUSCAR SOMENTE PEDIDOS ENTREGUES.
-    const { data, error } = await banco
+    // CONECTAR O FILTRO DE PERÍODO.
+    const periodoSelect = document.getElementById(
+      "periodoFinanceiro"
+    );
+
+    // REGISTRAR O EVENTO APENAS UMA VEZ.
+    if (
+      periodoSelect &&
+      periodoSelect.dataset.eventoLigfood !== "1"
+    ) {
+
+      periodoSelect.addEventListener(
+        "change",
+        atualizarFinanceiroMasterLigfood
+      );
+
+      periodoSelect.dataset.eventoLigfood = "1";
+
+    }
+
+    // IDENTIFICAR O PERÍODO SELECIONADO.
+    const periodo = periodoSelect
+      ? periodoSelect.value
+      : "todo";
+
+    let dataInicio = null;
+
+    // CALCULAR A DATA INICIAL DO PERÍODO.
+    if (periodo !== "todo") {
+
+      const inicio = new Date();
+
+      // Considerar o horário local do Brasil.
+      inicio.setHours(0, 0, 0, 0);
+
+      if (periodo === "7dias") {
+        inicio.setDate(inicio.getDate() - 6);
+      }
+
+      if (periodo === "30dias") {
+        inicio.setDate(inicio.getDate() - 29);
+      }
+
+      dataInicio = inicio.toISOString();
+
+    }
+
+    // BUSCAR PEDIDOS ENTREGUES.
+    let consulta = banco
       .from("pedidos")
-      .select("id,restaurante_id,criado_em,subtotal,taxa_entrega,desconto,total")
+      .select(
+        "id,restaurante_id,criado_em,subtotal,taxa_entrega,desconto,total"
+      )
       .eq("status", "delivered")
       .order("criado_em", { ascending: false });
 
+    // APLICAR FILTRO DE DATA, QUANDO NECESSÁRIO.
+    if (dataInicio) {
+      consulta = consulta.gte("criado_em", dataInicio);
+    }
+
+    const { data, error } = await consulta;
+
     if (error) {
-      console.error("Erro ao buscar pedidos financeiros:", error);
+      console.error(
+        "Erro ao buscar pedidos financeiros:",
+        error
+      );
       return;
     }
 
     const pedidosEntregues = data || [];
 
     // BUSCAR NOMES DOS RESTAURANTES.
-    const { data: restaurantes, error: erroRestaurantes } =
-      await banco
-        .from("restaurantes")
-        .select("id,nome");
+    const {
+      data: restaurantes,
+      error: erroRestaurantes
+    } = await banco
+      .from("restaurantes")
+      .select("id,nome");
 
     if (erroRestaurantes) {
-      console.error("Erro ao buscar restaurantes:", erroRestaurantes);
+      console.error(
+        "Erro ao buscar restaurantes:",
+        erroRestaurantes
+      );
     }
 
-    // CRIAR MAPA DE NOMES DOS RESTAURANTES.
+    // CRIAR MAPA DE RESTAURANTES.
     const mapaRestaurantes = {};
 
     (restaurantes || []).forEach(restaurante => {
-      mapaRestaurantes[String(restaurante.id)] = restaurante.nome;
+
+      mapaRestaurantes[String(restaurante.id)] =
+        restaurante.nome;
+
     });
 
-    // INICIALIZAR VALORES FINANCEIROS.
+    // INICIALIZAR INDICADORES.
     let vendas = 0;
     let fretes = 0;
     let descontos = 0;
@@ -5200,7 +5268,7 @@ async function atualizarFinanceiroMasterLigfood() {
     let comissaoLigfood = 0;
     let valorRestaurantes = 0;
 
-    // FUNÇÕES DE FORMATAÇÃO.
+    // FORMATAR VALORES EM REAIS.
     const formatarReais = valor => {
 
       return Number(valor).toLocaleString("pt-BR", {
@@ -5210,18 +5278,23 @@ async function atualizarFinanceiroMasterLigfood() {
 
     };
 
+    // PROTEGER TEXTOS INSERIDOS NA TABELA.
     const escaparHTML = valor => {
 
-      return String(valor ?? "").replace(/[&<>"']/g, caractere => ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#39;"
-      })[caractere]);
+      return String(valor ?? "").replace(
+        /[&<>"']/g,
+        caractere => ({
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&#39;"
+        })[caractere]
+      );
 
     };
 
+    // FORMATAR DATA DO PEDIDO.
     const formatarData = data => {
 
       if (!data) return "Data não informada";
@@ -5247,10 +5320,9 @@ async function atualizarFinanceiroMasterLigfood() {
       "listaHistoricoFinanceiro"
     );
 
-    // PREPARAR AS LINHAS DO HISTÓRICO.
     let linhasHistorico = "";
 
-    // PROCESSAR CADA PEDIDO ENTREGUE.
+    // PROCESSAR OS PEDIDOS.
     pedidosEntregues.forEach(pedido => {
 
       const subtotal = Number(pedido.subtotal) || 0;
@@ -5259,15 +5331,20 @@ async function atualizarFinanceiroMasterLigfood() {
       const totalPedido = Number(pedido.total) || 0;
 
       // BASE DA COMISSÃO APÓS DESCONTOS.
-      const baseComissao = Math.max(0, subtotal - desconto);
+      const baseComissao = Math.max(
+        0,
+        subtotal - desconto
+      );
 
       // COMISSÃO DE 10%, ARREDONDADA POR PEDIDO.
-      const comissao = Math.round(baseComissao * 10) / 100;
+      const comissao =
+        Math.round(baseComissao * 10) / 100;
 
-      // VALOR LÍQUIDO DOS PRODUTOS PARA O RESTAURANTE.
-      const liquidoRestaurante = baseComissao - comissao;
+      // VALOR LÍQUIDO DOS PRODUTOS DO RESTAURANTE.
+      const liquidoRestaurante =
+        baseComissao - comissao;
 
-      // SOMAR INDICADORES FINANCEIROS.
+      // SOMAR INDICADORES.
       vendas += subtotal;
       fretes += frete;
       descontos += desconto;
@@ -5276,12 +5353,12 @@ async function atualizarFinanceiroMasterLigfood() {
       comissaoLigfood += comissao;
       valorRestaurantes += liquidoRestaurante;
 
-      // IDENTIFICAR O RESTAURANTE.
+      // IDENTIFICAR RESTAURANTE.
       const nomeRestaurante =
         mapaRestaurantes[String(pedido.restaurante_id)] ||
         "Restaurante #" + pedido.restaurante_id;
 
-      // MONTAR LINHA DA TABELA.
+      // MONTAR LINHA DO HISTÓRICO.
       linhasHistorico += `
         <tr>
           <td>${formatarData(pedido.criado_em)}</td>
@@ -5296,7 +5373,7 @@ async function atualizarFinanceiroMasterLigfood() {
 
     });
 
-    // ATUALIZAR OS SEIS INDICADORES FINANCEIROS.
+    // ATUALIZAR INDICADORES FINANCEIROS.
     const atualizarValor = (id, valor) => {
 
       const elemento = document.getElementById(id);
@@ -5311,10 +5388,18 @@ async function atualizarFinanceiroMasterLigfood() {
     atualizarValor("financeiro-fretes", fretes);
     atualizarValor("financeiro-descontos", descontos);
     atualizarValor("financeiro-total", total);
-    atualizarValor("financeiro-comissao", comissaoLigfood);
-    atualizarValor("financeiro-restaurantes", valorRestaurantes);
 
-    // ATUALIZAR HISTÓRICO NA TELA.
+    atualizarValor(
+      "financeiro-comissao",
+      comissaoLigfood
+    );
+
+    atualizarValor(
+      "financeiro-restaurantes",
+      valorRestaurantes
+    );
+
+    // ATUALIZAR HISTÓRICO FINANCEIRO.
     if (tabelaHistorico) {
 
       if (pedidosEntregues.length === 0) {
@@ -5322,7 +5407,7 @@ async function atualizarFinanceiroMasterLigfood() {
         tabelaHistorico.innerHTML = `
           <tr>
             <td colspan="7">
-              Nenhuma venda entregue registrada.
+              Nenhuma venda entregue registrada neste período.
             </td>
           </tr>
         `;
@@ -5337,7 +5422,10 @@ async function atualizarFinanceiroMasterLigfood() {
 
   } catch (erro) {
 
-    console.error("Erro no painel financeiro:", erro);
+    console.error(
+      "Erro no painel financeiro:",
+      erro
+    );
 
   }
 
