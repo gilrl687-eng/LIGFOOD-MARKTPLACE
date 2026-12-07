@@ -5588,6 +5588,7 @@ async function atualizarFinanceiroMasterLigfood() {
     // ================================================
 
 
+
     // =================================================
     // RELATÓRIO DETALHADO POR RESTAURANTE
     // INÍCIO
@@ -5603,8 +5604,62 @@ async function atualizarFinanceiroMasterLigfood() {
         ? seletorRelatorio.value
         : "";
 
-      // EXIGIR A SELEÇÃO DE UM RESTAURANTE.
+      // LOCALIZAR OS INDICADORES.
+      const indicadorPedidos = document.getElementById(
+        "relatorio-total-pedidos"
+      );
+
+      const indicadorVendas = document.getElementById(
+        "relatorio-total-vendas"
+      );
+
+      const indicadorDescontos = document.getElementById(
+        "relatorio-total-descontos"
+      );
+
+      const indicadorComissao = document.getElementById(
+        "relatorio-total-comissao"
+      );
+
+      const indicadorLiquido = document.getElementById(
+        "relatorio-total-liquido"
+      );
+
+      // FUNÇÃO PARA ATUALIZAR OS INDICADORES.
+      const atualizarIndicadoresRelatorio = (
+        quantidade,
+        vendas,
+        descontos,
+        comissao,
+        liquido
+      ) => {
+
+        if (indicadorPedidos) {
+          indicadorPedidos.textContent = quantidade;
+        }
+
+        if (indicadorVendas) {
+          indicadorVendas.textContent = formatarReais(vendas);
+        }
+
+        if (indicadorDescontos) {
+          indicadorDescontos.textContent = formatarReais(descontos);
+        }
+
+        if (indicadorComissao) {
+          indicadorComissao.textContent = formatarReais(comissao);
+        }
+
+        if (indicadorLiquido) {
+          indicadorLiquido.textContent = formatarReais(liquido);
+        }
+
+      };
+
+      // SEM RESTAURANTE SELECIONADO.
       if (!idSelecionado) {
+
+        atualizarIndicadoresRelatorio(0, 0, 0, 0, 0);
 
         tabelaRelatorio.innerHTML = `
           <tr>
@@ -5622,6 +5677,48 @@ async function atualizarFinanceiroMasterLigfood() {
             String(pedido.restaurante_id) === idSelecionado
         );
 
+        // INICIALIZAR TOTAIS DO RESTAURANTE.
+        let totalPedidosRelatorio = 0;
+        let totalVendasRelatorio = 0;
+        let totalDescontosRelatorio = 0;
+        let totalComissaoRelatorio = 0;
+        let totalLiquidoRelatorio = 0;
+
+        // SOMAR OS VALORES DE CADA PEDIDO.
+        pedidosRestaurante.forEach(pedido => {
+
+          const subtotal = Number(pedido.subtotal) || 0;
+          const desconto = Number(pedido.desconto) || 0;
+
+          const baseComissao = Math.max(
+            0,
+            subtotal - desconto
+          );
+
+          const comissao =
+            Math.round(baseComissao * 10) / 100;
+
+          const liquidoRestaurante =
+            baseComissao - comissao;
+
+          totalPedidosRelatorio += 1;
+          totalVendasRelatorio += subtotal;
+          totalDescontosRelatorio += desconto;
+          totalComissaoRelatorio += comissao;
+          totalLiquidoRelatorio += liquidoRestaurante;
+
+        });
+
+        // ATUALIZAR OS CINCO INDICADORES.
+        atualizarIndicadoresRelatorio(
+          totalPedidosRelatorio,
+          totalVendasRelatorio,
+          totalDescontosRelatorio,
+          totalComissaoRelatorio,
+          totalLiquidoRelatorio
+        );
+
+        // EXIBIR MENSAGEM SE NÃO HOUVER PEDIDOS.
         if (pedidosRestaurante.length === 0) {
 
           tabelaRelatorio.innerHTML = `
@@ -5674,6 +5771,7 @@ async function atualizarFinanceiroMasterLigfood() {
     // RELATÓRIO DETALHADO POR RESTAURANTE
     // FIM
     // =================================================
+
 
   } catch (erro) {
 
