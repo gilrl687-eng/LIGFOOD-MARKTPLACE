@@ -4417,7 +4417,8 @@ const posicaoRolagem = window.scrollY;
           excluirProdutoLigfood(produto.id)
         );
 
-        produtoAdmin.append(
+       produtoAdmin.append(
+          botaoEditarProduto,
           botaoProduto,
           botaoExcluirProduto
         );
