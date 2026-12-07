@@ -6539,7 +6539,7 @@ async function abrirRelatorioSalvoLigfood(id) {
 
 
 /* =========================================================
-   BLOCO 21.4 — PREPARAR RELATÓRIO PARA IMPRESSÃO E PDF
+   BLOCO 21.4 — PDF PROFISSIONAL LIGFOOD
    INÍCIO
    ========================================================= */
 
@@ -6554,7 +6554,6 @@ function imprimirRelatorioSalvoLigfood() {
     return;
   }
 
-  /* ABRIR PÁGINA EXCLUSIVA PARA IMPRESSÃO */
   const janela = window.open("", "_blank");
 
   if (!janela) {
@@ -6565,22 +6564,91 @@ function imprimirRelatorioSalvoLigfood() {
     return;
   }
 
-  /* COPIAR O RELATÓRIO */
+  /* COPIAR O RELATÓRIO ORIGINAL */
   const copia = conteudo.cloneNode(true);
 
-  /* REMOVER BOTÕES DA VERSÃO IMPRESSA */
+  /* REMOVER BOTÕES */
   const botoes = copia.querySelector(".botoes-relatorio");
 
-  if (botoes) {
-    botoes.remove();
-  }
+  if (botoes) botoes.remove();
 
-  /* REMOVER ESTILOS INTERNOS DA JANELA ORIGINAL */
+  /* REMOVER ESTILOS ANTIGOS */
   copia.querySelectorAll("style").forEach(estilo => {
     estilo.remove();
   });
 
-  /* PREPARAR DOCUMENTO INDEPENDENTE */
+  /* ORGANIZAR O RESUMO FINANCEIRO */
+  const titulos = Array.from(copia.querySelectorAll("h3"));
+
+  const tituloResumo = titulos.find(titulo =>
+    titulo.textContent.includes("Resumo financeiro")
+  );
+
+  if (tituloResumo) {
+
+    const resumo = document.createElement("div");
+
+    resumo.className = "resumo-financeiro-pdf";
+
+    let elemento = tituloResumo.nextElementSibling;
+
+    while (elemento && elemento.tagName !== "HR" &&
+           !elemento.matches("h3")) {
+
+      const proximo = elemento.nextElementSibling;
+
+      resumo.appendChild(elemento);
+
+      elemento = proximo;
+    }
+
+    tituloResumo.after(resumo);
+
+  }
+
+  /* IDENTIFICAÇÃO INSTITUCIONAL */
+  const cabecalho = document.createElement("div");
+
+  cabecalho.className = "cabecalho-pdf";
+
+  cabecalho.innerHTML = `
+    <div class="marca-pdf">
+      <div class="marca-simbolo">L</div>
+      <div>
+        <strong>LIGFOOD</strong>
+        <span>MARKETPLACE</span>
+      </div>
+    </div>
+
+    <div class="tipo-documento-pdf">
+      <strong>DEMONSTRATIVO FINANCEIRO</strong>
+      <span>Documento de controle e acompanhamento financeiro</span>
+    </div>
+  `;
+
+  copia.insertBefore(cabecalho, copia.firstChild);
+
+  /* RODAPÉ INSTITUCIONAL */
+  const rodape = document.createElement("div");
+
+  rodape.className = "rodape-profissional-pdf";
+
+  rodape.innerHTML = `
+    <div>
+      <strong>LIGFOOD MARKETPLACE</strong>
+      <span>Gestão de pedidos e demonstrativos financeiros</span>
+    </div>
+
+    <div class="rodape-direita-pdf">
+      Documento emitido eletronicamente pelo sistema LIGFOOD.
+      <br>
+      Identificação visual de emissão — não constitui assinatura digital certificada.
+    </div>
+  `;
+
+  copia.appendChild(rodape);
+
+  /* DOCUMENTO PARA IMPRESSÃO */
   const documento = `
     <!DOCTYPE html>
     <html lang="pt-BR">
@@ -6604,20 +6672,123 @@ function imprimirRelatorioSalvoLigfood() {
 
         body {
           margin: 0;
-          padding: 20px;
+          padding: 22px;
           background: #ffffff;
           color: #26352b;
           font-family: Arial, sans-serif;
           font-size: 12px;
         }
 
+        .conteudo-relatorio {
+          max-width: 1100px;
+          margin: auto;
+          padding: 22px;
+          background: #ffffff;
+        }
+
+        .cabecalho-pdf {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 20px;
+          padding: 18px 20px;
+          margin-bottom: 22px;
+          background: #096b35;
+          color: #ffffff;
+          border-radius: 10px;
+          -webkit-print-color-adjust: exact;
+          print-color-adjust: exact;
+        }
+
+        .marca-pdf {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+        }
+
+        .marca-simbolo {
+          width: 43px;
+          height: 43px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          border: 2px solid #ffffff;
+          border-radius: 50%;
+          font-size: 25px;
+          font-weight: bold;
+        }
+
+        .marca-pdf strong {
+          display: block;
+          font-size: 23px;
+          letter-spacing: 1px;
+        }
+
+        .marca-pdf span,
+        .tipo-documento-pdf span {
+          display: block;
+          font-size: 9px;
+          margin-top: 4px;
+        }
+
+        .tipo-documento-pdf {
+          text-align: right;
+        }
+
+        .tipo-documento-pdf strong {
+          font-size: 13px;
+        }
+
         h2 {
           color: #168a45;
-          font-size: 23px;
+          font-size: 20px;
+          margin-bottom: 5px;
         }
 
         h3 {
+          color: #096b35;
+          font-size: 15px;
+          padding-bottom: 7px;
+          border-bottom: 2px solid #dcebe0;
+          margin-top: 20px;
+        }
+
+        p {
+          line-height: 1.5;
+          margin: 9px 0;
+        }
+
+        hr {
+          border: 0;
+          border-top: 1px solid #dcebe0;
+          margin: 18px 0;
+        }
+
+        .resumo-financeiro-pdf {
+          display: grid;
+          grid-template-columns: repeat(2, 1fr);
+          gap: 9px;
+          margin: 12px 0 20px;
+        }
+
+        .resumo-financeiro-pdf p {
+          margin: 0;
+          padding: 12px;
+          background: #f1f7f2;
+          border: 1px solid #dcebe0;
+          border-radius: 7px;
+          -webkit-print-color-adjust: exact;
+          print-color-adjust: exact;
+        }
+
+        .resumo-financeiro-pdf p:last-child {
+          grid-column: 1 / -1;
+          background: #e4f3e8;
+          color: #096b35;
           font-size: 16px;
+          border: 1px solid #b8ddc2;
+          -webkit-print-color-adjust: exact;
+          print-color-adjust: exact;
         }
 
         table {
@@ -6625,32 +6796,58 @@ function imprimirRelatorioSalvoLigfood() {
           border-collapse: collapse;
           table-layout: fixed;
           font-size: 9px;
+          margin-top: 12px;
+        }
+
+        thead {
+          display: table-header-group;
         }
 
         th {
+          padding: 9px 5px;
           background: #168a45 !important;
           color: #ffffff !important;
-          padding: 7px 4px;
-          border: 1px solid #cccccc;
+          border: 1px solid #168a45;
           overflow-wrap: anywhere;
           -webkit-print-color-adjust: exact;
           print-color-adjust: exact;
         }
 
         td {
-          padding: 7px 4px;
-          border: 1px solid #cccccc;
+          padding: 8px 5px;
+          border: 1px solid #dce5de;
           overflow-wrap: anywhere;
+        }
+
+        tbody tr:nth-child(even) {
+          background: #f5f8f5;
+          -webkit-print-color-adjust: exact;
+          print-color-adjust: exact;
         }
 
         tr {
           break-inside: avoid;
         }
 
-        hr {
-          border: 0;
-          border-top: 1px solid #dddddd;
-          margin: 16px 0;
+        .rodape-profissional-pdf {
+          display: flex;
+          justify-content: space-between;
+          gap: 15px;
+          border-top: 2px solid #168a45;
+          padding-top: 12px;
+          margin-top: 25px;
+          color: #66756b;
+          font-size: 9px;
+        }
+
+        .rodape-profissional-pdf strong,
+        .rodape-profissional-pdf span {
+          display: block;
+          margin-bottom: 4px;
+        }
+
+        .rodape-direita-pdf {
+          text-align: right;
         }
 
         @page {
@@ -6664,6 +6861,11 @@ function imprimirRelatorioSalvoLigfood() {
             padding: 0;
           }
 
+          .conteudo-relatorio {
+            max-width: none;
+            padding: 0;
+          }
+
         }
 
       </style>
@@ -6672,19 +6874,19 @@ function imprimirRelatorioSalvoLigfood() {
 
     <body>
 
-      ${copia.innerHTML}
+      ${copia.outerHTML}
 
     </body>
 
     </html>
   `;
 
-  /* ESCREVER O DOCUMENTO */
+  /* ABRIR O DOCUMENTO */
   janela.document.open();
   janela.document.write(documento);
   janela.document.close();
 
-  /* AGUARDAR A PÁGINA FICAR PRONTA */
+  /* AGUARDAR O DOCUMENTO ESTAR PRONTO */
   janela.onload = function() {
 
     janela.focus();
@@ -6699,32 +6901,7 @@ function imprimirRelatorioSalvoLigfood() {
    BLOCO 21.4 — FIM
    ========================================================= */
 
-          
 
-
-/* =========================================================
-   BLOCO 22 — INICIAR PAINEL MASTER
-   INÍCIO
-   ========================================================= */
-
-let painelMasterIniciadoLigfood = false;
-
-function iniciarPainelMasterLigfood() {
-  if (painelMasterIniciadoLigfood) {
-    carregarPedidosAdminLigfood(true);
-    carregarRestaurantesAdminLigfood();
-    return;
-  }
-
-  painelMasterIniciadoLigfood = true;
-
-  prepararMenuMasterLigfood();
-  iniciarCadastroRestauranteLigfood();
-  iniciarBotaoTesteSomLigfood();
-  iniciarAtualizacaoPedidosLigfood();
-  carregarRestaurantesAdminLigfood();
-  atualizarIndicadoresMasterLigfood();
-}
 
 
 /* =========================================================
