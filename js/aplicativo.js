@@ -749,6 +749,12 @@ function adicionarProdutoLigfood(produto, restaurante) {
    INÍCIO
    ========================================================= */
 
+
+/* =========================================================
+   LIGFOOD — FINALIZAÇÃO SEGURA DO PEDIDO
+   INÍCIO
+   ========================================================= */
+
 async function finalizarPedidoLigfood() {
   const banco = obterBancoLigfood();
 
@@ -757,11 +763,15 @@ async function finalizarPedidoLigfood() {
     return;
   }
 
-  if (window.carrinhoLigfood.length === 0) {
+  if (
+    !window.carrinhoLigfood ||
+    window.carrinhoLigfood.length === 0
+  ) {
     alert("Seu carrinho está vazio.");
     return;
   }
 
+  // BUSCAR DADOS DO CLIENTE
   const nome = document.getElementById("clienteNome")?.value.trim();
   const telefone = document.getElementById("clienteTelefone")?.value.trim();
   const rua = document.getElementById("clienteRua")?.value.trim();
@@ -771,56 +781,58 @@ async function finalizarPedidoLigfood() {
   const pagamento = document.getElementById("clientePagamento")?.value;
   const observacoes = document.getElementById("clienteObservacoes")?.value.trim();
 
+  // CONFERIR PREENCHIMENTO
   if (!nome || !telefone || !rua || !numero || !bairro || !pagamento) {
     alert("Preencha nome, telefone, endereço e forma de pagamento.");
     return;
   }
 
-  const subtotal = window.carrinhoLigfood.reduce(
-    (soma, produto) =>
-      soma + Number(produto.preco || 0) * Number(produto.quantidade || 1),
-    0
-  );
-
-  const frete = FRETE_LIGFOOD;
-  const total = subtotal + frete;
-
-// INÍCIO — ENDEREÇO ORGANIZADO
-const endereco = [
-  rua ? "Rua: " + rua : "",
-  numero ? "Nº " + numero : "",
-  bairro ? "Bairro: " + bairro : "",
-  complemento ? "Complemento: " + complemento : ""
-].filter(Boolean).join(" | ");
-// FIM — ENDEREÇO ORGANIZADO
-
-   
-
+  // IDENTIFICAR RESTAURANTE
   const restauranteId = window.carrinhoLigfood[0].restaurante_id;
 
+  if (!restauranteId) {
+    alert("Não foi possível identificar o restaurante do pedido.");
+    return;
+  }
+
+  // MONTAR ENDEREÇO DE ENTREGA
+  const endereco = [
+    "Rua: " + rua,
+    "Nº " + numero,
+    "Bairro: " + bairro,
+    complemento ? "Complemento: " + complemento : ""
+  ].filter(Boolean).join(" | ");
+
+  // ENVIAR SOMENTE ID E QUANTIDADE DOS PRODUTOS
+  // O SUPABASE BUSCARÁ OS NOMES E PREÇOS VERDADEIROS
   const itens = window.carrinhoLigfood.map(produto => ({
     produto_id: produto.id,
-    nome: produto.nome,
-    preco: Number(produto.preco),
     quantidade: Number(produto.quantidade)
   }));
 
+  // MONTAR PEDIDO
+  // OS VALORES FINANCEIROS SERÃO RECALCULADOS NO SUPABASE
   const pedido = {
     restaurante_id: restauranteId,
     nome_cliente: nome,
     telefone_cliente: telefone,
     endereco_entrega: endereco,
-    itens,
-    subtotal,
-    taxa_entrega: frete,
+    itens: itens,
+    subtotal: 0,
+    taxa_entrega: 0,
     desconto: 0,
-    total,
+    total: 0,
     forma_pagamento: pagamento,
     observacoes: observacoes || "",
     status: "pending"
   };
 
+  // EVITAR ENVIO DUPLICADO
   const botao = document.querySelector(".botao-finalizar-pedido");
+
+  if (botao && botao.disabled) {
+    return;
+  }
 
   if (botao) {
     botao.disabled = true;
@@ -828,28 +840,45 @@ const endereco = [
   }
 
   try {
+    // O GATILHO DO SUPABASE VALIDARÁ OS PRODUTOS
+    // E RECALCULARÁ TODOS OS VALORES
     const { error } = await banco
       .from("pedidos")
       .insert([pedido]);
 
-    if (error) throw error;
+    if (error) {
+      throw error;
+    }
 
-    alert("Pedido enviado com sucesso! Obrigado por comprar no LIGFOOD.");
+    alert(
+      "Pedido enviado com sucesso! Obrigado por comprar no LIGFOOD."
+    );
 
+    // LIMPAR CARRINHO APÓS CONFIRMAÇÃO
     window.carrinhoLigfood = [];
+
     fecharCarrinhoLigfood();
     atualizarBarraCarrinhoLigfood();
 
   } catch (erro) {
     console.error("Erro ao enviar pedido:", erro);
-    alert("Não foi possível enviar o pedido. Verifique sua conexão e tente novamente.");
 
+    alert(
+      "Não foi possível enviar o pedido. Verifique sua conexão e tente novamente."
+    );
+
+    // LIBERAR BOTÃO PARA NOVA TENTATIVA
     if (botao) {
       botao.disabled = false;
       botao.textContent = "FINALIZAR PEDIDO";
     }
   }
 }
+
+/* =========================================================
+   LIGFOOD — FINALIZAÇÃO SEGURA DO PEDIDO
+   FIM
+   ========================================================= */
 
 
 /* =========================================================
