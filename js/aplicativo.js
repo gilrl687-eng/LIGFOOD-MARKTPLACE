@@ -2641,7 +2641,10 @@ function pararAtualizacaoPedidosLigfood() {
    INÍCIO
    ========================================================= */
 
+// =========================================================
 // DIAS DISPONÍVEIS PARA FUNCIONAMENTO
+// =========================================================
+
 const diasLigfood = [
   { id: "segunda", nome: "Segunda-feira" },
   { id: "terca", nome: "Terça-feira" },
@@ -2652,7 +2655,10 @@ const diasLigfood = [
   { id: "domingo", nome: "Domingo" }
 ];
 
-// CRIAR SELEÇÃO DOS DIAS NO FORMULÁRIO
+// =========================================================
+// CRIAR SELEÇÃO DOS DIAS NO FORMULÁRIO DE CADASTRO
+// =========================================================
+
 function prepararDiasRestauranteLigfood() {
   const formulario = document.getElementById("form-restaurante");
 
@@ -2671,7 +2677,8 @@ function prepararDiasRestauranteLigfood() {
   titulo.textContent = "Dias de funcionamento";
 
   const explicacao = document.createElement("p");
-  explicacao.textContent = "Selecione os dias em que o restaurante funciona.";
+  explicacao.textContent =
+    "Selecione os dias em que o restaurante funciona.";
 
   area.append(titulo, explicacao);
 
@@ -2692,21 +2699,27 @@ function prepararDiasRestauranteLigfood() {
 
   const horario = document.getElementById("restaurante-abertura");
 
-  if (horario) {
+  if (horario && horario.parentElement) {
     horario.parentElement.insertAdjacentElement("afterend", area);
   } else {
     formulario.appendChild(area);
   }
 }
 
-// LER OS DIAS MARCADOS
+// =========================================================
+// LER OS DIAS MARCADOS NO CADASTRO
+// =========================================================
+
 function obterDiasFuncionamentoLigfood() {
   return Array.from(
     document.querySelectorAll(".dia-funcionamento-ligfood:checked")
   ).map(campo => campo.value);
 }
 
-// INICIAR FORMULÁRIO
+// =========================================================
+// INICIAR FORMULÁRIO DE CADASTRO
+// =========================================================
+
 function iniciarCadastroRestauranteLigfood() {
   const formulario = document.getElementById("form-restaurante");
 
@@ -2739,17 +2752,26 @@ function iniciarCadastroRestauranteLigfood() {
     const dias = obterDiasFuncionamentoLigfood();
 
     if (!nome || !categoria || !endereco || !telefone) {
-      informarMasterLigfood("Preencha nome, categoria, endereço e telefone.", true);
+      informarMasterLigfood(
+        "Preencha nome, categoria, endereço e telefone.",
+        true
+      );
       return;
     }
 
     if (!abertura || !fechamento) {
-      informarMasterLigfood("Informe o horário de abertura e fechamento.", true);
+      informarMasterLigfood(
+        "Informe o horário de abertura e fechamento.",
+        true
+      );
       return;
     }
 
     if (dias.length === 0) {
-      informarMasterLigfood("Selecione pelo menos um dia de funcionamento.", true);
+      informarMasterLigfood(
+        "Selecione pelo menos um dia de funcionamento.",
+        true
+      );
       return;
     }
 
@@ -2810,7 +2832,9 @@ function iniciarCadastroRestauranteLigfood() {
       document.querySelectorAll(".dia-funcionamento-ligfood")
         .forEach(campo => campo.checked = true);
 
-      informarMasterLigfood("Restaurante cadastrado com sucesso!");
+      informarMasterLigfood(
+        "Restaurante cadastrado com sucesso!"
+      );
 
       await carregarRestaurantesAdminLigfood();
       await carregarRestaurantes();
@@ -2832,96 +2856,464 @@ function iniciarCadastroRestauranteLigfood() {
   });
 }
 
-// EDITAR DADOS DO RESTAURANTE
+// =========================================================
+// EDITAR RESTAURANTE — FORMULÁRIO VISUAL
+// =========================================================
+
 async function editarRestauranteLigfood(restaurante) {
   const banco = obterBancoLigfood();
   if (!banco) return;
 
-  const nome = prompt("Nome do restaurante:", restaurante.nome || "");
-  if (nome === null) return;
+  // EVITAR ABRIR DOIS FORMULÁRIOS AO MESMO TEMPO
 
-  const categoria = prompt("Categoria:", restaurante.categoria || "");
-  if (categoria === null) return;
-
-  const descricao = prompt("Descrição:", restaurante.descricao || "");
-  if (descricao === null) return;
-
-  const endereco = prompt("Endereço:", restaurante.endereco || "");
-  if (endereco === null) return;
-
-  const telefone = prompt("Telefone:", restaurante.telefone || "");
-  if (telefone === null) return;
-
-  const abertura = prompt(
-    "Horário de abertura (HH:MM):",
-    (restaurante.horario_abertura || "").slice(0, 5)
+  const editorAnterior = document.getElementById(
+    "editor-restaurante-ligfood"
   );
-  if (abertura === null) return;
 
-  const fechamento = prompt(
-    "Horário de fechamento (HH:MM):",
-    (restaurante.horario_fechamento || "").slice(0, 5)
+  if (editorAnterior) {
+    editorAnterior.remove();
+  }
+
+  // CRIAR FUNDO DO EDITOR
+
+  const fundo = document.createElement("div");
+  fundo.id = "editor-restaurante-ligfood";
+
+  fundo.style.position = "fixed";
+  fundo.style.inset = "0";
+  fundo.style.zIndex = "99999";
+  fundo.style.background = "rgba(0,0,0,0.65)";
+  fundo.style.display = "flex";
+  fundo.style.alignItems = "center";
+  fundo.style.justifyContent = "center";
+  fundo.style.padding = "12px";
+  fundo.style.overflowY = "auto";
+
+  // CARTÃO PRINCIPAL
+
+  const painel = document.createElement("div");
+
+  painel.style.background = "#ffffff";
+  painel.style.width = "100%";
+  painel.style.maxWidth = "550px";
+  painel.style.maxHeight = "94vh";
+  painel.style.overflowY = "auto";
+  painel.style.padding = "20px";
+  painel.style.borderRadius = "16px";
+  painel.style.boxSizing = "border-box";
+  painel.style.boxShadow = "0 8px 30px rgba(0,0,0,0.25)";
+
+  // TÍTULO
+
+  const titulo = document.createElement("h2");
+  titulo.textContent = "✏️ Editar restaurante";
+  titulo.style.marginTop = "0";
+  titulo.style.color = "#168a45";
+
+  const identificacao = document.createElement("p");
+  identificacao.textContent =
+    "Atualize as informações de " + restaurante.nome + ".";
+
+  painel.append(titulo, identificacao);
+
+  // FORMULÁRIO
+
+  const formulario = document.createElement("form");
+  formulario.id = "form-editar-restaurante-ligfood";
+
+  // FUNÇÃO PARA CRIAR CAMPOS
+
+  function criarCampo(rotulo, valor, tipo, obrigatorio) {
+    const grupo = document.createElement("div");
+    grupo.style.marginBottom = "13px";
+
+    const label = document.createElement("label");
+    label.textContent = rotulo;
+    label.style.display = "block";
+    label.style.fontWeight = "bold";
+    label.style.marginBottom = "5px";
+
+    const campo = document.createElement("input");
+    campo.type = tipo;
+    campo.value = valor || "";
+    campo.required = obrigatorio;
+
+    campo.style.width = "100%";
+    campo.style.padding = "12px";
+    campo.style.border = "1px solid #ccc";
+    campo.style.borderRadius = "8px";
+    campo.style.boxSizing = "border-box";
+
+    grupo.append(label, campo);
+    formulario.appendChild(grupo);
+
+    return campo;
+  }
+
+  // NOME
+
+  const campoNome = criarCampo(
+    "Nome do restaurante",
+    restaurante.nome,
+    "text",
+    true
   );
-  if (fechamento === null) return;
+
+  // CATEGORIA
+
+  const campoCategoria = criarCampo(
+    "Categoria",
+    restaurante.categoria,
+    "text",
+    true
+  );
+
+  // DESCRIÇÃO
+
+  const grupoDescricao = document.createElement("div");
+  grupoDescricao.style.marginBottom = "13px";
+
+  const labelDescricao = document.createElement("label");
+  labelDescricao.textContent = "Descrição";
+  labelDescricao.style.display = "block";
+  labelDescricao.style.fontWeight = "bold";
+  labelDescricao.style.marginBottom = "5px";
+
+  const campoDescricao = document.createElement("textarea");
+  campoDescricao.value = restaurante.descricao || "";
+  campoDescricao.rows = 3;
+
+  campoDescricao.style.width = "100%";
+  campoDescricao.style.padding = "12px";
+  campoDescricao.style.border = "1px solid #ccc";
+  campoDescricao.style.borderRadius = "8px";
+  campoDescricao.style.boxSizing = "border-box";
+
+  grupoDescricao.append(labelDescricao, campoDescricao);
+  formulario.appendChild(grupoDescricao);
+
+  // ENDEREÇO
+
+  const campoEndereco = criarCampo(
+    "Endereço completo",
+    restaurante.endereco,
+    "text",
+    true
+  );
+
+  // TELEFONE
+
+  const campoTelefone = criarCampo(
+    "Telefone ou WhatsApp",
+    restaurante.telefone,
+    "tel",
+    true
+  );
+
+  // HORÁRIOS
+
+  const campoAbertura = criarCampo(
+    "Horário de abertura",
+    (restaurante.horario_abertura || "").slice(0, 5),
+    "time",
+    true
+  );
+
+  const campoFechamento = criarCampo(
+    "Horário de fechamento",
+    (restaurante.horario_fechamento || "").slice(0, 5),
+    "time",
+    true
+  );
+
+  // DIAS DE FUNCIONAMENTO
+
+  const areaDias = document.createElement("div");
+
+  areaDias.style.margin = "15px 0";
+  areaDias.style.padding = "13px";
+  areaDias.style.border = "1px solid #ddd";
+  areaDias.style.borderRadius = "10px";
+
+  const tituloDias = document.createElement("strong");
+  tituloDias.textContent = "📅 Dias de funcionamento";
 
   const diasAtuais = Array.isArray(restaurante.dias_funcionamento)
-    ? restaurante.dias_funcionamento.join(",")
-    : "segunda,terca,quarta,quinta,sexta,sabado,domingo";
+    ? restaurante.dias_funcionamento
+    : diasLigfood.map(dia => dia.id);
 
-  const diasTexto = prompt(
-    "Dias de funcionamento, separados por vírgula:\nsegunda, terca, quarta, quinta, sexta, sabado, domingo",
-    diasAtuais
-  );
+  areaDias.appendChild(tituloDias);
 
-  if (diasTexto === null) return;
+  const selecaoDias = [];
 
-  const dias = diasTexto
-    .split(",")
-    .map(dia => dia.trim().toLowerCase())
-    .filter(dia => diasLigfood.some(item => item.id === dia));
+  diasLigfood.forEach(dia => {
+    const linha = document.createElement("label");
 
-  if (!nome.trim() || !categoria.trim() || !endereco.trim() || !telefone.trim()) {
-    alert("Preencha todos os campos obrigatórios.");
-    return;
+    linha.style.display = "block";
+    linha.style.margin = "9px 0";
+
+    const checkbox = document.createElement("input");
+
+    checkbox.type = "checkbox";
+    checkbox.value = dia.id;
+    checkbox.checked = diasAtuais.includes(dia.id);
+
+    checkbox.style.marginRight = "8px";
+
+    linha.append(
+      checkbox,
+      document.createTextNode(dia.nome)
+    );
+
+    areaDias.appendChild(linha);
+    selecaoDias.push(checkbox);
+  });
+
+  formulario.appendChild(areaDias);
+
+  // IMAGENS ATUAIS
+
+  const logoAtual = restaurante.logo_url ||
+                    restaurante.imagem_url || "";
+
+  const capaAtual = restaurante.capa_url || "";
+
+  const informacaoImagens = document.createElement("p");
+
+  informacaoImagens.textContent =
+    "As imagens atuais serão mantidas caso você não escolha outras.";
+
+  informacaoImagens.style.fontSize = "13px";
+  informacaoImagens.style.color = "#666";
+
+  formulario.appendChild(informacaoImagens);
+
+  // NOVO LOGOTIPO
+
+  const campoLogo = document.createElement("div");
+
+  const labelLogo = document.createElement("label");
+  labelLogo.textContent = "🏪 Alterar logotipo";
+  labelLogo.style.display = "block";
+  labelLogo.style.fontWeight = "bold";
+  labelLogo.style.marginBottom = "6px";
+
+  const arquivoLogo = document.createElement("input");
+  arquivoLogo.type = "file";
+  arquivoLogo.accept = "image/jpeg,image/png,image/webp";
+
+  campoLogo.style.marginBottom = "15px";
+  campoLogo.append(labelLogo, arquivoLogo);
+
+  if (logoAtual) {
+    const textoLogo = document.createElement("p");
+    textoLogo.textContent = "Já existe um logotipo cadastrado.";
+    textoLogo.style.fontSize = "12px";
+    campoLogo.appendChild(textoLogo);
   }
 
-  if (!/^\d{2}:\d{2}$/.test(abertura) ||
-      !/^\d{2}:\d{2}$/.test(fechamento)) {
-    alert("Informe os horários no formato HH:MM.");
-    return;
+  formulario.appendChild(campoLogo);
+
+  // NOVA CAPA
+
+  const campoCapa = document.createElement("div");
+
+  const labelCapa = document.createElement("label");
+  labelCapa.textContent = "🖼️ Alterar foto de capa";
+  labelCapa.style.display = "block";
+  labelCapa.style.fontWeight = "bold";
+  labelCapa.style.marginBottom = "6px";
+
+  const arquivoCapa = document.createElement("input");
+  arquivoCapa.type = "file";
+  arquivoCapa.accept = "image/jpeg,image/png,image/webp";
+
+  campoCapa.style.marginBottom = "18px";
+  campoCapa.append(labelCapa, arquivoCapa);
+
+  if (capaAtual) {
+    const textoCapa = document.createElement("p");
+    textoCapa.textContent = "Já existe uma foto de capa cadastrada.";
+    textoCapa.style.fontSize = "12px";
+    campoCapa.appendChild(textoCapa);
   }
 
-  if (dias.length === 0) {
-    alert("Informe pelo menos um dia válido.");
-    return;
+  formulario.appendChild(campoCapa);
+
+  // MENSAGEM DO FORMULÁRIO
+
+  const mensagem = document.createElement("p");
+  mensagem.style.fontWeight = "bold";
+  mensagem.style.fontSize = "14px";
+
+  formulario.appendChild(mensagem);
+
+  // BOTÕES
+
+  const areaBotoes = document.createElement("div");
+
+  areaBotoes.style.display = "flex";
+  areaBotoes.style.flexWrap = "wrap";
+  areaBotoes.style.gap = "10px";
+  areaBotoes.style.marginTop = "15px";
+
+  const botaoSalvar = document.createElement("button");
+
+  botaoSalvar.type = "submit";
+  botaoSalvar.textContent = "💾 SALVAR ALTERAÇÕES";
+  botaoSalvar.style.flex = "1";
+  botaoSalvar.style.padding = "13px";
+  botaoSalvar.style.background = "#168a45";
+  botaoSalvar.style.color = "#fff";
+  botaoSalvar.style.border = "none";
+  botaoSalvar.style.borderRadius = "8px";
+  botaoSalvar.style.fontWeight = "bold";
+
+  const botaoCancelar = document.createElement("button");
+
+  botaoCancelar.type = "button";
+  botaoCancelar.textContent = "CANCELAR";
+  botaoCancelar.style.flex = "1";
+  botaoCancelar.style.padding = "13px";
+  botaoCancelar.style.background = "#eeeeee";
+  botaoCancelar.style.color = "#333";
+  botaoCancelar.style.border = "none";
+  botaoCancelar.style.borderRadius = "8px";
+
+  areaBotoes.append(botaoSalvar, botaoCancelar);
+  formulario.appendChild(areaBotoes);
+
+  // FECHAR EDITOR
+
+  function fecharEditor() {
+    fundo.remove();
   }
 
-  try {
-    const { error } = await banco
-      .from("restaurantes")
-      .update({
-        nome: nome.trim(),
-        categoria: categoria.trim(),
-        descricao: descricao.trim(),
-        endereco: endereco.trim(),
-        telefone: telefone.trim(),
-        horario_abertura: abertura,
-        horario_fechamento: fechamento,
-        dias_funcionamento: dias
-      })
-      .eq("id", restaurante.id);
+  botaoCancelar.addEventListener("click", fecharEditor);
 
-    if (error) throw error;
+  fundo.addEventListener("click", evento => {
+    if (evento.target === fundo) {
+      fecharEditor();
+    }
+  });
 
-    informarMasterLigfood("Dados do restaurante atualizados!");
+  // SALVAR ALTERAÇÕES
 
-    await carregarRestaurantesAdminLigfood();
-    await carregarRestaurantes();
+  formulario.addEventListener("submit", async evento => {
+    evento.preventDefault();
 
-  } catch (erro) {
-    console.error("Erro ao editar restaurante:", erro);
-    informarMasterLigfood("Não foi possível atualizar o restaurante.", true);
-  }
+    const diasSelecionados = selecaoDias
+      .filter(checkbox => checkbox.checked)
+      .map(checkbox => checkbox.value);
+
+    if (diasSelecionados.length === 0) {
+      mensagem.textContent =
+        "Selecione pelo menos um dia de funcionamento.";
+      mensagem.style.color = "#c62828";
+      return;
+    }
+
+    if (!campoNome.value.trim() ||
+        !campoCategoria.value.trim() ||
+        !campoEndereco.value.trim() ||
+        !campoTelefone.value.trim()) {
+      mensagem.textContent =
+        "Preencha todos os campos obrigatórios.";
+      mensagem.style.color = "#c62828";
+      return;
+    }
+
+    if (!campoAbertura.value || !campoFechamento.value) {
+      mensagem.textContent =
+        "Informe os horários de funcionamento.";
+      mensagem.style.color = "#c62828";
+      return;
+    }
+
+    botaoSalvar.disabled = true;
+    botaoCancelar.disabled = true;
+    botaoSalvar.textContent = "SALVANDO...";
+
+    mensagem.textContent = "Atualizando informações...";
+    mensagem.style.color = "#168a45";
+
+    try {
+      const dadosAtualizados = {
+        nome: campoNome.value.trim(),
+        categoria: campoCategoria.value.trim(),
+        descricao: campoDescricao.value.trim(),
+        endereco: campoEndereco.value.trim(),
+        telefone: campoTelefone.value.trim(),
+        horario_abertura: campoAbertura.value,
+        horario_fechamento: campoFechamento.value,
+        dias_funcionamento: diasSelecionados
+      };
+
+      // ENVIAR NOVO LOGOTIPO, SE ESCOLHIDO
+
+      if (arquivoLogo.files?.[0]) {
+        const novaLogo = await enviarImagemLigfood(
+          arquivoLogo.files[0],
+          "restaurantes"
+        );
+
+        dadosAtualizados.logo_url = novaLogo;
+        dadosAtualizados.imagem_url = novaLogo;
+      }
+
+      // ENVIAR NOVA CAPA, SE ESCOLHIDA
+
+      if (arquivoCapa.files?.[0]) {
+        const novaCapa = await enviarImagemLigfood(
+          arquivoCapa.files[0],
+          "restaurantes"
+        );
+
+        dadosAtualizados.capa_url = novaCapa;
+      }
+
+      const { error } = await banco
+        .from("restaurantes")
+        .update(dadosAtualizados)
+        .eq("id", restaurante.id);
+
+      if (error) throw error;
+
+      mensagem.textContent =
+        "Restaurante atualizado com sucesso!";
+
+      mensagem.style.color = "#168a45";
+
+      await carregarRestaurantesAdminLigfood();
+      await carregarRestaurantes();
+
+      fecharEditor();
+
+      informarMasterLigfood(
+        "Dados do restaurante atualizados!"
+      );
+
+    } catch (erro) {
+      console.error("Erro ao editar restaurante:", erro);
+
+      mensagem.textContent =
+        "Não foi possível salvar. Confira os dados e as imagens.";
+
+      mensagem.style.color = "#c62828";
+
+      botaoSalvar.disabled = false;
+      botaoCancelar.disabled = false;
+      botaoSalvar.textContent = "💾 SALVAR ALTERAÇÕES";
+    }
+  });
+
+  // MOSTRAR EDITOR
+
+  painel.appendChild(formulario);
+  fundo.appendChild(painel);
+  document.body.appendChild(fundo);
+
+  painel.scrollTop = 0;
 }
 
 /* =========================================================
@@ -2929,6 +3321,8 @@ async function editarRestauranteLigfood(restaurante) {
    ========================================================= */
 
 
+
+        
 
 /* =========================================================
    BLOCO 17 — GERENCIAR RESTAURANTES
