@@ -5390,6 +5390,38 @@ async function atualizarFinanceiroMasterLigfood() {
 
     }
 
+
+         // =================================================
+    // GERAR CÓDIGO ÚNICO DO RELATÓRIO
+    // INÍCIO
+    // =================================================
+
+    const codigoRelatorio = document.getElementById(
+      "codigoRelatorioLigfood"
+    );
+
+    if (codigoRelatorio) {
+      const agora = new Date();
+
+      const dataCodigo =
+        agora.getFullYear().toString() +
+        String(agora.getMonth() + 1).padStart(2, "0") +
+        String(agora.getDate()).padStart(2, "0");
+
+      const horaCodigo =
+        String(agora.getHours()).padStart(2, "0") +
+        String(agora.getMinutes()).padStart(2, "0") +
+        String(agora.getSeconds()).padStart(2, "0");
+
+      codigoRelatorio.textContent =
+        "LIG-" + dataCodigo + "-" + horaCodigo;
+    }
+
+    // =================================================
+    // GERAR CÓDIGO ÚNICO DO RELATÓRIO
+    // FIM
+    // =================================================
+
     // =================================================
     // PREENCHER CABEÇALHO PROFISSIONAL DO PDF
     // FIM
