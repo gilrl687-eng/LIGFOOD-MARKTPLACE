@@ -1725,14 +1725,48 @@ async function sairMasterLigfood() {
    INÍCIO
    ========================================================= */
 
+  
+/* =========================================================
+   LIGFOOD — MENU MASTER COM MEMÓRIA DA ÚLTIMA SEÇÃO
+   INÍCIO
+   ========================================================= */
+
 function prepararMenuMasterLigfood() {
   const painel = document.getElementById("master-painel");
-  if (!painel || document.getElementById("master-menu-principal")) return;
 
+  if (!painel || document.getElementById("master-menu-principal")) {
+    return;
+  }
+
+  // CHAVE PARA LEMBRAR A ÚLTIMA SEÇÃO NESTE APARELHO
+  const chaveMemoria = "ligfoodMasterSecaoAtiva";
+
+  function salvarSecao(secao) {
+    try {
+      localStorage.setItem(chaveMemoria, secao);
+    } catch (erro) {
+      console.warn("Não foi possível salvar a seção Master:", erro);
+    }
+  }
+
+  function recuperarSecao() {
+    try {
+      return localStorage.getItem(chaveMemoria) || "menu";
+    } catch (erro) {
+      return "menu";
+    }
+  }
+
+  // MENU PRINCIPAL
   const menu = criarElementoLigfood("div", "master-menu-principal");
   menu.id = "master-menu-principal";
 
-  const titulo = criarElementoLigfood("h3", "", "Central de administração");
+  const titulo = criarElementoLigfood(
+    "h3",
+    "",
+    "Central de administração"
+  );
+
   const descricao = criarElementoLigfood(
     "p",
     "",
@@ -1759,12 +1793,14 @@ function prepararMenuMasterLigfood() {
   botoes.append(botaoPedidos, botaoRestaurantes);
   menu.append(titulo, descricao, botoes);
 
+  // ÁREAS ADMINISTRATIVAS
   const areaPedidos = criarElementoLigfood("div", "master-subarea");
   areaPedidos.id = "master-area-pedidos";
 
   const areaRestaurantes = criarElementoLigfood("div", "master-subarea");
   areaRestaurantes.id = "master-area-restaurantes";
 
+  // BOTÕES DE VOLTAR
   const botaoVoltarPedidos = criarElementoLigfood(
     "button",
     "botao-secundario",
@@ -1780,55 +1816,104 @@ function prepararMenuMasterLigfood() {
   botaoVoltarPedidos.type = "button";
   botaoVoltarRestaurantes.type = "button";
 
+  // LOCALIZAR ELEMENTOS EXISTENTES
   const alerta = document.getElementById("area-alerta-pedidos");
   const listaPedidos = document.getElementById("listaPedidosAdmin");
   const formulario = document.getElementById("form-restaurante");
   const listaRestaurantes = document.getElementById("listaRestaurantesAdmin");
   const sair = document.getElementById("master-sair");
 
+  // ORGANIZAR ÁREA DE PEDIDOS
   if (alerta) areaPedidos.appendChild(alerta);
   if (listaPedidos) areaPedidos.appendChild(listaPedidos);
 
+  // ORGANIZAR ÁREA DE RESTAURANTES
   if (formulario) areaRestaurantes.appendChild(formulario);
   if (listaRestaurantes) areaRestaurantes.appendChild(listaRestaurantes);
 
   areaPedidos.prepend(botaoVoltarPedidos);
   areaRestaurantes.prepend(botaoVoltarRestaurantes);
 
+  // INSERIR AS ÁREAS NO PAINEL
   painel.insertBefore(menu, painel.firstChild);
   painel.insertBefore(areaPedidos, menu.nextSibling);
   painel.insertBefore(areaRestaurantes, areaPedidos.nextSibling);
 
+  // MOSTRAR MENU PRINCIPAL
   function mostrarMenu() {
+    salvarSecao("menu");
+
     menu.style.display = "block";
     areaPedidos.style.display = "none";
     areaRestaurantes.style.display = "none";
   }
 
-  botaoPedidos.addEventListener("click", () => {
+  // ABRIR PEDIDOS
+  function mostrarPedidos() {
+    salvarSecao("pedidos");
+
     menu.style.display = "none";
     areaPedidos.style.display = "block";
     areaRestaurantes.style.display = "none";
-    carregarPedidosAdminLigfood();
-  });
 
-  botaoRestaurantes.addEventListener("click", () => {
+    carregarPedidosAdminLigfood();
+  }
+
+  // ABRIR RESTAURANTES
+  function mostrarRestaurantes() {
+    salvarSecao("restaurantes");
+
     menu.style.display = "none";
     areaPedidos.style.display = "none";
     areaRestaurantes.style.display = "block";
+
     carregarRestaurantesAdminLigfood();
-  });
-
-  botaoVoltarPedidos.addEventListener("click", mostrarMenu);
-  botaoVoltarRestaurantes.addEventListener("click", mostrarMenu);
-
-  if (sair) {
-    sair.addEventListener("click", sairMasterLigfood);
   }
 
-  mostrarMenu();
+  // EVENTOS DOS BOTÕES
+  botaoPedidos.addEventListener("click", mostrarPedidos);
+
+  botaoRestaurantes.addEventListener(
+    "click",
+    mostrarRestaurantes
+  );
+
+  botaoVoltarPedidos.addEventListener("click", mostrarMenu);
+
+  botaoVoltarRestaurantes.addEventListener(
+    "click",
+    mostrarMenu
+  );
+
+  // LIMPAR MEMÓRIA AO SAIR DO MASTER
+  if (sair) {
+    sair.addEventListener("click", () => {
+      try {
+        localStorage.removeItem(chaveMemoria);
+      } catch (erro) {
+        console.warn("Não foi possível limpar a memória Master:", erro);
+      }
+
+      sairMasterLigfood();
+    });
+  }
+
+  // RESTAURAR A ÚLTIMA SEÇÃO UTILIZADA
+  const ultimaSecao = recuperarSecao();
+
+  if (ultimaSecao === "pedidos") {
+    mostrarPedidos();
+  } else if (ultimaSecao === "restaurantes") {
+    mostrarRestaurantes();
+  } else {
+    mostrarMenu();
+  }
 }
 
+/* =========================================================
+   LIGFOOD — MENU MASTER COM MEMÓRIA DA ÚLTIMA SEÇÃO
+   FIM
+   ========================================================= */
 
 /* =========================================================
    BLOCO 12 — FIM
