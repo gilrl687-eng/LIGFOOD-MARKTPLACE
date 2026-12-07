@@ -3199,3 +3199,46 @@ body.master-aberto {
    BLOCO 26 — FIM
    ========================================================= */
 
+
+/* =========================================================
+   BLOCO 27 — RODAPÉ PROFISSIONAL DO PDF LIGFOOD
+   INÍCIO
+   ========================================================= */
+
+.rodape-pdf-ligfood {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin-top: 30px;
+  padding: 16px 5px;
+  border-top: 2px solid #168a45;
+  color: #68766d;
+  font-size: 11px;
+}
+
+.rodape-pdf-ligfood strong {
+  color: #168a45;
+  font-size: 13px;
+  font-weight: 900;
+}
+
+.rodape-pdf-ligfood p {
+  margin: 4px 0 0;
+}
+
+.rodape-pdf-direita {
+  text-align: right;
+}
+
+@media print {
+  .rodape-pdf-ligfood {
+    break-inside: avoid;
+    border-top: 2px solid #168a45 !important;
+  }
+}
+
+/* =========================================================
+   BLOCO 27 — FIM
+   ========================================================= */
+
