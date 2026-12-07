@@ -6175,6 +6175,256 @@ async function carregarHistoricoRelatoriosLigfood() {
    ========================================================= */
 
 
+/* =========================================================
+   BLOCO 21.3 — CONSULTAR RELATÓRIO FINANCEIRO SALVO
+   INÍCIO
+   ========================================================= */
+
+async function abrirRelatorioSalvoLigfood(id) {
+
+  const banco = obterBancoLigfood();
+
+  if (!banco) {
+    alert("Não foi possível conectar ao banco de dados.");
+    return;
+  }
+
+  try {
+
+    const { data: relatorio, error } = await banco
+      .from("relatorios_financeiros")
+      .select("*")
+      .eq("id", id)
+      .single();
+
+    if (error) throw error;
+
+    if (!relatorio) {
+      alert("Relatório não encontrado.");
+      return;
+    }
+
+    const dados = relatorio.dados_relatorio || {};
+
+    const escapar = (valor) =>
+      String(valor ?? "").replace(/[&<>"']/g, caractere => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      })[caractere]);
+
+    const reais = valor =>
+      Number(valor || 0).toLocaleString("pt-BR", {
+        style: "currency",
+        currency: "BRL"
+      });
+
+    const dataEmissao = relatorio.data_emissao
+      ? new Date(relatorio.data_emissao).toLocaleString("pt-BR")
+      : "Não informada";
+
+    const pedidos = Array.isArray(dados.pedidos)
+      ? dados.pedidos
+      : [];
+
+    const linhasPedidos = pedidos.map(pedido => `
+      <tr>
+        <td>${escapar(pedido.pedido_id)}</td>
+        <td>${escapar(pedido.data)}</td>
+        <td>${escapar(pedido.produtos)}</td>
+        <td>${reais(pedido.desconto)}</td>
+        <td>${reais(pedido.comissao)}</td>
+        <td>${reais(pedido.liquido)}</td>
+      </tr>
+    `).join("");
+
+    const antigo = document.getElementById(
+      "modalRelatorioSalvoLigfood"
+    );
+
+    if (antigo) antigo.remove();
+
+    const modal = document.createElement("div");
+
+    modal.id = "modalRelatorioSalvoLigfood";
+
+    modal.style.cssText = `
+      position:fixed;
+      inset:0;
+      z-index:99999;
+      background:rgba(0,0,0,0.75);
+      padding:15px;
+      overflow-y:auto;
+      box-sizing:border-box;
+    `;
+
+    modal.innerHTML = `
+      <div style="
+        background:#ffffff;
+        max-width:950px;
+        margin:20px auto;
+        padding:20px;
+        border-radius:15px;
+        box-sizing:border-box;
+        color:#26352b;
+      ">
+
+        <div style="
+          display:flex;
+          justify-content:space-between;
+          align-items:center;
+          gap:10px;
+          flex-wrap:wrap;
+        ">
+
+          <h2 style="color:#168a45;margin:0;">
+            📊 Relatório Financeiro
+          </h2>
+
+          <button
+            type="button"
+            id="fecharModalRelatorioSalvo"
+            style="
+              background:#b3261e;
+              color:white;
+              border:0;
+              padding:10px 15px;
+              border-radius:8px;
+              font-weight:bold;
+            "
+          >
+            ✖ Fechar
+          </button>
+
+        </div>
+
+        <hr>
+
+        <p><strong>Código:</strong>
+          ${escapar(relatorio.codigo)}
+        </p>
+
+        <p><strong>Restaurante:</strong>
+          ${escapar(relatorio.nome_restaurante)}
+        </p>
+
+        <p><strong>Período:</strong>
+          ${escapar(relatorio.periodo)}
+        </p>
+
+        <p><strong>Data de emissão:</strong>
+          ${escapar(dataEmissao)}
+        </p>
+
+        <hr>
+
+        <h3>Resumo financeiro</h3>
+
+        <p>Pedidos: <strong>
+          ${Number(dados.total_pedidos || 0)}
+        </strong></p>
+
+        <p>Vendas: <strong>
+          ${reais(dados.total_vendas)}
+        </strong></p>
+
+        <p>Descontos: <strong>
+          ${reais(dados.total_descontos)}
+        </strong></p>
+
+        <p>Comissão LIGFOOD: <strong>
+          ${reais(dados.total_comissao)}
+        </strong></p>
+
+        <p style="font-size:19px;color:#168a45;">
+          Valor líquido: <strong>
+            ${reais(dados.total_liquido)}
+          </strong>
+        </p>
+
+        <hr>
+
+        <h3>Detalhamento dos pedidos</h3>
+
+        <div style="
+          width:100%;
+          overflow-x:auto;
+        ">
+
+          <table style="
+            width:100%;
+            min-width:650px;
+            border-collapse:collapse;
+          ">
+
+            <thead>
+              <tr style="background:#168a45;color:white;">
+                <th style="padding:10px;">Pedido</th>
+                <th style="padding:10px;">Data</th>
+                <th style="padding:10px;">Produtos</th>
+                <th style="padding:10px;">Desconto</th>
+                <th style="padding:10px;">Comissão</th>
+                <th style="padding:10px;">Líquido</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              ${linhasPedidos || `
+                <tr>
+                  <td colspan="6" style="padding:12px;">
+                    Nenhum pedido detalhado neste relatório.
+                  </td>
+                </tr>
+              `}
+            </tbody>
+
+          </table>
+
+        </div>
+
+        <p style="
+          margin-top:20px;
+          color:#66756b;
+          font-size:12px;
+          text-align:center;
+        ">
+          Relatório histórico — dados originais salvos no LIGFOOD.
+        </p>
+
+      </div>
+    `;
+
+    document.body.appendChild(modal);
+
+    document.getElementById(
+      "fecharModalRelatorioSalvo"
+    ).onclick = () => modal.remove();
+
+    modal.addEventListener("click", evento => {
+      if (evento.target === modal) {
+        modal.remove();
+      }
+    });
+
+  } catch (erro) {
+
+    console.error(
+      "Erro ao consultar relatório salvo:",
+      erro
+    );
+
+    alert("Não foi possível abrir o relatório salvo.");
+
+  }
+
+}
+
+/* =========================================================
+   BLOCO 21.3 — FIM
+   ========================================================= */
+
 
 
 /* =========================================================
