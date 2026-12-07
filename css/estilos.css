@@ -2765,3 +2765,144 @@ body.master-aberto {
    BLOCO 21 — FIM
    ========================================================= */
 
+
+
+
+/* =========================================================
+   BLOCO 22 — RELATÓRIO FINANCEIRO DETALHADO
+   INÍCIO
+   ========================================================= */
+
+#relatorioFinanceiroDetalhado {
+  width: 100%;
+  margin: 25px 0;
+  padding: 22px;
+  box-sizing: border-box;
+  background: #ffffff;
+  border: 1px solid #dcebe0;
+  border-radius: 18px;
+  box-shadow: 0 5px 18px rgba(20, 70, 35, 0.07);
+}
+
+#relatorioFinanceiroDetalhado h3 {
+  margin: 0 0 8px;
+  color: #096b35;
+  font-size: 22px;
+  font-weight: 900;
+}
+
+#relatorioFinanceiroDetalhado > p {
+  margin: 5px 0 18px;
+  color: #68766d;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.filtro-relatorio-restaurante {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.filtro-relatorio-restaurante label {
+  color: #245b38;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+#filtroRestauranteFinanceiro {
+  width: 100%;
+  max-width: 450px;
+  min-height: 46px;
+  padding: 10px 12px;
+  box-sizing: border-box;
+  border: 1px solid #cfe2d4;
+  border-radius: 10px;
+  background: #f8fcf9;
+  color: #294b35;
+  font-size: 14px;
+  outline: none;
+}
+
+#filtroRestauranteFinanceiro:focus {
+  border-color: #168a45;
+  box-shadow: 0 0 0 3px rgba(22, 138, 69, 0.12);
+}
+
+.relatorio-restaurante-tabela {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid #e1ebe3;
+  border-radius: 12px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.relatorio-restaurante-tabela table {
+  width: 100%;
+  min-width: 800px;
+  border-collapse: collapse;
+  background: #ffffff;
+}
+
+.relatorio-restaurante-tabela th {
+  padding: 15px 12px;
+  background: #168a45;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.relatorio-restaurante-tabela td {
+  padding: 15px 12px;
+  border-bottom: 1px solid #edf2ee;
+  color: #405047;
+  font-size: 13px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.relatorio-restaurante-tabela tbody tr:nth-child(even) {
+  background: #f7faf8;
+}
+
+.relatorio-restaurante-tabela tbody tr:hover {
+  background: #edf7f0;
+}
+
+.relatorio-restaurante-tabela tbody tr:last-child td {
+  border-bottom: none;
+}
+
+#listaPedidosRelatorioRestaurante td[colspan] {
+  padding: 28px 15px;
+  color: #78877d;
+  text-align: center;
+  font-weight: 600;
+}
+
+@media (max-width: 600px) {
+
+  #relatorioFinanceiroDetalhado {
+    padding: 14px;
+    margin: 20px 0;
+    border-radius: 15px;
+  }
+
+  #relatorioFinanceiroDetalhado h3 {
+    font-size: 19px;
+  }
+
+  #relatorioFinanceiroDetalhado > p {
+    font-size: 12px;
+  }
+
+}
+
+/* =========================================================
+   BLOCO 22 — FIM
+   ========================================================= */
+
+
