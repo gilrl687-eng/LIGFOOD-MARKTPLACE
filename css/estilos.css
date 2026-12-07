@@ -3085,3 +3085,117 @@ body.master-aberto {
    BLOCO 25 — FIM
    ========================================================= */
 
+
+
+
+
+/* =========================================================
+   BLOCO 26 — IDENTIDADE PROFISSIONAL DO PDF LIGFOOD
+   INÍCIO
+   ========================================================= */
+
+.cabecalho-pdf-ligfood {
+  padding: 20px;
+  margin-bottom: 22px;
+  background: #f4faf5;
+  border: 1px solid #dcebe0;
+  border-top: 5px solid #168a45;
+  border-radius: 14px;
+}
+
+.marca-pdf-ligfood {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 20px;
+}
+
+.marca-pdf-ligfood strong {
+  color: #168a45;
+  font-size: 30px;
+  font-weight: 900;
+  letter-spacing: -1px;
+}
+
+.marca-pdf-ligfood strong span {
+  color: #263d2e;
+}
+
+.marca-pdf-ligfood small {
+  color: #68766d;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+
+.identificacao-pdf-restaurante {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 0;
+  border-top: 1px solid #dcebe0;
+  border-bottom: 1px solid #dcebe0;
+}
+
+#relatorio-logo-restaurante {
+  width: 68px;
+  height: 68px;
+  object-fit: cover;
+  border-radius: 12px;
+  border: 1px solid #dcebe0;
+  background: #ffffff;
+}
+
+#relatorio-nome-restaurante {
+  margin: 0 0 5px;
+  color: #096b35;
+  font-size: 20px;
+  font-weight: 900;
+}
+
+.identificacao-pdf-restaurante p {
+  margin: 0;
+  color: #68766d;
+  font-size: 12px;
+}
+
+.informacoes-pdf-ligfood {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 20px;
+  padding-top: 14px;
+}
+
+.informacoes-pdf-ligfood p {
+  margin: 0;
+  color: #405047;
+  font-size: 12px;
+}
+
+.informacoes-pdf-ligfood strong {
+  color: #096b35;
+}
+
+/* AJUSTES PARA IMPRESSÃO */
+@media print {
+
+  .cabecalho-pdf-ligfood {
+    background: #f4faf5 !important;
+    border: 1px solid #dcebe0 !important;
+    border-top: 5px solid #168a45 !important;
+    border-radius: 0 !important;
+    break-inside: avoid;
+  }
+
+  .marca-pdf-ligfood strong,
+  #relatorio-nome-restaurante,
+  .informacoes-pdf-ligfood strong {
+    color: #096b35 !important;
+  }
+
+}
+
+/* =========================================================
+   BLOCO 26 — FIM
+   ========================================================= */
+
