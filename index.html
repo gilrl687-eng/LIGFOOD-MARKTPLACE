@@ -71,7 +71,6 @@
       aria-label="Buscar restaurantes ou comidas"
     >
 
-
     <!-- ============================================
          CATEGORIAS
          INÍCIO
@@ -153,7 +152,6 @@
 
     <h2>🔐 Área Master LIGFOOD</h2>
 
-
     <!-- LOGIN MASTER -->
 
     <div id="master-login">
@@ -194,489 +192,480 @@
       <p id="master-identificacao"></p>
 
 
-      <!-- ALERTA DE NOVOS PEDIDOS -->
+      <!-- ============================================
+           ALERTAS DE NOVOS PEDIDOS
+           INÍCIO
+           ============================================ -->
 
-<!-- INÍCIO — ÁREA DE ALERTAS DE NOVOS PEDIDOS -->
+      <section id="area-alerta-pedidos">
 
-<section id="area-alerta-pedidos">
+        <hr>
 
-  <hr>
+        <h3>🔔 Alerta de novos pedidos</h3>
 
-  <h3>🔔 Alerta de novos pedidos</h3>
+        <p id="estado-som-pedidos">
+          Toque em Ativar alertas para receber avisos sonoros de novos pedidos.
+        </p>
 
-  <p id="estado-som-pedidos">
-    Toque em Ativar alertas para receber avisos sonoros de novos pedidos.
-  </p>
+        <button
+          type="button"
+          class="botao-teste-som"
+          id="master-testar-som"
+        >
+          🔔 Ativar alertas
+        </button>
 
-  <button
-    type="button"
-    class="botao-teste-som"
-    id="master-testar-som"
-  >
-    🔔 Ativar alertas
-  </button>
+        <hr>
 
-  <hr>
+      </section>
 
-</section>
-
-<!-- FIM — ÁREA DE ALERTAS DE NOVOS PEDIDOS -->
-
-
-<!-- ============================================
-     RESUMO GERAL DE PRODUTOS
-     INÍCIO
-     ============================================ -->
-
-<section id="resumoProdutosMaster">
-
-  <h3>📊 Resumo geral de produtos</h3>
-
-  <div class="indicadores-produtos">
-
-    <div class="indicador-produto">
-      <span>Total de produtos</span>
-      <strong id="total-produtos-master">0</strong>
-    </div>
-
-    <div class="indicador-produto">
-      <span>Produtos ativos</span>
-      <strong id="produtos-ativos-master">0</strong>
-    </div>
-
-    <div class="indicador-produto">
-      <span>Produtos desativados</span>
-      <strong id="produtos-inativos-master">0</strong>
-    </div>
-
-    <div class="indicador-produto">
-      <span>Restaurantes com produtos</span>
-      <strong id="restaurantes-com-produtos-master">0</strong>
-    </div>
-
-  </div>
-
-</section>
-
-<!-- FIM — RESUMO GERAL DE PRODUTOS -->
+      <!-- FIM — ALERTAS DE NOVOS PEDIDOS -->
 
 
-<!-- ============================================
-     DESEMPENHO DOS PEDIDOS
-     INÍCIO
-     ============================================ -->
+      <!-- ============================================
+           RESUMO GERAL DE PRODUTOS
+           INÍCIO
+           ============================================ -->
 
-<section id="desempenhoPedidosMaster">
+      <section id="resumoProdutosMaster">
 
-  <h3>📈 Desempenho do LIGFOOD</h3>
+        <h3>📊 Resumo geral de produtos</h3>
 
-  <div class="indicadores-desempenho">
+        <div class="indicadores-produtos">
 
-    <div class="indicador-desempenho">
-      <span>Total de pedidos</span>
-      <strong id="desempenho-total">0</strong>
-    </div>
+          <div class="indicador-produto">
+            <span>Total de produtos</span>
+            <strong id="total-produtos-master">0</strong>
+          </div>
 
-    <div class="indicador-desempenho">
-      <span>Pedidos recebidos</span>
-      <strong id="desempenho-recebidos">0</strong>
-    </div>
+          <div class="indicador-produto">
+            <span>Produtos ativos</span>
+            <strong id="produtos-ativos-master">0</strong>
+          </div>
 
-    <div class="indicador-desempenho">
-      <span>Em preparação</span>
-      <strong id="desempenho-preparacao">0</strong>
-    </div>
+          <div class="indicador-produto">
+            <span>Produtos desativados</span>
+            <strong id="produtos-inativos-master">0</strong>
+          </div>
 
-    <div class="indicador-desempenho">
-      <span>Entregues</span>
-      <strong id="desempenho-entregues">0</strong>
-    </div>
+          <div class="indicador-produto">
+            <span>Restaurantes com produtos</span>
+            <strong id="restaurantes-com-produtos-master">0</strong>
+          </div>
 
-    <div class="indicador-desempenho">
-      <span>Cancelados</span>
-      <strong id="desempenho-cancelados">0</strong>
-    </div>
+        </div>
 
-  </div>
+      </section>
 
-  <h3>🏪 Pedidos por restaurante</h3>
-
-  <div id="pedidosPorRestauranteMaster">
-    <p>Aguardando dados dos pedidos...</p>
-  </div>
-
-</section>
-
-<!-- FIM — DESEMPENHO DOS PEDIDOS -->
-
-    
-<!-- ============================================
-     PAINEL FINANCEIRO DO LIGFOOD
-     INÍCIO
-     ============================================ -->
-
-<section id="painelFinanceiroMaster">
-
-  <h3>💰 Financeiro do LIGFOOD</h3>
-
-  <p>
-    Resumo financeiro dos pedidos entregues.
-  </p>
+      <!-- FIM — RESUMO GERAL DE PRODUTOS -->
 
 
-<!-- FILTRO DE PERÍODO FINANCEIRO -->
-<div id="filtroPeriodoFinanceiro">
+      <!-- ============================================
+           DESEMPENHO DOS PEDIDOS
+           INÍCIO
+           ============================================ -->
 
-  <label for="periodoFinanceiro">
-    📅 Consultar período:
-  </label>
+      <section id="desempenhoPedidosMaster">
 
-  <select id="periodoFinanceiro">
-    <option value="hoje">Hoje</option>
-    <option value="7dias">Últimos 7 dias</option>
-    <option value="30dias">Últimos 30 dias</option>
-    <option value="todo" selected>Todo o período</option>
-  </select>
+        <h3>📈 Desempenho do LIGFOOD</h3>
 
-</div>
-     
-<!-- FIM DO FILTRO DE PERÍODO -->
+        <div class="indicadores-desempenho">
 
-     
-  <div class="indicadores-financeiros">
+          <div class="indicador-desempenho">
+            <span>Total de pedidos</span>
+            <strong id="desempenho-total">0</strong>
+          </div>
 
-    <div class="indicador-financeiro">
-      <span>Vendas dos produtos</span>
-      <strong id="financeiro-vendas">R$ 0,00</strong>
-    </div>
+          <div class="indicador-desempenho">
+            <span>Pedidos recebidos</span>
+            <strong id="desempenho-recebidos">0</strong>
+          </div>
 
-    <div class="indicador-financeiro">
-      <span>Taxas de entrega</span>
-      <strong id="financeiro-fretes">R$ 0,00</strong>
-    </div>
-       
+          <div class="indicador-desempenho">
+            <span>Em preparação</span>
+            <strong id="desempenho-preparacao">0</strong>
+          </div>
+
+          <div class="indicador-desempenho">
+            <span>Entregues</span>
+            <strong id="desempenho-entregues">0</strong>
+          </div>
+
+          <div class="indicador-desempenho">
+            <span>Cancelados</span>
+            <strong id="desempenho-cancelados">0</strong>
+          </div>
+
+        </div>
+
+        <h3>🏪 Pedidos por restaurante</h3>
+
+        <div id="pedidosPorRestauranteMaster">
+          <p>Aguardando dados dos pedidos...</p>
+        </div>
+
+      </section>
+
+      <!-- FIM — DESEMPENHO DOS PEDIDOS -->
+
+
+      <!-- ============================================
+           PAINEL FINANCEIRO DO LIGFOOD
+           INÍCIO
+           ============================================ -->
+
+      <section id="painelFinanceiroMaster">
+
+        <h3>💰 Financeiro do LIGFOOD</h3>
+
+        <p>
+          Resumo financeiro dos pedidos entregues.
+        </p>
+
+        <!-- FILTRO DE PERÍODO FINANCEIRO -->
+        <div id="filtroPeriodoFinanceiro">
+
+          <label for="periodoFinanceiro">
+            📅 Consultar período:
+          </label>
+
+          <select id="periodoFinanceiro">
+            <option value="hoje">Hoje</option>
+            <option value="7dias">Últimos 7 dias</option>
+            <option value="30dias">Últimos 30 dias</option>
+            <option value="todo" selected>Todo o período</option>
+          </select>
+
+        </div>
+        <!-- FIM DO FILTRO DE PERÍODO -->
+
+        <div class="indicadores-financeiros">
+
+          <div class="indicador-financeiro">
+            <span>Vendas dos produtos</span>
+            <strong id="financeiro-vendas">R$ 0,00</strong>
+          </div>
+
+          <div class="indicador-financeiro">
+            <span>Taxas de entrega</span>
+            <strong id="financeiro-fretes">R$ 0,00</strong>
+          </div>
+
           <!-- COMISSÃO DO LIGFOOD -->
-<div class="indicador-financeiro">
-  <span>Comissão do LIGFOOD (10%)</span>
-  <strong id="financeiro-comissao">R$ 0,00</strong>
-</div>
-
-<!-- VALOR DOS RESTAURANTES -->
-<div class="indicador-financeiro">
-  <span>Valor líquido dos restaurantes</span>
-  <strong id="financeiro-restaurantes">R$ 0,00</strong>
-</div>
-    <div class="indicador-financeiro">
-      <span>Descontos concedidos</span>
-      <strong id="financeiro-descontos">R$ 0,00</strong>
-    </div>
-
-       
-    <div class="indicador-financeiro">
-      <span>Total dos pedidos entregues</span>
-      <strong id="financeiro-total">R$ 0,00</strong>
-    </div>
+          <div class="indicador-financeiro">
+            <span>Comissão do LIGFOOD (10%)</span>
+            <strong id="financeiro-comissao">R$ 0,00</strong>
+          </div>
 
-  </div>
+          <!-- VALOR DOS RESTAURANTES -->
+          <div class="indicador-financeiro">
+            <span>Valor líquido dos restaurantes</span>
+            <strong id="financeiro-restaurantes">R$ 0,00</strong>
+          </div>
 
-  <p>
-    Valores calculados com base nos pedidos entregues.
-  </p>
+          <div class="indicador-financeiro">
+            <span>Descontos concedidos</span>
+            <strong id="financeiro-descontos">R$ 0,00</strong>
+          </div>
 
-</section>
+          <div class="indicador-financeiro">
+            <span>Total dos pedidos entregues</span>
+            <strong id="financeiro-total">R$ 0,00</strong>
+          </div>
 
-      
-<!-- =====================================================
-     HISTÓRICO FINANCEIRO DO LIGFOOD
-     INÍCIO
-     ===================================================== -->
+        </div>
 
-<section id="historicoFinanceiroMaster">
+        <p>
+          Valores calculados com base nos pedidos entregues.
+        </p>
 
-  <h3>📊 Histórico Financeiro</h3>
+      </section>
 
-  <p>
-    Acompanhe individualmente os pedidos entregues,
-    as comissões e os valores dos restaurantes.
-  </p>
+      <!-- FIM — PAINEL FINANCEIRO -->
 
-  <div class="historico-financeiro-tabela">
 
-    <table>
+      <!-- =====================================================
+           HISTÓRICO FINANCEIRO DO LIGFOOD
+           INÍCIO
+           ===================================================== -->
 
-      <thead>
-        <tr>
-          <th>Data</th>
-          <th>Restaurante</th>
-          <th>Produtos</th>
-          <th>Desconto</th>
-          <th>Comissão LIGFOOD</th>
-          <th>Valor do restaurante</th>
-          <th>Total do pedido</th>
-        </tr>
-      </thead>
+      <section id="historicoFinanceiroMaster">
 
-      <tbody id="listaHistoricoFinanceiro">
+        <h3>📊 Histórico Financeiro</h3>
 
-        <tr>
-          <td colspan="7">
-            Nenhuma venda entregue registrada.
-          </td>
-        </tr>
+        <p>
+          Acompanhe individualmente os pedidos entregues,
+          as comissões e os valores dos restaurantes.
+        </p>
 
-      </tbody>
+        <div class="historico-financeiro-tabela">
 
-    </table>
+          <table>
 
-  </div>
+            <thead>
+              <tr>
+                <th>Data</th>
+                <th>Restaurante</th>
+                <th>Produtos</th>
+                <th>Desconto</th>
+                <th>Comissão LIGFOOD</th>
+                <th>Valor do restaurante</th>
+                <th>Total do pedido</th>
+              </tr>
+            </thead>
 
-</section>
+            <tbody id="listaHistoricoFinanceiro">
 
-<!-- =====================================================
-     RESUMO FINANCEIRO POR RESTAURANTE
-     INÍCIO
-     ===================================================== -->
+              <tr>
+                <td colspan="7">
+                  Nenhuma venda entregue registrada.
+                </td>
+              </tr>
 
-<section id="resumoFinanceiroRestaurantes">
+            </tbody>
 
-  <h3>🏪 Faturamento por Restaurante</h3>
+          </table>
 
-  <p>
-    Acompanhe as vendas, comissões e valores líquidos
-    de cada restaurante nos pedidos entregues.
-  </p>
+        </div>
 
-  <div class="resumo-restaurantes-tabela">
+      </section>
 
-    <table>
+      <!-- FIM — HISTÓRICO FINANCEIRO -->
 
-      <thead>
-        <tr>
-          <th>Restaurante</th>
-          <th>Pedidos</th>
-          <th>Vendas dos produtos</th>
-          <th>Descontos</th>
-          <th>Comissão LIGFOOD</th>
-          <th>Valor líquido</th>
-        </tr>
-      </thead>
 
-      <tbody id="listaResumoRestaurantesFinanceiro">
+      <!-- =====================================================
+           RESUMO FINANCEIRO POR RESTAURANTE
+           INÍCIO
+           ===================================================== -->
 
-        <tr>
-          <td colspan="6">
-            Nenhum faturamento registrado.
-          </td>
-        </tr>
+      <section id="resumoFinanceiroRestaurantes">
 
-      </tbody>
+        <h3>🏪 Faturamento por Restaurante</h3>
 
-    </table>
+        <p>
+          Acompanhe as vendas, comissões e valores líquidos
+          de cada restaurante nos pedidos entregues.
+        </p>
 
-  </div>
+        <div class="resumo-restaurantes-tabela">
 
-</section>
+          <table>
 
-<!-- =====================================================
-     RESUMO FINANCEIRO POR RESTAURANTE
-     FIM
-     ===================================================== -->
+            <thead>
+              <tr>
+                <th>Restaurante</th>
+                <th>Pedidos</th>
+                <th>Vendas dos produtos</th>
+                <th>Descontos</th>
+                <th>Comissão LIGFOOD</th>
+                <th>Valor líquido</th>
+              </tr>
+            </thead>
 
+            <tbody id="listaResumoRestaurantesFinanceiro">
 
-<!-- =====================================================
-     RELATÓRIO FINANCEIRO DETALHADO POR RESTAURANTE
-     INÍCIO
-     ===================================================== -->
+              <tr>
+                <td colspan="6">
+                  Nenhum faturamento registrado.
+                </td>
+              </tr>
 
-<section id="relatorioFinanceiroDetalhado">
+            </tbody>
 
+          </table>
 
-  <!-- CABEÇALHO PROFISSIONAL DO RELATÓRIO -->
-  <div class="cabecalho-pdf-ligfood">
+        </div>
 
-    <div class="marca-pdf-ligfood">
-      <strong>LIG<span>FOOD</span></strong>
-      <small>MARKETPLACE DELIVERY</small>
-    </div>
+      </section>
 
-    <div class="identificacao-pdf-restaurante">
+      <!-- FIM — RESUMO FINANCEIRO POR RESTAURANTE -->
 
-      <img
-        id="relatorio-logo-restaurante"
-        src=""
-        alt="Logotipo do restaurante"
-        style="display:none;"
-      >
 
-      <div>
-        <h2 id="relatorio-nome-restaurante">
-          Demonstrativo Financeiro
-        </h2>
+      <!-- =====================================================
+           RELATÓRIO FINANCEIRO DETALHADO POR RESTAURANTE
+           INÍCIO
+           ===================================================== -->
 
-        <p>Relatório financeiro do restaurante parceiro</p>
-      </div>
+      <section id="relatorioFinanceiroDetalhado">
 
-    </div>
+        <!-- CABEÇALHO PROFISSIONAL DO RELATÓRIO -->
+        <div class="cabecalho-pdf-ligfood">
 
-    <div class="informacoes-pdf-ligfood">
+          <div class="marca-pdf-ligfood">
+            <strong>LIG<span>FOOD</span></strong>
+            <small>MARKETPLACE DELIVERY</small>
+          </div>
 
-      <p>
-        <strong>Período:</strong>
-        <span id="relatorio-periodo-pdf">Todo o período</span>
-      </p>
+          <div class="identificacao-pdf-restaurante">
 
-      <p>
-        <strong>Emissão:</strong>
-        <span id="relatorio-data-emissao"></span>
-      </p>
+            <img
+              id="relatorio-logo-restaurante"
+              src=""
+              alt="Logotipo do restaurante"
+              style="display:none;"
+            >
 
-    </div>
+            <div>
+              <h2 id="relatorio-nome-restaurante">
+                Demonstrativo Financeiro
+              </h2>
 
-  </div>
+              <p>Relatório financeiro do restaurante parceiro</p>
+            </div>
 
-     
-  <h3>📋 Relatório Detalhado por Restaurante</h3>
+          </div>
 
-  <p>
-    Consulte individualmente os pedidos entregues,
-    as comissões e os valores de cada parceiro.
-  </p>
+          <div class="informacoes-pdf-ligfood">
 
-  <div class="filtro-relatorio-restaurante">
+            <p>
+              <strong>Período:</strong>
+              <span id="relatorio-periodo-pdf">Todo o período</span>
+            </p>
 
-    <label for="filtroRestauranteFinanceiro">
-      🏪 Selecione o restaurante:
-    </label>
+            <p>
+              <strong>Emissão:</strong>
+              <span id="relatorio-data-emissao"></span>
+            </p>
 
-    <select id="filtroRestauranteFinanceiro">
+          </div>
 
-      <option value="">
-        Selecione um restaurante
-      </option>
+        </div>
 
-    </select>
+        <h3>📋 Relatório Detalhado por Restaurante</h3>
 
-  </div>
+        <p>
+          Consulte individualmente os pedidos entregues,
+          as comissões e os valores de cada parceiro.
+        </p>
 
+        <div class="filtro-relatorio-restaurante">
 
-  <!-- INDICADORES FINANCEIROS DO RESTAURANTE -->
-  <div class="indicadores-relatorio-restaurante">
+          <label for="filtroRestauranteFinanceiro">
+            🏪 Selecione o restaurante:
+          </label>
 
-    <div class="card-relatorio">
-      <span>📦 Pedidos entregues</span>
-      <strong id="relatorio-total-pedidos">0</strong>
-    </div>
+          <select id="filtroRestauranteFinanceiro">
 
-    <div class="card-relatorio">
-      <span>🛒 Total vendido</span>
-      <strong id="relatorio-total-vendas">R$ 0,00</strong>
-    </div>
+            <option value="">
+              Selecione um restaurante
+            </option>
 
-    <div class="card-relatorio">
-      <span>🏷️ Descontos</span>
-      <strong id="relatorio-total-descontos">R$ 0,00</strong>
-    </div>
+          </select>
 
-    <div class="card-relatorio">
-      <span>💰 Comissão LIGFOOD</span>
-      <strong id="relatorio-total-comissao">R$ 0,00</strong>
-    </div>
+        </div>
 
-    <div class="card-relatorio">
-      <span>🏪 Líquido do restaurante</span>
-      <strong id="relatorio-total-liquido">R$ 0,00</strong>
-    </div>
 
-  </div>
+        <!-- INDICADORES FINANCEIROS DO RESTAURANTE -->
+        <div class="indicadores-relatorio-restaurante">
 
-  <!-- TABELA DE PEDIDOS DO RELATÓRIO -->
-  <div class="relatorio-restaurante-tabela">
+          <div class="card-relatorio">
+            <span>📦 Pedidos entregues</span>
+            <strong id="relatorio-total-pedidos">0</strong>
+          </div>
 
-    <table>
+          <div class="card-relatorio">
+            <span>🛒 Total vendido</span>
+            <strong id="relatorio-total-vendas">R$ 0,00</strong>
+          </div>
 
-      <thead>
-        <tr>
-          <th>Data</th>
-          <th>Pedido</th>
-          <th>Produtos</th>
-          <th>Desconto</th>
-          <th>Comissão LIGFOOD</th>
-          <th>Valor líquido</th>
-        </tr>
-      </thead>
+          <div class="card-relatorio">
+            <span>🏷️ Descontos</span>
+            <strong id="relatorio-total-descontos">R$ 0,00</strong>
+          </div>
 
-      <tbody id="listaPedidosRelatorioRestaurante">
+          <div class="card-relatorio">
+            <span>💰 Comissão LIGFOOD</span>
+            <strong id="relatorio-total-comissao">R$ 0,00</strong>
+          </div>
 
-        <tr>
-          <td colspan="6">
-            Selecione um restaurante para consultar.
-          </td>
-        </tr>
+          <div class="card-relatorio">
+            <span>🏪 Líquido do restaurante</span>
+            <strong id="relatorio-total-liquido">R$ 0,00</strong>
+          </div>
 
-      </tbody>
+        </div>
 
-    </table>
 
-  </div>
-     
-       <!-- BOTÕES DE AÇÃO DO RELATÓRIO -->
-  <div class="acoes-relatorio-restaurante">
+        <!-- TABELA DE PEDIDOS DO RELATÓRIO -->
+        <div class="relatorio-restaurante-tabela">
 
-    <button
-      type="button"
-      id="botaoImprimirRelatorioRestaurante"
-    >
-      🖨️ Imprimir / Salvar em PDF
-    </button>
+          <table>
 
-    <button
-      type="button"
-      id="botaoSalvarHistoricoRelatorio"
-    >
-      💾 Salvar no histórico
-    </button>
+            <thead>
+              <tr>
+                <th>Data</th>
+                <th>Pedido</th>
+                <th>Produtos</th>
+                <th>Desconto</th>
+                <th>Comissão LIGFOOD</th>
+                <th>Valor líquido</th>
+              </tr>
+            </thead>
 
-  </div>
-  
+            <tbody id="listaPedidosRelatorioRestaurante">
 
-  <!-- RODAPÉ PROFISSIONAL DO RELATÓRIO -->
-  <div class="rodape-pdf-ligfood">
+              <tr>
+                <td colspan="6">
+                  Selecione um restaurante para consultar.
+                </td>
+              </tr>
 
-    <div>
-      <strong>LIGFOOD MARKETPLACE</strong>
-      <p>Demonstrativo financeiro</p>
-    </div>
+            </tbody>
 
-<div class="rodape-pdf-direita">
+          </table>
 
-  <p>Documento gerado pelo sistema LIGFOOD</p>
+        </div>
 
-  <p>
-    <strong>Código do relatório:</strong>
-    <span id="codigoRelatorioLigfood">Aguardando código</span>
-  </p>
 
-</div>
-       
-  </div>
-     
-</section>
+        <!-- BOTÕES DE AÇÃO DO RELATÓRIO -->
+        <div class="acoes-relatorio-restaurante">
 
-<!-- =====================================================
-     RELATÓRIO FINANCEIRO DETALHADO POR RESTAURANTE
-     FIM
-     ===================================================== -->
+          <button
+            type="button"
+            id="botaoImprimirRelatorioRestaurante"
+          >
+            🖨️ Imprimir / Salvar em PDF
+          </button>
 
-         
-<!-- =====================================================
-     HISTÓRICO FINANCEIRO DO LIGFOOD
-     FIM
-     ===================================================== -->
-   
+          <button
+            type="button"
+            id="botaoSalvarHistoricoRelatorio"
+          >
+            💾 Salvar no histórico
+          </button>
 
-<!-- FIM — PAINEL FINANCEIRO -->
-     
-<!-- LISTA DE PEDIDOS -->
+        </div>
+
+
+        <!-- RODAPÉ PROFISSIONAL DO RELATÓRIO -->
+        <div class="rodape-pdf-ligfood">
+
+          <div>
+            <strong>LIGFOOD MARKETPLACE</strong>
+            <p>Demonstrativo financeiro</p>
+          </div>
+
+          <div class="rodape-pdf-direita">
+
+            <p>Documento gerado pelo sistema LIGFOOD</p>
+
+            <p>
+              <strong>Código do relatório:</strong>
+              <span id="codigoRelatorioLigfood">Aguardando código</span>
+            </p>
+
+          </div>
+
+        </div>
+
+      </section>
+
+      <!-- FIM — RELATÓRIO FINANCEIRO DETALHADO -->
+
+
+      <!-- ============================================
+           LISTA DE PEDIDOS ADMINISTRATIVOS
+           ============================================ -->
 
       <div id="listaPedidosAdmin">
         <h3>📦 Pedidos por restaurante</h3>
@@ -708,7 +697,6 @@
           required
         >
 
-
         <label for="restaurante-categoria">
           Categoria
         </label>
@@ -720,7 +708,6 @@
           required
         >
 
-
         <label for="restaurante-descricao">
           Descrição
         </label>
@@ -729,7 +716,6 @@
           id="restaurante-descricao"
           placeholder="Conte um pouco sobre o restaurante"
         ></textarea>
-
 
         <label for="restaurante-endereco">
           📍 Endereço completo
@@ -742,7 +728,6 @@
           required
         >
 
-
         <label for="restaurante-telefone">
           📱 Telefone ou WhatsApp
         </label>
@@ -754,7 +739,6 @@
           required
         >
 
-
         <label for="restaurante-abertura">
           🕒 Horário de abertura
         </label>
@@ -764,7 +748,6 @@
           type="time"
           required
         >
-
 
         <label for="restaurante-fechamento">
           🕒 Horário de fechamento
@@ -776,9 +759,7 @@
           required
         >
 
-
         <hr>
-
 
         <label for="restaurante-logo">
           🏪 Logo do restaurante
@@ -790,7 +771,6 @@
           accept="image/jpeg,image/png,image/webp"
         >
 
-
         <label for="restaurante-capa">
           🖼️ Foto de capa do restaurante
         </label>
@@ -800,7 +780,6 @@
           type="file"
           accept="image/jpeg,image/png,image/webp"
         >
-
 
         <button type="submit">
           Cadastrar restaurante
@@ -847,8 +826,9 @@
 
   <!-- FIM — PAINEL MASTER -->
 
-       <!-- ============================================
-       RODAPÉ
+
+  <!-- ============================================
+       RODAPÉ DO SITE
        INÍCIO
        ============================================ -->
 
