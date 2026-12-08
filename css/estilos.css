@@ -3836,3 +3836,48 @@ body.master-aberto .area-master {
 /* =========================================================
    CORREÇÃO — FIM
    ========================================================= */
+
+
+/* =========================================================
+   BLOCO 32 — MENU COMPLETO E VISÍVEL NO CELULAR
+   INÍCIO
+   ========================================================= */
+
+@media (max-width: 650px) {
+  body:not(.master-aberto) .cabecalho-conteudo {
+    width: 100%;
+    box-sizing: border-box;
+    gap: 10px;
+  }
+
+  body:not(.master-aberto) .menu-principal {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    box-sizing: border-box;
+    gap: 8px;
+    overflow: visible;
+    padding: 4px 0 2px;
+  }
+
+  body:not(.master-aberto) .menu-principal a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    padding: 8px 6px;
+    box-sizing: border-box;
+    border: 1px solid #dcebe0;
+    border-radius: 10px;
+    background: #f3faf5;
+    color: #086333;
+    font-size: 13px;
+    line-height: 1.2;
+    text-align: center;
+    white-space: normal;
+  }
+}
+
+/* =========================================================
+   BLOCO 32 — FIM
+   ========================================================= */
