@@ -1073,10 +1073,9 @@ async function carregarRestaurantes() {
 
 
       // LOGOTIPO REDONDO
-      const logoUrl =
-        restaurante.logo_url ||
-        restaurante.imagem_url ||
-        "";
+      // Usar somente o logotipo próprio, quando cadastrado.
+      // Não repetir a foto de capa como imagem pequena.
+      const logoUrl = restaurante.logo_url || "";
 
       if (logoUrl) {
         const imagemLogo = criarImagemLigfood(
@@ -1134,15 +1133,7 @@ async function carregarRestaurantes() {
         restaurante.categoria || "Restaurante"
       ));
 
-      // ENDEREÇO
-      if (restaurante.endereco) {
-        conteudo.appendChild(criarElementoLigfood(
-          "p",
-          "endereco-restaurante",
-          "📍 " + restaurante.endereco
-        ));
-      }
-    
+
       // TAXA DE ENTREGA — VALOR DEMONSTRATIVO
       conteudo.appendChild(criarElementoLigfood(
         "p",
@@ -1164,16 +1155,6 @@ async function carregarRestaurantes() {
         "avaliacao-restaurante",
         "⭐ Ainda sem avaliações"
       ));
-
-      // TELEFONE
-      if (restaurante.telefone) {
-        conteudo.appendChild(criarElementoLigfood(
-          "p",
-          "telefone-restaurante",
-          "☎️ " + restaurante.telefone
-        ));
-      }
-
 
       // INDICADOR DE ABERTO OU FECHADO
       const statusRestaurante = criarElementoLigfood(
