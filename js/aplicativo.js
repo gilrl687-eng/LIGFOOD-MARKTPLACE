@@ -6921,6 +6921,534 @@ function imprimirRelatorioSalvoLigfood() {
    ========================================================= */
 
 
+
+
+
+
+/* =========================================================
+   BLOCO 21.5 — GERAR E COMPARTILHAR PDF PELO WHATSAPP
+   INÍCIO
+   ========================================================= */
+
+/* CARREGAR BIBLIOTECA GRATUITA DE PDF */
+
+function carregarBibliotecaPDFLigfood() {
+
+  return new Promise((resolve, reject) => {
+
+    if (typeof window.html2pdf === "function") {
+      resolve();
+      return;
+    }
+
+    const scriptExistente = document.querySelector(
+      'script[data-ligfood-pdf="true"]'
+    );
+
+    if (scriptExistente) {
+
+      scriptExistente.addEventListener(
+        "load",
+        () => {
+          if (typeof window.html2pdf === "function") {
+            resolve();
+          } else {
+            reject(new Error("Biblioteca PDF não carregada."));
+          }
+        },
+        { once: true }
+      );
+
+      scriptExistente.addEventListener(
+        "error",
+        () => reject(new Error("Falha ao carregar biblioteca PDF.")),
+        { once: true }
+      );
+
+      return;
+    }
+
+    const script = document.createElement("script");
+
+    script.src =
+      "https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js";
+
+    script.async = true;
+
+    script.dataset.ligfoodPdf = "true";
+
+    script.onload = () => {
+
+      if (typeof window.html2pdf === "function") {
+        resolve();
+      } else {
+        reject(new Error("Biblioteca PDF indisponível."));
+      }
+
+    };
+
+    script.onerror = () => {
+      reject(new Error("Não foi possível carregar a biblioteca PDF."));
+    };
+
+    document.head.appendChild(script);
+
+  });
+
+}
+
+
+/* FUNÇÃO PRINCIPAL DE COMPARTILHAMENTO */
+
+async function compartilharRelatorioPDFLigfood() {
+
+  const modal = document.getElementById(
+    "modalRelatorioSalvoLigfood"
+  );
+
+  if (!modal) {
+    alert("Abra primeiro um relatório financeiro.");
+    return;
+  }
+
+  const conteudo = modal.querySelector(
+    ".conteudo-relatorio"
+  );
+
+  if (!conteudo) {
+    alert("Não foi possível localizar o relatório.");
+    return;
+  }
+
+  const botao = Array.from(
+    modal.querySelectorAll(".botoes-relatorio button")
+  ).find(item =>
+    item.textContent.includes("Compartilhar PDF")
+  );
+
+  if (botao && botao.disabled) return;
+
+  const textoOriginal = botao
+    ? botao.textContent
+    : "";
+
+  let areaTemporaria = null;
+
+  try {
+
+    if (botao) {
+      botao.disabled = true;
+      botao.textContent = "⏳ Preparando PDF...";
+      botao.style.opacity = "0.7";
+    }
+
+    /* CARREGAR A BIBLIOTECA */
+
+    await carregarBibliotecaPDFLigfood();
+
+    /* COPIAR O RELATÓRIO */
+
+    const copia = conteudo.cloneNode(true);
+
+    /* REMOVER BOTÕES DA CÓPIA */
+
+    const botoes = copia.querySelector(
+      ".botoes-relatorio"
+    );
+
+    if (botoes) {
+      botoes.remove();
+    }
+
+    /* IDENTIFICAR O CÓDIGO DO RELATÓRIO */
+
+    const paragrafoCodigo = Array.from(
+      copia.querySelectorAll("p")
+    ).find(p =>
+      p.textContent.includes("Código:")
+    );
+
+    const codigo = paragrafoCodigo
+      ? paragrafoCodigo.textContent
+          .replace("Código:", "")
+          .trim()
+      : "RELATORIO";
+
+    const codigoSeguro = codigo.replace(
+      /[^a-zA-Z0-9_-]/g,
+      "_"
+    );
+
+    const nomeArquivo =
+      "LIGFOOD_Relatorio_" + codigoSeguro + ".pdf";
+
+    /* CABEÇALHO PROFISSIONAL */
+
+    const cabecalho = document.createElement("div");
+
+    cabecalho.className = "cabecalho-pdf";
+
+    cabecalho.innerHTML = `
+      <div class="marca-pdf">
+        <div class="marca-simbolo">L</div>
+        <div>
+          <strong>LIGFOOD</strong>
+          <span>MARKETPLACE</span>
+        </div>
+      </div>
+
+      <div class="tipo-documento-pdf">
+        <strong>DEMONSTRATIVO FINANCEIRO</strong>
+        <span>Relatório oficial de acompanhamento financeiro</span>
+      </div>
+    `;
+
+    copia.insertBefore(cabecalho, copia.firstChild);
+
+    /* RODAPÉ PROFISSIONAL */
+
+    const rodape = document.createElement("div");
+
+    rodape.className = "rodape-profissional-pdf";
+
+    rodape.innerHTML = `
+      <div>
+        <strong>LIGFOOD MARKETPLACE</strong>
+        <span>Gestão de pedidos e demonstrativos financeiros</span>
+      </div>
+
+      <div class="rodape-direita-pdf">
+        Documento emitido eletronicamente pelo sistema LIGFOOD.
+        <br>
+        Documento de controle financeiro.
+      </div>
+    `;
+
+    copia.appendChild(rodape);
+
+    /* ESTILIZAÇÃO DO DOCUMENTO */
+
+    const estilos = document.createElement("style");
+
+    estilos.textContent = `
+
+      * {
+        box-sizing: border-box;
+      }
+
+      .conteudo-relatorio {
+        width: 1100px !important;
+        max-width: 1100px !important;
+        padding: 24px !important;
+        margin: 0 !important;
+        background: #ffffff !important;
+        color: #26352b !important;
+        font-family: Arial, sans-serif !important;
+      }
+
+      .cabecalho-pdf {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 20px;
+        padding: 18px 20px;
+        margin-bottom: 22px;
+        background: #096b35;
+        color: #ffffff;
+        border-radius: 10px;
+      }
+
+      .marca-pdf {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .marca-simbolo {
+        width: 43px;
+        height: 43px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 2px solid #ffffff;
+        border-radius: 50%;
+        font-size: 25px;
+        font-weight: bold;
+      }
+
+      .marca-pdf strong {
+        display: block;
+        font-size: 23px;
+      }
+
+      .marca-pdf span,
+      .tipo-documento-pdf span {
+        display: block;
+        font-size: 10px;
+        margin-top: 4px;
+      }
+
+      .tipo-documento-pdf {
+        text-align: right;
+      }
+
+      .tipo-documento-pdf strong {
+        font-size: 13px;
+      }
+
+      .conteudo-relatorio h2 {
+        color: #168a45;
+      }
+
+      .conteudo-relatorio h3 {
+        color: #096b35;
+        border-bottom: 2px solid #dcebe0;
+        padding-bottom: 7px;
+        margin-top: 20px;
+      }
+
+      .conteudo-relatorio table {
+        width: 100% !important;
+        min-width: 0 !important;
+        border-collapse: collapse !important;
+        table-layout: fixed;
+        font-size: 10px;
+      }
+
+      .conteudo-relatorio thead {
+        display: table-header-group;
+      }
+
+      .conteudo-relatorio th {
+        background: #168a45 !important;
+        color: #ffffff !important;
+        padding: 9px 5px !important;
+        border: 1px solid #168a45;
+        overflow-wrap: anywhere;
+      }
+
+      .conteudo-relatorio td {
+        padding: 8px 5px !important;
+        border: 1px solid #dce5de;
+        overflow-wrap: anywhere;
+      }
+
+      .conteudo-relatorio tr {
+        break-inside: avoid;
+      }
+
+      .rodape-profissional-pdf {
+        display: flex;
+        justify-content: space-between;
+        gap: 15px;
+        border-top: 2px solid #168a45;
+        padding-top: 12px;
+        margin-top: 25px;
+        color: #66756b;
+        font-size: 10px;
+      }
+
+      .rodape-profissional-pdf strong,
+      .rodape-profissional-pdf span {
+        display: block;
+        margin-bottom: 4px;
+      }
+
+      .rodape-direita-pdf {
+        text-align: right;
+      }
+
+    `;
+
+    copia.prepend(estilos);
+
+    /* ÁREA TEMPORÁRIA PARA GERAR O PDF */
+
+    areaTemporaria = document.createElement("div");
+
+    areaTemporaria.style.cssText = `
+      position:fixed;
+      left:-15000px;
+      top:0;
+      width:1100px;
+      background:#ffffff;
+      z-index:-1;
+      overflow:visible;
+    `;
+
+    areaTemporaria.appendChild(copia);
+
+    document.body.appendChild(areaTemporaria);
+
+    /* CONFIGURAÇÃO DO PDF */
+
+    const opcoes = {
+
+      margin: 8,
+
+      filename: nomeArquivo,
+
+      image: {
+        type: "jpeg",
+        quality: 0.98
+      },
+
+      html2canvas: {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: "#ffffff",
+        logging: false,
+        scrollX: 0,
+        scrollY: 0
+      },
+
+      jsPDF: {
+        unit: "mm",
+        format: "a4",
+        orientation: "landscape",
+        compress: true
+      },
+
+      pagebreak: {
+        mode: ["css", "legacy"],
+        avoid: ["tr", "h3"]
+      }
+
+    };
+
+    /* GERAR ARQUIVO PDF REAL */
+
+    const pdfBlob = await window.html2pdf()
+      .set(opcoes)
+      .from(copia)
+      .outputPdf("blob");
+
+    if (!pdfBlob || pdfBlob.size === 0) {
+      throw new Error("O arquivo PDF ficou vazio.");
+    }
+
+    const arquivo = new File(
+      [pdfBlob],
+      nomeArquivo,
+      {
+        type: "application/pdf"
+      }
+    );
+
+    /* COMPARTILHAR PELO ANDROID */
+
+    if (
+      navigator.share &&
+      (
+        !navigator.canShare ||
+        navigator.canShare({ files: [arquivo] })
+      )
+    ) {
+
+      await navigator.share({
+
+        files: [arquivo],
+
+        title: "Relatório Financeiro LIGFOOD",
+
+        text:
+          "Segue o relatório financeiro do LIGFOOD em PDF."
+
+      });
+
+    } else {
+
+      /* ALTERNATIVA: BAIXAR O PDF */
+
+      const url = URL.createObjectURL(pdfBlob);
+
+      const link = document.createElement("a");
+
+      link.href = url;
+      link.download = nomeArquivo;
+
+      document.body.appendChild(link);
+
+      link.click();
+
+      link.remove();
+
+      setTimeout(() => {
+        URL.revokeObjectURL(url);
+      }, 3000);
+
+      alert(
+        "O celular ou navegador não oferece compartilhamento de arquivos PDF diretamente.\n\n" +
+        "O relatório foi preparado para download. " +
+        "Abra o WhatsApp, escolha o contato e anexe o PDF pela opção Documento."
+      );
+
+    }
+
+  } catch (erro) {
+
+    if (erro.name === "AbortError") {
+      return;
+    }
+
+    console.error(
+      "Erro ao gerar ou compartilhar PDF LIGFOOD:",
+      erro
+    );
+
+    alert(
+      "Não foi possível gerar ou compartilhar o PDF.\n\n" +
+      "Verifique sua conexão com a internet e tente novamente."
+    );
+
+  } finally {
+
+    /* LIMPAR DOCUMENTO TEMPORÁRIO */
+
+    if (areaTemporaria) {
+      areaTemporaria.remove();
+    }
+
+    /* RESTAURAR BOTÃO */
+
+    if (botao) {
+      botao.disabled = false;
+      botao.textContent = textoOriginal;
+      botao.style.opacity = "1";
+    }
+
+  }
+
+}
+
+/* =========================================================
+   BLOCO 21.5 — FIM
+   ========================================================= */
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 /* =========================================================
    BLOCO 22 — INICIAR PAINEL MASTER
    INÍCIO
