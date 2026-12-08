@@ -6927,14 +6927,6 @@ function imprimirRelatorioSalvoLigfood() {
 
 
 
-
-
-
-
-
-
-
-
 /* =========================================================
    BLOCO 21.5 — GERAR E COMPARTILHAR PDF PELO WHATSAPP
    INÍCIO
@@ -7069,7 +7061,7 @@ async function compartilharRelatorioPDFLigfood() {
       botoes.remove();
     }
 
-    /* REMOVER ESTILOS ANTIGOS DA CÓPIA */
+    /* REMOVER ESTILOS ANTIGOS */
 
     copia.querySelectorAll("style").forEach(estilo => {
       estilo.remove();
@@ -7145,7 +7137,7 @@ async function compartilharRelatorioPDFLigfood() {
     copia.appendChild(rodape);
 
 
-    /* ESTILIZAÇÃO PROFISSIONAL DO PDF */
+    /* ESTILIZAÇÃO E AJUSTE DE LARGURA */
 
     const estilos = document.createElement("style");
 
@@ -7156,16 +7148,16 @@ async function compartilharRelatorioPDFLigfood() {
       }
 
       .conteudo-relatorio {
-        width: 1100px !important;
-        min-width: 1100px !important;
-        max-width: 1100px !important;
+        width: 980px !important;
+        min-width: 980px !important;
+        max-width: 980px !important;
         padding: 28px 30px 24px !important;
         margin: 0 !important;
         background: #ffffff !important;
         color: #26352b !important;
         font-family: Arial, sans-serif !important;
         font-size: 13px !important;
-        line-height: 1.45 !important;
+        line-height: 1.5 !important;
         overflow: visible !important;
       }
 
@@ -7247,8 +7239,9 @@ async function compartilharRelatorioPDFLigfood() {
         color: #168a45 !important;
         font-size: 21px !important;
         line-height: 1.4 !important;
-        margin: 12px 0 12px !important;
+        margin: 12px 0 !important;
         padding: 0 !important;
+        overflow-wrap: anywhere !important;
       }
 
       .conteudo-relatorio h3 {
@@ -7267,8 +7260,9 @@ async function compartilharRelatorioPDFLigfood() {
         position: relative !important;
         line-height: 1.6 !important;
         margin: 10px 0 !important;
-        padding: 2px 0 !important;
+        padding: 3px 4px !important;
         overflow: visible !important;
+        overflow-wrap: anywhere !important;
       }
 
       .conteudo-relatorio hr {
@@ -7277,7 +7271,6 @@ async function compartilharRelatorioPDFLigfood() {
         border: 0 !important;
         border-top: 1px solid #dcebe0 !important;
         margin: 20px 0 !important;
-        position: relative !important;
       }
 
       /* TABELA DE PEDIDOS */
@@ -7298,19 +7291,17 @@ async function compartilharRelatorioPDFLigfood() {
       .conteudo-relatorio th {
         background: #168a45 !important;
         color: #ffffff !important;
-        padding: 10px 6px !important;
+        padding: 10px 7px !important;
         border: 1px solid #168a45 !important;
         line-height: 1.4 !important;
         overflow-wrap: anywhere !important;
-        word-break: normal !important;
       }
 
       .conteudo-relatorio td {
-        padding: 9px 6px !important;
+        padding: 9px 7px !important;
         border: 1px solid #dce5de !important;
         line-height: 1.4 !important;
         overflow-wrap: anywhere !important;
-        word-break: normal !important;
         vertical-align: middle !important;
       }
 
@@ -7323,7 +7314,7 @@ async function compartilharRelatorioPDFLigfood() {
         page-break-inside: avoid !important;
       }
 
-      /* RODAPÉ COM ESPAÇO DE SEGURANÇA */
+      /* RODAPÉ */
 
       .rodape-profissional-pdf {
         width: 100%;
@@ -7341,12 +7332,13 @@ async function compartilharRelatorioPDFLigfood() {
         page-break-inside: avoid;
       }
 
-      .rodape-esquerda-pdf {
+      .rodape-esquerda-pdf,
+      .rodape-direita-pdf {
         flex: 1;
+        min-width: 0;
       }
 
       .rodape-direita-pdf {
-        flex: 1;
         text-align: right;
       }
 
@@ -7361,7 +7353,7 @@ async function compartilharRelatorioPDFLigfood() {
     copia.prepend(estilos);
 
 
-    /* ÁREA TEMPORÁRIA PARA GERAR O PDF */
+    /* ÁREA TEMPORÁRIA */
 
     areaTemporaria = document.createElement("div");
 
@@ -7369,7 +7361,7 @@ async function compartilharRelatorioPDFLigfood() {
       position: fixed;
       left: -15000px;
       top: 0;
-      width: 1100px;
+      width: 980px;
       background: #ffffff;
       z-index: -1;
       overflow: visible;
@@ -7384,7 +7376,7 @@ async function compartilharRelatorioPDFLigfood() {
 
     const opcoes = {
 
-      margin: [10, 8, 15, 8],
+      margin: [10, 12, 16, 12],
 
       filename: nomeArquivo,
 
@@ -7395,12 +7387,13 @@ async function compartilharRelatorioPDFLigfood() {
 
       html2canvas: {
         scale: 2,
+        width: 980,
+        windowWidth: 980,
         useCORS: true,
         backgroundColor: "#ffffff",
         logging: false,
         scrollX: 0,
-        scrollY: 0,
-        windowWidth: 1100
+        scrollY: 0
       },
 
       jsPDF: {
@@ -7534,6 +7527,15 @@ async function compartilharRelatorioPDFLigfood() {
 /* =========================================================
    BLOCO 21.5 — FIM
    ========================================================= */
+
+
+
+
+
+
+
+
+
 
 
 
