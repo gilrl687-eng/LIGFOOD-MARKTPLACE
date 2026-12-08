@@ -3326,3 +3326,238 @@ body.master-aberto {
    ========================================================= */
 
 
+
+
+
+
+/* =====================================================
+   LIGFOOD MARKETPLACE
+   NOVA IDENTIDADE VISUAL — ETAPA 1
+   INÍCIO
+   ===================================================== */
+
+:root {
+  --ligfood-verde: #168a45;
+  --ligfood-verde-escuro: #086333;
+  --ligfood-verde-claro: #eaf7ee;
+  --ligfood-fundo: #f6f8f6;
+  --ligfood-texto: #25352a;
+  --ligfood-borda: #e4ebe5;
+}
+
+body:not(.master-aberto) {
+  background: var(--ligfood-fundo);
+  color: var(--ligfood-texto);
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+body:not(.master-aberto) .topo {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: rgba(255,255,255,.97);
+  border-bottom: 1px solid var(--ligfood-borda);
+  box-shadow: 0 3px 15px rgba(0,0,0,.05);
+  backdrop-filter: blur(12px);
+}
+
+body:not(.master-aberto) .cabecalho-conteudo {
+  max-width: 1180px;
+  margin: auto;
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+body:not(.master-aberto) .logo {
+  color: var(--ligfood-verde-escuro);
+  font-size: 27px;
+  font-weight: 900;
+  letter-spacing: -1px;
+}
+
+body:not(.master-aberto) .logo-destaque {
+  color: var(--ligfood-verde);
+}
+
+body:not(.master-aberto) .menu-principal {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+body:not(.master-aberto) .menu-principal a {
+  color: #345440;
+  font-weight: 700;
+  text-decoration: none;
+  transition: color .2s;
+}
+
+body:not(.master-aberto) .menu-principal a:hover {
+  color: var(--ligfood-verde);
+}
+
+body:not(.master-aberto) .conteudo {
+  width: min(1180px, calc(100% - 30px));
+  margin: 24px auto;
+  padding: 22px;
+  box-sizing: border-box;
+  background: #fff;
+  border: 1px solid var(--ligfood-borda);
+  border-radius: 22px;
+  box-shadow: 0 5px 25px rgba(20,70,35,.05);
+}
+
+body:not(.master-aberto) #inicio > .titulo-secao:first-child {
+  padding: 32px 25px;
+  margin: 0 0 12px;
+  border-radius: 18px;
+  color: #fff;
+  background: linear-gradient(
+    120deg,
+    #086333,
+    #168a45,
+    #35ad62
+  );
+  font-size: clamp(24px, 5vw, 34px);
+  line-height: 1.2;
+}
+
+body:not(.master-aberto) .texto-suave {
+  color: #64756a;
+  font-size: 15px;
+  line-height: 1.6;
+  margin: 12px 4px 20px;
+}
+
+body:not(.master-aberto) .campo-busca {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 17px 20px;
+  border: 2px solid var(--ligfood-borda);
+  border-radius: 15px;
+  background: #fbfdfb;
+  font-size: 16px;
+  outline: none;
+  transition: border .2s, box-shadow .2s;
+}
+
+body:not(.master-aberto) .campo-busca:focus {
+  border-color: var(--ligfood-verde);
+  box-shadow: 0 0 0 4px rgba(22,138,69,.10);
+}
+
+body:not(.master-aberto) #categorias {
+  margin-top: 30px;
+}
+
+body:not(.master-aberto) .titulo-secao {
+  color: var(--ligfood-verde-escuro);
+  font-weight: 800;
+  letter-spacing: -.4px;
+}
+
+body:not(.master-aberto) .lista-categorias {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 12px;
+  overflow-x: auto;
+  padding: 12px 2px 18px;
+  scrollbar-width: thin;
+  scroll-snap-type: x proximity;
+}
+
+body:not(.master-aberto) .categoria-item {
+  flex: 0 0 auto;
+  scroll-snap-align: start;
+  padding: 13px 19px;
+  border: 1px solid #dcebe0;
+  border-radius: 30px;
+  background: var(--ligfood-verde-claro);
+  color: var(--ligfood-verde-escuro);
+  font-weight: 700;
+  white-space: nowrap;
+  transition: .2s;
+}
+
+body:not(.master-aberto) .categoria-item:hover {
+  background: var(--ligfood-verde);
+  color: #fff;
+  transform: translateY(-2px);
+}
+
+body:not(.master-aberto) #restaurantes {
+  margin-top: 25px;
+}
+
+body:not(.master-aberto) #restaurantes > .titulo-secao {
+  margin-bottom: 18px;
+}
+
+body:not(.master-aberto) #listaRestaurantes {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(min(100%, 250px), 1fr)
+  );
+  gap: 18px;
+  align-items: stretch;
+}
+
+body:not(.master-aberto) #listaRestaurantes > * {
+  min-width: 0;
+}
+
+body:not(.master-aberto) .rodape {
+  margin-top: 30px;
+  padding: 28px 15px;
+  background: #0b5730;
+  color: #fff;
+  text-align: center;
+}
+
+/* AJUSTES PARA CELULAR */
+
+@media (max-width: 650px) {
+  body:not(.master-aberto) .cabecalho-conteudo {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 13px 15px;
+  }
+
+  body:not(.master-aberto) .menu-principal {
+    width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 17px;
+    padding: 5px 0;
+  }
+
+  body:not(.master-aberto) .menu-principal a {
+    white-space: nowrap;
+    font-size: 14px;
+  }
+
+  body:not(.master-aberto) .conteudo {
+    width: calc(100% - 16px);
+    margin: 12px auto;
+    padding: 14px;
+    border-radius: 16px;
+  }
+
+  body:not(.master-aberto) #inicio > .titulo-secao:first-child {
+    padding: 25px 19px;
+    border-radius: 15px;
+  }
+
+  body:not(.master-aberto) .lista-categorias {
+    margin-right: -5px;
+  }
+}
+
+/* FIM — NOVA IDENTIDADE VISUAL ETAPA 1 */
+
+
