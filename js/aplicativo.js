@@ -7316,16 +7316,71 @@ async function compartilharRelatorioPDFLigfood() {
 
     };
 
+    
     /* GERAR ARQUIVO PDF REAL */
 
-    const pdfBlob = await window.html2pdf()
+    const documentoPDF = window.html2pdf()
       .set(opcoes)
       .from(copia)
-      .outputPdf("blob");
+      .toPdf();
+
+    const pdfGerado = await documentoPDF.get("pdf");
+
+    /* NUMERAÇÃO AUTOMÁTICA DAS PÁGINAS */
+
+    const totalPaginas = pdfGerado.internal.getNumberOfPages();
+
+    const larguraPagina =
+      pdfGerado.internal.pageSize.getWidth();
+
+    const alturaPagina =
+      pdfGerado.internal.pageSize.getHeight();
+
+    for (let pagina = 1; pagina <= totalPaginas; pagina++) {
+
+      pdfGerado.setPage(pagina);
+
+      pdfGerado.setDrawColor(22, 138, 69);
+
+      pdfGerado.setLineWidth(0.4);
+
+      pdfGerado.line(
+        8,
+        alturaPagina - 10,
+        larguraPagina - 8,
+        alturaPagina - 10
+      );
+
+      pdfGerado.setFont("helvetica", "normal");
+
+      pdfGerado.setFontSize(8);
+
+      pdfGerado.setTextColor(90, 105, 95);
+
+      pdfGerado.text(
+        "LIGFOOD MARKETPLACE",
+        8,
+        alturaPagina - 5
+      );
+
+      pdfGerado.text(
+        "Pagina " + pagina + " de " + totalPaginas,
+        larguraPagina - 8,
+        alturaPagina - 5,
+        { align: "right" }
+      );
+
+    }
+
+    /* CONVERTER PARA ARQUIVO PDF */
+
+    const pdfBlob = pdfGerado.output("blob");
 
     if (!pdfBlob || pdfBlob.size === 0) {
       throw new Error("O arquivo PDF ficou vazio.");
     }
+
+
 
     const arquivo = new File(
       [pdfBlob],
