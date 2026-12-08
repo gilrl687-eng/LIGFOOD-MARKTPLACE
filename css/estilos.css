@@ -4860,3 +4860,23 @@ body:not(.master-aberto) #listaRestaurantes .cartao-restaurante > .capa-restaura
   }
 }
 /* FIM — AJUSTE VISUAL DA CAPA DOS RESTAURANTES */
+
+/* =========================================================
+   AJUSTE VISUAL — FOTOS DOS PRODUTOS NO CARDÁPIO
+   Aumenta levemente a altura e arredonda os quatro cantos.
+   Mantém o recorte proporcional e a adaptação em celulares.
+   ========================================================= */
+body:not(.master-aberto) .grade-produtos .produto .imagem-produto {
+  height: 140px !important;
+  border-radius: 12px !important;
+  object-fit: cover;
+  display: block;
+}
+
+@media (max-width: 600px) {
+  body:not(.master-aberto) .grade-produtos .produto .imagem-produto {
+    height: 125px !important;
+    border-radius: 12px !important;
+  }
+}
+/* FIM — AJUSTE VISUAL DAS FOTOS DO CARDÁPIO */
