@@ -6176,6 +6176,14 @@ async function carregarHistoricoRelatoriosLigfood() {
 
 
 
+
+
+
+
+
+
+
+
 /* =========================================================
    BLOCO 21.3 — CONSULTAR E IMPRIMIR RELATÓRIO FINANCEIRO
    INÍCIO
@@ -6557,6 +6565,19 @@ async function abrirRelatorioSalvoLigfood(id) {
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
 /* =========================================================
    BLOCO 21.4 — PDF PROFISSIONAL LIGFOOD
    INÍCIO
@@ -6919,6 +6940,16 @@ function imprimirRelatorioSalvoLigfood() {
 /* =========================================================
    BLOCO 21.4 — FIM
    ========================================================= */
+
+
+
+
+
+
+
+
+
+
 
 
 
