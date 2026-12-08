@@ -322,7 +322,6 @@
           Resumo financeiro dos pedidos entregues.
         </p>
 
-        <!-- FILTRO DE PERÍODO FINANCEIRO -->
         <div id="filtroPeriodoFinanceiro">
 
           <label for="periodoFinanceiro">
@@ -337,7 +336,6 @@
           </select>
 
         </div>
-        <!-- FIM DO FILTRO DE PERÍODO -->
 
         <div class="indicadores-financeiros">
 
@@ -351,13 +349,11 @@
             <strong id="financeiro-fretes">R$ 0,00</strong>
           </div>
 
-          <!-- COMISSÃO DO LIGFOOD -->
           <div class="indicador-financeiro">
             <span>Comissão do LIGFOOD (10%)</span>
             <strong id="financeiro-comissao">R$ 0,00</strong>
           </div>
 
-          <!-- VALOR DOS RESTAURANTES -->
           <div class="indicador-financeiro">
             <span>Valor líquido dos restaurantes</span>
             <strong id="financeiro-restaurantes">R$ 0,00</strong>
@@ -415,13 +411,11 @@
             </thead>
 
             <tbody id="listaHistoricoFinanceiro">
-
               <tr>
                 <td colspan="7">
                   Nenhuma venda entregue registrada.
                 </td>
               </tr>
-
             </tbody>
 
           </table>
@@ -463,13 +457,11 @@
             </thead>
 
             <tbody id="listaResumoRestaurantesFinanceiro">
-
               <tr>
                 <td colspan="6">
                   Nenhum faturamento registrado.
                 </td>
               </tr>
-
             </tbody>
 
           </table>
@@ -488,7 +480,6 @@
 
       <section id="relatorioFinanceiroDetalhado">
 
-        <!-- CABEÇALHO PROFISSIONAL DO RELATÓRIO -->
         <div class="cabecalho-pdf-ligfood">
 
           <div class="marca-pdf-ligfood">
@@ -545,17 +536,11 @@
           </label>
 
           <select id="filtroRestauranteFinanceiro">
-
-            <option value="">
-              Selecione um restaurante
-            </option>
-
+            <option value="">Selecione um restaurante</option>
           </select>
 
         </div>
 
-
-        <!-- INDICADORES FINANCEIROS DO RESTAURANTE -->
         <div class="indicadores-relatorio-restaurante">
 
           <div class="card-relatorio">
@@ -585,8 +570,6 @@
 
         </div>
 
-
-        <!-- TABELA DE PEDIDOS DO RELATÓRIO -->
         <div class="relatorio-restaurante-tabela">
 
           <table>
@@ -603,21 +586,17 @@
             </thead>
 
             <tbody id="listaPedidosRelatorioRestaurante">
-
               <tr>
                 <td colspan="6">
                   Selecione um restaurante para consultar.
                 </td>
               </tr>
-
             </tbody>
 
           </table>
 
         </div>
 
-
-        <!-- BOTÕES DE AÇÃO DO RELATÓRIO -->
         <div class="acoes-relatorio-restaurante">
 
           <button
@@ -636,8 +615,6 @@
 
         </div>
 
-
-        <!-- RODAPÉ PROFISSIONAL DO RELATÓRIO -->
         <div class="rodape-pdf-ligfood">
 
           <div>
@@ -661,6 +638,7 @@
       </section>
 
       <!-- FIM — RELATÓRIO FINANCEIRO DETALHADO -->
+
 
       <!-- =====================================================
            HISTÓRICO DE RELATÓRIOS FINANCEIROS
@@ -691,13 +669,11 @@
             </thead>
 
             <tbody id="listaRelatoriosFinanceirosSalvos">
-
               <tr>
                 <td colspan="5">
                   Carregando histórico de relatórios...
                 </td>
               </tr>
-
             </tbody>
 
           </table>
@@ -723,14 +699,163 @@
 
 
       <!-- ============================================
-           CADASTRO DE RESTAURANTE
+           CADASTRO COMPLETO DE RESTAURANTE
+           INÍCIO
            ============================================ -->
 
-      <h3>🍽️ Cadastrar restaurante</h3>
+      <section id="cadastroRestauranteMaster">
 
-      
+        <h3>🍽️ Cadastrar restaurante</h3>
 
-      <!-- RESTAURANTES E CARDÁPIOS CADASTRADOS -->
+        <form id="form-restaurante">
+
+          <h3>🏪 Dados do restaurante</h3>
+
+          <label for="restaurante-nome">Nome do restaurante</label>
+          <input
+            id="restaurante-nome"
+            type="text"
+            placeholder="Nome do restaurante"
+            required
+          >
+
+          <label for="restaurante-categoria">Categoria</label>
+          <input
+            id="restaurante-categoria"
+            type="text"
+            placeholder="Ex.: Pizzaria, Lanches, Marmitex"
+            required
+          >
+
+          <label for="restaurante-descricao">Descrição</label>
+          <textarea
+            id="restaurante-descricao"
+            placeholder="Conte um pouco sobre o restaurante"
+          ></textarea>
+
+          <hr>
+
+          <h3>📍 Endereço do restaurante</h3>
+
+          <label for="restaurante-cep">CEP</label>
+          <input
+            id="restaurante-cep"
+            type="text"
+            placeholder="00000-000"
+          >
+
+          <label for="restaurante-rua">Rua ou avenida</label>
+          <input
+            id="restaurante-rua"
+            type="text"
+            placeholder="Nome da rua"
+            required
+          >
+
+          <label for="restaurante-numero">Número</label>
+          <input
+            id="restaurante-numero"
+            type="text"
+            placeholder="Número do estabelecimento"
+            required
+          >
+
+          <label for="restaurante-bairro">Bairro</label>
+          <input
+            id="restaurante-bairro"
+            type="text"
+            placeholder="Bairro"
+            required
+          >
+
+          <label for="restaurante-complemento">Complemento</label>
+          <input
+            id="restaurante-complemento"
+            type="text"
+            placeholder="Sala, loja, referência (opcional)"
+          >
+
+          <label for="restaurante-cidade">Cidade</label>
+          <input
+            id="restaurante-cidade"
+            type="text"
+            placeholder="Cidade"
+            required
+          >
+
+          <label for="restaurante-estado">Estado</label>
+          <input
+            id="restaurante-estado"
+            type="text"
+            placeholder="Ex.: SP"
+            maxlength="2"
+            required
+          >
+
+          <label for="restaurante-telefone">
+            📱 Telefone ou WhatsApp
+          </label>
+          <input
+            id="restaurante-telefone"
+            type="tel"
+            placeholder="(11) 99999-9999"
+            required
+          >
+
+          <hr>
+
+          <h3>🕒 Funcionamento</h3>
+
+          <label for="restaurante-abertura">Horário de abertura</label>
+          <input
+            id="restaurante-abertura"
+            type="time"
+            required
+          >
+
+          <label for="restaurante-fechamento">Horário de fechamento</label>
+          <input
+            id="restaurante-fechamento"
+            type="time"
+            required
+          >
+
+          <!-- Os dias de funcionamento são inseridos pelo JavaScript. -->
+
+          <hr>
+
+          <h3>🖼️ Imagens do restaurante</h3>
+
+          <label for="restaurante-logo">
+            🏪 Logotipo do restaurante
+          </label>
+          <input
+            id="restaurante-logo"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+          >
+
+          <label for="restaurante-capa">Foto de capa do restaurante</label>
+          <input
+            id="restaurante-capa"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+          >
+
+          <button type="submit">
+            Cadastrar restaurante
+          </button>
+
+        </form>
+
+      </section>
+
+      <!-- FIM — CADASTRO COMPLETO DE RESTAURANTE -->
+
+
+      <!-- ============================================
+           RESTAURANTES E CARDÁPIOS CADASTRADOS
+           ============================================ -->
 
       <div id="listaRestaurantesAdmin">
 
@@ -741,7 +866,9 @@
       </div>
 
 
-      <!-- SAIR DO PAINEL -->
+      <!-- ============================================
+           SAIR DO PAINEL
+           ============================================ -->
 
       <button
         type="button"
@@ -752,84 +879,7 @@
       </button>
 
     </div>
-
-<form id="form-restaurante">
-
-  <h3>🏪 Dados do restaurante</h3>
-
-  <label for="restaurante-nome">Nome do restaurante</label>
-  <input id="restaurante-nome" type="text"
-    placeholder="Nome do restaurante" required>
-
-  <label for="restaurante-categoria">Categoria</label>
-  <input id="restaurante-categoria" type="text"
-    placeholder="Ex.: Pizzaria, Lanches, Marmitex" required>
-
-  <label for="restaurante-descricao">Descrição</label>
-  <textarea id="restaurante-descricao"
-    placeholder="Conte um pouco sobre o restaurante"></textarea>
-
-  <hr>
-
-  <h3>📍 Endereço do restaurante</h3>
-
-  <label for="restaurante-cep">CEP</label>
-  <input id="restaurante-cep" type="text"
-    placeholder="00000-000">
-
-  <label for="restaurante-rua">Rua ou avenida</label>
-  <input id="restaurante-rua" type="text"
-    placeholder="Nome da rua" required>
-
-  <label for="restaurante-numero">Número</label>
-  <input id="restaurante-numero" type="text"
-    placeholder="Número do estabelecimento" required>
-
-  <label for="restaurante-bairro">Bairro</label>
-  <input id="restaurante-bairro" type="text"
-    placeholder="Bairro" required>
-
-  <label for="restaurante-complemento">Complemento</label>
-  <input id="restaurante-complemento" type="text"
-    placeholder="Sala, loja, referência (opcional)">
-
-  <label for="restaurante-cidade">Cidade</label>
-  <input id="restaurante-cidade" type="text"
-    placeholder="Cidade" required>
-
-  <label for="restaurante-estado">Estado</label>
-  <input id="restaurante-estado" type="text"
-    placeholder="Ex.: SP" maxlength="2" required>
-
-  <label for="restaurante-telefone">📱 Telefone ou WhatsApp</label>
-  <input id="restaurante-telefone" type="tel"
-    placeholder="(11) 99999-9999" required>
-
-  <hr>
-
-  <h3>🕒 Funcionamento</h3>
-
-  <label for="restaurante-abertura">Horário de abertura</label>
-  <input id="restaurante-abertura" type="time" required>
-
-  <label for="restaurante-fechamento">Horário de fechamento</label>
-  <input id="restaurante-fechamento" type="time" required>
-
-  <hr>
-
-  <h3>🖼️ Imagens</h3>
-
-  <label for="restaurante-logo">🏪 Logotipo do restaurante</label>
-  <input id="restaurante-logo" type="file"
-    accept="image/jpeg,image/png,image/webp">
-
-  <label for="restaurante-capa">Foto de capa do restaurante</label>
-  <input id="restaurante-capa" type="file"
-    accept="image/jpeg,image/png,image/webp">
-
-  <button type="submit">Cadastrar restaurante</button>
-
-</form>
+    <!-- FIM — master-painel -->
 
 
     <!-- MENSAGENS DO MASTER -->
