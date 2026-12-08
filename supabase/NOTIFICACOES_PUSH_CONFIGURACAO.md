@@ -25,12 +25,12 @@ O arquivo `supabase/config.toml` contém a configuração para desativar a valid
 
 No Supabase, abra **Edge Functions → Secrets** e cadastre os segredos abaixo. Não coloque a chave privada no GitHub, no HTML ou no JavaScript.
 
-- `VAPID_PUBLIC_KEY`: chave pública VAPID fornecida pelo responsável pela implantação.
-- `VAPID_PRIVATE_KEY`: chave privada VAPID fornecida pelo responsável pela implantação.
+- `VAPID_PUBLIC_KEY`: chave pública VAPID que será fornecida na etapa de configuração.
+- `VAPID_PRIVATE_KEY`: chave privada VAPID que será fornecida na etapa de configuração.
 - `VAPID_SUBJECT`: `mailto:gilrl218@gmail.com`
 - `LIGFOOD_WEBHOOK_SECRET`: segredo aleatório compartilhado com o webhook do banco.
 
-O Supabase já fornece `SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY` no ambiente das Edge Functions. Nunca exponha a Service Role Key no navegador.
+O Supabase já fornece `SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY` no ambiente das Edge Functions. Nunca exponha a Service Role Key no navegador. A função mantém as notificações disponíveis por até 24 horas enquanto o dispositivo estiver temporariamente desconectado.
 
 ## 4. Criar o webhook do banco
 
