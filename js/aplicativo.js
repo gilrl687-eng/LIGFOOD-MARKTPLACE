@@ -6925,6 +6925,16 @@ function imprimirRelatorioSalvoLigfood() {
 
 
 
+
+
+
+
+
+
+
+
+
+
 /* =========================================================
    BLOCO 21.5 — GERAR E COMPARTILHAR PDF PELO WHATSAPP
    INÍCIO
@@ -6974,7 +6984,6 @@ function carregarBibliotecaPDFLigfood() {
       "https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js";
 
     script.async = true;
-
     script.dataset.ligfoodPdf = "true";
 
     script.onload = () => {
@@ -7046,11 +7055,11 @@ async function compartilharRelatorioPDFLigfood() {
 
     await carregarBibliotecaPDFLigfood();
 
-    /* COPIAR O RELATÓRIO */
+    /* COPIAR O RELATÓRIO ORIGINAL */
 
     const copia = conteudo.cloneNode(true);
 
-    /* REMOVER BOTÕES DA CÓPIA */
+    /* REMOVER BOTÕES */
 
     const botoes = copia.querySelector(
       ".botoes-relatorio"
@@ -7059,6 +7068,12 @@ async function compartilharRelatorioPDFLigfood() {
     if (botoes) {
       botoes.remove();
     }
+
+    /* REMOVER ESTILOS ANTIGOS DA CÓPIA */
+
+    copia.querySelectorAll("style").forEach(estilo => {
+      estilo.remove();
+    });
 
     /* IDENTIFICAR O CÓDIGO DO RELATÓRIO */
 
@@ -7082,6 +7097,7 @@ async function compartilharRelatorioPDFLigfood() {
     const nomeArquivo =
       "LIGFOOD_Relatorio_" + codigoSeguro + ".pdf";
 
+
     /* CABEÇALHO PROFISSIONAL */
 
     const cabecalho = document.createElement("div");
@@ -7091,7 +7107,8 @@ async function compartilharRelatorioPDFLigfood() {
     cabecalho.innerHTML = `
       <div class="marca-pdf">
         <div class="marca-simbolo">L</div>
-        <div>
+
+        <div class="marca-texto-pdf">
           <strong>LIGFOOD</strong>
           <span>MARKETPLACE</span>
         </div>
@@ -7105,6 +7122,7 @@ async function compartilharRelatorioPDFLigfood() {
 
     copia.insertBefore(cabecalho, copia.firstChild);
 
+
     /* RODAPÉ PROFISSIONAL */
 
     const rodape = document.createElement("div");
@@ -7112,7 +7130,7 @@ async function compartilharRelatorioPDFLigfood() {
     rodape.className = "rodape-profissional-pdf";
 
     rodape.innerHTML = `
-      <div>
+      <div class="rodape-esquerda-pdf">
         <strong>LIGFOOD MARKETPLACE</strong>
         <span>Gestão de pedidos e demonstrativos financeiros</span>
       </div>
@@ -7126,33 +7144,42 @@ async function compartilharRelatorioPDFLigfood() {
 
     copia.appendChild(rodape);
 
-    /* ESTILIZAÇÃO DO DOCUMENTO */
+
+    /* ESTILIZAÇÃO PROFISSIONAL DO PDF */
 
     const estilos = document.createElement("style");
 
     estilos.textContent = `
 
       * {
-        box-sizing: border-box;
+        box-sizing: border-box !important;
       }
 
       .conteudo-relatorio {
         width: 1100px !important;
+        min-width: 1100px !important;
         max-width: 1100px !important;
-        padding: 24px !important;
+        padding: 28px 30px 24px !important;
         margin: 0 !important;
         background: #ffffff !important;
         color: #26352b !important;
         font-family: Arial, sans-serif !important;
+        font-size: 13px !important;
+        line-height: 1.45 !important;
+        overflow: visible !important;
       }
 
+      /* CABEÇALHO */
+
       .cabecalho-pdf {
+        width: 100%;
+        min-height: 90px;
         display: flex;
         justify-content: space-between;
         align-items: center;
-        gap: 20px;
-        padding: 18px 20px;
-        margin-bottom: 22px;
+        gap: 25px;
+        padding: 20px 25px;
+        margin: 0 0 30px 0 !important;
         background: #096b35;
         color: #ffffff;
         border-radius: 10px;
@@ -7161,58 +7188,107 @@ async function compartilharRelatorioPDFLigfood() {
       .marca-pdf {
         display: flex;
         align-items: center;
-        gap: 12px;
+        gap: 14px;
+        flex-shrink: 0;
       }
 
       .marca-simbolo {
-        width: 43px;
-        height: 43px;
+        width: 46px;
+        height: 46px;
         display: flex;
         align-items: center;
         justify-content: center;
         border: 2px solid #ffffff;
         border-radius: 50%;
-        font-size: 25px;
+        font-size: 26px;
         font-weight: bold;
+        flex-shrink: 0;
       }
 
-      .marca-pdf strong {
+      .marca-texto-pdf strong {
         display: block;
-        font-size: 23px;
+        font-size: 25px;
+        line-height: 1.2;
+        letter-spacing: 1px;
+        color: #ffffff;
       }
 
-      .marca-pdf span,
-      .tipo-documento-pdf span {
+      .marca-texto-pdf span {
         display: block;
         font-size: 10px;
-        margin-top: 4px;
+        margin-top: 5px;
+        color: #ffffff;
       }
 
       .tipo-documento-pdf {
         text-align: right;
+        flex: 1;
+        min-width: 0;
       }
 
       .tipo-documento-pdf strong {
-        font-size: 13px;
+        display: block;
+        font-size: 14px;
+        line-height: 1.4;
+        color: #ffffff;
       }
 
+      .tipo-documento-pdf span {
+        display: block;
+        font-size: 10px;
+        line-height: 1.4;
+        margin-top: 6px;
+        color: #ffffff;
+      }
+
+      /* TÍTULOS E INFORMAÇÕES */
+
       .conteudo-relatorio h2 {
-        color: #168a45;
+        color: #168a45 !important;
+        font-size: 21px !important;
+        line-height: 1.4 !important;
+        margin: 12px 0 12px !important;
+        padding: 0 !important;
       }
 
       .conteudo-relatorio h3 {
-        color: #096b35;
-        border-bottom: 2px solid #dcebe0;
-        padding-bottom: 7px;
-        margin-top: 20px;
+        color: #096b35 !important;
+        font-size: 15px !important;
+        line-height: 1.5 !important;
+        border-bottom: 2px solid #dcebe0 !important;
+        padding: 0 0 9px !important;
+        margin: 25px 0 15px !important;
+        display: block !important;
+        clear: both;
       }
+
+      .conteudo-relatorio p {
+        display: block !important;
+        position: relative !important;
+        line-height: 1.6 !important;
+        margin: 10px 0 !important;
+        padding: 2px 0 !important;
+        overflow: visible !important;
+      }
+
+      .conteudo-relatorio hr {
+        display: block !important;
+        height: 0 !important;
+        border: 0 !important;
+        border-top: 1px solid #dcebe0 !important;
+        margin: 20px 0 !important;
+        position: relative !important;
+      }
+
+      /* TABELA DE PEDIDOS */
 
       .conteudo-relatorio table {
         width: 100% !important;
         min-width: 0 !important;
         border-collapse: collapse !important;
-        table-layout: fixed;
-        font-size: 10px;
+        table-layout: fixed !important;
+        font-size: 10px !important;
+        margin: 15px 0 20px !important;
       }
 
       .conteudo-relatorio thead {
@@ -7222,69 +7298,93 @@ async function compartilharRelatorioPDFLigfood() {
       .conteudo-relatorio th {
         background: #168a45 !important;
         color: #ffffff !important;
-        padding: 9px 5px !important;
-        border: 1px solid #168a45;
-        overflow-wrap: anywhere;
+        padding: 10px 6px !important;
+        border: 1px solid #168a45 !important;
+        line-height: 1.4 !important;
+        overflow-wrap: anywhere !important;
+        word-break: normal !important;
       }
 
       .conteudo-relatorio td {
-        padding: 8px 5px !important;
-        border: 1px solid #dce5de;
-        overflow-wrap: anywhere;
+        padding: 9px 6px !important;
+        border: 1px solid #dce5de !important;
+        line-height: 1.4 !important;
+        overflow-wrap: anywhere !important;
+        word-break: normal !important;
+        vertical-align: middle !important;
+      }
+
+      .conteudo-relatorio tbody tr:nth-child(even) {
+        background: #f5f8f5 !important;
       }
 
       .conteudo-relatorio tr {
-        break-inside: avoid;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
       }
 
+      /* RODAPÉ COM ESPAÇO DE SEGURANÇA */
+
       .rodape-profissional-pdf {
+        width: 100%;
         display: flex;
         justify-content: space-between;
-        gap: 15px;
+        align-items: flex-start;
+        gap: 25px;
         border-top: 2px solid #168a45;
-        padding-top: 12px;
-        margin-top: 25px;
+        padding: 14px 0 12px;
+        margin: 28px 0 5px !important;
         color: #66756b;
         font-size: 10px;
+        line-height: 1.5;
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+
+      .rodape-esquerda-pdf {
+        flex: 1;
+      }
+
+      .rodape-direita-pdf {
+        flex: 1;
+        text-align: right;
       }
 
       .rodape-profissional-pdf strong,
       .rodape-profissional-pdf span {
         display: block;
-        margin-bottom: 4px;
-      }
-
-      .rodape-direita-pdf {
-        text-align: right;
+        margin-bottom: 5px;
       }
 
     `;
 
     copia.prepend(estilos);
 
+
     /* ÁREA TEMPORÁRIA PARA GERAR O PDF */
 
     areaTemporaria = document.createElement("div");
 
     areaTemporaria.style.cssText = `
-      position:fixed;
-      left:-15000px;
-      top:0;
-      width:1100px;
-      background:#ffffff;
-      z-index:-1;
-      overflow:visible;
+      position: fixed;
+      left: -15000px;
+      top: 0;
+      width: 1100px;
+      background: #ffffff;
+      z-index: -1;
+      overflow: visible;
     `;
 
     areaTemporaria.appendChild(copia);
 
     document.body.appendChild(areaTemporaria);
 
+
     /* CONFIGURAÇÃO DO PDF */
 
     const opcoes = {
 
-      margin: 8,
+      margin: [10, 8, 15, 8],
 
       filename: nomeArquivo,
 
@@ -7299,7 +7399,8 @@ async function compartilharRelatorioPDFLigfood() {
         backgroundColor: "#ffffff",
         logging: false,
         scrollX: 0,
-        scrollY: 0
+        scrollY: 0,
+        windowWidth: 1100
       },
 
       jsPDF: {
@@ -7311,76 +7412,29 @@ async function compartilharRelatorioPDFLigfood() {
 
       pagebreak: {
         mode: ["css", "legacy"],
-        avoid: ["tr", "h3"]
+        avoid: [
+          "tr",
+          "h3",
+          ".rodape-profissional-pdf"
+        ]
       }
 
     };
 
-    
-    /* GERAR ARQUIVO PDF REAL */
 
-    const documentoPDF = window.html2pdf()
+    /* GERAR ARQUIVO PDF */
+
+    const pdfBlob = await window.html2pdf()
       .set(opcoes)
       .from(copia)
-      .toPdf();
-
-    const pdfGerado = await documentoPDF.get("pdf");
-
-    /* NUMERAÇÃO AUTOMÁTICA DAS PÁGINAS */
-
-    const totalPaginas = pdfGerado.internal.getNumberOfPages();
-
-    const larguraPagina =
-      pdfGerado.internal.pageSize.getWidth();
-
-    const alturaPagina =
-      pdfGerado.internal.pageSize.getHeight();
-
-    for (let pagina = 1; pagina <= totalPaginas; pagina++) {
-
-      pdfGerado.setPage(pagina);
-
-      pdfGerado.setDrawColor(22, 138, 69);
-
-      pdfGerado.setLineWidth(0.4);
-
-      pdfGerado.line(
-        8,
-        alturaPagina - 10,
-        larguraPagina - 8,
-        alturaPagina - 10
-      );
-
-      pdfGerado.setFont("helvetica", "normal");
-
-      pdfGerado.setFontSize(8);
-
-      pdfGerado.setTextColor(90, 105, 95);
-
-      pdfGerado.text(
-        "LIGFOOD MARKETPLACE",
-        8,
-        alturaPagina - 5
-      );
-
-      pdfGerado.text(
-        "Pagina " + pagina + " de " + totalPaginas,
-        larguraPagina - 8,
-        alturaPagina - 5,
-        { align: "right" }
-      );
-
-    }
-
-    /* CONVERTER PARA ARQUIVO PDF */
-
-    const pdfBlob = pdfGerado.output("blob");
+      .outputPdf("blob");
 
     if (!pdfBlob || pdfBlob.size === 0) {
       throw new Error("O arquivo PDF ficou vazio.");
     }
 
 
+    /* CRIAR ARQUIVO PDF */
 
     const arquivo = new File(
       [pdfBlob],
@@ -7389,6 +7443,7 @@ async function compartilharRelatorioPDFLigfood() {
         type: "application/pdf"
       }
     );
+
 
     /* COMPARTILHAR PELO ANDROID */
 
@@ -7502,8 +7557,6 @@ async function compartilharRelatorioPDFLigfood() {
 
 
 
-
-
 /* =========================================================
    BLOCO 22 — INICIAR PAINEL MASTER
    INÍCIO
@@ -7542,6 +7595,25 @@ function iniciarPainelMasterLigfood() {
 /* =========================================================
    BLOCO 22 — FIM
    ========================================================= */
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
