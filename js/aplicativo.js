@@ -7680,7 +7680,8 @@ function iniciarPainelMasterLigfood() {
 
   if (painelMasterIniciadoLigfood) {
 
-    carregarPedidosAdminLigfood(true);
+    // Reiniciar a consulta automática sempre que o Master entrar.
+    iniciarAtualizacaoPedidosLigfood();
 
     carregarRestaurantesAdminLigfood();
 
