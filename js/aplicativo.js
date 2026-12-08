@@ -6368,6 +6368,21 @@ async function abrirRelatorioSalvoLigfood(id) {
 
           <button
             type="button"
+            onclick="compartilharRelatorioPDFLigfood()"
+            style="
+              background:#075e36;
+              color:white;
+              border:0;
+              padding:11px 16px;
+              border-radius:8px;
+              font-weight:bold;
+            "
+          >
+            📲 Compartilhar PDF pelo WhatsApp
+          </button>
+
+          <button
+            type="button"
             id="fecharModalRelatorioSalvo"
             style="
               background:#b3261e;
@@ -6536,6 +6551,10 @@ async function abrirRelatorioSalvoLigfood(id) {
 /* =========================================================
    BLOCO 21.3 — FIM
    ========================================================= */
+
+
+
+
 
 
 /* =========================================================
