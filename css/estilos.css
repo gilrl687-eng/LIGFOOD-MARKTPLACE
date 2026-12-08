@@ -4555,3 +4555,192 @@ body:not(.master-aberto) #listaRestaurantes .cartao-conteudo .botao-principal {
 /* =========================================================
    BLOCO 36 — FIM
    ========================================================= */
+
+
+/* =========================================================
+   BLOCO 37 — CARTÃO NO ESTILO DA REFERÊNCIA ENVIADA
+   Foto de capa + resumo compacto do restaurante.
+   INÍCIO
+   ========================================================= */
+
+body:not(.master-aberto) #listaRestaurantes {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 15px;
+}
+
+body:not(.master-aberto) #listaRestaurantes .cartao-restaurante {
+  display: block;
+  min-width: 0;
+  min-height: 0;
+  padding: 0 0 11px;
+  overflow: hidden;
+  border: 1px solid #e7ece8;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 3px 12px rgba(25,60,35,.06);
+}
+
+body:not(.master-aberto) #listaRestaurantes .cartao-restaurante > img.capa-restaurante {
+  display: block;
+  width: 100% !important;
+  height: 142px !important;
+  min-height: 0;
+  margin: 0 !important;
+  border-radius: 0 !important;
+  object-fit: cover;
+  object-position: center;
+}
+
+body:not(.master-aberto) #listaRestaurantes .cartao-conteudo {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  grid-template-rows: auto auto auto auto auto;
+  column-gap: 10px;
+  row-gap: 3px;
+  align-items: center;
+  padding: 0 12px !important;
+  margin: 0;
+  text-align: left;
+}
+
+body:not(.master-aberto) #listaRestaurantes .logo-restaurante {
+  display: flex !important;
+  grid-column: 1;
+  grid-row: 1 / span 4;
+  width: 48px !important;
+  height: 48px !important;
+  margin: -18px 0 0 !important;
+  position: relative;
+  z-index: 2;
+  border: 3px solid #fff;
+  border-radius: 11px !important;
+  background: #fff;
+  object-fit: cover;
+  box-shadow: 0 2px 8px rgba(0,0,0,.13);
+}
+
+body:not(.master-aberto) #listaRestaurantes .cartao-titulo {
+  grid-column: 2;
+  grid-row: 1;
+  width: 100%;
+  margin: 5px 0 0 !important;
+  color: #203b2a;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: left;
+}
+
+body:not(.master-aberto) #listaRestaurantes .cartao-descricao {
+  display: none !important;
+}
+
+body:not(.master-aberto) #listaRestaurantes .categoria-restaurante {
+  grid-column: 2;
+  grid-row: 2;
+  justify-self: start;
+  margin: 0 !important;
+  padding: 0;
+  background: transparent;
+  color: #748078;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+body:not(.master-aberto) #listaRestaurantes .status-funcionamento-restaurante {
+  grid-column: 2;
+  grid-row: 3;
+  justify-self: start;
+  margin: 1px 0 !important;
+  padding: 2px 7px !important;
+  font-size: 9px !important;
+  line-height: 1.2;
+}
+
+body:not(.master-aberto) #listaRestaurantes .avaliacao-restaurante {
+  display: inline-flex !important;
+  grid-column: 2;
+  grid-row: 4;
+  justify-self: start;
+  margin: 1px 0 !important;
+  color: #e5a400;
+  font-size: 12px !important;
+  line-height: 1;
+}
+
+body:not(.master-aberto) #listaRestaurantes .taxa-entrega-restaurante,
+body:not(.master-aberto) #listaRestaurantes .tempo-entrega-restaurante {
+  display: inline-block;
+  grid-row: 5;
+  margin: 2px 0 0 !important;
+  color: #66736a;
+  font-size: 10px;
+  line-height: 1.2;
+  text-align: left;
+}
+
+body:not(.master-aberto) #listaRestaurantes .taxa-entrega-restaurante {
+  grid-column: 2;
+}
+
+body:not(.master-aberto) #listaRestaurantes .tempo-entrega-restaurante {
+  display: none !important;
+}
+
+body:not(.master-aberto) #listaRestaurantes .horario-restaurante,
+body:not(.master-aberto) #listaRestaurantes .endereco-restaurante,
+body:not(.master-aberto) #listaRestaurantes .telefone-restaurante {
+  display: none !important;
+}
+
+body:not(.master-aberto) #listaRestaurantes .cartao-restaurante > .cardapio {
+  margin: 12px;
+  padding-top: 10px;
+  border-top: 1px solid #edf0ed;
+}
+
+body:not(.master-aberto) #listaRestaurantes .cartao-restaurante > .cardapio .descricao-restaurante-cardapio {
+  margin: 5px 0 12px;
+  color: #68756c;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+body:not(.master-aberto) #listaRestaurantes .cartao-conteudo > .botao-principal {
+  grid-column: 1 / -1;
+  grid-row: 6;
+  justify-self: start;
+  width: auto !important;
+  min-height: 32px !important;
+  margin: 7px 0 0 !important;
+  padding: 7px 13px !important;
+  border-radius: 9px;
+  font-size: 10px !important;
+}
+
+@media (max-width: 650px) {
+  body:not(.master-aberto) #listaRestaurantes {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 13px;
+  }
+
+  body:not(.master-aberto) #listaRestaurantes .cartao-restaurante > img.capa-restaurante {
+    height: 150px !important;
+  }
+
+  body:not(.master-aberto) #listaRestaurantes .cartao-conteudo {
+    grid-template-columns: 46px minmax(0, 1fr);
+    column-gap: 9px;
+    padding: 0 11px !important;
+  }
+
+  body:not(.master-aberto) #listaRestaurantes .logo-restaurante {
+    width: 46px !important;
+    height: 46px !important;
+  }
+}
+
+/* =========================================================
+   BLOCO 37 — FIM
+   ========================================================= */
