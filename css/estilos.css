@@ -4744,3 +4744,99 @@ body:not(.master-aberto) #listaRestaurantes .cartao-conteudo > .botao-principal 
 /* =========================================================
    BLOCO 37 — FIM
    ========================================================= */
+
+
+/* =========================================================
+   BLOCO 38 — CARDÁPIO LIMPO E DESCRIÇÃO NO CARRINHO
+   INÍCIO
+   ========================================================= */
+
+/* Cartões dos produtos: foco em foto, nome e preço */
+body:not(.master-aberto) .grade-produtos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 155px), 1fr));
+  gap: 12px;
+  align-items: stretch;
+}
+
+body:not(.master-aberto) .grade-produtos .produto {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 0 0 10px;
+  overflow: hidden;
+  border: 1px solid #e8ede9;
+  border-radius: 13px;
+  background: #fff;
+  box-shadow: 0 2px 9px rgba(25,60,35,.05);
+}
+
+body:not(.master-aberto) .grade-produtos .produto .imagem-produto {
+  width: 100%;
+  height: 118px;
+  margin: 0;
+  border-radius: 0;
+  object-fit: cover;
+}
+
+body:not(.master-aberto) .grade-produtos .produto .produto-titulo {
+  margin: 10px 10px 4px;
+  color: #20392a;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+body:not(.master-aberto) .grade-produtos .produto .descricao-produto {
+  display: none !important;
+}
+
+body:not(.master-aberto) .grade-produtos .produto .cartao-preco {
+  display: block;
+  margin: auto 10px 9px;
+  padding-top: 7px;
+  color: #168a45;
+  font-size: 16px;
+  font-weight: 900;
+}
+
+body:not(.master-aberto) .grade-produtos .produto .botao-adicionar {
+  width: calc(100% - 20px);
+  min-height: 35px;
+  margin: 0 10px;
+  padding: 7px 6px;
+  border-radius: 9px;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+body:not(.master-aberto) #carrinhoLigfood .descricao-item-carrinho {
+  margin: 4px 0 7px;
+  color: #68756c;
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: normal;
+}
+
+@media (max-width: 380px) {
+  body:not(.master-aberto) .grade-produtos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+
+  body:not(.master-aberto) .grade-produtos .produto .imagem-produto {
+    height: 105px;
+  }
+
+  body:not(.master-aberto) .grade-produtos .produto .produto-titulo {
+    font-size: 13px;
+  }
+
+  body:not(.master-aberto) .grade-produtos .produto .cartao-preco {
+    font-size: 15px;
+  }
+}
+
+/* =========================================================
+   BLOCO 38 — FIM
+   ========================================================= */
