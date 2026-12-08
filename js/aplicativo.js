@@ -1324,6 +1324,9 @@ async function carregarRestaurantes() {
 
       botaoCardapio.addEventListener("click", () => {
 
+        // ATIVAR MODO CARDÁPIO EXCLUSIVO DO CLIENTE
+        document.body.classList.add("ligfood-cardapio-aberto");
+
         // ESCONDER TODOS OS OUTROS RESTAURANTES
         document.querySelectorAll(".cartao-restaurante").forEach(outroCartao => {
           outroCartao.style.display =
@@ -1347,6 +1350,9 @@ async function carregarRestaurantes() {
 
           cardapio.hidden = true;
           botaoCardapio.hidden = false;
+
+          // RESTAURAR A VITRINE COMPLETA DO CLIENTE
+          document.body.classList.remove("ligfood-cardapio-aberto");
 
           // MOSTRAR NOVAMENTE TODOS OS RESTAURANTES
           document.querySelectorAll(".cartao-restaurante").forEach(outroCartao => {
