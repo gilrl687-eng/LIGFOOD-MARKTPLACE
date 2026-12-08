@@ -2081,53 +2081,99 @@ function pararSomPedidosLigfood() {
   }
 }
 
-// Configurar botão de teste do som
+// Liberar o áudio após a primeira interação normal no painel Master.
+// O navegador exige um toque/clique do usuário após cada recarga da página.
+async function liberarAudioPedidosLigfood(avisarErro = false) {
+  const AudioContextLigfood =
+    window.AudioContext || window.webkitAudioContext;
+
+  if (!AudioContextLigfood) {
+    if (avisarErro) {
+      alert("Seu navegador não oferece suporte ao alerta sonoro.");
+    }
+    return false;
+  }
+
+  try {
+    if (!audioLigfood) {
+      audioLigfood = new AudioContextLigfood();
+    }
+
+    if (audioLigfood.state !== "running") {
+      await audioLigfood.resume();
+    }
+
+    if (audioLigfood.state !== "running") {
+      throw new Error("O navegador não liberou o áudio.");
+    }
+
+    somLiberadoLigfood = true;
+
+    const botao = document.getElementById("master-testar-som");
+    if (botao) botao.textContent = "🔊 Testar som";
+
+    const estado = document.getElementById("estado-som-pedidos");
+    if (estado) {
+      estado.textContent = "Áudio pronto. Verificando pedidos pendentes...";
+    }
+
+    await carregarPedidosAdminLigfood(true);
+    return true;
+
+  } catch (erro) {
+    console.error("Erro ao liberar o alerta sonoro:", erro);
+    somLiberadoLigfood = false;
+    pararSomPedidosLigfood();
+
+    if (avisarErro) {
+      alert("Não foi possível liberar o alerta sonoro. Toque novamente no painel.");
+    }
+    return false;
+  }
+}
+
+// Qualquer toque/clique dentro do painel Master libera o áudio.
+// Assim não é necessário apertar um botão exclusivo de ativação.
+function iniciarLiberacaoAutomaticaSomLigfood() {
+  if (document.documentElement.dataset.ligfoodAudioGesture === "sim") return;
+  document.documentElement.dataset.ligfoodAudioGesture = "sim";
+
+  document.addEventListener("pointerdown", () => {
+    if (!document.body.classList.contains("master-aberto")) return;
+
+    if (somLiberadoLigfood && audioLigfood && audioLigfood.state === "running") {
+      return;
+    }
+
+    // A chamada começa imediatamente durante o gesto do usuário,
+    // respeitando a regra de reprodução automática do navegador.
+    liberarAudioPedidosLigfood(false);
+  }, true);
+
+  // Apoio para teclados e dispositivos sem evento pointer.
+  document.addEventListener("keydown", () => {
+    if (!document.body.classList.contains("master-aberto")) return;
+
+    if (somLiberadoLigfood && audioLigfood && audioLigfood.state === "running") {
+      return;
+    }
+
+    liberarAudioPedidosLigfood(false);
+  }, true);
+}
+
+// O botão permanece apenas como alternativa manual/teste.
 function iniciarBotaoTesteSomLigfood() {
   const botao = document.getElementById("master-testar-som");
 
   if (!botao || botao.dataset.alertasConfigurados === "sim") return;
 
   botao.dataset.alertasConfigurados = "sim";
+  botao.textContent = "🔊 Testar som";
 
   botao.addEventListener("click", async () => {
-    const AudioContextLigfood =
-      window.AudioContext || window.webkitAudioContext;
-
-    if (!AudioContextLigfood) {
-      alert("Seu navegador não oferece suporte ao alerta sonoro.");
-      return;
-    }
-
-    try {
-      if (!audioLigfood) {
-        audioLigfood = new AudioContextLigfood();
-      }
-
-      await audioLigfood.resume();
-
-      if (audioLigfood.state !== "running") {
-        throw new Error("Não foi possível ativar o áudio.");
-      }
-
-      somLiberadoLigfood = true;
-      botao.textContent = "🔔 Alertas ativados";
-
-      const estado = document.getElementById("estado-som-pedidos");
-
-      if (estado) {
-        estado.textContent = "Verificando pedidos pendentes...";
-      }
-
-      await carregarPedidosAdminLigfood(true);
-
-    } catch (erro) {
-      console.error("Erro ao ativar o som:", erro);
-
-      somLiberadoLigfood = false;
-      pararSomPedidosLigfood();
-
-      alert("Não foi possível ativar o alerta sonoro.");
-    }
+    const liberado = await liberarAudioPedidosLigfood(true);
+    if (liberado) tocarAlertaLigfood();
   });
 }
 
@@ -7746,6 +7792,7 @@ function iniciarAplicativoLigfood() {
   iniciarFiltrosCategoriaLigfood();
   iniciarBuscaLigfood();
   iniciarLoginMasterLigfood();
+  iniciarLiberacaoAutomaticaSomLigfood();
 
   // Abre a área Master ao tocar no link do menu.
   document.querySelectorAll('.menu-principal a[href="#area-master"]').forEach(link => {
