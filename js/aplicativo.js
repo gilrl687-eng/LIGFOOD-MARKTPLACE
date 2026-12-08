@@ -7716,7 +7716,7 @@ async function compartilharRelatorioPDFLigfood() {
    INÍCIO
    ========================================================= */
 
-const CHAVE_PUBLICA_PUSH_LIGFOOD = "BERKFYEDLm7uaZqJuW7CsHFzzsWVUzGc-nKg09_MsFPQJkLjSfIBvLsDX86DeYtC7HUuA1bQOl6ORlYGYj5VjYY";
+const CHAVE_PUBLICA_PUSH_LIGFOOD = "BHRhyPRI8x18USj5A3wV6M8-kcOf-KQplaTFJenbMun39ekZIJ1gfUzaV8LbuQO3lAZEDPbh3euv3wRtFENAUoc";
 
 function chaveVapidParaBytesLigfood(chave) {
   const padding = "=".repeat((4 - chave.length % 4) % 4);
