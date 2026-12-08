@@ -4840,3 +4840,23 @@ body:not(.master-aberto) #carrinhoLigfood .descricao-item-carrinho {
 /* =========================================================
    BLOCO 38 — FIM
    ========================================================= */
+
+/* =========================================================
+   AJUSTE VISUAL — CAPA DOS RESTAURANTES
+   Aumenta levemente a altura e arredonda os quatro cantos.
+   Mantém a imagem proporcional, sem deformação.
+   ========================================================= */
+body:not(.master-aberto) #listaRestaurantes .cartao-restaurante > .capa-restaurante {
+  height: 190px !important;
+  border-radius: 14px !important;
+  object-fit: cover;
+  overflow: hidden;
+}
+
+@media (max-width: 600px) {
+  body:not(.master-aberto) #listaRestaurantes .cartao-restaurante > .capa-restaurante {
+    height: 180px !important;
+    border-radius: 14px !important;
+  }
+}
+/* FIM — AJUSTE VISUAL DA CAPA DOS RESTAURANTES */
