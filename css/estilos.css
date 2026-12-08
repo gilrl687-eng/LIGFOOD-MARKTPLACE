@@ -3561,3 +3561,217 @@ body:not(.master-aberto) .rodape {
 /* FIM — NOVA IDENTIDADE VISUAL ETAPA 1 */
 
 
+
+
+/* =========================================================
+   BLOCO 30 — VITRINE DO CLIENTE: ACABAMENTO RESPONSIVO
+   INÍCIO
+   ========================================================= */
+
+/* Área inicial com aparência de vitrine de delivery */
+#inicio.conteudo {
+  max-width: 1240px;
+  padding: 34px 22px 28px;
+}
+
+#inicio.conteudo > h1 {
+  max-width: 760px;
+  margin: 12px 0 10px;
+  color: #075329;
+  font-size: clamp(29px, 4vw, 43px);
+  font-weight: 900;
+  letter-spacing: -1.2px;
+  line-height: 1.12;
+}
+
+#inicio.conteudo > p {
+  max-width: 650px;
+  margin: 0 0 20px;
+  color: #647268;
+  font-size: 16px;
+}
+
+/* Busca mais destacada e confortável no celular */
+#inicio .campo-busca {
+  max-width: 720px;
+  min-height: 56px;
+  margin: 22px 0 20px;
+  padding: 15px 20px 15px 48px;
+  border: 1px solid #d7e8db;
+  border-radius: 16px;
+  background-color: #fff;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='%23168a45' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-4-4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: 17px center;
+  box-shadow: 0 7px 22px rgba(20, 70, 35, .07);
+}
+
+#inicio .campo-busca::placeholder {
+  color: #89958d;
+}
+
+#inicio .campo-busca:focus {
+  border-color: #168a45;
+  box-shadow: 0 0 0 4px rgba(22, 138, 69, .11);
+}
+
+/* Categorias: faixa única, rolável pelo dedo */
+#inicio .lista-categorias {
+  gap: 9px;
+  margin: 4px 0 24px;
+  padding: 7px 2px 12px;
+  scroll-snap-type: x proximity;
+}
+
+#inicio .categoria-item {
+  min-height: 42px;
+  padding: 9px 17px;
+  border: 1px solid #e2eae3;
+  background: #fff;
+  color: #405047;
+  box-shadow: 0 2px 8px rgba(20, 70, 35, .04);
+  scroll-snap-align: start;
+}
+
+#inicio .categoria-item:hover {
+  border-color: #a9d4b5;
+  background: #f1faf4;
+  color: #096b35;
+}
+
+#inicio .categoria-item.ativa {
+  border-color: #168a45;
+  background: #168a45;
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(22, 138, 69, .2);
+}
+
+/* Título e área de restaurantes */
+#restaurantes {
+  scroll-margin-top: 18px;
+}
+
+#restaurantes h2,
+#categorias h2 {
+  margin: 26px 0 14px;
+  color: #174a2a;
+  font-size: clamp(22px, 3vw, 29px);
+  font-weight: 900;
+  letter-spacing: -.45px;
+}
+
+#listaRestaurantes {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr));
+  gap: 18px;
+  align-items: stretch;
+}
+
+#listaRestaurantes .cartao-restaurante {
+  min-height: 100%;
+  padding: 20px;
+  border: 1px solid #e0ebe2;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 5px 18px rgba(20, 70, 35, .065);
+  transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+}
+
+#listaRestaurantes .cartao-restaurante:hover {
+  transform: translateY(-3px);
+  border-color: #b9d9c1;
+  box-shadow: 0 12px 25px rgba(20, 70, 35, .11);
+}
+
+#listaRestaurantes .logo-restaurante {
+  width: 88px;
+  height: 88px;
+  border: 4px solid #eff8f1;
+  box-shadow: 0 3px 12px rgba(20, 70, 35, .08);
+}
+
+#listaRestaurantes .capa-restaurante {
+  height: 158px;
+  border-radius: 14px;
+  object-fit: cover;
+}
+
+#listaRestaurantes .categoria-restaurante {
+  margin: 8px 0;
+  padding: 5px 12px;
+  background: #edf8f0;
+  color: #096b35;
+  letter-spacing: .2px;
+}
+
+#listaRestaurantes .cartao-restaurante button,
+#listaRestaurantes .cartao-restaurante .botao-principal {
+  min-height: 43px;
+  border-radius: 11px;
+}
+
+/* Evita que imagens ou textos largos estourem os cartões */
+#listaRestaurantes img {
+  max-width: 100%;
+}
+
+#listaRestaurantes .cartao-restaurante,
+#listaRestaurantes .cartao-conteudo {
+  min-width: 0;
+}
+
+/* Ajustes de leitura e toque em telas pequenas */
+@media (max-width: 640px) {
+  #inicio.conteudo {
+    padding: 24px 15px 18px;
+  }
+
+  #inicio.conteudo > h1 {
+    margin-top: 8px;
+    font-size: 31px;
+    letter-spacing: -.8px;
+  }
+
+  #inicio.conteudo > p {
+    font-size: 14px;
+    line-height: 1.55;
+  }
+
+  #inicio .campo-busca {
+    min-height: 53px;
+    margin: 18px 0 15px;
+    font-size: 14px;
+  }
+
+  #inicio .lista-categorias {
+    margin-bottom: 18px;
+  }
+
+  #restaurantes h2,
+  #categorias h2 {
+    margin-top: 22px;
+    font-size: 23px;
+  }
+
+  #listaRestaurantes {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    margin-top: 15px;
+  }
+
+  #listaRestaurantes .cartao-restaurante {
+    padding: 17px;
+  }
+
+  #listaRestaurantes .cartao-restaurante .cartao-titulo {
+    font-size: 21px;
+  }
+
+  .barra-carrinho-ligfood {
+    padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+  }
+}
+
+/* =========================================================
+   BLOCO 30 — VITRINE DO CLIENTE: ACABAMENTO RESPONSIVO
+   FIM
+   ========================================================= */
