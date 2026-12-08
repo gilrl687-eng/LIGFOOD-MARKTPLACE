@@ -439,6 +439,15 @@ function mostrarCarrinhoLigfood() {
       produto.nome
     ));
 
+    // DESCRIÇÃO DO PRODUTO — EXIBIDA SOMENTE NO CARRINHO
+    if (produto.descricao) {
+      conteudo.appendChild(criarElementoLigfood(
+        "p",
+        "descricao-item-carrinho",
+        produto.descricao
+      ));
+    }
+
     conteudo.appendChild(criarElementoLigfood(
       "p",
       "preco-unitario-carrinho",
@@ -697,6 +706,7 @@ function adicionarProdutoLigfood(produto, restaurante) {
       restaurante_id: restaurante.id,
       restaurante_nome: restaurante.nome,
       nome: produto.nome,
+      descricao: produto.descricao || "",
       preco: Number(produto.preco || 0),
       quantidade: 1,
       imagem_url: produto.imagem_url || ""
@@ -1261,12 +1271,6 @@ async function carregarRestaurantes() {
             "h4",
             "produto-titulo",
             produto.nome
-          ));
-
-          produtoCard.appendChild(criarElementoLigfood(
-            "p",
-            "descricao-produto",
-            produto.descricao || ""
           ));
 
           produtoCard.appendChild(criarElementoLigfood(
