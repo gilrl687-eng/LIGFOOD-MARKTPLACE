@@ -6178,12 +6178,6 @@ async function carregarHistoricoRelatoriosLigfood() {
 
 
 
-
-
-
-
-
-
 /* =========================================================
    BLOCO 21.3 — CONSULTAR E IMPRIMIR RELATÓRIO FINANCEIRO
    INÍCIO
@@ -6250,14 +6244,36 @@ async function abrirRelatorioSalvoLigfood(id) {
       ? dados.pedidos
       : [];
 
+    /* =====================================================
+       LINHAS DOS PEDIDOS
+       Cada coluna agora possui seu próprio espaço.
+       ===================================================== */
+
     const linhasPedidos = pedidos.map(pedido => `
       <tr>
-        <td>${escapar(pedido.pedido_id)}</td>
-        <td>${escapar(pedido.data)}</td>
-        <td>${escapar(pedido.produtos)}</td>
-        <td>${reais(pedido.desconto)}</td>
-        <td>${reais(pedido.comissao)}</td>
-        <td>${reais(pedido.liquido)}</td>
+        <td class="coluna-pedido">
+          ${escapar(pedido.pedido_id)}
+        </td>
+
+        <td class="coluna-data">
+          ${escapar(pedido.data)}
+        </td>
+
+        <td class="coluna-produtos">
+          ${escapar(pedido.produtos)}
+        </td>
+
+        <td class="coluna-valor">
+          ${reais(pedido.desconto)}
+        </td>
+
+        <td class="coluna-valor">
+          ${reais(pedido.comissao)}
+        </td>
+
+        <td class="coluna-valor">
+          ${reais(pedido.liquido)}
+        </td>
       </tr>
     `).join("");
 
@@ -6284,6 +6300,67 @@ async function abrirRelatorioSalvoLigfood(id) {
     modal.innerHTML = `
 
       <style>
+
+        /* ===============================================
+           ALINHAMENTO DAS COLUNAS DO RELATÓRIO
+           =============================================== */
+
+        #modalRelatorioSalvoLigfood table {
+          width:100%;
+          min-width:650px;
+          border-collapse:collapse;
+          table-layout:fixed;
+        }
+
+        #modalRelatorioSalvoLigfood th,
+        #modalRelatorioSalvoLigfood td {
+          box-sizing:border-box;
+          padding:9px 6px;
+          vertical-align:middle;
+          overflow-wrap:anywhere;
+          word-break:normal;
+        }
+
+        /* Largura individual das colunas */
+
+        #modalRelatorioSalvoLigfood th:nth-child(1),
+        #modalRelatorioSalvoLigfood td:nth-child(1) {
+          width:9%;
+          text-align:center;
+        }
+
+        #modalRelatorioSalvoLigfood th:nth-child(2),
+        #modalRelatorioSalvoLigfood td:nth-child(2) {
+          width:17%;
+          text-align:center;
+          white-space:normal;
+          overflow-wrap:anywhere;
+          padding-left:10px;
+          padding-right:10px;
+        }
+
+        #modalRelatorioSalvoLigfood th:nth-child(3),
+        #modalRelatorioSalvoLigfood td:nth-child(3) {
+          width:29%;
+          text-align:left;
+          padding-left:10px;
+          padding-right:10px;
+        }
+
+        #modalRelatorioSalvoLigfood th:nth-child(4),
+        #modalRelatorioSalvoLigfood td:nth-child(4),
+        #modalRelatorioSalvoLigfood th:nth-child(5),
+        #modalRelatorioSalvoLigfood td:nth-child(5),
+        #modalRelatorioSalvoLigfood th:nth-child(6),
+        #modalRelatorioSalvoLigfood td:nth-child(6) {
+          width:15%;
+          text-align:center;
+        }
+
+        #modalRelatorioSalvoLigfood tbody tr {
+          border-bottom:1px solid #e2e8e2;
+          break-inside:avoid;
+        }
 
         @media print {
 
@@ -6324,7 +6401,7 @@ async function abrirRelatorioSalvoLigfood(id) {
 
           #modalRelatorioSalvoLigfood th,
           #modalRelatorioSalvoLigfood td {
-            padding:5px !important;
+            padding:5px 4px !important;
             overflow-wrap:anywhere !important;
           }
 
@@ -6475,23 +6552,19 @@ async function abrirRelatorioSalvoLigfood(id) {
           overflow-x:auto;
         ">
 
-          <table style="
-            width:100%;
-            min-width:650px;
-            border-collapse:collapse;
-          ">
+          <table>
 
             <thead>
               <tr style="
                 background:#168a45;
                 color:white;
               ">
-                <th style="padding:10px;">Pedido</th>
-                <th style="padding:10px;">Data</th>
-                <th style="padding:10px;">Produtos</th>
-                <th style="padding:10px;">Desconto</th>
-                <th style="padding:10px;">Comissão</th>
-                <th style="padding:10px;">Líquido</th>
+                <th>Pedido</th>
+                <th>Data</th>
+                <th>Produtos</th>
+                <th>Desconto</th>
+                <th>Comissão</th>
+                <th>Líquido</th>
               </tr>
             </thead>
 
@@ -6559,6 +6632,11 @@ async function abrirRelatorioSalvoLigfood(id) {
 /* =========================================================
    BLOCO 21.3 — FIM
    ========================================================= */
+
+
+
+
+
 
 
 
