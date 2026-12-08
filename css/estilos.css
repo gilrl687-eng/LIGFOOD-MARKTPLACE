@@ -4880,3 +4880,27 @@ body:not(.master-aberto) .grade-produtos .produto .imagem-produto {
   }
 }
 /* FIM — AJUSTE VISUAL DAS FOTOS DO CARDÁPIO */
+
+
+/* =========================================================
+   BLOCO 39 — CAPA MAIOR COM CANTOS ARREDONDADOS
+   INÍCIO
+   ========================================================= */
+body:not(.master-aberto) #listaRestaurantes .cartao-restaurante > img.capa-restaurante {
+  width: 100% !important;
+  height: 270px !important;
+  min-height: 270px !important;
+  object-fit: cover !important;
+  object-position: center;
+  border-radius: 18px !important;
+  overflow: hidden;
+}
+
+@media (max-width: 650px) {
+  body:not(.master-aberto) #listaRestaurantes .cartao-restaurante > img.capa-restaurante {
+    height: 250px !important;
+    min-height: 250px !important;
+    border-radius: 18px !important;
+  }
+}
+/* BLOCO 39 — FIM */
