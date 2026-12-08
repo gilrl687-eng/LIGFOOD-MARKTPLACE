@@ -47,9 +47,26 @@ Deno.serve(async (req: Request) => {
       VAPID_PRIVATE_KEY
     );
 
+    // Enviar somente aos dispositivos vinculados a usuários
+    // que possuem autorização na tabela administrativa.
+    const { data: administradores, error: erroAdmins } = await supabase
+      .from("admin_users")
+      .select("user_id");
+
+    if (erroAdmins) throw erroAdmins;
+
+    const idsAdministradores = (administradores || [])
+      .map((item: { user_id: string }) => item.user_id)
+      .filter(Boolean);
+
+    if (idsAdministradores.length === 0) {
+      return Response.json({ ok: true, enviados: 0 });
+    }
+
     const { data: dispositivos, error } = await supabase
       .from("push_subscriptions")
-      .select("endpoint, subscription");
+      .select("endpoint, subscription")
+      .in("user_id", idsAdministradores);
 
     if (error) throw error;
 
