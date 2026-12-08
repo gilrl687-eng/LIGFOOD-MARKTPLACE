@@ -2088,16 +2088,12 @@ async function liberarAudioPedidosLigfood(avisarErro = false) {
     window.AudioContext || window.webkitAudioContext;
 
   if (!AudioContextLigfood) {
-    if (avisarErro) {
-      alert("Seu navegador não oferece suporte ao alerta sonoro.");
-    }
+    if (avisarErro) alert("Seu navegador não oferece suporte ao alerta sonoro.");
     return false;
   }
 
   try {
-    if (!audioLigfood) {
-      audioLigfood = new AudioContextLigfood();
-    }
+    if (!audioLigfood) audioLigfood = new AudioContextLigfood();
 
     if (audioLigfood.state !== "running") {
       await audioLigfood.resume();
@@ -2113,9 +2109,7 @@ async function liberarAudioPedidosLigfood(avisarErro = false) {
     if (botao) botao.textContent = "🔊 Testar som";
 
     const estado = document.getElementById("estado-som-pedidos");
-    if (estado) {
-      estado.textContent = "Áudio pronto. Verificando pedidos pendentes...";
-    }
+    if (estado) estado.textContent = "Áudio pronto. Verificando pedidos pendentes...";
 
     await carregarPedidosAdminLigfood(true);
     return true;
@@ -2124,56 +2118,61 @@ async function liberarAudioPedidosLigfood(avisarErro = false) {
     console.error("Erro ao liberar o alerta sonoro:", erro);
     somLiberadoLigfood = false;
     pararSomPedidosLigfood();
-
-    if (avisarErro) {
-      alert("Não foi possível liberar o alerta sonoro. Toque novamente no painel.");
-    }
+    if (avisarErro) alert("Não foi possível liberar o alerta sonoro. Toque novamente no painel.");
     return false;
   }
 }
 
-// Qualquer toque/clique dentro do painel Master libera o áudio.
-// Assim não é necessário apertar um botão exclusivo de ativação.
+// Qualquer interação no painel Master libera o áudio.
+// O botão de teste é excluído para não ligar o alarme contínuo ao testá-lo.
 function iniciarLiberacaoAutomaticaSomLigfood() {
   if (document.documentElement.dataset.ligfoodAudioGesture === "sim") return;
   document.documentElement.dataset.ligfoodAudioGesture = "sim";
 
-  document.addEventListener("pointerdown", () => {
+  const liberarNoGesto = evento => {
     if (!document.body.classList.contains("master-aberto")) return;
+    if (evento.target && evento.target.closest &&
+        evento.target.closest("#master-testar-som")) return;
 
-    if (somLiberadoLigfood && audioLigfood && audioLigfood.state === "running") {
-      return;
-    }
-
-    // A chamada começa imediatamente durante o gesto do usuário,
-    // respeitando a regra de reprodução automática do navegador.
+    if (somLiberadoLigfood && audioLigfood && audioLigfood.state === "running") return;
     liberarAudioPedidosLigfood(false);
-  }, true);
+  };
 
-  // Apoio para teclados e dispositivos sem evento pointer.
-  document.addEventListener("keydown", () => {
-    if (!document.body.classList.contains("master-aberto")) return;
-
-    if (somLiberadoLigfood && audioLigfood && audioLigfood.state === "running") {
-      return;
-    }
-
-    liberarAudioPedidosLigfood(false);
-  }, true);
+  document.addEventListener("pointerdown", liberarNoGesto, true);
+  document.addEventListener("keydown", liberarNoGesto, true);
 }
 
-// O botão permanece apenas como alternativa manual/teste.
+// O botão faz apenas um teste curto. Não inicia nem mantém o alarme contínuo.
 function iniciarBotaoTesteSomLigfood() {
   const botao = document.getElementById("master-testar-som");
-
   if (!botao || botao.dataset.alertasConfigurados === "sim") return;
 
   botao.dataset.alertasConfigurados = "sim";
   botao.textContent = "🔊 Testar som";
 
   botao.addEventListener("click", async () => {
-    const liberado = await liberarAudioPedidosLigfood(true);
-    if (liberado) tocarAlertaLigfood();
+    const AudioContextLigfood = window.AudioContext || window.webkitAudioContext;
+
+    if (!AudioContextLigfood) {
+      alert("Seu navegador não oferece suporte ao alerta sonoro.");
+      return;
+    }
+
+    try {
+      if (!audioLigfood) audioLigfood = new AudioContextLigfood();
+      if (audioLigfood.state !== "running") await audioLigfood.resume();
+
+      if (audioLigfood.state !== "running") {
+        throw new Error("O navegador não liberou o áudio.");
+      }
+
+      // Toca somente uma sequência curta de teste.
+      tocarAlertaLigfood();
+
+    } catch (erro) {
+      console.error("Erro no teste do som:", erro);
+      alert("Não foi possível testar o som. Tente novamente.");
+    }
   });
 }
 
@@ -2601,13 +2600,10 @@ async function alterarStatusPedidoLigfood(id, novoStatus) {
   // Invalidar consultas iniciadas antes desta atualização.
   versaoPedidosLigfood++;
 
-  // Retirar imediatamente este pedido do alerta.
+  // Retirar imediatamente este pedido do alerta e interromper o ciclo atual.
   if (novoStatus !== "pending") {
     idsPedidosComAlertaLigfood.delete(identificador);
-
-    if (idsPedidosComAlertaLigfood.size === 0) {
-      pararSomPedidosLigfood();
-    }
+    pararSomPedidosLigfood();
   }
 
   try {
