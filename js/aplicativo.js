@@ -820,9 +820,23 @@ async function finalizarPedidoLigfood() {
     quantidade: Number(produto.quantidade)
   }));
 
+  // GERAR UM CÓDIGO PRIVADO PARA O CLIENTE ACOMPANHAR ESTE PEDIDO
+  const codigoAcompanhamento = window.crypto?.randomUUID
+    ? window.crypto.randomUUID()
+    : (() => {
+        const bytes = new Uint8Array(16);
+        window.crypto.getRandomValues(bytes);
+        bytes[6] = (bytes[6] & 0x0f) | 0x40;
+        bytes[8] = (bytes[8] & 0x3f) | 0x80;
+        const hex = Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
+        return hex.slice(0, 8) + "-" + hex.slice(8, 12) + "-" +
+          hex.slice(12, 16) + "-" + hex.slice(16, 20) + "-" + hex.slice(20);
+      })();
+
   // MONTAR PEDIDO
   // OS VALORES FINANCEIROS SERÃO RECALCULADOS NO SUPABASE
   const pedido = {
+    codigo_acompanhamento: codigoAcompanhamento,
     restaurante_id: restauranteId,
     nome_cliente: nome,
     telefone_cliente: telefone,
@@ -860,9 +874,16 @@ async function finalizarPedidoLigfood() {
       throw error;
     }
 
+    // GUARDAR O CÓDIGO PRIVADO NESTE CELULAR PARA CONSULTAS FUTURAS
+    guardarPedidoAcompanhamentoLigfood(codigoAcompanhamento);
+
     alert(
-      "Pedido enviado com sucesso! Obrigado por comprar no LIGFOOD."
+      "Pedido enviado com sucesso! Agora você pode acompanhar o andamento na seção Acompanhamento do Pedido."
     );
+
+    // MOSTRAR A ÁREA DE ACOMPANHAMENTO E BUSCAR O PRIMEIRO STATUS
+    mostrarAcompanhamentoPedidosLigfood();
+    atualizarAcompanhamentoPedidosLigfood();
 
     // LIMPAR CARRINHO APÓS CONFIRMAÇÃO
     window.carrinhoLigfood = [];
@@ -7916,6 +7937,203 @@ function iniciarPainelMasterLigfood() {
 
 
 /* =========================================================
+   BLOCO 22.5 — ACOMPANHAMENTO PRIVADO DE PEDIDOS
+   INÍCIO
+   ========================================================= */
+
+const CHAVE_PEDIDOS_ACOMPANHAMENTO_LIGFOOD = "ligfood_pedidos_acompanhamento";
+let intervaloAcompanhamentoLigfood = null;
+
+function lerPedidosAcompanhamentoLigfood() {
+  try {
+    const dados = JSON.parse(
+      localStorage.getItem(CHAVE_PEDIDOS_ACOMPANHAMENTO_LIGFOOD) || "[]"
+    );
+    return Array.isArray(dados) ? dados : [];
+  } catch (erro) {
+    console.error("Não foi possível ler os pedidos salvos neste celular:", erro);
+    return [];
+  }
+}
+
+function guardarPedidoAcompanhamentoLigfood(codigo) {
+  try {
+    const pedidos = lerPedidosAcompanhamentoLigfood()
+      .filter(item => item.codigo !== codigo);
+
+    pedidos.unshift({
+      codigo: codigo,
+      criadoEm: new Date().toISOString()
+    });
+
+    // Guardar somente os 10 pedidos mais recentes neste aparelho.
+    localStorage.setItem(
+      CHAVE_PEDIDOS_ACOMPANHAMENTO_LIGFOOD,
+      JSON.stringify(pedidos.slice(0, 10))
+    );
+  } catch (erro) {
+    console.error("Não foi possível salvar o acompanhamento neste celular:", erro);
+  }
+}
+
+function textoStatusAcompanhamentoLigfood(status) {
+  const estados = {
+    pending: "Pedido recebido",
+    received: "Pedido recebido",
+    preparing: "Em preparação",
+    out_for_delivery: "Saiu para entrega",
+    delivered: "Pedido entregue",
+    cancelled: "Pedido cancelado"
+  };
+
+  return estados[String(status || "").toLowerCase()] || "Aguardando atualização";
+}
+
+function mostrarAcompanhamentoPedidosLigfood() {
+  let secao = document.getElementById("acompanhamento-pedidos-ligfood");
+
+  if (!secao) {
+    secao = document.createElement("section");
+    secao.id = "acompanhamento-pedidos-ligfood";
+    secao.setAttribute("aria-live", "polite");
+    secao.style.cssText =
+      "max-width:1000px;margin:24px auto;padding:18px;background:#fff;" +
+      "border:1px solid #dcebe0;border-radius:16px;box-shadow:0 4px 18px rgba(0,0,0,.06);";
+
+    const titulo = document.createElement("h2");
+    titulo.textContent = "📦 Acompanhamento do Pedido";
+    titulo.style.cssText = "margin:0 0 6px;color:#168a45;";
+
+    const explicacao = document.createElement("p");
+    explicacao.textContent =
+      "Veja aqui as atualizações dos seus pedidos neste celular.";
+    explicacao.style.cssText = "margin:0 0 16px;color:#667085;";
+
+    const lista = document.createElement("div");
+    lista.id = "lista-acompanhamento-pedidos-ligfood";
+
+    secao.append(titulo, explicacao, lista);
+
+    const principal = document.querySelector("main#inicio");
+    if (principal) {
+      principal.insertAdjacentElement("afterend", secao);
+    } else {
+      document.body.appendChild(secao);
+    }
+  }
+
+  return secao;
+}
+
+async function atualizarAcompanhamentoPedidosLigfood() {
+  const pedidos = lerPedidosAcompanhamentoLigfood();
+  if (!pedidos.length) return;
+
+  const secao = mostrarAcompanhamentoPedidosLigfood();
+  const lista = secao.querySelector("#lista-acompanhamento-pedidos-ligfood");
+  if (!lista) return;
+
+  lista.replaceChildren();
+
+  const banco = obterBancoLigfood();
+
+  for (const pedido of pedidos) {
+    const cartao = document.createElement("article");
+    cartao.style.cssText =
+      "padding:14px;margin:12px 0;border:1px solid #e4e7ec;" +
+      "border-left:5px solid #168a45;border-radius:12px;background:#fbfdfb;";
+
+    const data = document.createElement("p");
+    data.style.cssText = "margin:0 0 8px;color:#667085;font-size:13px;";
+    data.textContent = "Pedido realizado em " +
+      new Date(pedido.criadoEm).toLocaleString("pt-BR");
+
+    const status = document.createElement("strong");
+    status.style.cssText = "display:block;color:#168a45;font-size:17px;";
+    status.textContent = "Consultando andamento...";
+
+    const detalhe = document.createElement("p");
+    detalhe.style.cssText = "margin:8px 0 0;color:#667085;font-size:13px;";
+
+    cartao.append(data, status, detalhe);
+    lista.appendChild(cartao);
+
+    if (!banco) {
+      status.textContent = "Não foi possível conectar ao acompanhamento.";
+      detalhe.textContent = "Verifique sua conexão e tente novamente.";
+      continue;
+    }
+
+    try {
+      const { data: resultado, error } = await banco.rpc(
+        "consultar_status_pedido",
+        { p_codigo: pedido.codigo }
+      );
+
+      if (error) throw error;
+
+      const registro = Array.isArray(resultado) ? resultado[0] : resultado;
+
+      if (!registro) {
+        status.textContent = "Pedido não localizado";
+        detalhe.textContent = "Este código não retornou um pedido. Entre em contato com o LIGFOOD.";
+        continue;
+      }
+
+      status.textContent = textoStatusAcompanhamentoLigfood(registro.status);
+      detalhe.textContent = String(registro.status).toLowerCase() === "cancelled"
+        ? "Se precisar, entre em contato com o restaurante."
+        : "O status será atualizado automaticamente.";
+
+      const etapa = String(registro.status || "").toLowerCase();
+      const etapas = ["received", "preparing", "out_for_delivery", "delivered"];
+      const posicao = etapa === "pending" ? 0 : etapas.indexOf(etapa);
+
+      if (etapa !== "cancelled" && posicao >= 0) {
+        const progresso = document.createElement("div");
+        progresso.style.cssText =
+          "display:flex;gap:5px;margin-top:12px;height:7px;";
+        etapas.forEach((nomeEtapa, indice) => {
+          const parte = document.createElement("span");
+          parte.style.cssText =
+            "flex:1;border-radius:8px;background:" +
+            (indice <= posicao ? "#168a45" : "#e4e7ec") + ";";
+          progresso.appendChild(parte);
+        });
+        cartao.appendChild(progresso);
+      }
+    } catch (erro) {
+      console.error("Erro ao consultar acompanhamento do pedido:", erro);
+      status.textContent = "Não foi possível atualizar agora";
+      detalhe.textContent = "Vamos tentar novamente automaticamente.";
+    }
+  }
+}
+
+function iniciarAcompanhamentoPedidosLigfood() {
+  const pedidos = lerPedidosAcompanhamentoLigfood();
+  if (!pedidos.length) return;
+
+  mostrarAcompanhamentoPedidosLigfood();
+  atualizarAcompanhamentoPedidosLigfood();
+
+  if (intervaloAcompanhamentoLigfood) {
+    clearInterval(intervaloAcompanhamentoLigfood);
+  }
+
+  // Consultar a cada 15 segundos, sem exigir que o cliente atualize a página.
+  intervaloAcompanhamentoLigfood = setInterval(
+    atualizarAcompanhamentoPedidosLigfood,
+    15000
+  );
+}
+
+/* =========================================================
+   BLOCO 22.5 — FIM
+   ========================================================= */
+
+
+/* =========================================================
    BLOCO 23 — INICIALIZAÇÃO GERAL
    INÍCIO
    ========================================================= */
@@ -7926,6 +8144,7 @@ function iniciarAplicativoLigfood() {
   window.ligfoodAplicativoIniciado = true;
 
   prepararCarrinhoLigfood();
+  iniciarAcompanhamentoPedidosLigfood();
   iniciarFiltrosCategoriaLigfood();
   iniciarBuscaLigfood();
   iniciarLoginMasterLigfood();
