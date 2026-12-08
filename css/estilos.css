@@ -3815,3 +3815,24 @@ body.ligfood-cardapio-aberto .cartao-restaurante .grade-produtos {
 
 /* FIM — MODO CARDÁPIO EXCLUSIVO DO CLIENTE */
 
+
+
+/* =========================================================
+   CORREÇÃO — OCULTAR LOGIN MASTER DA TELA DO CLIENTE
+   INÍCIO
+   ========================================================= */
+
+/* A Área Master não deve aparecer na vitrine nem no carrinho. */
+body:not(.master-login-aberto):not(.master-aberto) .area-master {
+  display: none !important;
+}
+
+/* Mostrar a Área Master somente quando o usuário abrir seu acesso. */
+body.master-login-aberto .area-master,
+body.master-aberto .area-master {
+  display: block !important;
+}
+
+/* =========================================================
+   CORREÇÃO — FIM
+   ========================================================= */
