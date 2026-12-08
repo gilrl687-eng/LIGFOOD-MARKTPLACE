@@ -3881,3 +3881,297 @@ body.master-aberto .area-master {
 /* =========================================================
    BLOCO 32 — FIM
    ========================================================= */
+
+
+/* =========================================================
+   BLOCO 33 — REFINAMENTO VISUAL DA PÁGINA INICIAL
+   Ajustes finais de hierarquia, cabeçalho e cartões.
+   INÍCIO
+   ========================================================= */
+
+:root {
+  --ligfood-verde: #168a45;
+  --ligfood-verde-escuro: #0b5f32;
+  --ligfood-fundo: #f6f8f6;
+  --ligfood-borda: #e5ebe6;
+}
+
+/* Cabeçalho mais limpo e com melhor proporção */
+body:not(.master-aberto) .topo {
+  padding: 15px 20px;
+  background: linear-gradient(120deg, #168a45 0%, #0b6534 100%);
+  box-shadow: 0 5px 18px rgba(10, 70, 35, .13);
+}
+
+body:not(.master-aberto) .cabecalho-conteudo {
+  max-width: 1240px;
+  min-height: 58px;
+  gap: 16px;
+}
+
+body:not(.master-aberto) .logo {
+  font-size: 29px;
+  letter-spacing: -.6px;
+}
+
+body:not(.master-aberto) .menu-principal a {
+  border: 1px solid rgba(255,255,255,.18);
+  border-radius: 11px;
+  font-size: 14px;
+  transition: background .2s ease, transform .2s ease;
+}
+
+body:not(.master-aberto) .menu-principal a:hover {
+  background: rgba(255,255,255,.15);
+  transform: translateY(-1px);
+}
+
+/* Fundo e largura da vitrine */
+body:not(.master-aberto) {
+  background: #f6f8f6;
+}
+
+body:not(.master-aberto) #inicio.conteudo {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 34px 24px 24px;
+  background: transparent;
+  box-shadow: none;
+}
+
+/* O título existente no HTML é H2: corrigir a hierarquia visual */
+body:not(.master-aberto) #inicio > h2.titulo-secao:first-child {
+  max-width: 760px;
+  margin: 8px 0 9px;
+  color: #124b2a;
+  font-size: clamp(29px, 4vw, 40px);
+  font-weight: 900;
+  line-height: 1.13;
+  letter-spacing: -1.1px;
+}
+
+body:not(.master-aberto) #inicio > p.texto-suave {
+  max-width: 650px;
+  margin: 0 0 18px;
+  color: #66736a;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+/* Busca: aparência de campo de aplicativo */
+body:not(.master-aberto) #inicio .campo-busca {
+  width: 100%;
+  max-width: 720px;
+  min-height: 56px;
+  margin: 20px 0 18px;
+  border: 1px solid #dfe8e1;
+  border-radius: 15px;
+  background-color: #fff;
+  box-shadow: 0 5px 18px rgba(25, 65, 35, .055);
+}
+
+body:not(.master-aberto) #inicio .campo-busca:focus {
+  border-color: #168a45;
+  box-shadow: 0 0 0 4px rgba(22,138,69,.10);
+}
+
+/* Categorias compactas e fáceis de deslizar */
+body:not(.master-aberto) #inicio .lista-categorias {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 9px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 8px 2px 13px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+body:not(.master-aberto) #inicio .lista-categorias::-webkit-scrollbar {
+  display: none;
+}
+
+body:not(.master-aberto) #inicio .categoria-item {
+  min-height: 42px;
+  padding: 9px 16px;
+  border: 1px solid #e2eae4;
+  border-radius: 24px;
+  background: #fff;
+  color: #405047;
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 2px 7px rgba(20,70,35,.035);
+}
+
+body:not(.master-aberto) #inicio .categoria-item.ativa {
+  border-color: #168a45;
+  background: #168a45;
+  color: #fff;
+  box-shadow: 0 4px 11px rgba(22,138,69,.16);
+}
+
+/* Seção de restaurantes com separação mais clara */
+body:not(.master-aberto) #restaurantes {
+  margin-top: 22px;
+}
+
+body:not(.master-aberto) #restaurantes > h2.titulo-secao {
+  margin: 18px 0 15px;
+  color: #183e27;
+  font-size: clamp(22px, 3vw, 28px);
+  font-weight: 900;
+  letter-spacing: -.55px;
+}
+
+/* Grade mais equilibrada em telas grandes */
+body:not(.master-aberto) #listaRestaurantes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 265px), 1fr));
+  align-items: stretch;
+  gap: 18px;
+  margin: 16px 0 28px;
+}
+
+body:not(.master-aberto) #listaRestaurantes .cartao-restaurante {
+  min-width: 0;
+  overflow: hidden;
+  padding: 0 0 17px;
+  border: 1px solid #e5ebe6;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 4px 16px rgba(20,60,30,.055);
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+
+body:not(.master-aberto) #listaRestaurantes .cartao-restaurante::before {
+  display: none;
+}
+
+body:not(.master-aberto) #listaRestaurantes .cartao-restaurante:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 23px rgba(20,60,30,.10);
+}
+
+body:not(.master-aberto) #listaRestaurantes .cartao-restaurante > .capa-restaurante {
+  display: block;
+  width: 100%;
+  height: 168px !important;
+  margin: 0 0 12px !important;
+  border-radius: 0 !important;
+  object-fit: cover;
+}
+
+body:not(.master-aberto) #listaRestaurantes .cartao-restaurante > .cartao-conteudo {
+  align-items: flex-start;
+  padding: 0 16px;
+  text-align: left;
+}
+
+body:not(.master-aberto) #listaRestaurantes .cartao-restaurante .logo-restaurante {
+  width: 64px !important;
+  height: 64px !important;
+  margin: -1px 0 8px !important;
+  border: 3px solid #fff;
+  box-shadow: 0 2px 9px rgba(0,0,0,.10);
+}
+
+body:not(.master-aberto) #listaRestaurantes .cartao-restaurante .cartao-titulo {
+  margin: 3px 0 6px;
+  color: #20392a;
+  font-size: 19px;
+  line-height: 1.25;
+  text-align: left;
+}
+
+body:not(.master-aberto) #listaRestaurantes .cartao-restaurante .cartao-descricao {
+  min-height: 0;
+  margin: 0 0 9px;
+  color: #68756c;
+  font-size: 13px;
+  text-align: left;
+}
+
+body:not(.master-aberto) #listaRestaurantes .cartao-restaurante .categoria-restaurante {
+  margin: 4px 0 8px;
+  background: #edf7ef;
+  color: #126137;
+}
+
+body:not(.master-aberto) #listaRestaurantes .cartao-restaurante button {
+  max-width: calc(100% - 32px);
+  margin-left: 16px;
+  border-radius: 10px;
+}
+
+/* Melhor aproveitamento da tela no celular */
+@media (max-width: 650px) {
+  body:not(.master-aberto) .topo {
+    padding: 12px 14px;
+  }
+
+  body:not(.master-aberto) .cabecalho-conteudo {
+    align-items: center;
+    gap: 8px;
+    padding: 4px 0;
+  }
+
+  body:not(.master-aberto) .logo {
+    font-size: 27px;
+  }
+
+  body:not(.master-aberto) .menu-principal a {
+    min-height: 38px;
+    font-size: 12px;
+  }
+
+  body:not(.master-aberto) #inicio.conteudo {
+    width: 100%;
+    margin: 0 auto;
+    padding: 25px 16px 16px;
+    border-radius: 0;
+  }
+
+  body:not(.master-aberto) #inicio > h2.titulo-secao:first-child {
+    font-size: 30px;
+    letter-spacing: -.8px;
+  }
+
+  body:not(.master-aberto) #inicio > p.texto-suave {
+    font-size: 14px;
+  }
+
+  body:not(.master-aberto) #inicio .campo-busca {
+    min-height: 52px;
+    margin: 16px 0 14px;
+    padding-left: 46px;
+    font-size: 14px;
+  }
+
+  body:not(.master-aberto) #categorias {
+    margin-top: 18px;
+  }
+
+  body:not(.master-aberto) #categorias h2 {
+    margin: 12px 0 8px;
+    font-size: 19px;
+  }
+
+  body:not(.master-aberto) #restaurantes > h2.titulo-secao {
+    margin-top: 18px;
+    font-size: 22px;
+  }
+
+  body:not(.master-aberto) #listaRestaurantes {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  body:not(.master-aberto) #listaRestaurantes .cartao-restaurante > .capa-restaurante {
+    height: 178px !important;
+  }
+}
+
+/* =========================================================
+   BLOCO 33 — REFINAMENTO VISUAL DA PÁGINA INICIAL
+   FIM
+   ========================================================= */
