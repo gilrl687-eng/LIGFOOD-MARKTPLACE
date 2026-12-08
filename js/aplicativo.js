@@ -656,6 +656,7 @@ function mostrarCarrinhoLigfood() {
   // ATUALIZAR BARRA E POSIÇÃO
   atualizarBarraCarrinhoLigfood();
   painel.scrollTop = posicaoRolagem;
+  preencherDadosClienteLigfood();
 }
 
 /* =========================================================
@@ -765,23 +766,254 @@ function adicionarProdutoLigfood(produto, restaurante) {
    INÍCIO
    ========================================================= */
 
+/* =========================================================
+   BLOCO 7 — CONTA DO CLIENTE E ENVIO AUTENTICADO DO PEDIDO
+   INÍCIO
+   ========================================================= */
+
+window.pedidoPendenteLigfood = window.pedidoPendenteLigfood || null;
+
+function criarCodigoAcompanhamentoLigfood() {
+  if (window.crypto?.randomUUID) return window.crypto.randomUUID();
+  const bytes = new Uint8Array(16);
+  window.crypto.getRandomValues(bytes);
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
+  return hex.slice(0, 8) + "-" + hex.slice(8, 12) + "-" +
+    hex.slice(12, 16) + "-" + hex.slice(16, 20) + "-" + hex.slice(20);
+}
+
+async function preencherDadosClienteLigfood() {
+  const banco = obterBancoLigfood();
+  if (!banco) return;
+  try {
+    const { data, error } = await banco.auth.getUser();
+    if (error || !data?.user) return;
+    const usuario = data.user;
+    if (String(usuario.email || "").toLowerCase() === EMAIL_MASTER_LIGFOOD.toLowerCase()) return;
+
+    const perfil = usuario.user_metadata?.ligfood_perfil || {};
+    const valores = {
+      clienteNome: perfil.nome,
+      clienteTelefone: perfil.telefone,
+      clienteRua: perfil.rua,
+      clienteNumero: perfil.numero,
+      clienteBairro: perfil.bairro,
+      clienteComplemento: perfil.complemento
+    };
+    Object.entries(valores).forEach(([id, valor]) => {
+      const campo = document.getElementById(id);
+      if (campo && !campo.value && valor) campo.value = valor;
+    });
+  } catch (erro) {
+    console.warn("Não foi possível recuperar os dados do cliente:", erro);
+  }
+}
+
+function fecharAutenticacaoClienteLigfood() {
+  document.getElementById("modal-conta-cliente-ligfood")?.remove();
+}
+
+function mostrarAutenticacaoClienteLigfood(modo = "entrar", mensagemInicial = "") {
+  let modal = document.getElementById("modal-conta-cliente-ligfood");
+  if (!modal) {
+    modal = document.createElement("div");
+    modal.id = "modal-conta-cliente-ligfood";
+    modal.className = "modal-conta-cliente-ligfood";
+    modal.innerHTML =
+      '<section class="cartao-conta-cliente-ligfood" role="dialog" aria-modal="true" aria-labelledby="titulo-conta-cliente-ligfood">' +
+      '<button type="button" class="fechar-conta-cliente-ligfood" aria-label="Fechar">×</button>' +
+      '<div class="icone-conta-cliente-ligfood">🔐</div>' +
+      '<h2 id="titulo-conta-cliente-ligfood">Entre ou crie sua conta</h2>' +
+      '<p class="descricao-conta-cliente-ligfood"></p>' +
+      '<div class="abas-conta-cliente-ligfood">' +
+      '<button type="button" data-modo="entrar">Já tenho conta</button>' +
+      '<button type="button" data-modo="criar">Criar conta</button></div>' +
+      '<label for="conta-cliente-email">E-mail</label>' +
+      '<input id="conta-cliente-email" type="email" autocomplete="email" placeholder="Seu e-mail" required>' +
+      '<label for="conta-cliente-senha">Senha</label>' +
+      '<input id="conta-cliente-senha" type="password" autocomplete="current-password" placeholder="Sua senha" required>' +
+      '<div class="campo-confirmar-senha-ligfood" hidden>' +
+      '<label for="conta-cliente-confirmar">Confirmar senha</label>' +
+      '<input id="conta-cliente-confirmar" type="password" autocomplete="new-password" placeholder="Digite a senha novamente"></div>' +
+      '<p class="mensagem-conta-cliente-ligfood" role="status"></p>' +
+      '<button type="button" class="botao-conta-cliente-ligfood"></button>' +
+      '<p class="nota-conta-cliente-ligfood">Se o cadastro exigir confirmação, confira sua caixa de entrada e depois entre com seu e-mail e senha.</p>' +
+      '</section>';
+    document.body.appendChild(modal);
+
+    modal.querySelector(".fechar-conta-cliente-ligfood").addEventListener("click", fecharAutenticacaoClienteLigfood);
+    modal.addEventListener("click", evento => {
+      if (evento.target === modal) fecharAutenticacaoClienteLigfood();
+    });
+    modal.querySelectorAll("[data-modo]").forEach(botao => {
+      botao.addEventListener("click", () => mostrarAutenticacaoClienteLigfood(botao.dataset.modo));
+    });
+    modal.querySelector(".botao-conta-cliente-ligfood").addEventListener("click", processarContaClienteLigfood);
+    modal.querySelector("#conta-cliente-senha").addEventListener("keydown", evento => {
+      if (evento.key === "Enter") processarContaClienteLigfood();
+    });
+  }
+
+  const cadastro = modo === "criar";
+  modal.querySelector("#titulo-conta-cliente-ligfood").textContent =
+    cadastro ? "Crie sua conta LIGFOOD" : "Entre na sua conta LIGFOOD";
+  modal.querySelector(".descricao-conta-cliente-ligfood").textContent =
+    cadastro
+      ? "Seu cadastro é gratuito. Seus dados de entrega serão guardados para as próximas compras."
+      : "Entre com seu e-mail e senha para concluir seu pedido.";
+  modal.querySelector(".campo-confirmar-senha-ligfood").hidden = !cadastro;
+  modal.querySelector("#conta-cliente-confirmar").required = cadastro;
+  modal.querySelector("#conta-cliente-senha").autocomplete = cadastro ? "new-password" : "current-password";
+  modal.querySelector(".botao-conta-cliente-ligfood").textContent =
+    cadastro ? "Criar conta e enviar pedido" : "Entrar e enviar pedido";
+  modal.querySelectorAll("[data-modo]").forEach(botao => {
+    botao.classList.toggle("ativo", botao.dataset.modo === modo);
+  });
+  modal.querySelector(".mensagem-conta-cliente-ligfood").textContent = mensagemInicial;
+  modal.hidden = false;
+  modal.querySelector("#conta-cliente-email").focus();
+}
+
+async function processarContaClienteLigfood() {
+  const banco = obterBancoLigfood();
+  const modal = document.getElementById("modal-conta-cliente-ligfood");
+  if (!banco || !modal) return;
+
+  const email = modal.querySelector("#conta-cliente-email").value.trim();
+  const senha = modal.querySelector("#conta-cliente-senha").value;
+  const confirmar = modal.querySelector("#conta-cliente-confirmar").value;
+  const cadastro = !modal.querySelector(".campo-confirmar-senha-ligfood").hidden;
+  const botao = modal.querySelector(".botao-conta-cliente-ligfood");
+  const mensagem = modal.querySelector(".mensagem-conta-cliente-ligfood");
+
+  if (!email || !senha) {
+    mensagem.textContent = "Informe seu e-mail e sua senha.";
+    return;
+  }
+  if (cadastro && senha.length < 6) {
+    mensagem.textContent = "A senha precisa ter pelo menos 6 caracteres.";
+    return;
+  }
+  if (cadastro && senha !== confirmar) {
+    mensagem.textContent = "As senhas não são iguais.";
+    return;
+  }
+
+  botao.disabled = true;
+  botao.textContent = cadastro ? "CRIANDO CONTA..." : "ENTRANDO...";
+
+  try {
+    let usuario = null;
+    if (cadastro) {
+      const { data, error } = await banco.auth.signUp({
+        email,
+        password: senha,
+        options: { data: { ligfood_perfil: window.pedidoPendenteLigfood?.perfil || {} } }
+      });
+      if (error) throw error;
+      usuario = data?.user || null;
+
+      if (!data?.session || !usuario) {
+        modal.querySelector('[data-modo="entrar"]').click();
+        modal.querySelector("#conta-cliente-email").value = email;
+        mensagem.textContent =
+          "Cadastro iniciado! Confira seu e-mail, confirme a conta e depois entre aqui para concluir o pedido.";
+        return;
+      }
+    } else {
+      const { data, error } = await banco.auth.signInWithPassword({ email, password: senha });
+      if (error) throw error;
+      usuario = data?.user || null;
+    }
+
+    if (!usuario) throw new Error("Não foi possível confirmar a conta.");
+    if (String(usuario.email || "").toLowerCase() === EMAIL_MASTER_LIGFOOD.toLowerCase()) {
+      await banco.auth.signOut();
+      throw new Error("A conta Master não pode ser usada para fazer pedidos. Saia do painel Master e entre com uma conta de cliente.");
+    }
+    await concluirPedidoClienteLigfood(usuario);
+  } catch (erro) {
+    console.error("Erro na conta do cliente:", erro);
+    mensagem.textContent = erro.message ||
+      "Não foi possível acessar sua conta. Confira os dados e tente novamente.";
+  } finally {
+    botao.disabled = false;
+    botao.textContent = cadastro ? "Criar conta e enviar pedido" : "Entrar e enviar pedido";
+  }
+}
+
+async function concluirPedidoClienteLigfood(usuario) {
+  const banco = obterBancoLigfood();
+  const dados = window.pedidoPendenteLigfood;
+  if (!banco || !dados || !usuario?.id) {
+    throw new Error("Os dados do pedido não estão disponíveis. Abra o carrinho e tente novamente.");
+  }
+
+  const { error: erroPerfil } = await banco.auth.updateUser({
+    data: { ligfood_perfil: dados.perfil }
+  });
+  if (erroPerfil) throw erroPerfil;
+
+  const pedido = {
+    codigo_acompanhamento: dados.codigoAcompanhamento,
+    cliente_auth_id: usuario.id,
+    restaurante_id: dados.restauranteId,
+    nome_cliente: dados.perfil.nome,
+    telefone_cliente: dados.perfil.telefone,
+    endereco_entrega: dados.endereco,
+    itens: dados.itens,
+    subtotal: 0,
+    taxa_entrega: 0,
+    desconto: 0,
+    total: 0,
+    forma_pagamento: dados.pagamento,
+    observacoes: dados.observacoes || "",
+    status: "pending"
+  };
+
+  const botaoCarrinho = document.querySelector(".botao-finalizar-pedido");
+  if (botaoCarrinho) {
+    botaoCarrinho.disabled = true;
+    botaoCarrinho.textContent = "ENVIANDO PEDIDO...";
+  }
+
+  try {
+    const { error } = await banco.from("pedidos").insert([pedido]);
+    if (error) throw error;
+
+    guardarPedidoAcompanhamentoLigfood(dados.codigoAcompanhamento);
+    window.pedidoPendenteLigfood = null;
+    fecharAutenticacaoClienteLigfood();
+    alert("Pedido enviado com sucesso! Agora você pode acompanhar o andamento na seção Acompanhamento do Pedido.");
+    mostrarAcompanhamentoPedidosLigfood();
+    atualizarAcompanhamentoPedidosLigfood();
+    window.carrinhoLigfood = [];
+    fecharCarrinhoLigfood();
+    atualizarBarraCarrinhoLigfood();
+  } catch (erro) {
+    console.error("Erro ao enviar pedido:", erro);
+    if (botaoCarrinho) {
+      botaoCarrinho.disabled = false;
+      botaoCarrinho.textContent = "FINALIZAR PEDIDO";
+    }
+    throw new Error(erro.message ||
+      "Não foi possível enviar o pedido. Confira sua conexão e tente novamente.");
+  }
+}
+
 async function finalizarPedidoLigfood() {
   const banco = obterBancoLigfood();
-
   if (!banco) {
     alert("Não foi possível conectar ao sistema.");
     return;
   }
-
-  if (
-    !window.carrinhoLigfood ||
-    window.carrinhoLigfood.length === 0
-  ) {
+  if (!window.carrinhoLigfood || window.carrinhoLigfood.length === 0) {
     alert("Seu carrinho está vazio.");
     return;
   }
 
-  // BUSCAR DADOS DO CLIENTE
   const nome = document.getElementById("clienteNome")?.value.trim();
   const telefone = document.getElementById("clienteTelefone")?.value.trim();
   const rua = document.getElementById("clienteRua")?.value.trim();
@@ -791,21 +1023,30 @@ async function finalizarPedidoLigfood() {
   const pagamento = document.getElementById("clientePagamento")?.value;
   const observacoes = document.getElementById("clienteObservacoes")?.value.trim();
 
-  // CONFERIR PREENCHIMENTO
   if (!nome || !telefone || !rua || !numero || !bairro || !pagamento) {
     alert("Preencha nome, telefone, endereço e forma de pagamento.");
     return;
   }
 
-  // IDENTIFICAR RESTAURANTE
   const restauranteId = window.carrinhoLigfood[0].restaurante_id;
-
   if (!restauranteId) {
     alert("Não foi possível identificar o restaurante do pedido.");
     return;
   }
 
-  // MONTAR ENDEREÇO DE ENTREGA
+  const { data: sessaoAtual, error: erroSessao } = await banco.auth.getUser();
+  if (erroSessao) {
+    console.error("Erro ao verificar sessão:", erroSessao);
+    alert("Não foi possível verificar sua conta. Tente novamente.");
+    return;
+  }
+
+  if (sessaoAtual?.user &&
+      String(sessaoAtual.user.email || "").toLowerCase() === EMAIL_MASTER_LIGFOOD.toLowerCase()) {
+    alert("Você está conectado ao painel Master. Saia do painel administrativo e entre com uma conta de cliente para fazer seu pedido.");
+    return;
+  }
+
   const endereco = [
     "Rua: " + rua,
     "Nº " + numero,
@@ -813,103 +1054,39 @@ async function finalizarPedidoLigfood() {
     complemento ? "Complemento: " + complemento : ""
   ].filter(Boolean).join(" | ");
 
-  // ENVIAR SOMENTE ID E QUANTIDADE DOS PRODUTOS
-  // O SUPABASE BUSCARÁ OS NOMES E PREÇOS VERDADEIROS
   const itens = window.carrinhoLigfood.map(produto => ({
     produto_id: produto.id,
     quantidade: Number(produto.quantidade)
   }));
 
-  // GERAR UM CÓDIGO PRIVADO PARA O CLIENTE ACOMPANHAR ESTE PEDIDO
-  const codigoAcompanhamento = window.crypto?.randomUUID
-    ? window.crypto.randomUUID()
-    : (() => {
-        const bytes = new Uint8Array(16);
-        window.crypto.getRandomValues(bytes);
-        bytes[6] = (bytes[6] & 0x0f) | 0x40;
-        bytes[8] = (bytes[8] & 0x3f) | 0x80;
-        const hex = Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
-        return hex.slice(0, 8) + "-" + hex.slice(8, 12) + "-" +
-          hex.slice(12, 16) + "-" + hex.slice(16, 20) + "-" + hex.slice(20);
-      })();
-
-  // MONTAR PEDIDO
-  // OS VALORES FINANCEIROS SERÃO RECALCULADOS NO SUPABASE
-  const pedido = {
-    codigo_acompanhamento: codigoAcompanhamento,
-    restaurante_id: restauranteId,
-    nome_cliente: nome,
-    telefone_cliente: telefone,
-    endereco_entrega: endereco,
-    itens: itens,
-    subtotal: 0,
-    taxa_entrega: 0,
-    desconto: 0,
-    total: 0,
-    forma_pagamento: pagamento,
+  window.pedidoPendenteLigfood = {
+    restauranteId,
+    endereco,
+    itens,
+    pagamento,
     observacoes: observacoes || "",
-    status: "pending"
+    codigoAcompanhamento: criarCodigoAcompanhamentoLigfood(),
+    perfil: { nome, telefone, rua, numero, bairro, complemento }
   };
 
-  // EVITAR ENVIO DUPLICADO
-  const botao = document.querySelector(".botao-finalizar-pedido");
-
-  if (botao && botao.disabled) {
+  if (!sessaoAtual?.user) {
+    mostrarAutenticacaoClienteLigfood("entrar");
     return;
   }
 
-  if (botao) {
-    botao.disabled = true;
-    botao.textContent = "ENVIANDO PEDIDO...";
-  }
-
   try {
-    // O GATILHO DO SUPABASE VALIDARÁ OS PRODUTOS
-    // E RECALCULARÁ TODOS OS VALORES
-    const { error } = await banco
-      .from("pedidos")
-      .insert([pedido]);
-
-    if (error) {
-      throw error;
-    }
-
-    // GUARDAR O CÓDIGO PRIVADO NESTE CELULAR PARA CONSULTAS FUTURAS
-    guardarPedidoAcompanhamentoLigfood(codigoAcompanhamento);
-
-    alert(
-      "Pedido enviado com sucesso! Agora você pode acompanhar o andamento na seção Acompanhamento do Pedido."
-    );
-
-    // MOSTRAR A ÁREA DE ACOMPANHAMENTO E BUSCAR O PRIMEIRO STATUS
-    mostrarAcompanhamentoPedidosLigfood();
-    atualizarAcompanhamentoPedidosLigfood();
-
-    // LIMPAR CARRINHO APÓS CONFIRMAÇÃO
-    window.carrinhoLigfood = [];
-
-    fecharCarrinhoLigfood();
-    atualizarBarraCarrinhoLigfood();
-
+    await concluirPedidoClienteLigfood(sessaoAtual.user);
   } catch (erro) {
-    console.error("Erro ao enviar pedido:", erro);
-
-    alert(
-      "Não foi possível enviar o pedido. Verifique sua conexão e tente novamente."
-    );
-
-    // LIBERAR BOTÃO PARA NOVA TENTATIVA
-    if (botao) {
-      botao.disabled = false;
-      botao.textContent = "FINALIZAR PEDIDO";
-    }
+    console.error("Erro ao finalizar pedido:", erro);
+    alert(erro.message || "Não foi possível enviar o pedido. Tente novamente.");
   }
 }
 
 /* =========================================================
-   LIGFOOD — FINALIZAÇÃO SEGURA DO PEDIDO
-   FIM
+   BLOCO 7 — FIM
    ========================================================= */
+
+
 
 
 /* =========================================================
