@@ -90,7 +90,7 @@ Deno.serve(async (req: Request) => {
         await webpush.sendNotification(
           dispositivo.subscription,
           mensagem,
-          { TTL: 60, urgency: "high" }
+          { TTL: 86400, urgency: "high" }
         );
         enviados++;
       } catch (erro: any) {
