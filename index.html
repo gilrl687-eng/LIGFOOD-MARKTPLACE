@@ -12,6 +12,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#168a45">
   <meta name="description" content="LIGFOOD - Marketplace de delivery">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="icons/ligfood.svg">
 
   <title>LIGFOOD - Seu Delivery</title>
 
@@ -214,6 +216,15 @@
         >
           🔔 Ativar alertas
         </button>
+
+        <div id="area-notificacoes-push" style="margin-top:12px;padding:14px;border:1px solid #dcebe0;border-radius:12px;background:#f7fbf8;">
+          <p id="estado-notificacoes-push" style="margin:0 0 10px;">
+            📱 Ative as notificações para receber avisos de novos pedidos com a tela bloqueada.
+          </p>
+          <button type="button" id="master-ativar-notificacoes">
+            🔔 Ativar notificações no celular
+          </button>
+        </div>
 
         <hr>
 
@@ -926,7 +937,7 @@
        APLICATIVO DO CLIENTE E PAINEL MASTER
        ============================================ -->
 
-  <script src="js/aplicativo.js?v=24"></script>
+  <script src="js/aplicativo.js?v=25"></script>
 
 </body>
 </html>
