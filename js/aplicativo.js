@@ -1216,6 +1216,16 @@ async function carregarRestaurantes() {
         "Cardápio de " + restaurante.nome
       ));
 
+      // A descrição continua disponível, mas dentro do cardápio,
+      // sem aumentar a altura do cartão na vitrine.
+      if (restaurante.descricao) {
+        cardapio.appendChild(criarElementoLigfood(
+          "p",
+          "descricao-restaurante-cardapio",
+          restaurante.descricao
+        ));
+      }
+
       const gradeProdutos = criarElementoLigfood(
         "div",
         "grade-produtos"
