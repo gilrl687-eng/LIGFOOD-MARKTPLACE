@@ -7712,6 +7712,145 @@ async function compartilharRelatorioPDFLigfood() {
 
 
 /* =========================================================
+   BLOCO 21.6 — NOTIFICAÇÕES PUSH DO MASTER
+   INÍCIO
+   ========================================================= */
+
+const CHAVE_PUBLICA_PUSH_LIGFOOD = "BBvuZmsWwsOSVP3r9EJ2FoiOmhzZramS9wJVczFrzO27VdBHanN7o0A-4M4dmb-zEER-CzYm8ns8_lvIWIBuM20";
+
+function chaveVapidParaBytesLigfood(chave) {
+  const padding = "=".repeat((4 - chave.length % 4) % 4);
+  const base64 = (chave + padding).replace(/-/g, "+").replace(/_/g, "/");
+  const binario = atob(base64);
+  return Uint8Array.from(binario, caractere => caractere.charCodeAt(0));
+}
+
+async function registrarServiceWorkerLigfood() {
+  if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
+    throw new Error("Este navegador não oferece suporte a notificações push.");
+  }
+  if (!window.isSecureContext) {
+    throw new Error("As notificações exigem uma conexão HTTPS.");
+  }
+  return await navigator.serviceWorker.register("./service-worker.js", { scope: "./" });
+}
+
+function atualizarEstadoPushLigfood(mensagem, erro = false) {
+  const estado = document.getElementById("estado-notificacoes-push");
+  if (!estado) return;
+  estado.textContent = mensagem;
+  estado.style.color = erro ? "#b42318" : "#168a45";
+}
+
+async function atualizarBotaoPushLigfood() {
+  const botao = document.getElementById("master-ativar-notificacoes");
+  if (!botao) return;
+
+  if (!("Notification" in window) || !("PushManager" in window)) {
+    botao.disabled = true;
+    atualizarEstadoPushLigfood("Este navegador não oferece suporte a notificações push.", true);
+    return;
+  }
+  if (Notification.permission === "denied") {
+    botao.disabled = true;
+    atualizarEstadoPushLigfood("As notificações estão bloqueadas nas configurações do Chrome. Autorize o site nas permissões do navegador.", true);
+    return;
+  }
+
+  try {
+    const registro = await registrarServiceWorkerLigfood();
+    const inscricao = await registro.pushManager.getSubscription();
+    if (inscricao && Notification.permission === "granted") {
+      botao.textContent = "✅ Notificações ativadas";
+      atualizarEstadoPushLigfood("Este celular está cadastrado para receber avisos de novos pedidos.");
+    } else {
+      botao.textContent = "🔔 Ativar notificações no celular";
+      atualizarEstadoPushLigfood("Ative as notificações para receber avisos de novos pedidos com a tela bloqueada.");
+    }
+  } catch (erro) {
+    console.error("Erro ao preparar notificações push:", erro);
+    atualizarEstadoPushLigfood(erro.message || "Não foi possível preparar as notificações.", true);
+  }
+}
+
+async function ativarNotificacoesPushLigfood() {
+  const banco = obterBancoLigfood();
+  const botao = document.getElementById("master-ativar-notificacoes");
+  if (!banco || !botao) return;
+
+  const textoOriginal = botao.textContent;
+  botao.disabled = true;
+  botao.textContent = "⏳ Preparando...";
+
+  try {
+    const { data: sessaoDados, error: erroSessao } = await banco.auth.getSession();
+    if (erroSessao) throw erroSessao;
+    const usuario = sessaoDados?.session?.user;
+    if (!usuario || !(await verificarMasterLigfood(usuario))) {
+      throw new Error("Entre primeiro na sua conta Master para cadastrar este celular.");
+    }
+
+    const registro = await registrarServiceWorkerLigfood();
+    let permissao = Notification.permission;
+    if (permissao === "default") permissao = await Notification.requestPermission();
+    if (permissao !== "granted") {
+      throw new Error("Permissão de notificações não concedida. Autorize as notificações do LIGFOOD no Chrome.");
+    }
+
+    let inscricao = await registro.pushManager.getSubscription();
+    if (!inscricao) {
+      inscricao = await registro.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: chaveVapidParaBytesLigfood(CHAVE_PUBLICA_PUSH_LIGFOOD)
+      });
+    }
+
+    const { error: erroSalvar } = await banco
+      .from("push_subscriptions")
+      .upsert({
+        user_id: usuario.id,
+        endpoint: inscricao.endpoint,
+        subscription: inscricao.toJSON(),
+        user_agent: navigator.userAgent,
+        updated_at: new Date().toISOString()
+      }, { onConflict: "endpoint" });
+
+    if (erroSalvar) throw erroSalvar;
+
+    botao.textContent = "✅ Notificações ativadas";
+    atualizarEstadoPushLigfood("Celular cadastrado! O LIGFOOD poderá enviar avisos de novos pedidos para este dispositivo.");
+  } catch (erro) {
+    console.error("Erro ao ativar notificações push:", erro);
+    atualizarEstadoPushLigfood(erro.message || "Não foi possível ativar as notificações.", true);
+    botao.textContent = textoOriginal;
+  } finally {
+    botao.disabled = false;
+  }
+}
+
+function iniciarNotificacoesPushLigfood() {
+  const botao = document.getElementById("master-ativar-notificacoes");
+  if (botao && botao.dataset.pushConfigurado !== "sim") {
+    botao.dataset.pushConfigurado = "sim";
+    botao.addEventListener("click", ativarNotificacoesPushLigfood);
+  }
+
+  if ("serviceWorker" in navigator && window.isSecureContext) {
+    registrarServiceWorkerLigfood()
+      .then(() => atualizarBotaoPushLigfood())
+      .catch(erro => {
+        console.error("Não foi possível registrar o Service Worker:", erro);
+        atualizarEstadoPushLigfood("Não foi possível preparar o serviço de notificações.", true);
+      });
+  }
+}
+
+/* =========================================================
+   BLOCO 21.6 — FIM
+   ========================================================= */
+
+
+/* =========================================================
    BLOCO 22 — INICIAR PAINEL MASTER
    INÍCIO
    ========================================================= */
@@ -7738,6 +7877,8 @@ function iniciarPainelMasterLigfood() {
   iniciarCadastroRestauranteLigfood();
 
   iniciarBotaoTesteSomLigfood();
+
+  iniciarNotificacoesPushLigfood();
 
   iniciarAtualizacaoPedidosLigfood();
 
@@ -7789,6 +7930,9 @@ function iniciarAplicativoLigfood() {
   iniciarBuscaLigfood();
   iniciarLoginMasterLigfood();
   iniciarLiberacaoAutomaticaSomLigfood();
+
+  // Preparar o Service Worker de notificações do LIGFOOD.
+  iniciarNotificacoesPushLigfood();
 
   // Abre a área Master ao tocar no link do menu.
   document.querySelectorAll('.menu-principal a[href="#area-master"]').forEach(link => {
