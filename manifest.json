@@ -1,0 +1,12 @@
+{
+  "id": "./",
+  "name": "LIGFOOD Marketplace",
+  "short_name": "LIGFOOD",
+  "description": "Marketplace de delivery LIGFOOD",
+  "lang": "pt-BR",
+  "start_url": "./?v=2#inicio",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#168a45"
+}
