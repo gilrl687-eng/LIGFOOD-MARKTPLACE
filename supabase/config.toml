@@ -1,0 +1,2 @@
+[functions.notificar-novo-pedido]
+verify_jwt = false
