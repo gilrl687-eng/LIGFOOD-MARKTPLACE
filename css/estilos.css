@@ -3775,3 +3775,43 @@ body:not(.master-aberto) .rodape {
    BLOCO 30 — VITRINE DO CLIENTE: ACABAMENTO RESPONSIVO
    FIM
    ========================================================= */
+
+/* =========================================================
+   BLOCO 31 — MODO CARDÁPIO EXCLUSIVO DO CLIENTE
+   INÍCIO
+   ========================================================= */
+
+body.ligfood-cardapio-aberto #inicio > .titulo-secao,
+body.ligfood-cardapio-aberto #inicio > .texto-suave,
+body.ligfood-cardapio-aberto #inicio > .campo-busca,
+body.ligfood-cardapio-aberto #categorias,
+body.ligfood-cardapio-aberto #restaurantes > .titulo-secao {
+  display: none !important;
+}
+
+/* Mantém somente os produtos e o botão de retorno na tela. */
+body.ligfood-cardapio-aberto .cartao-restaurante > img,
+body.ligfood-cardapio-aberto .cartao-restaurante > .cartao-conteudo {
+  display: none !important;
+}
+
+body.ligfood-cardapio-aberto .cartao-restaurante {
+  width: 100%;
+  max-width: 100%;
+  margin: 0 auto;
+}
+
+body.ligfood-cardapio-aberto .cartao-restaurante .cardapio {
+  display: block !important;
+  width: 100%;
+  margin: 0;
+  padding: 16px;
+  box-sizing: border-box;
+}
+
+body.ligfood-cardapio-aberto .cartao-restaurante .grade-produtos {
+  width: 100%;
+}
+
+/* FIM — MODO CARDÁPIO EXCLUSIVO DO CLIENTE */
+
