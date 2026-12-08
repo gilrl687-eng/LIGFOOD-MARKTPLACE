@@ -1153,7 +1153,7 @@ async function carregarRestaurantes() {
       conteudo.appendChild(criarElementoLigfood(
         "p",
         "avaliacao-restaurante",
-        "⭐ Ainda sem avaliações"
+        "⭐"
       ));
 
       // INDICADOR DE ABERTO OU FECHADO
