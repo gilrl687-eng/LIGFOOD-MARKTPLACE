@@ -2004,12 +2004,13 @@ function prepararMenuMasterLigfood() {
   const botaoPedidos = criarElementoLigfood("button", "botao-principal", "📦 Pedidos");
   const botaoRestaurantes = criarElementoLigfood("button", "botao-principal", "🏪 Restaurantes e cardápios");
   const botaoEntregadores = criarElementoLigfood("button", "botao-principal", "🛵 Entregadores");
-  [botaoPedidos, botaoRestaurantes, botaoEntregadores].forEach(botao => {
+  const botaoMapaEntregadores = criarElementoLigfood("button", "botao-principal", "📍 Mapa dos entregadores");
+  [botaoPedidos, botaoRestaurantes, botaoEntregadores, botaoMapaEntregadores].forEach(botao => {
     botao.type = "button";
     botao.style.margin = "5px";
     botao.style.minHeight = "46px";
   });
-  botoes.append(botaoPedidos, botaoRestaurantes, botaoEntregadores);
+  botoes.append(botaoPedidos, botaoRestaurantes, botaoEntregadores, botaoMapaEntregadores);
   menu.append(titulo, descricao, botoes);
 
   const areaPedidos = criarElementoLigfood("div", "master-subarea");
@@ -2018,11 +2019,14 @@ function prepararMenuMasterLigfood() {
   areaRestaurantes.id = "master-area-restaurantes";
   const areaEntregadores = criarElementoLigfood("div", "master-subarea");
   areaEntregadores.id = "master-area-entregadores";
+  const areaMapaEntregadores = criarElementoLigfood("div", "master-subarea");
+  areaMapaEntregadores.id = "master-area-mapa-entregadores";
 
   const botaoVoltarPedidos = criarElementoLigfood("button", "botao-secundario", "← Voltar ao menu");
   const botaoVoltarRestaurantes = criarElementoLigfood("button", "botao-secundario", "← Voltar ao menu");
   const botaoVoltarEntregadores = criarElementoLigfood("button", "botao-secundario", "← Voltar ao menu");
-  [botaoVoltarPedidos, botaoVoltarRestaurantes, botaoVoltarEntregadores].forEach(botao => {
+  const botaoVoltarMapaEntregadores = criarElementoLigfood("button", "botao-secundario", "← Voltar ao menu");
+  [botaoVoltarPedidos, botaoVoltarRestaurantes, botaoVoltarEntregadores, botaoVoltarMapaEntregadores].forEach(botao => {
     botao.type = "button";
     // Estilo explícito para o botão ficar visível também em celulares.
     botao.style.display = "block";
@@ -2267,6 +2271,142 @@ function prepararMenuMasterLigfood() {
   painel.insertBefore(areaPedidos, menu.nextSibling);
   painel.insertBefore(areaRestaurantes, areaPedidos.nextSibling);
   painel.insertBefore(areaEntregadores, areaRestaurantes.nextSibling);
+  painel.insertBefore(areaMapaEntregadores, areaEntregadores.nextSibling);
+
+  // INÍCIO — MAPA AO VIVO DOS ENTREGADORES
+  const tituloMapa = criarElementoLigfood("h2", "", "📍 Entregadores em tempo real");
+  tituloMapa.style.color = "#126b36";
+  const textoMapa = criarElementoLigfood("p", "", "Veja no mapa todos os entregadores disponíveis que estão compartilhando a localização.");
+  textoMapa.style.lineHeight = "1.5";
+  const resumoMapa = criarElementoLigfood("div", "");
+  resumoMapa.style.cssText = "padding:12px;margin:10px 0;background:#edf8f0;border-radius:12px;color:#176b36;font-weight:700;";
+  resumoMapa.textContent = "Preparando mapa...";
+  const mapaBotoes = criarElementoLigfood("div", "");
+  mapaBotoes.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;";
+  const botaoAtualizarMapa = criarElementoLigfood("button", "botao-principal", "↻ Atualizar agora");
+  botaoAtualizarMapa.type = "button";
+  botaoAtualizarMapa.style.minHeight = "44px";
+  const mapaElemento = criarElementoLigfood("div", "");
+  mapaElemento.id = "mapa-entregadores-master";
+  mapaElemento.style.cssText = "width:100%;height:430px;min-height:320px;border:1px solid #d7e5da;border-radius:14px;overflow:hidden;background:#eef3ef;z-index:1;";
+  const listaLocalizacoes = criarElementoLigfood("div", "");
+  listaLocalizacoes.style.cssText = "display:grid;gap:9px;margin-top:14px;";
+  const avisoMapa = criarElementoLigfood("p", "");
+  avisoMapa.style.cssText = "font-size:13px;color:#667085;line-height:1.5;";
+  avisoMapa.textContent = "Atualização automática a cada 10 segundos enquanto esta tela estiver aberta. A localização só é compartilhada quando o entregador fica disponível.";
+  mapaBotoes.appendChild(botaoAtualizarMapa);
+  areaMapaEntregadores.append(botaoVoltarMapaEntregadores, tituloMapa, textoMapa, resumoMapa, mapaBotoes, mapaElemento, listaLocalizacoes, avisoMapa);
+
+  let mapaLeafletMaster = null;
+  let marcadoresMapaMaster = new Map();
+  let intervaloMapaMaster = null;
+  let carregandoLeafletMaster = false;
+
+  function carregarBibliotecaMapaMaster() {
+    return new Promise((resolve, reject) => {
+      if (window.L && window.L.map) { resolve(); return; }
+      if (carregandoLeafletMaster) {
+        const verificar = setInterval(() => {
+          if (window.L && window.L.map) { clearInterval(verificar); resolve(); }
+        }, 150);
+        setTimeout(() => { clearInterval(verificar); if (!(window.L && window.L.map)) reject(new Error("Não foi possível carregar o mapa.")); }, 12000);
+        return;
+      }
+      carregandoLeafletMaster = true;
+      if (!document.getElementById("ligfood-leaflet-css")) {
+        const css = document.createElement("link");
+        css.id = "ligfood-leaflet-css";
+        css.rel = "stylesheet";
+        css.href = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
+        document.head.appendChild(css);
+      }
+      const script = document.createElement("script");
+      script.src = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
+      script.onload = () => { carregandoLeafletMaster = false; resolve(); };
+      script.onerror = () => { carregandoLeafletMaster = false; reject(new Error("Não foi possível carregar o mapa. Confira a conexão com a internet.")); };
+      document.head.appendChild(script);
+    });
+  }
+
+  async function atualizarMapaEntregadoresMaster() {
+    const banco = obterBancoLigfood();
+    if (!banco) return;
+    resumoMapa.textContent = "Atualizando posições...";
+    try {
+      const [resLocais, resEntregadores] = await Promise.all([
+        banco.from("localizacoes_entregadores").select("entregador_id,latitude,longitude,precisao_metros,atualizado_em,online").eq("online", true),
+        banco.from("entregadores").select("id,nome,disponivel,ativo").eq("ativo", true).eq("disponivel", true).order("nome")
+      ]);
+      if (resLocais.error) throw resLocais.error;
+      if (resEntregadores.error) throw resEntregadores.error;
+      const disponiveis = resEntregadores.data || [];
+      const nomes = new Map(disponiveis.map(e => [String(e.id), e]));
+      const locais = (resLocais.data || []).filter(p => nomes.has(String(p.entregador_id)) && Number.isFinite(Number(p.latitude)) && Number.isFinite(Number(p.longitude)));
+      const agora = Date.now();
+      const recentes = locais.filter(p => agora - new Date(p.atualizado_em).getTime() <= 120000);
+      resumoMapa.textContent = disponiveis.length + " entregador(es) disponível(is) • " + recentes.length + " com localização atualizada";
+      listaLocalizacoes.replaceChildren();
+      if (!disponiveis.length) {
+        listaLocalizacoes.textContent = "Nenhum entregador está disponível neste momento.";
+      } else {
+        disponiveis.forEach(e => {
+          const pos = locais.find(p => String(p.entregador_id) === String(e.id));
+          const fresco = pos && agora - new Date(pos.atualizado_em).getTime() <= 120000;
+          const cartao = criarElementoLigfood("div", "");
+          cartao.style.cssText = "padding:12px;border:1px solid #dce8df;border-left:5px solid " + (fresco ? "#168a45" : "#d97706") + ";border-radius:10px;background:#fff;";
+          const nome = criarElementoLigfood("strong", "", "🛵 " + e.nome);
+          nome.style.display = "block";
+          const detalhe = criarElementoLigfood("span", "", !pos ? "Aguardando primeira localização" : (fresco ? "● Localização atualizada" : "● Última posição recebida há mais de 2 minutos"));
+          detalhe.style.cssText = "display:block;margin-top:4px;font-size:13px;color:" + (fresco ? "#168a45" : "#b45309") + ";";
+          cartao.append(nome, detalhe);
+          listaLocalizacoes.appendChild(cartao);
+        });
+      }
+      if (!mapaLeafletMaster) {
+        await carregarBibliotecaMapaMaster();
+        mapaLeafletMaster = window.L.map(mapaElemento, { scrollWheelZoom: true }).setView([-23.45, -46.53], 11);
+        window.L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          maxZoom: 19,
+          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
+        }).addTo(mapaLeafletMaster);
+      }
+      mapaLeafletMaster.invalidateSize();
+      marcadoresMapaMaster.forEach(m => m.remove());
+      marcadoresMapaMaster.clear();
+      const pontos = [];
+      locais.forEach(p => {
+        const entregador = nomes.get(String(p.entregador_id));
+        const minutos = Math.max(0, Math.floor((agora - new Date(p.atualizado_em).getTime()) / 60000));
+        const fresco = minutos <= 2;
+        const marcador = window.L.circleMarker([Number(p.latitude), Number(p.longitude)], {
+          radius: 10, color: fresco ? "#126b36" : "#b45309", weight: 3,
+          fillColor: fresco ? "#22c55e" : "#f59e0b", fillOpacity: 0.9
+        }).addTo(mapaLeafletMaster);
+        marcador.bindPopup("<strong>" + escaparHTMLLigfood(entregador.nome) + "</strong><br>" + (fresco ? "Localização atualizada" : "Última posição há " + minutos + " min") + (p.precisao_metros ? "<br>Precisão aproximada: " + Math.round(p.precisao_metros) + " m" : ""));
+        marcadoresMapaMaster.set(String(p.entregador_id), marcador);
+        pontos.push([Number(p.latitude), Number(p.longitude)]);
+      });
+      if (pontos.length === 1) mapaLeafletMaster.setView(pontos[0], 16);
+      else if (pontos.length > 1) mapaLeafletMaster.fitBounds(window.L.latLngBounds(pontos).pad(0.18), { maxZoom: 15 });
+      avisoMapa.textContent = "Pontos verdes: localização recente. Pontos amarelos: última posição com mais de 2 minutos. Se o entregador ficar indisponível, ele deixa de aparecer no mapa.";
+    } catch (erro) {
+      console.error("Erro ao atualizar mapa dos entregadores:", erro);
+      resumoMapa.textContent = "Não foi possível atualizar as localizações.";
+      avisoMapa.textContent = erro.message || "Confira se o SQL de localização foi executado e se o Master tem acesso.";
+    }
+  }
+
+  function iniciarAtualizacaoMapaMaster() {
+    if (intervaloMapaMaster) clearInterval(intervaloMapaMaster);
+    atualizarMapaEntregadoresMaster();
+    intervaloMapaMaster = setInterval(atualizarMapaEntregadoresMaster, 10000);
+    setTimeout(() => { if (mapaLeafletMaster) mapaLeafletMaster.invalidateSize(); }, 350);
+  }
+  function pararAtualizacaoMapaMaster() {
+    if (intervaloMapaMaster) clearInterval(intervaloMapaMaster);
+    intervaloMapaMaster = null;
+  }
+  // FIM — MAPA AO VIVO DOS ENTREGADORES
 
   function mostrarMenu() {
     salvarSecao("menu");
@@ -2274,6 +2414,8 @@ function prepararMenuMasterLigfood() {
     areaPedidos.style.display = "none";
     areaRestaurantes.style.display = "none";
     areaEntregadores.style.display = "none";
+    areaMapaEntregadores.style.display = "none";
+    pararAtualizacaoMapaMaster();
   }
   function mostrarPedidos() {
     salvarSecao("pedidos");
@@ -2281,6 +2423,8 @@ function prepararMenuMasterLigfood() {
     areaPedidos.style.display = "block";
     areaRestaurantes.style.display = "none";
     areaEntregadores.style.display = "none";
+    areaMapaEntregadores.style.display = "none";
+    pararAtualizacaoMapaMaster();
     carregarPedidosAdminLigfood();
   }
   function mostrarRestaurantes() {
@@ -2289,6 +2433,8 @@ function prepararMenuMasterLigfood() {
     areaPedidos.style.display = "none";
     areaRestaurantes.style.display = "block";
     areaEntregadores.style.display = "none";
+    areaMapaEntregadores.style.display = "none";
+    pararAtualizacaoMapaMaster();
     carregarRestaurantesAdminLigfood();
   }
   function mostrarEntregadores() {
@@ -2297,14 +2443,28 @@ function prepararMenuMasterLigfood() {
     areaPedidos.style.display = "none";
     areaRestaurantes.style.display = "none";
     areaEntregadores.style.display = "block";
+    areaMapaEntregadores.style.display = "none";
+    pararAtualizacaoMapaMaster();
+  }
+  function mostrarMapaEntregadores() {
+    salvarSecao("mapa-entregadores");
+    menu.style.display = "none";
+    areaPedidos.style.display = "none";
+    areaRestaurantes.style.display = "none";
+    areaEntregadores.style.display = "none";
+    areaMapaEntregadores.style.display = "block";
+    iniciarAtualizacaoMapaMaster();
   }
 
+  botaoAtualizarMapa.addEventListener("click", atualizarMapaEntregadoresMaster);
   botaoPedidos.addEventListener("click", mostrarPedidos);
   botaoRestaurantes.addEventListener("click", mostrarRestaurantes);
   botaoEntregadores.addEventListener("click", mostrarEntregadores);
+  botaoMapaEntregadores.addEventListener("click", mostrarMapaEntregadores);
   botaoVoltarPedidos.addEventListener("click", mostrarMenu);
   botaoVoltarRestaurantes.addEventListener("click", mostrarMenu);
   botaoVoltarEntregadores.addEventListener("click", mostrarMenu);
+  botaoVoltarMapaEntregadores.addEventListener("click", mostrarMenu);
 
   if (sair) {
     sair.addEventListener("click", () => {
@@ -2321,6 +2481,8 @@ function prepararMenuMasterLigfood() {
     mostrarRestaurantes();
   } else if (secaoSalva === "entregadores") {
     mostrarEntregadores();
+  } else if (secaoSalva === "mapa-entregadores") {
+    mostrarMapaEntregadores();
   } else if (secaoSalva === "menu") {
     mostrarMenu();
   } else {
