@@ -135,7 +135,7 @@ returns boolean
 language plpgsql
 security definer
 set search_path = public, auth
-as $
+as $$
 declare
   v_entregador_id bigint;
   v_status text;
@@ -177,7 +177,7 @@ begin
 
   return found;
 end;
-$;
+$$;
 
 revoke all on function public.ligfood_confirmar_saida_entrega(bigint) from public;
 revoke all on function public.ligfood_confirmar_saida_entrega(bigint) from anon;
