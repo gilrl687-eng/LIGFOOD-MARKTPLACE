@@ -47,6 +47,23 @@
     secao.style.display = "none";
   }
 
+  function abrirMinhaContaClienteLigfood() {
+    const secao = document.getElementById("conta-cliente");
+    if (!secao) return;
+    secao.hidden = false;
+    secao.style.display = "block";
+    const acesso = document.getElementById("cliente-conta-acesso");
+    const conectado = document.getElementById("cliente-conta-conectado");
+    if (acesso) acesso.style.display = usuarioCliente ? "none" : "block";
+    if (conectado) conectado.style.display = usuarioCliente ? "block" : "none";
+    if (usuarioCliente) {
+      preencherCheckoutClienteLigfood();
+    } else {
+      mostrarMensagemClienteLigfood("Entre na sua conta ou crie uma conta gratuita.");
+    }
+    secao.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
   function solicitarAcessoClienteLigfood() {
     // MARCAR QUE O CLIENTE ESTÁ NO CHECKOUT PARA RETOMAR APÓS O LOGIN/CONFIRMAÇÃO.
     try {
@@ -430,8 +447,15 @@
   }
 
   function iniciarClientesLigfood() {
-    // A conta não aparece durante a navegação. Só será aberta no checkout.
+    // A conta fica disponível pelo menu, sem exigir que o cliente inicie um pedido.
     ocultarAcessoClienteLigfood();
+
+    document.querySelectorAll('.menu-principal a[href="#conta-cliente"]').forEach(link => {
+      link.addEventListener("click", evento => {
+        evento.preventDefault();
+        abrirMinhaContaClienteLigfood();
+      });
+    });
 
     const banco = obterBancoClientesLigfood();
     if (!banco) return;
@@ -512,6 +536,7 @@
     }
   }
 
+  window.abrirMinhaContaClienteLigfood = abrirMinhaContaClienteLigfood;
   window.iniciarClientesLigfood = iniciarClientesLigfood;
   window.solicitarAcessoClienteLigfood = solicitarAcessoClienteLigfood;
   window.salvarCadastroClienteLigfood = salvarCadastroClienteLigfood;
