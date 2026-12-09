@@ -56,6 +56,7 @@
     .pagamento{font-size:11px;color:#718078}.valor{font-size:17px;font-weight:900;color:#168a45}
     .botao-telefone{display:inline-block;text-decoration:none;color:#16743d;font-weight:800;font-size:11px;background:#eaf6ed;padding:8px 10px;border-radius:9px;margin-top:5px}
     .acoes-pedido{display:flex;gap:9px;margin-top:13px}.botao-status{width:100%;border:0;border-radius:11px;padding:13px 12px;background:linear-gradient(120deg,#168a45,#116c37);color:#fff;font-size:12px;font-weight:900}.botao-status:disabled{opacity:.6;cursor:wait}
+    .botao-aceite{flex:1;min-width:0;border:0;border-radius:11px;padding:13px 8px;background:linear-gradient(120deg,#168a45,#116c37);color:#fff;font-size:12px;font-weight:900}.botao-aceite.recusar{background:#fff0f0;color:#a52c2c;border:1px solid #f1cccc}.botao-aceite:disabled{opacity:.6;cursor:wait}.ajuda-aceite{margin:9px 0 0;color:#78847c;font-size:11px;line-height:1.45}.resposta-entrega{margin-top:12px;padding:11px 12px;border-radius:11px;background:#edf7ef;color:#24613a;font-size:12px;font-weight:750;line-height:1.5}.resposta-entrega.recusada{background:#fff2f0;color:#a33b32}
     .vazio{grid-column:1/-1;background:white;border:1px dashed #cbd8ce;border-radius:17px;padding:35px 20px;text-align:center;color:#718078}
     .vazio-icone{font-size:34px;margin-bottom:9px}.vazio strong{display:block;color:#284333;margin-bottom:5px}
     .rodape{margin-top:30px;text-align:center;color:#94a097;font-size:11px}
@@ -496,30 +497,106 @@
         cartao.removeChild(cartao.lastChild);
         cartao.appendChild(rodape);
 
-        // Botões aparecem somente quando o pedido está na etapa correta.
-        if (pedido.status === "preparing" || pedido.status === "out_for_delivery") {
-          const acoes = document.createElement("div");
-          acoes.className = "acoes-pedido";
-          const botaoStatus = document.createElement("button");
-          botaoStatus.type = "button";
-          botaoStatus.className = "botao-status";
-          if (pedido.status === "preparing") {
-            botaoStatus.textContent = "🛵 SAIR PARA ENTREGA";
-            botaoStatus.addEventListener("click", function() {
-              atualizarStatusEntrega(pedido.id, "out_for_delivery", botaoStatus);
-            });
-          } else {
-            botaoStatus.textContent = "✓ CONFIRMAR ENTREGA";
-            botaoStatus.addEventListener("click", function() {
-              atualizarStatusEntrega(pedido.id, "delivered", botaoStatus);
-            });
+        // INÍCIO — RESPOSTA DO ENTREGADOR À SOLICITAÇÃO
+        const aceite = pedido.status_aceite_entregador || "pending";
+
+        if (aceite === "pending") {
+          const acoesAceite = document.createElement("div");
+          acoesAceite.className = "acoes-pedido";
+
+          const botaoAceitar = document.createElement("button");
+          botaoAceitar.type = "button";
+          botaoAceitar.className = "botao-aceite";
+          botaoAceitar.textContent = "ACEITAR";
+          botaoAceitar.addEventListener("click", function() {
+            responderEntregaEntregador(pedido.id, true, botaoAceitar);
+          });
+
+          const botaoRecusar = document.createElement("button");
+          botaoRecusar.type = "button";
+          botaoRecusar.className = "botao-aceite recusar";
+          botaoRecusar.textContent = "CANCELAR";
+          botaoRecusar.addEventListener("click", function() {
+            responderEntregaEntregador(pedido.id, false, botaoRecusar);
+          });
+
+          acoesAceite.append(botaoAceitar, botaoRecusar);
+          cartao.appendChild(acoesAceite);
+
+          const ajuda = document.createElement("p");
+          ajuda.className = "ajuda-aceite";
+          ajuda.textContent = "CANCELAR significa recusar esta entrega. O pedido do cliente não será cancelado.";
+          cartao.appendChild(ajuda);
+        } else if (aceite === "accepted") {
+          const respostaAceite = document.createElement("div");
+          respostaAceite.className = "resposta-entrega";
+          respostaAceite.textContent = "✓ Entrega aceita por você.";
+          cartao.appendChild(respostaAceite);
+
+          // Depois de aceitar, aparecem os botões de andamento da entrega.
+          if (pedido.status === "preparing" || pedido.status === "out_for_delivery") {
+            const acoes = document.createElement("div");
+            acoes.className = "acoes-pedido";
+            const botaoStatus = document.createElement("button");
+            botaoStatus.type = "button";
+            botaoStatus.className = "botao-status";
+            if (pedido.status === "preparing") {
+              botaoStatus.textContent = "🛵 SAIR PARA ENTREGA";
+              botaoStatus.addEventListener("click", function() {
+                atualizarStatusEntrega(pedido.id, "out_for_delivery", botaoStatus);
+              });
+            } else {
+              botaoStatus.textContent = "✓ CONFIRMAR ENTREGA";
+              botaoStatus.addEventListener("click", function() {
+                atualizarStatusEntrega(pedido.id, "delivered", botaoStatus);
+              });
+            }
+            acoes.appendChild(botaoStatus);
+            cartao.appendChild(acoes);
           }
-          acoes.appendChild(botaoStatus);
-          cartao.appendChild(acoes);
+        } else if (aceite === "declined") {
+          const respostaAceite = document.createElement("div");
+          respostaAceite.className = "resposta-entrega recusada";
+          respostaAceite.textContent = "Entrega recusada. O administrador poderá direcionar este pedido para outro entregador.";
+          cartao.appendChild(respostaAceite);
         }
+        // FIM — RESPOSTA DO ENTREGADOR À SOLICITAÇÃO
         lista.appendChild(cartao);
       });
     }
+
+    // INÍCIO — ACEITAR OU RECUSAR UMA ENTREGA
+    async function responderEntregaEntregador(pedidoId, aceitar, botao) {
+      if (!entregadorAtual || botao.disabled) return;
+
+      if (!aceitar && !window.confirm("Deseja recusar esta entrega? O pedido do cliente continuará ativo.")) {
+        return;
+      }
+
+      const textoOriginal = botao.textContent;
+      botao.disabled = true;
+      botao.textContent = aceitar ? "ACEITANDO..." : "RECUSANDO...";
+
+      try {
+        const { data, error } = await bancoEntregador.rpc("responder_entrega_entregador", {
+          p_pedido_id: pedidoId,
+          p_aceitar: aceitar
+        });
+
+        if (error) throw error;
+        if (data !== true) {
+          throw new Error("O banco não confirmou sua resposta. Atualize a lista e tente novamente.");
+        }
+
+        await carregarPedidos();
+      } catch (erro) {
+        console.error("Erro ao responder à entrega:", erro);
+        alert(erro.message || "Não foi possível registrar sua resposta. Tente novamente.");
+        botao.disabled = false;
+        botao.textContent = textoOriginal;
+      }
+    }
+    // FIM — ACEITAR OU RECUSAR UMA ENTREGA
 
     // Atualiza somente o status permitido pelo procedimento seguro do banco.
     async function atualizarStatusEntrega(pedidoId, novoStatus, botao) {
