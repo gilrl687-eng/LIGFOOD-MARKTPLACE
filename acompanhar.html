@@ -22,6 +22,10 @@
     input{width:100%;padding:13px;border:1px solid #cfdacf;border-radius:9px;font-size:16px}
     button{border:0;border-radius:9px;background:#168a45;color:white;font-weight:700;padding:13px 16px;font-size:15px;cursor:pointer;margin:12px 8px 0 0}
     .botao-voltar{display:inline-block;margin:12px 8px 0 0;padding:13px 16px;border-radius:9px;background:#e8f3eb;color:#176f3b;text-decoration:none;font-size:15px;font-weight:700}
+    .acoes-pedidos{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
+    .acoes-pedidos button,.acoes-pedidos .botao-voltar{margin:0}
+    .mensagem-etapa{margin:12px 0 4px;padding:11px 13px;border-radius:9px;background:#f0f6f1;color:#365c40;font-size:14px;line-height:1.45}
+    .mensagem-cancelado{margin:14px 0 4px;padding:14px;border:1px solid #f0b7b2;border-left:5px solid #c62828;border-radius:10px;background:#fff1f0;color:#a3211b;font-weight:700;line-height:1.5}
     button:disabled{opacity:.6}
     .mensagem{padding:10px 12px;border-radius:9px;background:#f0f6f1;color:#365c40;white-space:pre-wrap}
     .pedido{border:1px solid #e1e9e2;border-left:5px solid #168a45;border-radius:12px;padding:15px;margin:13px 0;background:#fcfefc}
@@ -60,8 +64,10 @@
       </div>
       <div id="conta" hidden>
         <p>Conectado como <strong id="email-atual"></strong></p>
-        <button id="atualizar">Atualizar pedidos</button>
-        <a class="botao-voltar" href="./?v=43">↩ Voltar ao aplicativo</a>
+        <div class="acoes-pedidos">
+          <button id="atualizar">Atualizar pedidos</button>
+          <a class="botao-voltar" href="./?v=106">↩ Voltar ao aplicativo</a>
+        </div>
       </div>
       <p id="mensagem" class="mensagem" role="status" aria-live="polite">Verificando sua conta...</p>
     </section>
@@ -78,6 +84,6 @@
     </section>
   </main>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="js/acompanhamento.js?v=4"></script>
+  <script src="js/acompanhamento.js?v=5"></script>
 </body>
 </html>
