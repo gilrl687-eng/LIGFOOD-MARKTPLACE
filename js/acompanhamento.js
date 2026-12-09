@@ -1,0 +1,204 @@
+/* =========================================================
+   LIGFOOD — PÁGINA EXCLUSIVA DE ACOMPANHAMENTO DO CLIENTE
+   Usa a mesma sessão de cliente do aplicativo principal.
+   INÍCIO
+   ========================================================= */
+(function () {
+  "use strict";
+
+  const URL_BANCO = "https://qhqueokgdvcsasnkasma.supabase.co";
+  const CHAVE_PUBLICA = "sb_publishable_uGmrlDRP7Ls6fuhobe0NZQ_os7NWSE2";
+  let banco = null;
+  let intervalo = null;
+
+  const el = id => document.getElementById(id);
+  function mensagem(texto, erro = false) {
+    const area = el("mensagem");
+    area.textContent = texto;
+    area.style.color = erro ? "#b42318" : "#365c40";
+  }
+
+  function iniciarBanco() {
+    if (!window.supabase?.createClient) throw new Error("Não foi possível carregar a conexão segura. Atualize a página.");
+    if (!banco) {
+      banco = window.supabase.createClient(URL_BANCO, CHAVE_PUBLICA, {
+        auth: {
+          storageKey: "ligfood-cliente-auth",
+          persistSession: true,
+          autoRefreshToken: true,
+          detectSessionInUrl: true
+        }
+      });
+    }
+    return banco;
+  }
+
+  function mostrarSessao(usuario) {
+    el("acesso").hidden = !!usuario;
+    el("conta").hidden = !usuario;
+    el("email-atual").textContent = usuario?.email || "";
+    if (!usuario) {
+      el("lista").textContent = "Entre na sua conta para consultar seus pedidos.";
+      if (intervalo) clearInterval(intervalo);
+      intervalo = null;
+    }
+  }
+
+  const nomesStatus = {
+    pending: "Pedido recebido",
+    received: "Pedido recebido",
+    preparing: "Em preparação",
+    out_for_delivery: "Saiu para entrega",
+    delivered: "Pedido entregue",
+    cancelled: "Pedido cancelado"
+  };
+
+  function montarPedido(pedido) {
+    const cartao = document.createElement("article");
+    cartao.className = "pedido";
+    const topo = document.createElement("div");
+    topo.className = "pedido-topo";
+    const restaurante = document.createElement("strong");
+    restaurante.textContent = pedido.restaurante || "Restaurante LIGFOOD";
+    const status = document.createElement("span");
+    const estado = String(pedido.status || "").toLowerCase();
+    status.className = "status";
+    status.textContent = nomesStatus[estado] || "Em atualização";
+    topo.append(restaurante, status);
+
+    const data = document.createElement("p");
+    data.className = "pequeno";
+    data.textContent = pedido.criado_em
+      ? "Realizado em " + new Date(pedido.criado_em).toLocaleString("pt-BR")
+      : "Data não disponível";
+
+    const codigo = document.createElement("p");
+    codigo.className = "pequeno";
+    codigo.textContent = "Pedido: " + String(pedido.id || "").slice(0, 12);
+
+    const total = document.createElement("p");
+    total.innerHTML = "<strong>Total:</strong> " + Number(pedido.total || 0).toLocaleString("pt-BR", {style:"currency",currency:"BRL"});
+
+    cartao.append(topo, data, codigo, total);
+
+    const etapas = ["received", "preparing", "out_for_delivery", "delivered"];
+    const posicao = estado === "pending" ? 0 : etapas.indexOf(estado);
+    if (estado !== "cancelled" && posicao >= 0) {
+      const barra = document.createElement("div");
+      barra.className = "etapas";
+      etapas.forEach((_, i) => {
+        const parte = document.createElement("i");
+        if (i <= posicao) parte.className = "ativa";
+        barra.appendChild(parte);
+      });
+      cartao.appendChild(barra);
+    }
+    if (estado === "out_for_delivery") {
+      const aviso = document.createElement("p");
+      aviso.className = "pequeno";
+      aviso.textContent = "Seu pedido está a caminho. O mapa do entregador será disponibilizado em uma próxima etapa.";
+      cartao.appendChild(aviso);
+    }
+    return cartao;
+  }
+
+  async function carregarPedidos() {
+    const sessao = await iniciarBanco().auth.getSession();
+    const usuario = sessao.data?.session?.user;
+    if (!usuario) {
+      mostrarSessao(null);
+      mensagem("Entre com seu e-mail e senha para ver seus pedidos.");
+      return;
+    }
+
+    mensagem("Buscando seus pedidos...");
+    el("atualizar").disabled = true;
+    try {
+      const { data, error } = await banco.rpc("ligfood_listar_meus_pedidos");
+      if (error) {
+        if (String(error.message || "").includes("ligfood_listar_meus_pedidos") ||
+            String(error.code || "") === "PGRST202") {
+          throw new Error("A página já está pronta, mas falta ativar a consulta segura no Supabase. Precisamos executar o SQL de configuração fornecido junto com esta atualização.");
+        }
+        throw error;
+      }
+      const pedidos = Array.isArray(data) ? data : [];
+      const lista = el("lista");
+      lista.replaceChildren();
+      if (!pedidos.length) {
+        lista.textContent = "Ainda não encontramos pedidos nesta conta. Quando você fizer um pedido, ele aparecerá aqui.";
+      } else {
+        pedidos.forEach(p => lista.appendChild(montarPedido(p)));
+      }
+      mensagem(pedidos.length
+        ? pedidos.length + " pedido(s) encontrado(s). Atualização automática a cada 15 segundos."
+        : "Consulta concluída. Nenhum pedido encontrado nesta conta.");
+    } catch (erro) {
+      console.error("LIGFOOD acompanhamento:", erro);
+      mensagem(erro.message || "Não foi possível consultar seus pedidos.", true);
+    } finally {
+      el("atualizar").disabled = false;
+    }
+  }
+
+  async function entrar() {
+    const email = el("email").value.trim();
+    const senha = el("senha").value;
+    if (!email || !senha) return mensagem("Informe seu e-mail e sua senha.", true);
+    el("entrar").disabled = true;
+    try {
+      const { data, error } = await iniciarBanco().auth.signInWithPassword({email,password:senha});
+      if (error) throw error;
+      mostrarSessao(data.user);
+      await carregarPedidos();
+      if (intervalo) clearInterval(intervalo);
+      intervalo = setInterval(carregarPedidos, 15000);
+    } catch (erro) {
+      mensagem("Não foi possível entrar: " + (erro.message || "confira seus dados."), true);
+    } finally {
+      el("entrar").disabled = false;
+    }
+  }
+
+  async function sair() {
+    try {
+      const { error } = await iniciarBanco().auth.signOut({scope:"local"});
+      if (error) throw error;
+      mostrarSessao(null);
+      mensagem("Você saiu da conta. Seus pedidos continuam salvos.");
+    } catch (erro) {
+      mensagem("Não foi possível sair: " + erro.message, true);
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", async () => {
+    try {
+      const client = iniciarBanco();
+      el("entrar").addEventListener("click", entrar);
+      el("senha").addEventListener("keydown", e => { if(e.key === "Enter") entrar(); });
+      el("atualizar").addEventListener("click", carregarPedidos);
+      el("sair").addEventListener("click", sair);
+      const { data, error } = await client.auth.getSession();
+      if (error) throw error;
+      const usuario = data.session?.user || null;
+      mostrarSessao(usuario);
+      if (usuario) {
+        await carregarPedidos();
+        intervalo = setInterval(carregarPedidos, 15000);
+      } else {
+        mensagem("Entre com a mesma conta usada no LIGFOOD para consultar seus pedidos.");
+      }
+      client.auth.onAuthStateChange((evento, sessao) => {
+        if (evento === "SIGNED_OUT") {
+          mostrarSessao(null);
+          mensagem("Você saiu da conta. Seus pedidos continuam salvos.");
+        }
+      });
+    } catch (erro) {
+      mensagem(erro.message || "Não foi possível iniciar a página.", true);
+    }
+  });
+})();
+/* =========================================================
+   FIM — PÁGINA DE ACOMPANHAMENTO DO CLIENTE
+   ========================================================= */
