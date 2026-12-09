@@ -2905,10 +2905,18 @@ async function carregarPedidosAdminLigfood(forcar = false) {
           "Total: " + dinheiroLigfood(pedido.total)
         ));
 
+        // O Master acompanha a etapa da entrega, mas não altera a saída nem a conclusão.
+        const statusVisivelMaster = String(pedido.status || "").toLowerCase();
+        const mensagemStatusMaster = statusVisivelMaster === "out_for_delivery"
+          ? "🛵 O entregador saiu para realizar a entrega."
+          : statusVisivelMaster === "delivered"
+            ? "✅ O entregador confirmou que o pedido foi entregue."
+            : "Status: " + nomeStatusPedidoLigfood(pedido.status);
+
         cartao.appendChild(criarElementoLigfood(
           "p",
           "status-pedido-admin",
-          "Status: " + nomeStatusPedidoLigfood(pedido.status)
+          mensagemStatusMaster
         ));
 
         // Mostrar ao Master a resposta do entregador, sem alterar o status do cliente.
@@ -2983,11 +2991,11 @@ async function carregarPedidosAdminLigfood(forcar = false) {
           "acoes-pedido-admin"
         );
 
+        // O Master controla somente recebimento, preparação e cancelamento.
+        // Saída e confirmação da entrega são ações exclusivas do entregador.
         const opcoes = [
           ["received", "Recebido"],
           ["preparing", "Em preparação"],
-          ["out_for_delivery", "Saiu para entrega"],
-          ["delivered", "Entregue"],
           ["cancelled", "Cancelar"]
         ];
 
@@ -3076,6 +3084,13 @@ async function alterarStatusPedidoLigfood(id, novoStatus) {
   const banco = obterBancoLigfood();
 
   if (!banco) return;
+
+  // Bloqueio adicional no painel: o Master não pode marcar saída ou entrega.
+  const statusPermitidosMaster = ["received", "preparing", "cancelled"];
+  if (!statusPermitidosMaster.includes(String(novoStatus || "").toLowerCase())) {
+    alert("No painel Master, só é permitido marcar Recebido, Em preparação ou Cancelar. A saída e a confirmação da entrega são feitas pelo entregador.");
+    return;
+  }
 
   const identificador = String(id);
 
