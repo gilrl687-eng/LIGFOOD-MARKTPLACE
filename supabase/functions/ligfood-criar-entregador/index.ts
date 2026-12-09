@@ -47,7 +47,7 @@ Deno.serve(async (req: Request) => {
   try {
     // 1. Validar a sessão do Master.
     const authorization = req.headers.get("Authorization") || "";
-    const token = authorization.replace(/^Bearer\\s+/i, "").trim();
+    const token = authorization.replace(/^Bearer\s+/i, "").trim();
 
     if (!token) {
       return resposta({ ok: false, erro: "Sessão não informada." }, 401);
@@ -90,7 +90,7 @@ Deno.serve(async (req: Request) => {
       return resposta({ ok: false, erro: "Informe um telefone válido." }, 400);
     }
 
-    if (email.length > 254 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+    if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return resposta({ ok: false, erro: "Informe um e-mail válido." }, 400);
     }
 
