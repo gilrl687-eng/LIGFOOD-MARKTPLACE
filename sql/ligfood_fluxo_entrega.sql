@@ -293,3 +293,41 @@ grant execute on function public.ligfood_listar_meus_pedidos() to authenticated;
 -- =========================================================
 -- FIM — FLUXO DE ENTREGA LIGFOOD
 -- =========================================================
+
+
+-- =========================================================
+-- INÍCIO — CÓDIGO ALEATÓRIO DE RETIRADA (4 DÍGITOS)
+-- O mesmo código fica visível no Master e no painel do entregador.
+-- É apenas para conferência presencial; não substitui o código
+-- final do telefone usado para confirmar a entrega ao cliente.
+-- =========================================================
+alter table public.pedidos
+  add column if not exists codigo_retirada text;
+
+create or replace function public.ligfood_gerar_codigo_retirada()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+begin
+  if new.codigo_retirada is null or new.codigo_retirada !~ '^[0-9]{4}$' then
+    new.codigo_retirada := lpad((floor(random() * 9000)::integer + 1000)::text, 4, '0');
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists ligfood_codigo_retirada_antes_insert on public.pedidos;
+create trigger ligfood_codigo_retirada_antes_insert
+before insert on public.pedidos
+for each row
+execute function public.ligfood_gerar_codigo_retirada();
+
+-- Pedidos antigos também recebem um código, uma única vez.
+update public.pedidos
+set codigo_retirada = lpad((floor(random() * 9000)::integer + 1000)::text, 4, '0')
+where codigo_retirada is null or codigo_retirada !~ '^[0-9]{4}$';
+
+comment on column public.pedidos.codigo_retirada is
+  'Código aleatório de quatro dígitos para conferência presencial entre restaurante e entregador.';
+-- FIM — CÓDIGO ALEATÓRIO DE RETIRADA
