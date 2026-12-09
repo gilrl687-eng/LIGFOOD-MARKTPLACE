@@ -55,6 +55,7 @@
     .pedido-rodape{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid #edf1ed;margin-top:13px;padding-top:13px}
     .pagamento{font-size:11px;color:#718078}.valor{font-size:17px;font-weight:900;color:#168a45}
     .botao-telefone{display:inline-block;text-decoration:none;color:#16743d;font-weight:800;font-size:11px;background:#eaf6ed;padding:8px 10px;border-radius:9px;margin-top:5px}
+    .dados-entrega-confirmacao{margin-top:12px;padding:13px;background:#fff8e8;border:1px solid #f0d79c;border-radius:12px}.dados-entrega-titulo{font-size:12px;font-weight:900;color:#79530b;margin-bottom:7px}.dados-entrega-aviso{font-size:11px;color:#765f35;line-height:1.5;margin-top:8px}
     .acoes-pedido{display:flex;gap:9px;margin-top:13px}.botao-status{width:100%;border:0;border-radius:11px;padding:13px 12px;background:linear-gradient(120deg,#168a45,#116c37);color:#fff;font-size:12px;font-weight:900}.botao-status:disabled{opacity:.6;cursor:wait}
     .botao-aceite{flex:1;min-width:0;border:0;border-radius:11px;padding:13px 8px;background:linear-gradient(120deg,#168a45,#116c37);color:#fff;font-size:12px;font-weight:900}.botao-aceite.recusar{background:#fff0f0;color:#a52c2c;border:1px solid #f1cccc}.botao-aceite:disabled{opacity:.6;cursor:wait}.ajuda-aceite{margin:9px 0 0;color:#78847c;font-size:11px;line-height:1.45}.resposta-entrega{margin-top:12px;padding:11px 12px;border-radius:11px;background:#edf7ef;color:#24613a;font-size:12px;font-weight:750;line-height:1.5}.resposta-entrega.recusada{background:#fff2f0;color:#a33b32}
     .vazio{grid-column:1/-1;background:white;border:1px dashed #cbd8ce;border-radius:17px;padding:35px 20px;text-align:center;color:#718078}
@@ -462,21 +463,33 @@
         status.textContent = textoStatus(pedido.status);
         cabecalho.append(numero, status);
 
+        // Os dados do cliente ficam ocultos enquanto o entregador está no restaurante.
+        // Eles só aparecem depois da primeira confirmação de saída.
+        const dadosEntrega = document.createElement("div");
+        dadosEntrega.className = "dados-entrega-confirmacao";
+        dadosEntrega.hidden = true;
+
+        const tituloDadosEntrega = document.createElement("div");
+        tituloDadosEntrega.className = "dados-entrega-titulo";
+        tituloDadosEntrega.textContent = "CONFIRA O PEDIDO COM O RESTAURANTE";
+
         const cliente = document.createElement("div");
         cliente.className = "pedido-cliente";
-        cliente.textContent = pedido.nome_cliente || "Cliente";
+        cliente.textContent = "Cliente: " + (pedido.nome_cliente || "Não informado");
 
-        cartao.append(cabecalho, cliente);
-        cartao.appendChild(criarLinha("📍", pedido.endereco_entrega || "Endereço não informado"));
+        dadosEntrega.append(
+          tituloDadosEntrega,
+          cliente,
+          criarLinha("📍", pedido.endereco_entrega || "Endereço não informado")
+        );
+
+        const avisoDadosEntrega = document.createElement("div");
+        avisoDadosEntrega.className = "dados-entrega-aviso";
+        avisoDadosEntrega.textContent = "Confira o nome com o restaurante. Só confirme que está com o pedido correto depois de receber a embalagem.";
+        dadosEntrega.appendChild(avisoDadosEntrega);
+
+        cartao.append(cabecalho, dadosEntrega);
         if (pedido.criado_em) cartao.appendChild(criarLinha("🕒", "Recebido em " + dataLocal(pedido.criado_em)));
-
-        if (pedido.telefone_cliente) {
-          const telefone = document.createElement("a");
-          telefone.className = "botao-telefone";
-          telefone.href = "tel:" + String(pedido.telefone_cliente).replace(/[^0-9+]/g, "");
-          telefone.textContent = "☎ Ligar para o cliente";
-          cartao.appendChild(telefone);
-        }
 
         const itens = document.createElement("div");
         itens.className = "itens-pedido";
@@ -542,8 +555,28 @@
             botaoStatus.className = "botao-status";
             if (pedido.status === "preparing") {
               botaoStatus.textContent = "🛵 SAIR PARA ENTREGA";
+              let etapaConfirmacaoSaida = 0;
+
               botaoStatus.addEventListener("click", function() {
-                atualizarStatusEntrega(pedido.id, "out_for_delivery", botaoStatus);
+                if (etapaConfirmacaoSaida === 0) {
+                  const desejaSair = window.confirm(
+                    "TEM CERTEZA DE QUE DESEJA SAIR PARA ENTREGA?\\n\\n" +
+                    "Se continuar, os dados do cliente serão exibidos para você conferir o pedido com o restaurante.\\n\\n" +
+                    "Escolha CANCELAR para permanecer no restaurante."
+                  );
+
+                  if (!desejaSair) return;
+
+                  dadosEntrega.hidden = false;
+                  etapaConfirmacaoSaida = 1;
+                  botaoStatus.textContent = "✓ CONFIRMAR QUE ESTOU COM O PEDIDO";
+                  return;
+                }
+
+                // A segunda ação confirma que o entregador conferiu o nome e recebeu o pedido.
+                if (etapaConfirmacaoSaida === 1) {
+                  atualizarStatusEntrega(pedido.id, "out_for_delivery", botaoStatus);
+                }
               });
             } else {
               botaoStatus.textContent = "✓ CONFIRMAR ENTREGA";
