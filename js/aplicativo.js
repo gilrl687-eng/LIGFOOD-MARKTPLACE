@@ -986,20 +986,6 @@ async function finalizarPedidoLigfood() {
     }
   }
 }
-rro);
-
-    alert(
-      "Não foi possível enviar o pedido. Verifique sua conexão e tente novamente."
-    );
-
-    // LIBERAR BOTÃO PARA NOVA TENTATIVA
-    if (botao) {
-      botao.disabled = false;
-      botao.textContent = "FINALIZAR PEDIDO";
-    }
-  }
-}
-
 /* =========================================================
    LIGFOOD — FINALIZAÇÃO SEGURA DO PEDIDO
    FIM
