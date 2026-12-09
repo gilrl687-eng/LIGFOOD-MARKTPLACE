@@ -202,8 +202,12 @@
     mostrarEstadoContaClienteLigfood(usuarioCliente);
 
     if (usuarioCliente) {
-      await carregarPerfilClienteLigfood(usuarioCliente);
-      mostrarMensagemClienteLigfood("Conta conectada. Seus dados serão aproveitados nos próximos pedidos.");
+      const perfil = await carregarPerfilClienteLigfood(usuarioCliente);
+      if (perfil) {
+        mostrarMensagemClienteLigfood("Conta conectada e cadastro encontrado. Seus dados serão aproveitados nos próximos pedidos.");
+      } else {
+        mostrarMensagemClienteLigfood("Sua sessão está ativa, mas não encontramos seu cadastro de cliente. Preencha seus dados abaixo para cadastrá-los novamente.");
+      }
       await continuarCheckoutPendenteClienteLigfood();
     }
   }
@@ -233,7 +237,12 @@
 
       usuarioCliente = data.user;
       mostrarEstadoContaClienteLigfood(usuarioCliente);
-      await carregarPerfilClienteLigfood(usuarioCliente);
+      const perfil = await carregarPerfilClienteLigfood(usuarioCliente);
+      if (perfil) {
+        mostrarMensagemClienteLigfood("Login realizado. Seu cadastro foi encontrado.");
+      } else {
+        mostrarMensagemClienteLigfood("Login realizado, mas seu cadastro de cliente não foi encontrado. Preencha seus dados para criar seu perfil novamente.");
+      }
       ocultarAcessoClienteLigfood();
       try { localStorage.removeItem("ligfood-checkout-pendente"); } catch (_) {}
       if (typeof window.continuarCheckoutLigfood === "function") {
@@ -428,7 +437,12 @@
       if (usuarioCliente) {
         Promise.resolve()
           .then(() => carregarPerfilClienteLigfood(usuarioCliente))
-          .then(() => {
+          .then(perfil => {
+            if (perfil) {
+              mostrarMensagemClienteLigfood("Conta conectada e cadastro encontrado.");
+            } else {
+              mostrarMensagemClienteLigfood("Sua sessão está ativa, mas o cadastro de cliente não foi encontrado. Preencha seus dados para continuar.");
+            }
             if (evento === "SIGNED_IN") {
               return continuarCheckoutPendenteClienteLigfood();
             }
