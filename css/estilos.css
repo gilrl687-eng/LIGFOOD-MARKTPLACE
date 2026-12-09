@@ -4904,3 +4904,73 @@ body:not(.master-aberto) #listaRestaurantes .cartao-restaurante > img.capa-resta
   }
 }
 /* BLOCO 39 — FIM */
+
+
+/* =========================================================
+   BLOCO 40 — CONTA DO CLIENTE
+   INÍCIO
+   ========================================================= */
+.conta-cliente {
+  width: min(100% - 28px, 720px);
+  margin: 22px auto;
+  padding: 20px;
+  background: #ffffff;
+  border: 1px solid #e3eee7;
+  border-radius: 16px;
+  box-shadow: 0 5px 18px rgba(0,0,0,.06);
+}
+.conta-cliente-conteudo h2 {
+  margin: 0 0 8px;
+  color: #168a45;
+}
+.conta-cliente-conteudo p {
+  line-height: 1.5;
+}
+.conta-cliente-conteudo label {
+  display: block;
+  margin: 12px 0 5px;
+  font-weight: 600;
+}
+.conta-cliente-conteudo input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid #cbd5ce;
+  border-radius: 9px;
+  font-size: 16px;
+}
+.cliente-conta-botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+.cliente-conta-botoes button,
+#cliente-conta-sair {
+  min-height: 42px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 9px;
+  background: #168a45;
+  color: white;
+  font-weight: 700;
+  cursor: pointer;
+}
+.cliente-conta-botoes .botao-secundario,
+#cliente-conta-sair {
+  background: #eef5f0;
+  color: #176b39;
+  border: 1px solid #b9d8c4;
+}
+.cliente-conta-botoes button:disabled {
+  opacity: .65;
+  cursor: wait;
+}
+.cliente-conta-mensagem {
+  min-height: 1.3em;
+  margin-bottom: 0;
+  font-weight: 600;
+}
+/* BLOCO 40 — FIM */
