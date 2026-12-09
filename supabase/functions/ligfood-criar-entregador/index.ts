@@ -118,6 +118,7 @@ Deno.serve(async (req: Request) => {
     // 5. Criar a conta e enviar o convite por e-mail.
     const { data: convite, error: erroConvite } =
       await supabaseAdmin.auth.admin.inviteUserByEmail(email, {
+        redirectTo: "https://gilrl687-eng.github.io/LIGFOOD-MARKTPLACE/entregador.html",
         data: { nome, telefone, perfil: "entregador" },
       });
 
