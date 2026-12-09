@@ -2711,6 +2711,7 @@ async function carregarPedidosAdminLigfood(forcar = false) {
         pedido.entregador_id,
         pedido.status,
         pedido.status_aceite_entregador,
+        pedido.etapa_entrega,
         pedido.resposta_entregador_em,
         pedido.nome_cliente,
         pedido.telefone_cliente,
@@ -2907,11 +2908,19 @@ async function carregarPedidosAdminLigfood(forcar = false) {
 
         // O Master acompanha a etapa da entrega, mas não altera a saída nem a conclusão.
         const statusVisivelMaster = String(pedido.status || "").toLowerCase();
-        const mensagemStatusMaster = statusVisivelMaster === "out_for_delivery"
-          ? "🛵 O entregador saiu para realizar a entrega."
-          : statusVisivelMaster === "delivered"
-            ? "✅ O entregador confirmou que o pedido foi entregue."
-            : "Status: " + nomeStatusPedidoLigfood(pedido.status);
+        const etapaEntregaMaster = String(pedido.etapa_entrega || "");
+        const mensagensEtapaMaster = {
+          chegou_restaurante: "📍 O entregador chegou ao restaurante e está aguardando o pedido.",
+          saiu_para_entrega: "🛵 O entregador saiu para realizar a entrega.",
+          chegou_cliente: "📍 O entregador chegou ao endereço do cliente e está aguardando a confirmação.",
+          entregue: "✅ O entregador confirmou que o pedido foi entregue."
+        };
+        const mensagemStatusMaster = mensagensEtapaMaster[etapaEntregaMaster] ||
+          (statusVisivelMaster === "out_for_delivery"
+            ? "🛵 O entregador saiu para realizar a entrega."
+            : statusVisivelMaster === "delivered"
+              ? "✅ O entregador confirmou que o pedido foi entregue."
+              : "Status: " + nomeStatusPedidoLigfood(pedido.status));
 
         cartao.appendChild(criarElementoLigfood(
           "p",
