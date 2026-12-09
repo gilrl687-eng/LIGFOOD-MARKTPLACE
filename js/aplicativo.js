@@ -652,6 +652,28 @@ function mostrarCarrinhoLigfood() {
 
   finalizar.type = "button";
   finalizar.setAttribute("aria-label", "Finalizar pedido");
+
+  // EVENTO DIRETO NO BOTÃO: ELE É CRIADO NOVAMENTE A CADA ATUALIZAÇÃO DO CARRINHO.
+  finalizar.addEventListener("click", async function(evento) {
+    evento.preventDefault();
+    evento.stopPropagation();
+
+    if (finalizar.dataset.ligfoodProcessando === "true") return;
+    finalizar.dataset.ligfoodProcessando = "true";
+    finalizar.disabled = true;
+
+    try {
+      console.log("LIGFOOD: clique em FINALIZAR PEDIDO detectado.");
+      await finalizarPedidoLigfood();
+    } catch (erroInesperado) {
+      console.error("LIGFOOD: erro ao iniciar a finalização:", erroInesperado);
+      alert("Ocorreu um erro ao iniciar a finalização. Atualize a página e tente novamente.");
+    } finally {
+      finalizar.dataset.ligfoodProcessando = "false";
+      finalizar.disabled = false;
+    }
+  });
+
   painel.appendChild(finalizar);
 
   // ATUALIZAR BARRA E POSIÇÃO
@@ -8245,29 +8267,7 @@ function iniciarAplicativoLigfood() {
   console.log("LIGFOOD Marketplace iniciado.");
 }
 
-// GARANTIR O CLIQUE DO BOTÃO MESMO QUANDO O CARRINHO É RECRIADO.
-document.addEventListener("click", async function(evento) {
-  const botao = evento.target?.closest?.(".botao-finalizar-pedido");
-  if (!botao) return;
-
-  evento.preventDefault();
-
-  if (botao.dataset.ligfoodProcessando === "true") return;
-  botao.dataset.ligfoodProcessando = "true";
-
-  try {
-    await finalizarPedidoLigfood();
-  } catch (erroInesperado) {
-    console.error("LIGFOOD: falha inesperada ao finalizar o pedido:", erroInesperado);
-    alert("Ocorreu um problema ao iniciar a finalização. Atualize a página e tente novamente.");
-  } finally {
-    botao.dataset.ligfoodProcessando = "false";
-  }
-});
-
-// Disponibilizar a função para diagnóstico e chamadas controladas.
-window.finalizarPedidoLigfood = finalizarPedidoLigfood;
-
+// O clique de finalização agora é registrado diretamente no botão ao criá-lo.
 if (document.readyState === "loading") {
   document.addEventListener(
     "DOMContentLoaded",
