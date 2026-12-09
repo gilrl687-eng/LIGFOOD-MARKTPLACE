@@ -1964,6 +1964,8 @@ function prepararMenuMasterLigfood() {
   const listaRestaurantes = document.getElementById("listaRestaurantesAdmin");
   const sair = document.getElementById("master-sair");
 
+  // Botão para retornar à central principal do Master.
+  areaPedidos.appendChild(botaoVoltarPedidos);
   if (alerta) areaPedidos.appendChild(alerta);
   if (listaPedidos) areaPedidos.appendChild(listaPedidos);
 
@@ -1974,6 +1976,8 @@ function prepararMenuMasterLigfood() {
     areaRestaurantes.appendChild(formulario);
   }
 
+  // Botão para retornar à central principal do Master.
+  areaRestaurantes.appendChild(botaoVoltarRestaurantes);
   if (listaRestaurantes) areaRestaurantes.appendChild(listaRestaurantes);
 
   // FORMULÁRIO DE CADASTRO DE ENTREGADOR
@@ -2228,9 +2232,11 @@ function prepararMenuMasterLigfood() {
     });
   }
 
-  // Segurança operacional: ao entrar no Master, mostrar PEDIDOS primeiro.
-  // Assim um novo pedido nunca fica escondido na área de restaurantes.
-  mostrarPedidos();
+  // Ao entrar no Master, abrir a central de administração.
+  // O usuário escolhe Pedidos, Restaurantes ou Entregadores.
+  // Os alertas e a atualização dos pedidos continuam funcionando
+  // quando a área de Pedidos é aberta pelo botão correspondente.
+  mostrarMenu();
 }
 
 /* =========================================================
