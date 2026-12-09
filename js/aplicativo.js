@@ -2710,6 +2710,8 @@ async function carregarPedidosAdminLigfood(forcar = false) {
         pedido.restaurante_id,
         pedido.entregador_id,
         pedido.status,
+        pedido.status_aceite_entregador,
+        pedido.resposta_entregador_em,
         pedido.nome_cliente,
         pedido.telefone_cliente,
         pedido.endereco_entrega,
@@ -2908,6 +2910,23 @@ async function carregarPedidosAdminLigfood(forcar = false) {
           "status-pedido-admin",
           "Status: " + nomeStatusPedidoLigfood(pedido.status)
         ));
+
+        // Mostrar ao Master a resposta do entregador, sem alterar o status do cliente.
+        const estadoAceite = String(pedido.status_aceite_entregador || "pending").toLowerCase();
+        const textoAceite = estadoAceite === "accepted"
+          ? "✅ Entregador ACEITOU esta entrega."
+          : estadoAceite === "declined"
+            ? "⚠️ Entregador RECUSOU esta entrega. Escolha outro entregador abaixo."
+            : pedido.entregador_id
+              ? "⏳ Aguardando resposta do entregador."
+              : "Ainda não há entregador atribuído.";
+
+        const avisoAceite = criarElementoLigfood("p", "resposta-entregador-master", textoAceite);
+        avisoAceite.style.cssText = "margin:8px 0;padding:10px 12px;border-radius:9px;background:" +
+          (estadoAceite === "accepted" ? "#eaf7ee" : estadoAceite === "declined" ? "#fff4e5" : "#f2f5f3") +
+          ";color:" + (estadoAceite === "accepted" ? "#176b36" : estadoAceite === "declined" ? "#9a5700" : "#526158") +
+          ";font-weight:800;font-size:13px;line-height:1.4;";
+        cartao.appendChild(avisoAceite);
 
         // Atribuição de entregador diretamente no cartão do pedido.
         const areaAtribuicao = criarElementoLigfood("div", "atribuicao-entregador-master");
@@ -3121,7 +3140,11 @@ async function atribuirEntregadorPedidoLigfood(pedidoId, entregadorId, seletor, 
   try {
     const { data, error } = await banco
       .from("pedidos")
-      .update({ entregador_id: entregadorId ? Number(entregadorId) : null })
+      .update({
+        entregador_id: entregadorId ? Number(entregadorId) : null,
+        status_aceite_entregador: "pending",
+        resposta_entregador_em: null
+      })
       .eq("id", pedidoId)
       .select("id,entregador_id")
       .maybeSingle();
