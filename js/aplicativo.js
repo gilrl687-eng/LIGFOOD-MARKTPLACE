@@ -2063,7 +2063,7 @@ function prepararMenuMasterLigfood() {
       mensagem.style.color = "#b42318";
       return;
     }
-    if (!email || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       mensagem.textContent = "Digite no campo E-mail o endereço já cadastrado do entregador.";
       mensagem.style.color = "#b42318";
       campoEmail.focus();
