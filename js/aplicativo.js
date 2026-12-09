@@ -603,6 +603,11 @@ function mostrarCarrinhoLigfood() {
   formulario.appendChild(observacoes);
   painel.appendChild(formulario);
 
+  // PREENCHER DADOS SALVOS DO CLIENTE SEM APAGAR O QUE ELE DIGITOU.
+  if (typeof window.preencherCheckoutClienteLigfood === "function") {
+    window.preencherCheckoutClienteLigfood();
+  }
+
   // RESUMO FINANCEIRO
   const resumo = criarElementoLigfood(
     "div",
@@ -759,7 +764,11 @@ function adicionarProdutoLigfood(produto, restaurante) {
 
 
 /* =========================================================
-   BLOCO 7 — ENVIAR PEDIDO PARA O SUPABASEasync function finalizarPedidoLigfood() {
+   BLOCO 7 — ENVIAR PEDIDO PARA O SUPABASE
+   INÍCIO
+   ========================================================= */
+
+async function finalizarPedidoLigfood() {
   const banco = obterBancoLigfood();
 
   if (!banco) {
