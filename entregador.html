@@ -36,6 +36,8 @@
     .painel-disponibilidade{background:linear-gradient(120deg,#173e2d,#20583b);color:white;border-radius:19px;padding:20px 22px;display:flex;justify-content:space-between;align-items:center;gap:18px;margin-bottom:25px;box-shadow:0 9px 24px #153e2720}
     .disp-esquerda{display:flex;align-items:center;gap:14px}
     .disp-icone{width:48px;height:48px;border-radius:15px;background:#ffffff18;display:grid;place-items:center;font-size:23px}
+    .disp-status-dot{display:block;width:19px;height:19px;border-radius:50%;background:#e34b4b;border:3px solid #ffffffb8;box-shadow:0 0 0 4px #e34b4b25;transition:background .2s,box-shadow .2s}
+    .disp-status-dot.online{background:#36dc75;box-shadow:0 0 0 4px #36dc7535}
     .disp-titulo{font-size:16px;font-weight:800}.disp-texto{font-size:12px;color:#d1e3d6;margin-top:4px;line-height:1.4}
     .botao-disp{border:0;border-radius:12px;background:#fff;color:#17442e;padding:13px 17px;font-size:13px;font-weight:850;min-width:145px}
     .botao-disp.off{background:#f0b34e;color:#39280b}
@@ -272,7 +274,7 @@
       </section>
       <section class="painel-disponibilidade">
         <div class="disp-esquerda">
-          <div class="disp-icone">🟢</div>
+          <div class="disp-icone" aria-label="Status de disponibilidade"><span id="indicador-disponibilidade" class="disp-status-dot" role="img" aria-label="Offline"></span></div>
           <div>
             <div id="titulo-disponibilidade" class="disp-titulo">Você está indisponível</div>
             <div id="texto-disponibilidade" class="disp-texto">Ative sua disponibilidade quando estiver pronto para receber entregas.</div>
@@ -480,6 +482,9 @@
         : "Ative sua disponibilidade quando estiver pronto para receber entregas.";
       el("botao-disponibilidade").textContent = disponivel ? "FICAR INDISPONÍVEL" : "FICAR DISPONÍVEL";
       el("botao-disponibilidade").classList.toggle("off", !disponivel);
+      const indicador = el("indicador-disponibilidade");
+      indicador.classList.toggle("online", !!disponivel);
+      indicador.setAttribute("aria-label", disponivel ? "Online" : "Offline");
     }
 
     el("botao-disponibilidade").addEventListener("click", async function() {
@@ -991,13 +996,31 @@
     });
 
     el("botao-sair").addEventListener("click", async function() {
-      if (temporizadorPedidos) clearInterval(temporizadorPedidos);
-      temporizadorPedidos = null;
-      await bancoEntregador.auth.signOut();
-      entregadorAtual = null;
-      pedidosAtuais = [];
-      mostrarAcesso("login");
-      mostrarMensagem("Você saiu da sua conta com segurança.", "sucesso");
+      // Evita sair por um toque acidental no botão.
+      const confirmouSaida = await confirmarAcaoLigfood(
+        "Deseja realmente sair?",
+        "Você será desconectado da sua área de entregas. Se tocou neste botão sem querer, escolha VOLTAR para continuar trabalhando.",
+        "SIM, SAIR"
+      );
+      if (!confirmouSaida) return;
+
+      const botaoSair = el("botao-sair");
+      botaoSair.disabled = true;
+      try {
+        const { error } = await bancoEntregador.auth.signOut();
+        if (error) throw error;
+        if (temporizadorPedidos) clearInterval(temporizadorPedidos);
+        temporizadorPedidos = null;
+        entregadorAtual = null;
+        pedidosAtuais = [];
+        mostrarAcesso("login");
+        mostrarMensagem("Você saiu da sua conta com segurança.", "sucesso");
+      } catch (erro) {
+        console.error("Erro ao sair da conta:", erro);
+        await mostrarAvisoLigfood(erro.message || "Não foi possível sair da conta. Tente novamente.", "erro");
+      } finally {
+        botaoSair.disabled = false;
+      }
     });
 
     async function iniciarAplicativoEntregador() {
