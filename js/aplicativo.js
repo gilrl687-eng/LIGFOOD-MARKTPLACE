@@ -2707,6 +2707,7 @@ async function carregarPedidosAdminLigfood(forcar = false) {
     const assinatura = registros.map(pedido =>
       [
         pedido.id,
+        pedido.codigo_retirada,
         pedido.restaurante_id,
         pedido.entregador_id,
         pedido.status,
@@ -2843,6 +2844,15 @@ async function carregarPedidosAdminLigfood(forcar = false) {
           "",
           "Pedido #" + pedido.id
         ));
+
+        // Código de retirada compartilhado com o entregador.
+        const codigoRetiradaMaster = criarElementoLigfood(
+          "p",
+          "codigo-retirada-master",
+          "🔐 Código de retirada: " + (pedido.codigo_retirada || "Aguardando geração")
+        );
+        codigoRetiradaMaster.style.cssText = "margin:8px 0;padding:10px 12px;border-radius:10px;background:#eaf6ed;color:#176b36;font-weight:900;letter-spacing:1px;";
+        cartao.appendChild(codigoRetiradaMaster);
 
         cartao.appendChild(criarElementoLigfood(
           "p",
