@@ -1958,7 +1958,10 @@ async function sairMasterLigfood() {
   }
 
   mostrarPainelMasterLigfood(false);
-  informarMasterLigfood("Você saiu do painel Master.");
+  document.body.classList.remove("master-login-aberto");
+  // Voltar diretamente à página principal, sem abrir a sessão do cliente.
+  window.location.hash = "#inicio";
+  document.getElementById("inicio")?.scrollIntoView({ behavior: "auto", block: "start" });
 }
 
 
