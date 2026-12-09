@@ -622,9 +622,11 @@ function mostrarCarrinhoLigfood() {
   formulario.appendChild(observacoes);
   painel.appendChild(formulario);
 
-  // PREENCHER DADOS SALVOS DO CLIENTE SEM APAGAR O QUE ELE DIGITOU.
+  // CARREGAR O PERFIL E SIMPLIFICAR A ENTREGA QUANDO OS DADOS JÁ ESTIVEREM COMPLETOS.
   if (typeof window.preencherCheckoutClienteLigfood === "function") {
-    window.preencherCheckoutClienteLigfood();
+    window.preencherCheckoutClienteLigfood()
+      .then(() => atualizarVisualizacaoDadosEntregaLigfood(formulario))
+      .catch(erro => console.error("LIGFOOD: erro ao preparar dados da entrega:", erro));
   }
 
   // RESUMO FINANCEIRO
@@ -698,6 +700,64 @@ function mostrarCarrinhoLigfood() {
   painel.scrollTop = posicaoRolagem;
 }
 
+// MOSTRAR NOME, TELEFONE E ENDEREÇO SOMENTE SE O PERFIL ESTIVER INCOMPLETO.
+async function atualizarVisualizacaoDadosEntregaLigfood(formulario) {
+  if (!formulario) return;
+
+  const perfil = typeof window.obterPerfilClienteLigfood === "function"
+    ? window.obterPerfilClienteLigfood()
+    : null;
+
+  const ids = [
+    "clienteNome", "clienteTelefone", "clienteRua",
+    "clienteNumero", "clienteBairro", "clienteComplemento"
+  ];
+  const campos = ids.map(id => document.getElementById(id));
+
+  const nome = document.getElementById("clienteNome")?.value.trim() || "";
+  const telefone = document.getElementById("clienteTelefone")?.value.trim() || "";
+  const rua = document.getElementById("clienteRua")?.value.trim() || "";
+  const numero = document.getElementById("clienteNumero")?.value.trim() || "";
+  const bairro = document.getElementById("clienteBairro")?.value.trim() || "";
+  const perfilCompleto = Boolean(perfil && nome && telefone && rua && numero && bairro);
+
+  let aviso = formulario.querySelector(".aviso-dados-entrega-salvos");
+  if (!aviso) {
+    aviso = criarElementoLigfood("div", "aviso-dados-entrega-salvos");
+    aviso.style.cssText = "padding:13px;margin:10px 0 14px;border-radius:12px;background:#edf8f0;color:#176b36;font-size:14px;line-height:1.5;";
+    const pagamento = formulario.querySelector("#clientePagamento");
+    formulario.insertBefore(aviso, pagamento || null);
+  }
+
+  if (perfilCompleto) {
+    campos.forEach(campo => {
+      if (campo) campo.style.display = "none";
+    });
+
+    const complemento = document.getElementById("clienteComplemento")?.value.trim() || "";
+    const endereco = rua + ", nº " + numero + " — " + bairro +
+      (complemento ? " (" + complemento + ")" : "");
+    aviso.textContent = "✓ Dados salvos para entrega: " + nome + " • " + telefone + ". Endereço: " + endereco + ".";
+    aviso.style.display = "block";
+
+    const titulo = formulario.querySelector("h3");
+    if (titulo) titulo.textContent = "Dados de entrega salvos";
+    const subtitulo = formulario.querySelector(".subtitulo-formulario-carrinho");
+    if (subtitulo) subtitulo.textContent = "Usaremos os dados cadastrados na sua conta. Você só precisa escolher a forma de pagamento.";
+  } else {
+    campos.forEach(campo => {
+      if (campo) campo.style.display = "";
+    });
+    aviso.style.display = "none";
+
+    const titulo = formulario.querySelector("h3");
+    if (titulo) titulo.textContent = "Complete seus dados para entrega";
+    const subtitulo = formulario.querySelector(".subtitulo-formulario-carrinho");
+    if (subtitulo) subtitulo.textContent = "Depois de salvar seu cadastro, você não precisará preencher esses dados novamente.";
+  }
+}
+
+
 // DEPOIS DO LOGIN, VOLTAR DIRETAMENTE À FINALIZAÇÃO.
 // O CLIENTE NÃO PRECISA PROCURAR O BOTÃO NOVAMENTE.
 async function continuarCheckoutLigfood() {
@@ -716,11 +776,14 @@ async function continuarCheckoutLigfood() {
   const painel = document.getElementById("carrinhoLigfood");
   const formulario = painel?.querySelector(".formulario-finalizacao");
   if (formulario) {
+    await atualizarVisualizacaoDadosEntregaLigfood(formulario);
     formulario.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   const nome = document.getElementById("clienteNome");
-  if (nome && !nome.value) nome.focus({ preventScroll: true });
+  if (nome && nome.style.display !== "none" && !nome.value) {
+    nome.focus({ preventScroll: true });
+  }
 }
 
 window.continuarCheckoutLigfood = continuarCheckoutLigfood;
