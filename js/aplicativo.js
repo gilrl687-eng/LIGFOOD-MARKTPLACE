@@ -886,7 +886,14 @@ async function finalizarPedidoLigfood() {
   try {
     // O GATILHO DO SUPABASE VALIDARÁ OS PRODUTOS
     // E RECALCULARÁ TODOS OS VALORES
-    const { error } = await banco
+    // USAR A SESSÃO AUTENTICADA DO CLIENTE PARA RESPEITAR A POLÍTICA DE ACESSO.
+    const bancoAutenticadoCliente = window.bancoClientesLigfood;
+
+    if (!bancoAutenticadoCliente) {
+      throw new Error("A conexão autenticada do cliente não está disponível.");
+    }
+
+    const { error } = await bancoAutenticadoCliente
       .from("pedidos")
       .insert([pedido]);
 
