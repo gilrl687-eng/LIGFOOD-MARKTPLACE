@@ -1,0 +1,1102 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#102d22">
+  <title>LIGFOOD — Nova Área do Entregador</title>
+  <style>
+    /* =====================================================
+       LIGFOOD — PAINEL DO ENTREGADOR
+       INÍCIO — identidade visual e estrutura responsiva
+       ===================================================== */
+    :root{--verde:#168a45;--verde-escuro:#102d22;--verde-medio:#194633;--fundo:#f2f5f2;--texto:#203128;--suave:#718078;--borda:#e5ebe6;--branco:#fff;--laranja:#f3a640;--vermelho:#d9534f}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--fundo);color:var(--texto);font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+    button,input{font:inherit}
+    button{cursor:pointer}
+    [hidden]{display:none!important}
+    .topo{background:linear-gradient(135deg,#102d22,#174b35);color:white;padding:22px max(20px,calc((100% - 1120px)/2));}
+    .topo-linha{max-width:1120px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:16px}
+    .marca{display:flex;align-items:center;gap:12px}
+    .marca-icone{width:46px;height:46px;border-radius:15px;background:#ffffff18;display:grid;place-items:center;font-size:25px}
+    .marca-nome{font-weight:900;font-size:23px;letter-spacing:1px}.marca-sub{font-size:11px;color:#c8ddd0;letter-spacing:2px;margin-top:2px}
+    .selo{border:1px solid #ffffff35;color:#e1f4e7;border-radius:30px;padding:9px 13px;font-size:12px;font-weight:700}
+    .principal{max-width:1120px;margin:28px auto;padding:0 18px 40px}
+    .boas-vindas{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;margin-bottom:22px}
+    .boas-vindas h1{font-size:clamp(24px,4vw,32px);margin:0 0 6px;color:#19372a}
+    .boas-vindas p{margin:0;color:var(--suave)}
+    .data-hoje{font-size:12px;color:#718078;background:white;border:1px solid var(--borda);padding:10px 13px;border-radius:12px;white-space:nowrap}
+    .grade-indicadores{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:22px}
+    .indicador{background:white;border:1px solid var(--borda);border-radius:17px;padding:18px;box-shadow:0 5px 18px #183d2408}
+    .indicador-topo{display:flex;align-items:center;justify-content:space-between;color:var(--suave);font-size:12px;font-weight:700}
+    .indicador-icone{width:34px;height:34px;border-radius:11px;background:#eaf5ed;display:grid;place-items:center;font-size:17px}
+    .indicador-numero{font-size:29px;font-weight:850;margin-top:12px;color:#173b29}
+    .indicador-legenda{font-size:11px;color:#87938b;margin-top:3px}
+    .painel-disponibilidade{background:linear-gradient(120deg,#173e2d,#20583b);color:white;border-radius:19px;padding:20px 22px;display:flex;justify-content:space-between;align-items:center;gap:18px;margin-bottom:25px;box-shadow:0 9px 24px #153e2720}
+    .disp-esquerda{display:flex;align-items:center;gap:14px}
+    .disp-icone{width:48px;height:48px;border-radius:15px;background:#ffffff18;display:grid;place-items:center;font-size:23px}
+    .disp-status-dot{display:block;width:19px;height:19px;border-radius:50%;background:#e34b4b;border:3px solid #ffffffb8;box-shadow:0 0 0 4px #e34b4b25;transition:background .2s,box-shadow .2s}
+    .disp-status-dot.online{background:#36dc75;box-shadow:0 0 0 4px #36dc7535}
+    .disp-titulo{font-size:16px;font-weight:800}.disp-texto{font-size:12px;color:#d1e3d6;margin-top:4px;line-height:1.4}
+    .botao-disp{border:0;border-radius:12px;background:#fff;color:#17442e;padding:13px 17px;font-size:13px;font-weight:850;min-width:145px}
+    .botao-disp.off{background:#f0b34e;color:#39280b}
+    /* INÍCIO — NOVA ORGANIZAÇÃO: MAPA, PEDIDOS E DISPONIBILIDADE */
+    .area-mapa{background:#fff;border:1px solid var(--borda);border-radius:19px;padding:17px;margin:0 0 20px;box-shadow:0 5px 18px #183d2408}
+    .mapa-cabecalho{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:13px}
+    .mapa-etiqueta{font-size:9px;letter-spacing:1.5px;font-weight:950;color:#168a45}
+    .mapa-cabecalho h2{font-size:18px;color:#203b2b;margin:4px 0}
+    .mapa-cabecalho p{font-size:11px;color:#718078;margin:0}
+    .mapa-em-breve{font-size:9px;font-weight:900;color:#7b652e;background:#fff4d9;border:1px solid #f0dfb6;border-radius:20px;padding:7px 9px;white-space:nowrap}
+    .mapa-reservado{height:190px;position:relative;overflow:hidden;border-radius:14px;background:linear-gradient(135deg,#e5f0e5,#dcebdd 48%,#eaf1e5)}
+    .mapa-reservado:before,.mapa-reservado:after{content:"";position:absolute;background:#fff;border:1px solid #d5e1d5;border-radius:30px;transform:rotate(-17deg)}
+    .mapa-reservado:before{width:130%;height:22px;left:-12%;top:45%}
+    .mapa-reservado:after{width:22px;height:150%;left:57%;top:-25%;transform:rotate(28deg)}
+    .mapa-rua{position:absolute;height:10px;background:#fff;border:1px solid #d5e1d5;border-radius:20px;z-index:1}
+    .mapa-rua-1{width:70%;top:20%;left:12%;transform:rotate(12deg)}
+    .mapa-rua-2{width:58%;bottom:17%;right:-5%;transform:rotate(-13deg)}
+    .mapa-rua-3{width:38%;top:68%;left:-7%;transform:rotate(34deg)}
+    .mapa-parque{position:absolute;width:90px;height:54px;left:12%;top:39%;background:#c8e2c8;border-radius:18px;transform:rotate(-17deg);z-index:0}
+    .mapa-pino{position:absolute;z-index:2;left:52%;top:34%;width:42px;height:42px;display:grid;place-items:center;background:#fff;border:3px solid #168a45;border-radius:50% 50% 50% 8px;transform:rotate(-45deg);box-shadow:0 5px 14px #173b2930;font-size:19px}
+    .mapa-legenda{position:absolute;z-index:3;left:12px;right:12px;bottom:10px;background:#ffffffed;border:1px solid #dce7dc;border-radius:9px;padding:8px;text-align:center;color:#52675a;font-size:10px;font-weight:750}
+    .painel-disponibilidade{margin-top:22px;margin-bottom:0}
+    @media(max-width:700px){.area-mapa{padding:13px;border-radius:16px}.mapa-reservado{height:165px}.mapa-cabecalho{align-items:flex-start}.mapa-cabecalho h2{font-size:16px}.mapa-em-breve{font-size:8px;padding:6px 7px}.painel-disponibilidade{margin-top:18px}}
+    /* FIM — NOVA ORGANIZAÇÃO: MAPA, PEDIDOS E DISPONIBILIDADE */
+
+    .secao-cabecalho{display:flex;justify-content:space-between;align-items:center;margin:0 0 14px}
+    .navegacao-entregas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:0 0 16px}
+    .aba-entregas{border:1px solid #d8e4da;background:#fff;color:#365342;border-radius:13px;padding:14px 10px;font-size:12px;font-weight:900}
+    .aba-entregas.ativa{background:#174b35;color:#fff;border-color:#174b35;box-shadow:0 5px 14px #174b3525}
+    .resumo-taxas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:0 0 22px}
+    .taxa-card{background:#fff;border:1px solid var(--borda);border-radius:14px;padding:13px 10px;min-width:0}
+    .taxa-card span{display:block;color:#718078;font-size:10px;font-weight:800}
+    .taxa-card strong{display:block;color:#168a45;font-size:19px;font-weight:950;margin-top:7px;overflow-wrap:anywhere}
+    .taxa-entrega{font-size:12px;font-weight:850;color:#168a45;background:#eaf6ed;border-radius:9px;padding:8px 10px;margin-top:10px;display:inline-block}
+    .historico-nota{font-size:12px;color:#718078;margin:-5px 0 14px;line-height:1.5}
+    @media(max-width:390px){.resumo-taxas{gap:6px}.taxa-card{padding:11px 7px}.taxa-card strong{font-size:16px}.taxa-card span{font-size:9px}}
+
+    .secao-cabecalho h2{font-size:19px;margin:0;color:#203b2b}
+    .atualizacao{font-size:11px;color:#87938b}
+    .lista-pedidos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+    .pedido{background:white;border:1px solid var(--borda);border-radius:17px;padding:18px;box-shadow:0 5px 18px #183d2408;min-width:0}
+    .pedido-cabecalho{display:flex;justify-content:space-between;align-items:center;gap:10px;padding-bottom:13px;border-bottom:1px solid #edf1ed}
+    .pedido-numero{font-weight:900;color:#183d29;font-size:15px}
+    .status{border-radius:30px;padding:6px 10px;font-size:10px;font-weight:850;background:#fff2d9;color:#8a5a08;white-space:nowrap}
+    .status.preparing{background:#e8f0ff;color:#315b9a}.status.out_for_delivery{background:#e5f7ed;color:#16723c}.status.delivered{background:#e9eeee;color:#56645b}.status.cancelled{background:#ffebeb;color:#a52c2c}
+    .pedido-cliente{font-size:21px;font-weight:950;line-height:1.35;color:#173b29;margin:15px 0 12px;overflow-wrap:anywhere}.pedido-endereco{display:flex;gap:11px;align-items:flex-start;background:#fff;border:2px solid #d6e8da;border-radius:13px;padding:14px;margin-top:9px;color:#173b29;font-size:19px;font-weight:850;line-height:1.5;overflow-wrap:anywhere}.pedido-endereco .ico{font-size:22px;width:25px;flex:0 0 25px}
+    .linha-info{display:flex;gap:9px;align-items:flex-start;font-size:12px;color:#627067;line-height:1.5;margin:8px 0;overflow-wrap:anywhere}.dados-entrega-confirmacao .linha-info{display:none}
+    .linha-info .ico{width:17px;flex:0 0 17px}
+    .itens-pedido{background:#f6f8f6;border-radius:11px;padding:11px 12px;margin-top:12px;font-size:12px;color:#526158;line-height:1.65;white-space:pre-line;overflow-wrap:anywhere}
+    .pedido-rodape{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid #edf1ed;margin-top:13px;padding-top:13px}
+    .pagamento{font-size:11px;color:#718078}.valor{font-size:17px;font-weight:900;color:#168a45}
+    .botao-telefone{display:inline-block;text-decoration:none;color:#16743d;font-weight:800;font-size:11px;background:#eaf6ed;padding:8px 10px;border-radius:9px;margin-top:5px}
+    .dados-entrega-confirmacao{margin-top:12px;padding:16px;background:#eff9f1;border:2px solid #b8dfc2;border-radius:15px}.dados-entrega-titulo{font-size:13px;font-weight:950;color:#176b36;margin-bottom:10px;letter-spacing:.3px}.dados-entrega-aviso{font-size:12px;color:#526b59;line-height:1.5;margin-top:10px}
+    .acoes-pedido{display:flex;gap:9px;margin-top:13px}.botao-status{width:100%;border:0;border-radius:11px;padding:13px 12px;background:linear-gradient(120deg,#168a45,#116c37);color:#fff;font-size:12px;font-weight:900}.botao-status:disabled{opacity:.6;cursor:wait}
+    .botao-aceite{flex:1;min-width:0;border:0;border-radius:11px;padding:13px 8px;background:linear-gradient(120deg,#168a45,#116c37);color:#fff;font-size:12px;font-weight:900}.botao-aceite.recusar{background:#fff0f0;color:#a52c2c;border:1px solid #f1cccc}.botao-aceite:disabled{opacity:.6;cursor:wait}.ajuda-aceite{margin:9px 0 0;color:#78847c;font-size:11px;line-height:1.45}.resposta-entrega{margin-top:12px;padding:11px 12px;border-radius:11px;background:#edf7ef;color:#24613a;font-size:12px;font-weight:750;line-height:1.5}.resposta-entrega.recusada{background:#fff2f0;color:#a33b32}
+    /* INÍCIO — MODAL PERSONALIZADO LIGFOOD */
+    .ligfood-modal-fundo{position:fixed;inset:0;z-index:9999;background:rgba(7,25,16,.72);display:grid;place-items:center;padding:20px;backdrop-filter:blur(4px);animation:ligfood-fade .18s ease-out}
+    .ligfood-modal{width:min(100%,420px);background:#fff;border-radius:24px;padding:26px 22px 20px;text-align:center;box-shadow:0 24px 80px #0005;animation:ligfood-pop .2s ease-out}
+    .ligfood-modal-icone{width:66px;height:66px;border-radius:20px;background:#eaf6ed;display:grid;place-items:center;margin:0 auto 15px;font-size:32px}
+    .ligfood-modal h2{font-size:21px;line-height:1.25;color:#173b29;margin:0 0 10px}
+    .ligfood-modal p{font-size:14px;line-height:1.6;color:#647269;margin:0}
+    .ligfood-modal-acoes{display:grid;grid-template-columns:1fr 1.25fr;gap:10px;margin-top:23px}.ligfood-modal-acoes.somente-ok{grid-template-columns:1fr}.ligfood-modal-icone.erro{background:#fff0ef}.ligfood-modal-icone.sucesso{background:#eaf6ed}
+    .ligfood-modal-acoes button{border:0;border-radius:12px;padding:14px 10px;font-size:12px;font-weight:900}
+    .ligfood-modal-voltar{background:#f0f3f1;color:#46554b}
+    .ligfood-modal-confirmar{background:linear-gradient(120deg,#168a45,#116c37);color:#fff;box-shadow:0 5px 12px #168a4530}
+    @keyframes ligfood-fade{from{opacity:0}to{opacity:1}}
+    @keyframes ligfood-pop{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+    /* FIM — MODAL PERSONALIZADO LIGFOOD */
+    .vazio{grid-column:1/-1;background:white;border:1px dashed #cbd8ce;border-radius:17px;padding:35px 20px;text-align:center;color:#718078}
+    .vazio-icone{font-size:34px;margin-bottom:9px}.vazio strong{display:block;color:#284333;margin-bottom:5px}
+    .rodape{margin-top:30px;text-align:center;color:#94a097;font-size:11px}
+    .tela-acesso{min-height:100vh;background:radial-gradient(circle at 15% 10%,#286346 0,#102d22 42%,#0c2119 100%);display:grid;place-items:center;padding:22px}
+    .cartao-acesso{width:100%;max-width:430px;background:white;border-radius:24px;padding:30px;box-shadow:0 22px 70px #0004}
+    .acesso-marca{text-align:center;color:var(--verde);font-size:27px;font-weight:950;letter-spacing:1px}
+    .acesso-icone{width:66px;height:66px;margin:18px auto 12px;border-radius:20px;background:#eaf5ed;display:grid;place-items:center;font-size:30px}
+    .cartao-acesso h1{text-align:center;font-size:23px;margin:0 0 8px;color:#1c3829}
+    .acesso-descricao{text-align:center;color:#77837b;font-size:13px;line-height:1.6;margin:0 0 22px}
+    .campo{margin:14px 0}.campo label{display:block;font-size:12px;font-weight:800;color:#405047;margin-bottom:7px}
+    .campo input{width:100%;padding:14px;border:1px solid #dce5dd;border-radius:11px;outline:none;font-size:15px;background:#fbfcfb}
+    .campo input:focus{border-color:#168a45;box-shadow:0 0 0 3px #168a4518}
+    .botao-principal{width:100%;border:0;border-radius:11px;background:linear-gradient(120deg,#168a45,#116c37);color:white;padding:15px;font-size:14px;font-weight:900;margin-top:8px}
+    .botao-principal:disabled,.botao-disp:disabled{opacity:.6;cursor:wait}
+    .mensagem{min-height:20px;text-align:center;font-size:12px;line-height:1.5;color:#68766d;margin:14px 0 0}
+    .mensagem.erro{color:#b43a35}.mensagem.sucesso{color:#168a45}
+    .nota-acesso{text-align:center;color:#9aa49d;font-size:11px;line-height:1.5;margin-top:20px}
+    .topo-acoes{display:flex;align-items:center;gap:10px}
+    .botao-sair{border:1px solid #ffffff40;background:#ffffff12;color:white;border-radius:10px;padding:9px 12px;font-size:12px;font-weight:800}
+    @media(max-width:700px){
+      .topo{padding:17px 16px}.marca-icone{width:40px;height:40px}.marca-nome{font-size:20px}.selo{font-size:10px;padding:8px 10px}
+      .principal{margin:22px auto;padding:0 13px 30px}.boas-vindas{align-items:flex-start;flex-direction:column}.data-hoje{align-self:flex-start}
+      .grade-indicadores{gap:8px}.indicador{padding:13px 11px;border-radius:14px}.indicador-topo{font-size:10px;gap:4px}.indicador-icone{width:28px;height:28px;font-size:14px}.indicador-numero{font-size:24px}
+      .painel-disponibilidade{padding:16px;border-radius:16px;align-items:flex-start;flex-direction:column}.botao-disp{width:100%}
+      .lista-pedidos{grid-template-columns:1fr}.secao-cabecalho h2{font-size:17px}
+      .topo-linha{align-items:flex-start}.topo-acoes{flex-direction:column;align-items:flex-end}
+    }
+    /* FIM — identidade visual e estrutura responsiva */
+  
+/* INÍCIO — NOVA EXPERIÊNCIA VISUAL DO ENTREGADOR */
+:root{--fundo:#f3f6f3;--verde:#168a45;--verde-escuro:#123c2b;--borda:#e2eae3}
+.topo{padding:18px max(16px,calc((100% - 1180px)/2));background:linear-gradient(120deg,#102e21,#1b6840)}
+.principal{max-width:1180px;margin:22px auto;padding:0 16px 34px}
+.boas-vindas{align-items:center;margin-bottom:17px}.boas-vindas h1{font-size:clamp(24px,3vw,31px);font-weight:950}
+.grade-indicadores{gap:11px;margin-bottom:16px}.indicador{border-radius:18px;padding:16px 18px;box-shadow:0 7px 22px #123c2b0b}.indicador-numero{font-size:30px}
+.area-mapa{padding:16px;border-radius:20px;margin-bottom:16px;box-shadow:0 8px 24px #123c2b0b}.mapa-cabecalho h2{font-size:20px}
+.mapa-reservado{height:300px;border-radius:16px;background-color:#e4eee2;background-image:linear-gradient(28deg,transparent 47%,#fff 48%,#fff 51%,transparent 52%),linear-gradient(112deg,transparent 44%,#fff 45%,#fff 48%,transparent 49%),linear-gradient(4deg,transparent 64%,#fff 65%,#fff 68%,transparent 69%),linear-gradient(75deg,transparent 25%,#fff 26%,#fff 29%,transparent 30%);background-size:190px 140px,220px 170px,260px 190px,180px 150px}
+.mapa-reservado:before{width:140%;height:18px;top:60%;background:#c5e2ef;border:3px solid #fff}.mapa-reservado:after{width:18px;left:58%;background:#fff}
+.mapa-rua{height:9px}.mapa-parque{width:24%;height:23%;left:10%;top:13%;background:#c7e5c6;border-radius:20px;transform:none}
+.mapa-pino{left:72%;top:26%;width:44px;height:44px}.mapa-legenda{left:12px;right:auto;bottom:12px;padding:9px 12px;font-size:11px}
+.mapa-controles{display:flex;justify-content:flex-end;margin-top:10px}.mapa-expandir{border:1px solid #dce7dc;background:#f7faf7;color:#244b34;border-radius:10px;padding:9px 13px;font-size:11px;font-weight:900}
+body.mapa-expandido .mapa-reservado{height:min(62vh,560px)}
+.navegacao-entregas{gap:8px;margin:0 0 14px}.aba-entregas{padding:14px 9px;border-radius:13px;font-size:11px;box-shadow:0 3px 12px #123c2b08}.aba-entregas.ativa{background:linear-gradient(120deg,#168a45,#116a37)}
+.lista-pedidos{grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:13px}.pedido{border-radius:18px;padding:17px;box-shadow:0 7px 22px #123c2b0b;border-left:4px solid #168a45}
+.pedido-cliente{font-size:22px}.pedido-endereco{font-size:18px;background:#f0f7f1}.botao-status,.botao-aceite{min-height:48px;font-size:13px;border-radius:13px}
+.resumo-taxas{gap:10px;margin-bottom:17px}.taxa-card{border-radius:15px;padding:14px}.taxa-card strong{font-size:20px}
+.painel-disponibilidade{margin-top:20px;padding:18px 20px;border-radius:18px;box-shadow:0 8px 22px #123c2b20;position:relative}.botao-disp{min-height:46px}.rodape{padding-bottom:8px}
+@media(max-width:700px){.topo{padding:15px 14px}.principal{margin:17px auto;padding:0 12px 25px}.grade-indicadores{gap:7px}.indicador{padding:12px 9px}.indicador-numero{font-size:23px}.mapa-reservado{height:220px}.mapa-cabecalho h2{font-size:17px}.navegacao-entregas{gap:6px}.aba-entregas{padding:13px 5px;font-size:10px}.lista-pedidos{grid-template-columns:1fr}.pedido{padding:15px}.pedido-cliente{font-size:21px}.pedido-endereco{font-size:17px}.painel-disponibilidade{padding:15px;gap:12px}}
+@media(max-width:370px){.grade-indicadores{grid-template-columns:1fr 1fr}.grade-indicadores .indicador:last-child{grid-column:1/-1}}
+/* FIM — NOVA EXPERIÊNCIA VISUAL DO ENTREGADOR */
+
+</style>
+</head>
+<body>
+  <!-- =====================================================
+       INÍCIO — TELA DE ACESSO / CONVITE
+       ===================================================== -->
+  <section id="tela-acesso" class="tela-acesso">
+    <main class="cartao-acesso">
+      <div class="acesso-marca">LIGFOOD</div>
+      <div class="acesso-icone">🛵</div>
+      <h1 id="titulo-acesso">Área do entregador</h1>
+      <p id="descricao-acesso" class="acesso-descricao">Entre com seu e-mail e senha para acessar suas entregas.</p>
+
+      <form id="form-login">
+        <div class="campo">
+          <label for="login-email">E-MAIL</label>
+          <input id="login-email" type="email" autocomplete="username" required placeholder="seuemail@exemplo.com">
+        </div>
+        <div class="campo">
+          <label for="login-senha">SENHA</label>
+          <input id="login-senha" type="password" autocomplete="current-password" required placeholder="Sua senha">
+        </div>
+        <button id="botao-login" class="botao-principal" type="submit">ENTRAR NA MINHA ÁREA</button>
+      </form>
+
+      <form id="form-convite" hidden>
+        <div class="campo">
+          <label for="nova-senha">CRIE SUA SENHA</label>
+          <input id="nova-senha" type="password" minlength="8" autocomplete="new-password" required placeholder="Mínimo de 8 caracteres">
+        </div>
+        <div class="campo">
+          <label for="confirmar-senha">CONFIRME SUA SENHA</label>
+          <input id="confirmar-senha" type="password" minlength="8" autocomplete="new-password" required placeholder="Digite novamente">
+        </div>
+        <button id="botao-convite" class="botao-principal" type="submit">CRIAR MINHA SENHA</button>
+      </form>
+      <p id="mensagem-acesso" class="mensagem" role="status" aria-live="polite">Preparando acesso seguro...</p>
+      <p class="nota-acesso">Ambiente exclusivo para entregadores cadastrados no LIGFOOD. O acesso ao painel Master é separado.</p>
+    </main>
+  </section>
+  <!-- FIM — TELA DE ACESSO / CONVITE -->
+
+  <!-- =====================================================
+       INÍCIO — PAINEL PRINCIPAL DO ENTREGADOR
+       ===================================================== -->
+  <div id="painel" hidden>
+    <header class="topo">
+      <div class="topo-linha">
+        <div class="marca">
+          <div class="marca-icone">🛵</div>
+          <div><div class="marca-nome">LIGFOOD</div><div class="marca-sub">ÁREA DO ENTREGADOR</div></div>
+        </div>
+        <div class="topo-acoes">
+          <span class="selo">● PAINEL SEGURO</span>
+          <button id="botao-sair" class="botao-sair" type="button">Sair da conta</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="principal">
+      <section class="boas-vindas">
+        <div>
+          <h1>Olá, <span id="nome-entregador">entregador</span>! 👋</h1>
+          <p>Seu próximo destino começa por aqui.</p>
+        </div>
+        <div id="data-hoje" class="data-hoje">Hoje</div>
+      </section>
+
+      <section class="grade-indicadores" aria-label="Resumo das entregas">
+        <article class="indicador">
+          <div class="indicador-topo"><span>Pedidos atribuídos</span><span class="indicador-icone">📦</span></div>
+          <div id="total-pedidos" class="indicador-numero">0</div>
+          <div class="indicador-legenda">Na sua lista de entregas</div>
+        </article>
+        <article class="indicador">
+          <div class="indicador-topo"><span>Entregues hoje</span><span class="indicador-icone">🏁</span></div>
+          <div id="entregues-hoje" class="indicador-numero">0</div>
+          <div class="indicador-legenda">Concluídos no dia de hoje</div>
+        </article>
+        <article class="indicador">
+          <div class="indicador-topo"><span>Em andamento</span><span class="indicador-icone">🛣️</span></div>
+          <div id="em-andamento" class="indicador-numero">0</div>
+          <div class="indicador-legenda">Aguardando conclusão</div>
+        </article>
+      </section>
+
+      <!-- INÍCIO — ÁREA RESERVADA PARA O MAPA DE ENTREGAS -->
+      <section id="mapa-placeholder" class="area-mapa" aria-label="Área do mapa de entregas">
+        <div class="mapa-cabecalho">
+          <div>
+            <span class="mapa-etiqueta">NAVEGAÇÃO LIGFOOD</span>
+            <h2>🗺️ Mapa de entregas</h2>
+            <p>Esta área receberá o mapa e a rota até o destino.</p>
+          </div>
+          <span class="mapa-em-breve">MAPA EM PREPARAÇÃO</span>
+        </div>
+        <div class="mapa-reservado" role="img" aria-label="Espaço reservado para o futuro mapa e as rotas">
+          <div class="mapa-rua mapa-rua-1"></div>
+          <div class="mapa-rua mapa-rua-2"></div>
+          <div class="mapa-rua mapa-rua-3"></div>
+          <div class="mapa-parque"></div>
+          <div class="mapa-pino">📍</div>
+          <div class="mapa-legenda">O mapa aparecerá aqui quando a navegação for integrada.</div>
+        </div>
+        <div class="mapa-controles"><button id="botao-ampliar-mapa" class="mapa-expandir" type="button">⛶ AMPLIAR MAPA</button></div>
+      </section>
+      <!-- FIM — ÁREA RESERVADA PARA O MAPA DE ENTREGAS -->
+
+      <nav class="navegacao-entregas" aria-label="Visualização das entregas">
+        <button id="aba-atual" class="aba-entregas ativa" type="button">🛵 EM ANDAMENTO</button>
+        <button id="aba-dia" class="aba-entregas" type="button">📍 ENTREGAS DO DIA</button>
+        <button id="aba-historico" class="aba-entregas" type="button">📚 TODAS</button>
+      </nav>
+
+      <section id="pagina-atual">
+        <div class="secao-cabecalho">
+          <h2>🛵 Entrega em andamento</h2>
+          <span id="ultima-atualizacao" class="atualizacao">Carregando pedidos...</span>
+        </div>
+        <div id="lista-pedidos" class="lista-pedidos">
+          <div class="vazio"><div class="vazio-icone">📦</div><strong>Buscando seus pedidos</strong>Um instante, estamos organizando sua área.</div>
+        </div>
+      </section>
+
+      <section id="pagina-dia" hidden>
+        <div class="resumo-taxas" aria-label="Ganhos com taxas de entrega">
+          <article class="taxa-card"><span>HOJE</span><strong id="taxas-hoje">R$ 0,00</strong></article>
+          <article class="taxa-card"><span>ESTA SEMANA</span><strong id="taxas-semana">R$ 0,00</strong></article>
+          <article class="taxa-card"><span>ESTE MÊS</span><strong id="taxas-mes">R$ 0,00</strong></article>
+        </div>
+        <div class="secao-cabecalho"><h2>📍 Entregas concluídas hoje</h2></div>
+        <div id="lista-concluidas-dia" class="lista-pedidos"></div>
+      </section>
+
+      <section id="pagina-historico" hidden>
+        <div class="secao-cabecalho"><h2>📚 Todas as entregas</h2></div>
+        <p class="historico-nota">Consulte aqui os pedidos atribuídos a você, inclusive os já concluídos.</p>
+        <div id="lista-historico" class="lista-pedidos"></div>
+      </section>
+      <section class="painel-disponibilidade">
+        <div class="disp-esquerda">
+          <div class="disp-icone" aria-label="Status de disponibilidade"><span id="indicador-disponibilidade" class="disp-status-dot" role="img" aria-label="Offline"></span></div>
+          <div>
+            <div id="titulo-disponibilidade" class="disp-titulo">Você está indisponível</div>
+            <div id="texto-disponibilidade" class="disp-texto">Ative sua disponibilidade quando estiver pronto para receber entregas.</div>
+          </div>
+        </div>
+        <button id="botao-disponibilidade" class="botao-disp off" type="button">FICAR DISPONÍVEL</button>
+      </section>
+
+      <footer class="rodape">LIGFOOD Marketplace · Sua dedicação movimenta a cidade.</footer>
+    </main>
+  </div>
+  <!-- FIM — PAINEL PRINCIPAL DO ENTREGADOR -->
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    /* =====================================================
+       BLOCO 1 — CONEXÃO SEGURA DO ENTREGADOR
+       INÍCIO
+       ===================================================== */
+    const URL_BANCO = "https://qhqueokgdvcsasnkasma.supabase.co";
+    const CHAVE_PUBLICA = "sb_publishable_uGmrlDRP7Ls6fuhobe0NZQ_os7NWSE2";
+
+    // Esta chave de armazenamento é exclusiva do entregador.
+    // Ela não mistura a sessão com a conta Master.
+    const bancoEntregador = window.supabase.createClient(URL_BANCO, CHAVE_PUBLICA, {
+      auth: {
+        storageKey: "ligfood-entregador-auth",
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: true
+      }
+    });
+
+    const el = (id) => document.getElementById(id);
+    let entregadorAtual = null;
+    let pedidosAtuais = [];
+    let temporizadorPedidos = null;
+    let processando = false;
+
+    function mostrarMensagem(texto, tipo) {
+      const campo = el("mensagem-acesso");
+      campo.textContent = texto;
+      campo.className = "mensagem" + (tipo ? " " + tipo : "");
+    }
+
+    function mostrarAcesso(modo) {
+      el("tela-acesso").hidden = false;
+      el("painel").hidden = true;
+      el("form-login").hidden = modo === "convite";
+      el("form-convite").hidden = modo !== "convite";
+      if (modo === "convite") {
+        el("titulo-acesso").textContent = "Crie sua senha";
+        el("descricao-acesso").textContent = "Seu convite foi reconhecido. Escolha uma senha segura para entrar na sua área.";
+      } else {
+        el("titulo-acesso").textContent = "Área do entregador";
+        el("descricao-acesso").textContent = "Entre com seu e-mail e senha para acessar suas entregas.";
+      }
+    }
+
+    function mostrarPainel() {
+      el("tela-acesso").hidden = true;
+      el("painel").hidden = false;
+    }
+
+    // INÍCIO — JANELAS PERSONALIZADAS DE AVISO E CONFIRMAÇÃO LIGFOOD
+    function abrirModalLigfood(titulo, mensagem, tipo = "aviso", textoConfirmar = "ENTENDI") {
+      const confirmacao = tipo === "confirmacao";
+      return new Promise(resolve => {
+        const fundo = document.createElement("div");
+        fundo.className = "ligfood-modal-fundo";
+        fundo.setAttribute("role", "presentation");
+        fundo.innerHTML = '<section class="ligfood-modal" role="dialog" aria-modal="true"><div class="ligfood-modal-icone"></div><h2 class="titulo-modal-ligfood"></h2><p class="mensagem-modal-ligfood"></p><div class="ligfood-modal-acoes"></div></section>';
+        const icone = fundo.querySelector(".ligfood-modal-icone");
+        icone.textContent = tipo === "erro" ? "⚠️" : tipo === "sucesso" ? "✓" : confirmacao ? "❔" : "ℹ️";
+        if (tipo === "erro") icone.classList.add("erro");
+        if (tipo === "sucesso") icone.classList.add("sucesso");
+        fundo.querySelector(".titulo-modal-ligfood").textContent = titulo;
+        fundo.querySelector(".mensagem-modal-ligfood").textContent = mensagem;
+        const acoes = fundo.querySelector(".ligfood-modal-acoes");
+        if (!confirmacao) acoes.classList.add("somente-ok");
+        if (confirmacao) {
+          const voltar = document.createElement("button");
+          voltar.type = "button"; voltar.className = "ligfood-modal-voltar"; voltar.textContent = "VOLTAR";
+          voltar.addEventListener("click", () => fechar(false));
+          acoes.appendChild(voltar);
+        }
+        const ok = document.createElement("button");
+        ok.type = "button"; ok.className = "ligfood-modal-confirmar"; ok.textContent = confirmacao ? textoConfirmar : "ENTENDI";
+        ok.addEventListener("click", () => fechar(true));
+        acoes.appendChild(ok);
+        document.body.appendChild(fundo);
+        const fechar = resposta => { fundo.remove(); resolve(resposta); };
+        fundo.addEventListener("click", evento => { if (evento.target === fundo) fechar(false); });
+      });
+    }
+    function mostrarAvisoLigfood(mensagem, tipo = "aviso") {
+      const titulo = tipo === "erro" ? "Não foi possível concluir" : tipo === "sucesso" ? "Tudo certo!" : "Atenção";
+      return abrirModalLigfood(titulo, mensagem, tipo);
+    }
+    function confirmarAcaoLigfood(titulo, mensagem, texto = "SIM, CONTINUAR") {
+      return abrirModalLigfood(titulo, mensagem, "confirmacao", texto);
+    }
+    function confirmarSaidaComModal() {
+      return confirmarAcaoLigfood("Confirmar saída para entrega?", "Antes de continuar, confira o nome do cliente e o endereço. Confirme somente quando estiver com o pedido em mãos.", "SIM, CONTINUAR");
+    }
+    // FIM — JANELAS PERSONALIZADAS LIGFOOD
+
+    function formatarMoeda(valor) {
+      const numero = Number(valor || 0);
+      return numero.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    }
+
+    function dataLocal(valor) {
+      if (!valor) return "";
+      const data = new Date(valor);
+      if (Number.isNaN(data.getTime())) return "";
+      return data.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+    }
+
+    function textoStatus(status) {
+      const mapa = {
+        pending: "Recebido",
+        received: "Recebido",
+        preparing: "Em preparação",
+        out_for_delivery: "Saiu para entrega",
+        delivered: "Entregue",
+        cancelled: "Cancelado"
+      };
+      return mapa[status] || (status || "Status não informado");
+    }
+
+    function classeStatus(status) {
+      if (status === "preparing") return "preparing";
+      if (status === "out_for_delivery") return "out_for_delivery";
+      if (status === "delivered") return "delivered";
+      if (status === "cancelled") return "cancelled";
+      return "";
+    }
+
+    // Converte os itens JSONB em texto sem inserir HTML recebido do banco.
+    function resumirItens(itens) {
+      if (!itens) return "Itens do pedido não informados.";
+      let lista = itens;
+      if (typeof lista === "string") {
+        try { lista = JSON.parse(lista); } catch (_) { return String(lista); }
+      }
+      if (!Array.isArray(lista)) {
+        if (typeof lista === "object") {
+          return Object.keys(lista).map(function(chave) {
+            const item = lista[chave];
+            if (item && typeof item === "object") {
+              return (item.quantidade || item.qtd || 1) + "x " + (item.nome || item.name || chave);
+            }
+            return String(item) + "x " + chave;
+          }).join("\n");
+        }
+        return String(lista);
+      }
+      if (!lista.length) return "Itens do pedido não informados.";
+      return lista.map(function(item) {
+        if (typeof item === "string") return "1x " + item;
+        const quantidade = item.quantidade || item.qtd || item.quantity || 1;
+        const nome = item.nome || item.name || item.produto || "Item";
+        return quantidade + "x " + nome;
+      }).join("\n");
+    }
+    /* FIM — CONEXÃO E FUNÇÕES BÁSICAS */
+
+    /* =====================================================
+       BLOCO 2 — VALIDAR O CADASTRO DO ENTREGADOR
+       INÍCIO
+       ===================================================== */
+    async function carregarCadastro(user) {
+      const resposta = await bancoEntregador
+        .from("entregadores")
+        .select("id,nome,telefone,email,ativo,disponivel")
+        .eq("auth_user_id", user.id)
+        .maybeSingle();
+
+      if (resposta.error) throw resposta.error;
+      if (!resposta.data) {
+        throw new Error("Seu usuário ainda não está vinculado a um cadastro de entregador. Peça ao administrador para conferir seu cadastro.");
+      }
+      if (resposta.data.ativo !== true) {
+        throw new Error("Seu cadastro de entregador está inativo. Entre em contato com o administrador.");
+      }
+      entregadorAtual = resposta.data;
+      el("nome-entregador").textContent = entregadorAtual.nome || "Entregador";
+      atualizarDisponibilidadeVisual();
+      mostrarPainel();
+      await carregarPedidos();
+      iniciarAtualizacaoAutomatica();
+    }
+    /* FIM — VALIDAR CADASTRO */
+
+    /* =====================================================
+       BLOCO 3 — DISPONIBILIDADE DO ENTREGADOR
+       INÍCIO
+       ===================================================== */
+    function atualizarDisponibilidadeVisual() {
+      const disponivel = entregadorAtual && entregadorAtual.disponivel === true;
+      el("titulo-disponibilidade").textContent = disponivel ? "Você está disponível" : "Você está indisponível";
+      el("texto-disponibilidade").textContent = disponivel
+        ? "Seu perfil está marcado como disponível para receber entregas."
+        : "Ative sua disponibilidade quando estiver pronto para receber entregas.";
+      el("botao-disponibilidade").textContent = disponivel ? "FICAR INDISPONÍVEL" : "FICAR DISPONÍVEL";
+      el("botao-disponibilidade").classList.toggle("off", !disponivel);
+      const indicador = el("indicador-disponibilidade");
+      indicador.classList.toggle("online", !!disponivel);
+      indicador.setAttribute("aria-label", disponivel ? "Online" : "Offline");
+    }
+
+    el("botao-disponibilidade").addEventListener("click", async function() {
+      if (!entregadorAtual || processando) return;
+      const novaDisponibilidade = entregadorAtual.disponivel !== true;
+      const botao = el("botao-disponibilidade");
+      botao.disabled = true;
+      botao.textContent = "SALVANDO...";
+      try {
+        const { data, error } = await bancoEntregador.rpc("alterar_disponibilidade_entregador", {
+          p_disponivel: novaDisponibilidade
+        });
+        if (error) throw error;
+        if (data !== true) throw new Error("O banco não confirmou a alteração.");
+        entregadorAtual.disponivel = novaDisponibilidade;
+        atualizarDisponibilidadeVisual();
+      } catch (erro) {
+        console.error("Erro ao alterar disponibilidade:", erro);
+        await mostrarAvisoLigfood(erro.message || "Não foi possível alterar sua disponibilidade. Tente novamente.", "erro");
+        atualizarDisponibilidadeVisual();
+      } finally {
+        botao.disabled = false;
+      }
+    });
+    /* FIM — DISPONIBILIDADE */
+
+    /* =====================================================
+       BLOCO 4 — BUSCAR E EXIBIR SOMENTE PEDIDOS ATRIBUÍDOS
+       INÍCIO
+       ===================================================== */
+    async function carregarPedidos() {
+      if (!entregadorAtual) return;
+      const resposta = await bancoEntregador
+        .from("pedidos")
+        .select("*")
+        .eq("entregador_id", entregadorAtual.id)
+        .order("criado_em", { ascending: false });
+
+      if (resposta.error) {
+        console.error("Erro ao buscar pedidos do entregador:", resposta.error);
+        el("ultima-atualizacao").textContent = "Não foi possível atualizar";
+        el("lista-pedidos").textContent = "Não foi possível carregar os pedidos. Atualize a página ou tente novamente.";
+        return;
+      }
+
+      pedidosAtuais = resposta.data || [];
+      desenharIndicadores();
+      atualizarResumoTaxas();
+      desenharPedidos();
+      el("ultima-atualizacao").textContent = "Atualizado às " + new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+    }
+
+    function desenharIndicadores() {
+      const hoje = new Date();
+      const entreguesHoje = pedidosAtuais.filter(function(pedido) {
+        if (pedido.status !== "delivered" || !pedido.criado_em) return false;
+        const data = new Date(pedido.criado_em);
+        return data.getFullYear() === hoje.getFullYear() &&
+          data.getMonth() === hoje.getMonth() &&
+          data.getDate() === hoje.getDate();
+      }).length;
+      const andamento = pedidosAtuais.filter(function(pedido) {
+        return pedido.status !== "delivered" && pedido.status !== "cancelled";
+      }).length;
+      el("total-pedidos").textContent = String(pedidosAtuais.length);
+      el("entregues-hoje").textContent = String(entreguesHoje);
+      el("em-andamento").textContent = String(andamento);
+      el("data-hoje").textContent = hoje.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long" });
+    }
+
+    function criarLinha(icone, texto) {
+      const linha = document.createElement("div");
+      linha.className = "linha-info";
+      const simbolo = document.createElement("span");
+      simbolo.className = "ico";
+      simbolo.textContent = icone;
+      const conteudo = document.createElement("span");
+      conteudo.textContent = texto || "Não informado";
+      linha.appendChild(simbolo);
+      linha.appendChild(conteudo);
+      return linha;
+    }
+
+    function mesmaData(a, b) {
+      return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+    }
+
+    function atualizarResumoTaxas() {
+      const agora = new Date();
+      const inicioSemana = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate());
+      const diaSemana = (inicioSemana.getDay() + 6) % 7;
+      inicioSemana.setDate(inicioSemana.getDate() - diaSemana);
+      inicioSemana.setHours(0, 0, 0, 0);
+      const inicioMes = new Date(agora.getFullYear(), agora.getMonth(), 1);
+      const concluidos = pedidosAtuais.filter(p => p.status === "delivered" && p.criado_em);
+      const somar = (inicio, fim) => concluidos.reduce((total, p) => {
+        const data = new Date(p.criado_em);
+        return data >= inicio && data < fim ? total + Number(p.taxa_entrega || 0) : total;
+      }, 0);
+      const amanha = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate() + 1);
+      const proximaSemana = new Date(inicioSemana); proximaSemana.setDate(proximaSemana.getDate() + 7);
+      const proximoMes = new Date(agora.getFullYear(), agora.getMonth() + 1, 1);
+      el("taxas-hoje").textContent = formatarMoeda(somar(new Date(agora.getFullYear(), agora.getMonth(), agora.getDate()), amanha));
+      el("taxas-semana").textContent = formatarMoeda(somar(inicioSemana, proximaSemana));
+      el("taxas-mes").textContent = formatarMoeda(somar(inicioMes, proximoMes));
+    }
+
+    let visualizacaoEntregas = "atual";
+    function trocarVisualizacaoEntregas(modo) {
+      visualizacaoEntregas = modo;
+      el("pagina-atual").hidden = modo !== "atual";
+      el("pagina-dia").hidden = modo !== "dia";
+      el("pagina-historico").hidden = modo !== "historico";
+      el("aba-atual").classList.toggle("ativa", modo === "atual");
+      el("aba-dia").classList.toggle("ativa", modo === "dia");
+      el("aba-historico").classList.toggle("ativa", modo === "historico");
+    }
+    el("aba-atual").addEventListener("click", () => trocarVisualizacaoEntregas("atual"));
+    el("aba-dia").addEventListener("click", () => trocarVisualizacaoEntregas("dia"));
+    el("aba-historico").addEventListener("click", () => trocarVisualizacaoEntregas("historico"));
+
+    function desenharPedidos() {
+      const hoje = new Date();
+      const ativos = pedidosAtuais
+        .filter(p => p.status !== "delivered" && p.status !== "cancelled")
+        .sort((a,b) => new Date(b.criado_em || 0) - new Date(a.criado_em || 0));
+      const concluidosHoje = pedidosAtuais
+        .filter(p => p.status === "delivered" && p.criado_em && mesmaData(new Date(p.criado_em), hoje))
+        .sort((a,b) => new Date(b.criado_em || 0) - new Date(a.criado_em || 0));
+      desenharListaPedidos("lista-pedidos", ativos, "Você não tem entregas em andamento. Quando o Master atribuir uma nova entrega, ela aparecerá aqui.");
+      desenharListaPedidos("lista-concluidas-dia", concluidosHoje, "As entregas finalizadas hoje aparecerão aqui.");
+      desenharListaPedidos("lista-historico", pedidosAtuais, "Ainda não há entregas no seu histórico.");
+    }
+
+    function desenharListaPedidos(listaId, pedidosExibidos, mensagemVazia) {
+      const lista = el(listaId);
+      lista.replaceChildren();
+
+      if (!pedidosExibidos.length) {
+        const vazio = document.createElement("div");
+        vazio.className = "vazio";
+        const icone = document.createElement("div");
+        icone.className = "vazio-icone";
+        icone.textContent = "🛵";
+        const titulo = document.createElement("strong");
+        titulo.textContent = "Nenhuma entrega atribuída ainda";
+        const texto = document.createElement("span");
+        texto.textContent = mensagemVazia;
+        vazio.append(icone, titulo, texto);
+        lista.appendChild(vazio);
+        return;
+      }
+
+      pedidosExibidos.forEach(function(pedido) {
+        const cartao = document.createElement("article");
+        cartao.className = "pedido";
+
+        const cabecalho = document.createElement("div");
+        cabecalho.className = "pedido-cabecalho";
+        const numero = document.createElement("span");
+        numero.className = "pedido-numero";
+        numero.textContent = "Pedido #" + pedido.id;
+        const status = document.createElement("span");
+        status.className = "status " + classeStatus(pedido.status);
+        status.textContent = textoStatus(pedido.status);
+        cabecalho.append(numero, status);
+
+        // Os dados do cliente ficam ocultos enquanto o entregador está no restaurante.
+        // Eles só aparecem depois da primeira confirmação de saída.
+        const dadosEntrega = document.createElement("div");
+        dadosEntrega.className = "dados-entrega-confirmacao";
+        // Manter os dados visíveis durante o trajeto e após a saída.
+        dadosEntrega.hidden = pedido.status !== "out_for_delivery" && pedido.status !== "delivered";
+
+        const tituloDadosEntrega = document.createElement("div");
+        tituloDadosEntrega.className = "dados-entrega-titulo";
+        tituloDadosEntrega.textContent = "CONFIRA O PEDIDO COM O RESTAURANTE";
+
+        const cliente = document.createElement("div");
+        cliente.className = "pedido-cliente";
+        cliente.textContent = "Cliente: " + (pedido.nome_cliente || "Não informado");
+
+        dadosEntrega.append(
+          tituloDadosEntrega,
+          cliente,
+          (() => { const endereco = criarLinha("📍", pedido.endereco_entrega || "Endereço não informado"); endereco.classList.add("pedido-endereco"); return endereco; })()
+        );
+
+        const avisoDadosEntrega = document.createElement("div");
+        avisoDadosEntrega.className = "dados-entrega-aviso";
+        avisoDadosEntrega.textContent = "Confira o nome com o restaurante. Só confirme que está com o pedido correto depois de receber a embalagem.";
+        dadosEntrega.appendChild(avisoDadosEntrega);
+
+        cartao.append(cabecalho, dadosEntrega);
+
+        // Código de retirada igual ao exibido no painel Master.
+        const codigoRetirada = document.createElement("div");
+        codigoRetirada.className = "resposta-entrega";
+        codigoRetirada.style.cssText = "background:#eaf6ed;color:#176b36;font-size:15px;letter-spacing:1px;";
+        codigoRetirada.textContent = "🔐 CÓDIGO DE RETIRADA: " + (pedido.codigo_retirada || "Aguardando geração");
+        cartao.appendChild(codigoRetirada);
+
+        if (pedido.criado_em) cartao.appendChild(criarLinha("🕒", "Recebido em " + dataLocal(pedido.criado_em)));
+
+        const itens = document.createElement("div");
+        itens.className = "itens-pedido";
+        itens.textContent = resumirItens(pedido.itens);
+        cartao.appendChild(itens);
+
+        const rodape = document.createElement("div");
+        rodape.className = "pedido-rodape";
+        const pagamento = document.createElement("span");
+        pagamento.className = "pagamento";
+        pagamento.textContent = "Pagamento: " + (pedido.forma_pagamento || "Não informado");
+        const taxa = document.createElement("span");
+        taxa.className = "taxa-entrega";
+        taxa.textContent = "Taxa da entrega: " + formatarMoeda(pedido.taxa_entrega || 0);
+        const valor = document.createElement("span");
+        valor.className = "valor";
+        valor.textContent = formatarMoeda(pedido.total);
+        rodape.append(pagamento, valor);
+        cartao.append(cabecalho.cloneNode(true));
+        // Removemos a cópia do cabeçalho duplicada; o original já está no cartão.
+        cartao.removeChild(cartao.lastChild);
+        cartao.appendChild(rodape);
+        cartao.appendChild(taxa);
+
+        // INÍCIO — RESPOSTA DO ENTREGADOR À SOLICITAÇÃO
+        const aceite = pedido.status_aceite_entregador || "pending";
+
+        if (aceite === "pending") {
+          const acoesAceite = document.createElement("div");
+          acoesAceite.className = "acoes-pedido";
+
+          const botaoAceitar = document.createElement("button");
+          botaoAceitar.type = "button";
+          botaoAceitar.className = "botao-aceite";
+          botaoAceitar.textContent = "ACEITAR";
+          botaoAceitar.addEventListener("click", function() {
+            responderEntregaEntregador(pedido.id, true, botaoAceitar);
+          });
+
+          const botaoRecusar = document.createElement("button");
+          botaoRecusar.type = "button";
+          botaoRecusar.className = "botao-aceite recusar";
+          botaoRecusar.textContent = "CANCELAR";
+          botaoRecusar.addEventListener("click", function() {
+            responderEntregaEntregador(pedido.id, false, botaoRecusar);
+          });
+
+          acoesAceite.append(botaoAceitar, botaoRecusar);
+          cartao.appendChild(acoesAceite);
+
+          const ajuda = document.createElement("p");
+          ajuda.className = "ajuda-aceite";
+          ajuda.textContent = "CANCELAR significa recusar esta entrega. O pedido do cliente não será cancelado.";
+          cartao.appendChild(ajuda);
+        } else if (aceite === "accepted") {
+          const respostaAceite = document.createElement("div");
+          respostaAceite.className = "resposta-entrega";
+          respostaAceite.textContent = "✓ Entrega aceita por você.";
+          cartao.appendChild(respostaAceite);
+
+          const etapa = pedido.etapa_entrega || "aguardando_entregador";
+          const acoes = document.createElement("div");
+          acoes.className = "acoes-pedido";
+
+          // ETAPA 1 — Aceitou: confirmar chegada ao restaurante.
+          if (["pending", "received", "preparing"].includes(pedido.status) &&
+              !["chegou_restaurante", "saiu_para_entrega", "chegou_cliente", "entregue"].includes(etapa)) {
+            const botao = document.createElement("button");
+            botao.type = "button"; botao.className = "botao-status";
+            botao.textContent = "📍 CHEGUEI AO RESTAURANTE";
+            botao.addEventListener("click", () => registrarEtapaEntrega(pedido.id, "chegou_restaurante", botao));
+            acoes.appendChild(botao);
+          }
+          // ETAPA 2 — No restaurante: confirmar que recebeu o pacote correto.
+          else if (["pending", "received", "preparing"].includes(pedido.status) && etapa === "chegou_restaurante") {
+            const botao = document.createElement("button");
+            botao.type = "button"; botao.className = "botao-status";
+            botao.textContent = "🛵 SAIR PARA ENTREGA";
+            let conferiu = false;
+            botao.addEventListener("click", async function() {
+              if (!conferiu) {
+                const confirmou = await confirmarSaidaComModal();
+                if (!confirmou) return;
+                dadosEntrega.hidden = false;
+                conferiu = true;
+                botao.textContent = "✓ CONFIRMAR QUE ESTOU COM O PEDIDO";
+                return;
+              }
+              confirmarSaidaEntrega(pedido.id, botao);
+            });
+            acoes.appendChild(botao);
+          }
+          // ETAPA 3 — Chegada ao cliente.
+          else if (pedido.status === "out_for_delivery" && etapa === "saiu_para_entrega") {
+            const botao = document.createElement("button");
+            botao.type = "button"; botao.className = "botao-status";
+            botao.textContent = "📍 CHEGUEI AO CLIENTE";
+            botao.addEventListener("click", () => registrarEtapaEntrega(pedido.id, "chegou_cliente", botao));
+            acoes.appendChild(botao);
+          }
+          // ETAPA 4 — Validar os quatro últimos dígitos do telefone com o cliente.
+          else if (pedido.status === "out_for_delivery" && etapa === "chegou_cliente") {
+            const ajuda = document.createElement("p");
+            ajuda.className = "ajuda-aceite";
+            ajuda.textContent = "Peça ao cliente os quatro últimos dígitos do telefone cadastrado no LIGFOOD.";
+            cartao.appendChild(ajuda);
+            const campo = document.createElement("input");
+            campo.type = "text"; campo.inputMode = "numeric"; campo.maxLength = 4;
+            campo.placeholder = "4 últimos dígitos";
+            campo.setAttribute("aria-label", "Quatro últimos dígitos do telefone do cliente");
+            campo.style.cssText = "width:100%;padding:13px;border:1px solid #dce5dd;border-radius:10px;margin-top:8px;font-size:18px;letter-spacing:5px;text-align:center;";
+            const botao = document.createElement("button");
+            botao.type = "button"; botao.className = "botao-status";
+            botao.textContent = "✓ CONFIRMAR ENTREGA";
+            botao.addEventListener("click", () => confirmarEntregaPorTelefone(pedido.id, campo.value, botao, campo));
+            cartao.append(campo, botao);
+          }
+          if (acoes.childElementCount) cartao.appendChild(acoes);
+
+        }
+        // FIM — RESPOSTA DO ENTREGADOR À SOLICITAÇÃO
+        lista.appendChild(cartao);
+      });
+    }
+
+    // INÍCIO — ACEITAR OU RECUSAR UMA ENTREGA
+    async function responderEntregaEntregador(pedidoId, aceitar, botao) {
+      if (!entregadorAtual || botao.disabled) return;
+
+      if (!aceitar && !(await confirmarAcaoLigfood("Recusar esta entrega?", "O pedido do cliente continuará ativo. Você apenas estará recusando a atribuição desta entrega.", "SIM, RECUSAR"))) {
+        return;
+      }
+
+      const textoOriginal = botao.textContent;
+      botao.disabled = true;
+      botao.textContent = aceitar ? "ACEITANDO..." : "RECUSANDO...";
+
+      try {
+        const { data, error } = await bancoEntregador.rpc("responder_entrega_entregador", {
+          p_pedido_id: pedidoId,
+          p_aceitar: aceitar
+        });
+
+        if (error) throw error;
+        if (data !== true) {
+          throw new Error("O banco não confirmou sua resposta. Atualize a lista e tente novamente.");
+        }
+
+        await carregarPedidos();
+      } catch (erro) {
+        console.error("Erro ao responder à entrega:", erro);
+        await mostrarAvisoLigfood(erro.message || "Não foi possível registrar sua resposta. Tente novamente.", "erro");
+        botao.disabled = false;
+        botao.textContent = textoOriginal;
+      }
+    }
+    // FIM — ACEITAR OU RECUSAR UMA ENTREGA
+
+    // INÍCIO — CONFIRMAR SAÍDA SEM DEPENDER DO PREPARO DO MASTER
+    async function confirmarSaidaEntrega(pedidoId, botao) {
+      if (!entregadorAtual || botao.disabled) return;
+      const original = botao.textContent;
+      botao.disabled = true;
+      botao.textContent = "CONFIRMANDO SAÍDA...";
+      try {
+        const { data, error } = await bancoEntregador.rpc("ligfood_confirmar_saida_entrega", {
+          p_pedido_id: pedidoId
+        });
+        if (error) throw error;
+        if (data !== true) throw new Error("Não foi possível confirmar a saída. Confira se você já chegou ao restaurante e se o pedido continua atribuído a você.");
+        await carregarPedidos();
+      } catch (erro) {
+        console.error("Erro ao confirmar saída:", erro);
+        await mostrarAvisoLigfood(erro.message || "Não foi possível confirmar a saída para entrega.", "erro");
+        botao.disabled = false;
+        botao.textContent = original;
+      }
+    }
+    // FIM — CONFIRMAR SAÍDA INDEPENDENTE DO PREPARO
+
+    // Atualiza somente o status permitido pelo procedimento seguro do banco.
+    async function atualizarStatusEntrega(pedidoId, novoStatus, botao) {
+      if (!entregadorAtual || botao.disabled) return;
+      const textoOriginal = botao.textContent;
+      botao.disabled = true;
+      botao.textContent = "ATUALIZANDO...";
+      try {
+        const { data, error } = await bancoEntregador.rpc("atualizar_status_entrega", {
+          p_pedido_id: pedidoId,
+          p_novo_status: novoStatus
+        });
+        if (error) throw error;
+        if (data !== true) throw new Error("O banco não confirmou a atualização.");
+        await carregarPedidos();
+      } catch (erro) {
+        console.error("Erro ao atualizar entrega:", erro);
+        await mostrarAvisoLigfood(erro.message || "Não foi possível atualizar o pedido. Tente novamente.", "erro");
+        botao.disabled = false;
+        botao.textContent = textoOriginal;
+      }
+    }
+
+    // INÍCIO — REGISTRAR CHEGADAS DO ENTREGADOR
+    async function registrarEtapaEntrega(pedidoId, etapa, botao) {
+      if (!entregadorAtual || botao.disabled) return;
+      const original = botao.textContent;
+      botao.disabled = true; botao.textContent = "REGISTRANDO...";
+      try {
+        const { data, error } = await bancoEntregador.rpc("ligfood_registrar_etapa_entrega", { p_pedido_id: pedidoId, p_etapa: etapa });
+        if (error) throw error;
+        if (data !== true) throw new Error("O banco não confirmou esta etapa. Atualize e tente novamente.");
+        await carregarPedidos();
+      } catch (erro) {
+        console.error("Erro ao registrar etapa:", erro);
+        await mostrarAvisoLigfood(erro.message || "Não foi possível registrar esta etapa.", "erro");
+        botao.disabled = false; botao.textContent = original;
+      }
+    }
+    // FIM — REGISTRAR CHEGADAS
+
+    // INÍCIO — VALIDAR CÓDIGO INFORMADO PELO CLIENTE
+    async function confirmarEntregaPorTelefone(pedidoId, codigo, botao, campo) {
+      const digitos = String(codigo || "").replace(/\D/g, "");
+      if (digitos.length !== 4) { await mostrarAvisoLigfood("Digite os quatro últimos dígitos informados pelo cliente.", "aviso"); campo.focus(); return; }
+      if (!entregadorAtual || botao.disabled) return;
+      botao.disabled = true; botao.textContent = "VALIDANDO CÓDIGO...";
+      try {
+        const { data, error } = await bancoEntregador.rpc("ligfood_confirmar_entrega_por_telefone", { p_pedido_id: pedidoId, p_ultimos_digitos: digitos });
+        if (error) throw error;
+        if (data !== true) throw new Error("Código incorreto ou etapa ainda não autorizada. Confira os quatro dígitos com o cliente.");
+        await carregarPedidos();
+      } catch (erro) {
+        console.error("Erro ao confirmar entrega:", erro);
+        await mostrarAvisoLigfood(erro.message || "Não foi possível confirmar a entrega.", "erro");
+        botao.disabled = false; botao.textContent = "✓ CONFIRMAR ENTREGA"; campo.value = ""; campo.focus();
+      }
+    }
+    // FIM — VALIDAR CÓDIGO
+
+    function iniciarAtualizacaoAutomatica() {
+      if (temporizadorPedidos) clearInterval(temporizadorPedidos);
+      temporizadorPedidos = setInterval(carregarPedidos, 15000);
+    }
+    /* FIM — PEDIDOS ATRIBUÍDOS */
+
+    /* =====================================================
+       BLOCO 5 — LOGIN, CONVITE E SAÍDA
+       INÍCIO
+       ===================================================== */
+    el("form-login").addEventListener("submit", async function(evento) {
+      evento.preventDefault();
+      if (processando) return;
+      processando = true;
+      const botao = el("botao-login");
+      botao.disabled = true;
+      botao.textContent = "ENTRANDO...";
+      mostrarMensagem("Validando seus dados...", "");
+      try {
+        const { error } = await bancoEntregador.auth.signInWithPassword({
+          email: el("login-email").value.trim(),
+          password: el("login-senha").value
+        });
+        if (error) throw error;
+        const { data } = await bancoEntregador.auth.getSession();
+        if (!data.session) throw new Error("Não foi possível iniciar sua sessão.");
+        await carregarCadastro(data.session.user);
+      } catch (erro) {
+        console.error("Erro no login do entregador:", erro);
+        mostrarAcesso("login");
+        mostrarMensagem(erro.message || "Não foi possível entrar. Confira seu e-mail e senha.", "erro");
+      } finally {
+        processando = false;
+        botao.disabled = false;
+        botao.textContent = "ENTRAR NA MINHA ÁREA";
+      }
+    });
+
+    el("form-convite").addEventListener("submit", async function(evento) {
+      evento.preventDefault();
+      if (processando) return;
+      const senha = el("nova-senha").value;
+      const confirmar = el("confirmar-senha").value;
+      if (senha.length < 8) { mostrarMensagem("A senha precisa ter pelo menos 8 caracteres.", "erro"); return; }
+      if (senha !== confirmar) { mostrarMensagem("As senhas não são iguais. Confira e tente novamente.", "erro"); return; }
+
+      processando = true;
+      const botao = el("botao-convite");
+      botao.disabled = true;
+      botao.textContent = "CRIANDO SENHA...";
+      mostrarMensagem("Salvando sua senha com segurança...", "");
+      try {
+        const { error } = await bancoEntregador.auth.updateUser({ password: senha });
+        if (error) throw error;
+        mostrarMensagem("Senha criada! Preparando sua área de entregas...", "sucesso");
+        const { data } = await bancoEntregador.auth.getSession();
+        if (!data.session) throw new Error("Senha criada. Agora entre com seu e-mail e a nova senha.");
+        await carregarCadastro(data.session.user);
+      } catch (erro) {
+        console.error("Erro ao criar senha:", erro);
+        mostrarMensagem(erro.message || "Não foi possível criar a senha. Tente novamente.", "erro");
+      } finally {
+        processando = false;
+        botao.disabled = false;
+        botao.textContent = "CRIAR MINHA SENHA";
+      }
+    });
+
+    el("botao-sair").addEventListener("click", async function() {
+      // Evita sair por um toque acidental no botão.
+      const confirmouSaida = await confirmarAcaoLigfood(
+        "Deseja realmente sair?",
+        "Você será desconectado da sua área de entregas. Se tocou neste botão sem querer, escolha VOLTAR para continuar trabalhando.",
+        "SIM, SAIR"
+      );
+      if (!confirmouSaida) return;
+
+      const botaoSair = el("botao-sair");
+      botaoSair.disabled = true;
+      try {
+        const { error } = await bancoEntregador.auth.signOut();
+        if (error) throw error;
+        if (temporizadorPedidos) clearInterval(temporizadorPedidos);
+        temporizadorPedidos = null;
+        entregadorAtual = null;
+        pedidosAtuais = [];
+        mostrarAcesso("login");
+        mostrarMensagem("Você saiu da sua conta com segurança.", "sucesso");
+      } catch (erro) {
+        console.error("Erro ao sair da conta:", erro);
+        await mostrarAvisoLigfood(erro.message || "Não foi possível sair da conta. Tente novamente.", "erro");
+      } finally {
+        botaoSair.disabled = false;
+      }
+    });
+
+    async function iniciarAplicativoEntregador() {
+      try {
+        mostrarMensagem("Validando seu acesso seguro...", "");
+        const { data, error } = await bancoEntregador.auth.getSession();
+        if (error) throw error;
+        if (!data.session) {
+          mostrarAcesso("login");
+          mostrarMensagem("Informe seu e-mail e senha para continuar.", "");
+          return;
+        }
+
+        // Se o link de convite estiver ativo, oferecemos a criação da senha.
+        const hashConvite = window.location.hash || "";
+        const tipoConvite = hashConvite.indexOf("type=invite") !== -1 ||
+          hashConvite.indexOf("type=recovery") !== -1;
+        const senhaJaExiste = data.session.user && data.session.user.last_sign_in_at;
+        if (tipoConvite && !senhaJaExiste) {
+          mostrarAcesso("convite");
+          mostrarMensagem("Convite reconhecido. Crie sua senha para continuar.", "sucesso");
+          return;
+        }
+
+        mostrarMensagem("Acesso confirmado. Carregando sua área...", "");
+        await carregarCadastro(data.session.user);
+      } catch (erro) {
+        console.error("Falha ao iniciar painel do entregador:", erro);
+        mostrarAcesso("login");
+        mostrarMensagem(erro.message || "Não foi possível validar seu acesso.", "erro");
+      }
+    }
+
+    // Ao retornar de um convite, o Supabase pode concluir a sessão por evento.
+    bancoEntregador.auth.onAuthStateChange(function(evento, sessao) {
+      if (evento === "SIGNED_OUT") {
+        if (temporizadorPedidos) clearInterval(temporizadorPedidos);
+        entregadorAtual = null;
+        mostrarAcesso("login");
+      }
+    });
+
+    // INÍCIO — EXPANDIR MAPA NA NOVA EXPERIÊNCIA
+    el("botao-ampliar-mapa").addEventListener("click", function() {
+      const expandido = document.body.classList.toggle("mapa-expandido");
+      this.textContent = expandido ? "REDUZIR MAPA" : "⛶ AMPLIAR MAPA";
+      el("mapa-placeholder").scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+    // FIM — EXPANDIR MAPA NA NOVA EXPERIÊNCIA
+
+    iniciarAplicativoEntregador();
+    /* FIM — LOGIN, CONVITE E SAÍDA */
+  </script>
+</body>
+</html>
