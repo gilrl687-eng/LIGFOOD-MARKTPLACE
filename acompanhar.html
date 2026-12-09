@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#168a45">
+  <meta name="description" content="Acompanhe seus pedidos no LIGFOOD">
+  <title>Meus pedidos — LIGFOOD</title>
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;background:#f4f8f5;color:#243329;font-family:Arial,sans-serif}
+    header{background:#168a45;color:#fff;padding:18px 16px}
+    .topo{max-width:900px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+    .marca{font-size:23px;font-weight:800;letter-spacing:.5px}
+    .marca span{color:#d7f5df}
+    header a{color:#fff;text-decoration:none;font-weight:700}
+    main{max-width:900px;margin:24px auto;padding:0 14px 40px}
+    .painel{background:#fff;border:1px solid #e1ebe3;border-radius:16px;padding:20px;margin-bottom:16px;box-shadow:0 5px 18px rgba(20,70,35,.05)}
+    h1{font-size:25px;margin:0 0 8px;color:#176f3b}
+    h2{font-size:19px;margin:0 0 8px}
+    p{line-height:1.5;color:#647067}
+    label{display:block;font-weight:700;margin:14px 0 6px}
+    input{width:100%;padding:13px;border:1px solid #cfdacf;border-radius:9px;font-size:16px}
+    button{border:0;border-radius:9px;background:#168a45;color:white;font-weight:700;padding:13px 16px;font-size:15px;cursor:pointer;margin:12px 8px 0 0}
+    button.secundario{background:#e8f3eb;color:#176f3b}
+    button:disabled{opacity:.6}
+    .mensagem{padding:10px 12px;border-radius:9px;background:#f0f6f1;color:#365c40;white-space:pre-wrap}
+    .pedido{border:1px solid #e1e9e2;border-left:5px solid #168a45;border-radius:12px;padding:15px;margin:13px 0;background:#fcfefc}
+    .pedido-topo{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+    .status{font-weight:800;color:#168a45}
+    .etapas{display:flex;gap:5px;margin:14px 0 5px}
+    .etapas i{height:7px;flex:1;border-radius:8px;background:#e1e8e2}
+    .etapas i.ativa{background:#168a45}
+    .pequeno{font-size:13px;color:#748078}
+    .futuro{border:1px dashed #a9c8b0;background:#f8fcf8}
+    [hidden]{display:none!important}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="topo">
+      <div class="marca">LIG<span>FOOD</span> <small style="font-size:12px;font-weight:400">| MEUS PEDIDOS</small></div>
+      <a href="./?v=43">Voltar ao aplicativo</a>
+    </div>
+  </header>
+  <main>
+    <section class="painel">
+      <h1>📦 Acompanhe seus pedidos</h1>
+      <p>Entre com a mesma conta usada no LIGFOOD. Esta página mostra somente os pedidos vinculados ao seu cadastro.</p>
+      <div id="acesso">
+        <label for="email">E-mail</label>
+        <input id="email" type="email" autocomplete="email" placeholder="seuemail@exemplo.com">
+        <label for="senha">Senha</label>
+        <input id="senha" type="password" autocomplete="current-password" placeholder="Sua senha">
+        <button id="entrar">Entrar para acompanhar</button>
+      </div>
+      <div id="conta" hidden>
+        <p>Conectado como <strong id="email-atual"></strong></p>
+        <button id="atualizar">Atualizar pedidos</button>
+        <button id="sair" class="secundario">Sair</button>
+      </div>
+      <p id="mensagem" class="mensagem" role="status" aria-live="polite">Verificando sua conta...</p>
+    </section>
+
+    <section class="painel">
+      <h2>Seus pedidos</h2>
+      <div id="lista"><p>Entre na sua conta para consultar seus pedidos.</p></div>
+    </section>
+
+    <section class="painel futuro">
+      <h2>🛵 Acompanhar entregador</h2>
+      <p>Esta área já está reservada para a próxima etapa. Quando o sistema do entregador estiver integrado, você poderá acompanhar a saída para entrega e a localização no mapa, com atualizações durante o trajeto.</p>
+      <p class="pequeno">A localização em tempo real ainda não está ativada. Não exibiremos uma posição fictícia.</p>
+    </section>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/acompanhamento.js?v=1"></script>
+</body>
+</html>
