@@ -651,15 +651,7 @@ function mostrarCarrinhoLigfood() {
   );
 
   finalizar.type = "button";
-  finalizar.addEventListener("click", async () => {
-    try {
-      await finalizarPedidoLigfood();
-    } catch (erroInesperado) {
-      console.error("LIGFOOD: falha inesperada ao finalizar o pedido:", erroInesperado);
-      alert("Ocorreu um problema ao iniciar a finalização. Confira os dados e tente novamente.");
-    }
-  });
-
+  finalizar.setAttribute("aria-label", "Finalizar pedido");
   painel.appendChild(finalizar);
 
   // ATUALIZAR BARRA E POSIÇÃO
@@ -8252,6 +8244,29 @@ function iniciarAplicativoLigfood() {
 
   console.log("LIGFOOD Marketplace iniciado.");
 }
+
+// GARANTIR O CLIQUE DO BOTÃO MESMO QUANDO O CARRINHO É RECRIADO.
+document.addEventListener("click", async function(evento) {
+  const botao = evento.target?.closest?.(".botao-finalizar-pedido");
+  if (!botao) return;
+
+  evento.preventDefault();
+
+  if (botao.dataset.ligfoodProcessando === "true") return;
+  botao.dataset.ligfoodProcessando = "true";
+
+  try {
+    await finalizarPedidoLigfood();
+  } catch (erroInesperado) {
+    console.error("LIGFOOD: falha inesperada ao finalizar o pedido:", erroInesperado);
+    alert("Ocorreu um problema ao iniciar a finalização. Atualize a página e tente novamente.");
+  } finally {
+    botao.dataset.ligfoodProcessando = "false";
+  }
+});
+
+// Disponibilizar a função para diagnóstico e chamadas controladas.
+window.finalizarPedidoLigfood = finalizarPedidoLigfood;
 
 if (document.readyState === "loading") {
   document.addEventListener(
