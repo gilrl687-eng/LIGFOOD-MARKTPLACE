@@ -4974,3 +4974,43 @@ body:not(.master-aberto) #listaRestaurantes .cartao-restaurante > img.capa-resta
   font-weight: 600;
 }
 /* BLOCO 40 — FIM */
+
+
+/* =========================================================
+   BLOCO 41 — FORMULÁRIO DE DADOS DO CLIENTE
+   INÍCIO
+   ========================================================= */
+.cliente-perfil {
+  margin: 18px 0;
+  padding: 16px;
+  border: 1px solid #e3eee7;
+  border-radius: 13px;
+  background: #f8fbf9;
+}
+.cliente-perfil h3 {
+  margin: 0 0 6px;
+  color: #176b39;
+}
+.cliente-perfil p {
+  margin: 0 0 12px;
+  color: #647268;
+  font-size: 14px;
+}
+#cliente-perfil-salvar {
+  width: 100%;
+  min-height: 46px;
+  margin-top: 16px;
+  padding: 11px 16px;
+  border: 0;
+  border-radius: 10px;
+  background: #168a45;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+}
+#cliente-perfil-salvar:disabled {
+  opacity: .65;
+  cursor: wait;
+}
+/* BLOCO 41 — FIM */
