@@ -54,6 +54,35 @@
        INÍCIO
        ============================================ -->
 
+  <!-- ============================================
+       CONTA DO CLIENTE
+       INÍCIO
+       ============================================ -->
+  <section class="conta-cliente" id="conta-cliente">
+    <div class="conta-cliente-conteudo">
+      <div id="cliente-conta-acesso">
+        <h2>👤 Minha conta LIGFOOD</h2>
+        <p>Crie sua conta ou entre para salvar seus dados e acompanhar seus pedidos.</p>
+        <label for="cliente-conta-email-entrada">E-mail</label>
+        <input type="email" id="cliente-conta-email-entrada" placeholder="seuemail@exemplo.com" autocomplete="email">
+        <label for="cliente-conta-senha">Senha</label>
+        <input type="password" id="cliente-conta-senha" placeholder="Mínimo de 6 caracteres" autocomplete="current-password">
+        <div class="cliente-conta-botoes">
+          <button type="button" id="cliente-conta-entrar">Entrar</button>
+          <button type="button" id="cliente-conta-criar" class="botao-secundario">Criar conta</button>
+        </div>
+      </div>
+      <div id="cliente-conta-conectado" style="display:none">
+        <h2>👤 Minha conta</h2>
+        <p>Conectado como <strong id="cliente-conta-email"></strong></p>
+        <p>Seus dados serão salvos para facilitar os próximos pedidos.</p>
+        <button type="button" id="cliente-conta-sair" class="botao-secundario">Sair da conta</button>
+      </div>
+      <p id="cliente-conta-mensagem" class="cliente-conta-mensagem" role="status" aria-live="polite"></p>
+    </div>
+  </section>
+  <!-- FIM — CONTA DO CLIENTE -->
+
   <main class="conteudo" id="inicio">
 
     <h2 class="titulo-secao">
@@ -937,7 +966,8 @@
        APLICATIVO DO CLIENTE E PAINEL MASTER
        ============================================ -->
 
-  <script src="js/aplicativo.js?v=28"></script>
+  <script src="js/clientes.js?v=1"></script>
+  <script src="js/aplicativo.js?v=29"></script>
 
 </body>
 </html>
