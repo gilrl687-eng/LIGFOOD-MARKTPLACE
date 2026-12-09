@@ -55,6 +55,7 @@
     .pedido-rodape{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid #edf1ed;margin-top:13px;padding-top:13px}
     .pagamento{font-size:11px;color:#718078}.valor{font-size:17px;font-weight:900;color:#168a45}
     .botao-telefone{display:inline-block;text-decoration:none;color:#16743d;font-weight:800;font-size:11px;background:#eaf6ed;padding:8px 10px;border-radius:9px;margin-top:5px}
+    .acoes-pedido{display:flex;gap:9px;margin-top:13px}.botao-status{width:100%;border:0;border-radius:11px;padding:13px 12px;background:linear-gradient(120deg,#168a45,#116c37);color:#fff;font-size:12px;font-weight:900}.botao-status:disabled{opacity:.6;cursor:wait}
     .vazio{grid-column:1/-1;background:white;border:1px dashed #cbd8ce;border-radius:17px;padding:35px 20px;text-align:center;color:#718078}
     .vazio-icone{font-size:34px;margin-bottom:9px}.vazio strong{display:block;color:#284333;margin-bottom:5px}
     .rodape{margin-top:30px;text-align:center;color:#94a097;font-size:11px}
@@ -494,8 +495,52 @@
         // Removemos a cópia do cabeçalho duplicada; o original já está no cartão.
         cartao.removeChild(cartao.lastChild);
         cartao.appendChild(rodape);
+
+        // Botões aparecem somente quando o pedido está na etapa correta.
+        if (pedido.status === "preparing" || pedido.status === "out_for_delivery") {
+          const acoes = document.createElement("div");
+          acoes.className = "acoes-pedido";
+          const botaoStatus = document.createElement("button");
+          botaoStatus.type = "button";
+          botaoStatus.className = "botao-status";
+          if (pedido.status === "preparing") {
+            botaoStatus.textContent = "🛵 SAIR PARA ENTREGA";
+            botaoStatus.addEventListener("click", function() {
+              atualizarStatusEntrega(pedido.id, "out_for_delivery", botaoStatus);
+            });
+          } else {
+            botaoStatus.textContent = "✓ CONFIRMAR ENTREGA";
+            botaoStatus.addEventListener("click", function() {
+              atualizarStatusEntrega(pedido.id, "delivered", botaoStatus);
+            });
+          }
+          acoes.appendChild(botaoStatus);
+          cartao.appendChild(acoes);
+        }
         lista.appendChild(cartao);
       });
+    }
+
+    // Atualiza somente o status permitido pelo procedimento seguro do banco.
+    async function atualizarStatusEntrega(pedidoId, novoStatus, botao) {
+      if (!entregadorAtual || botao.disabled) return;
+      const textoOriginal = botao.textContent;
+      botao.disabled = true;
+      botao.textContent = "ATUALIZANDO...";
+      try {
+        const { data, error } = await bancoEntregador.rpc("atualizar_status_entrega", {
+          p_pedido_id: pedidoId,
+          p_novo_status: novoStatus
+        });
+        if (error) throw error;
+        if (data !== true) throw new Error("O banco não confirmou a atualização.");
+        await carregarPedidos();
+      } catch (erro) {
+        console.error("Erro ao atualizar entrega:", erro);
+        alert(erro.message || "Não foi possível atualizar o pedido. Tente novamente.");
+        botao.disabled = false;
+        botao.textContent = textoOriginal;
+      }
     }
 
     function iniciarAtualizacaoAutomatica() {
