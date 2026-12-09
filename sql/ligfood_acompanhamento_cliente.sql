@@ -18,7 +18,16 @@ as $$
         'status', p.status,
         'criado_em', p.criado_em,
         'total', p.total,
-        'restaurante', r.nome
+        'restaurante', r.nome,
+        'nome_cliente', p.nome_cliente,
+        'telefone_cliente', p.telefone_cliente,
+        'endereco_entrega', p.endereco_entrega,
+        'itens', p.itens,
+        'subtotal', p.subtotal,
+        'taxa_entrega', p.taxa_entrega,
+        'desconto', p.desconto,
+        'forma_pagamento', p.forma_pagamento,
+        'observacoes', p.observacoes
       )
       order by p.criado_em desc
     ),
