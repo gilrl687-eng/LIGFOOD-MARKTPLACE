@@ -653,7 +653,27 @@ function mostrarCarrinhoLigfood() {
   finalizar.type = "button";
   finalizar.setAttribute("aria-label", "Finalizar pedido");
 
-  // O clique é tratado no listener global em fase de captura.
+  // SEGUNDA CAMADA DE SEGURANÇA: EVENTO DIRETO NO PRÓPRIO BOTÃO.
+  // O listener global também captura o clique; a trava evita execução duplicada.
+  finalizar.onclick = async function(evento) {
+    evento.preventDefault();
+
+    if (finalizar.dataset.ligfoodProcessando === "true") return;
+    finalizar.dataset.ligfoodProcessando = "true";
+    finalizar.disabled = true;
+    finalizar.textContent = "ABRINDO FINALIZAÇÃO...";
+
+    try {
+      await finalizarPedidoLigfood();
+    } catch (erroInesperado) {
+      console.error("LIGFOOD: falha ao finalizar:", erroInesperado);
+      alert("Não foi possível iniciar a finalização. Tente novamente.");
+    } finally {
+      finalizar.dataset.ligfoodProcessando = "false";
+      finalizar.disabled = false;
+      finalizar.textContent = "FINALIZAR PEDIDO";
+    }
+  };
 
   painel.appendChild(finalizar);
 
