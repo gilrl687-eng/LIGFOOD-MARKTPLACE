@@ -5064,3 +5064,99 @@ body:not(.master-aberto) #listaRestaurantes .cartao-restaurante > img.capa-resta
   }
 }
 /* CORREÇÃO — FIM DA TELA DE ACESSO SOBRE O CARRINHO */
+
+
+/* =========================================================
+   LIGFOOD — CORREÇÃO DE CONTRASTE DO MENU E DAS CAIXAS
+   INÍCIO
+   ========================================================= */
+
+/* Menu: botões brancos com letras verdes para leitura clara. */
+.topo .menu-principal a,
+body:not(.master-aberto) .topo .menu-principal a,
+body.master-login-aberto .topo .menu-principal a {
+  background: #ffffff !important;
+  color: #0b5730 !important;
+  border: 1px solid #d7eadc !important;
+  text-decoration: none !important;
+  font-weight: 800 !important;
+  opacity: 1 !important;
+}
+
+.topo .menu-principal a:hover,
+body:not(.master-aberto) .topo .menu-principal a:hover {
+  background: #e7f5eb !important;
+  color: #084d29 !important;
+}
+
+/* Caixa da conta: texto escuro sobre fundo branco. */
+.conta-cliente,
+.conta-cliente-conteudo {
+  background: #ffffff !important;
+  color: #263b2c !important;
+}
+
+.conta-cliente-conteudo h2,
+.conta-cliente-conteudo h3 {
+  color: #14532d !important;
+}
+
+.conta-cliente-conteudo p,
+.conta-cliente-conteudo label,
+.conta-cliente-conteudo strong {
+  color: #263b2c !important;
+}
+
+.conta-cliente-conteudo input {
+  background: #ffffff !important;
+  color: #263b2c !important;
+  border: 1px solid #b9cdbf !important;
+}
+
+.conta-cliente-conteudo input::placeholder {
+  color: #68786d !important;
+  opacity: 1 !important;
+}
+
+/* Área Master: garantir contraste em todas as caixas brancas. */
+.area-master {
+  background: #ffffff !important;
+  color: #263b2c !important;
+}
+
+.area-master h2,
+.area-master h3,
+.area-master h4 {
+  color: #14532d !important;
+}
+
+.area-master p,
+.area-master label,
+.area-master span,
+.area-master small,
+.area-master li,
+.area-master td {
+  color: #263b2c;
+}
+
+.area-master input,
+.area-master select,
+.area-master textarea {
+  background: #ffffff !important;
+  color: #263b2c !important;
+  border: 1px solid #b9cdbf !important;
+}
+
+.area-master input::placeholder,
+.area-master textarea::placeholder {
+  color: #68786d !important;
+  opacity: 1 !important;
+}
+
+/* Preservar os botões verdes com texto branco. */
+.area-master button,
+.conta-cliente-conteudo button {
+  color: #ffffff;
+}
+
+/* FIM — CORREÇÃO DE CONTRASTE */
