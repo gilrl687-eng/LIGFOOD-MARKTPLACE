@@ -2363,15 +2363,18 @@ function prepararMenuMasterLigfood() {
     if (!banco) return;
     resumoMapa.textContent = "Atualizando posições...";
     try {
-      const [resLocais, resEntregadores, resPedidos] = await Promise.all([
+      const [resLocais, resEntregadores, resPedidos, resRestaurantes] = await Promise.all([
         banco.from("localizacoes_entregadores").select("entregador_id,latitude,longitude,precisao_metros,atualizado_em,online").eq("online", true),
         banco.from("entregadores").select("id,nome,disponivel,ativo").eq("ativo", true).order("nome"),
-        banco.from("pedidos").select("id,entregador_id,status,status_aceite_entregador,etapa_entrega,restaurante_id,criado_em").not("entregador_id", "is", null).order("criado_em", { ascending: false })
+        banco.from("pedidos").select("id,entregador_id,status,status_aceite_entregador,etapa_entrega,restaurante_id,nome_cliente,endereco_entrega,codigo_retirada,criado_em").not("entregador_id", "is", null).order("criado_em", { ascending: false }),
+        banco.from("restaurantes").select("id,nome")
       ]);
       if (resLocais.error) throw resLocais.error;
       if (resEntregadores.error) throw resEntregadores.error;
       if (resPedidos.error) throw resPedidos.error;
 
+      // O nome do restaurante enriquece o cartão; se a consulta falhar, o mapa continua funcionando.
+      const nomesRestaurantes = new Map((resRestaurantes.data || []).map(r => [String(r.id), r.nome]));
       // Considerar todos os entregadores ativos, inclusive quem está offline.
       const entregadores = resEntregadores.data || [];
       const nomes = new Map(entregadores.map(e => [String(e.id), e]));
@@ -2435,6 +2438,27 @@ function prepararMenuMasterLigfood() {
           estado.style.cssText = "display:inline-block;margin-top:8px;padding:5px 9px;border-radius:20px;background:" + situacao.cor + "18;color:" + situacao.cor + ";font-size:11px;font-weight:900;letter-spacing:.3px;";
           const detalhe = criarElementoLigfood("span", "", situacao.detalhe);
           detalhe.style.cssText = "display:block;margin-top:6px;font-size:13px;font-weight:700;color:#34463a;";
+
+          // DETALHES DO PEDIDO ATRIBUÍDO: visíveis ao Master sem abrir outra tela.
+          if (situacao.pedido) {
+            const pedido = situacao.pedido;
+            const infoPedido = criarElementoLigfood("div", "");
+            infoPedido.style.cssText = "display:grid;gap:5px;margin-top:10px;padding:10px;border-radius:9px;background:#f5f8f6;border:1px solid #e2ebe4;font-size:13px;color:#26382c;line-height:1.4;";
+            const restauranteNome = nomesRestaurantes.get(String(pedido.restaurante_id)) || ("Restaurante #" + pedido.restaurante_id);
+            infoPedido.appendChild(criarElementoLigfood("strong", "", "🏪 " + restauranteNome));
+            if (pedido.nome_cliente) infoPedido.appendChild(criarElementoLigfood("span", "", "👤 Cliente: " + pedido.nome_cliente));
+            if (pedido.endereco_entrega) infoPedido.appendChild(criarElementoLigfood("span", "", "📍 Entrega: " + pedido.endereco_entrega));
+            if (pedido.codigo_retirada) infoPedido.appendChild(criarElementoLigfood("span", "", "🔐 Código de retirada: " + pedido.codigo_retirada));
+            if (pedido.status_aceite_entregador !== "accepted" && pedido.status !== "out_for_delivery") {
+              infoPedido.appendChild(criarElementoLigfood("span", "", "⏳ Aguardando o entregador aceitar o chamado."));
+            } else if (pedido.etapa_entrega === "chegou_restaurante") {
+              infoPedido.appendChild(criarElementoLigfood("span", "", "🛵 Entregador informou que chegou ao restaurante."));
+            } else if (pedido.etapa_entrega === "chegou_cliente") {
+              infoPedido.appendChild(criarElementoLigfood("span", "", "🏁 Entregador informou que chegou ao cliente."));
+            }
+            cartao.appendChild(infoPedido);
+          }
+
           const local = criarElementoLigfood("span", "", !pos ? "Localização indisponível" : (fresco ? "● GPS atualizado • " : "● GPS antigo • ") + textoTempoLocalizacaoMaster(pos.atualizado_em));
           local.style.cssText = "display:block;margin-top:5px;font-size:12px;font-weight:600;color:" + (fresco ? "#168a45" : "#b45309") + ";";
           const botaoSeguir = criarElementoLigfood("button", "botao-secundario", "📍 Acompanhar no mapa");
