@@ -5014,3 +5014,53 @@ body:not(.master-aberto) #listaRestaurantes .cartao-restaurante > img.capa-resta
   cursor: wait;
 }
 /* BLOCO 41 — FIM */
+
+
+/* =========================================================
+   CORREÇÃO — TELA DE ACESSO DO CLIENTE SOBRE O CARRINHO
+   A conta precisa aparecer acima do carrinho fixo durante
+   o login/cadastro solicitado ao finalizar o pedido.
+   INÍCIO
+   ========================================================= */
+.conta-cliente {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 100001 !important;
+  display: none;
+  box-sizing: border-box;
+  width: 100% !important;
+  height: 100% !important;
+  max-height: 100vh;
+  margin: 0 !important;
+  padding: 24px 14px !important;
+  overflow-x: hidden;
+  overflow-y: auto;
+  background: rgba(12, 28, 17, 0.72) !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+.conta-cliente-conteudo {
+  box-sizing: border-box;
+  width: min(100%, 620px);
+  margin: 4vh auto;
+  padding: 22px;
+  background: #ffffff;
+  border: 1px solid #dcebe0;
+  border-radius: 18px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.28);
+}
+
+@media (max-width: 600px) {
+  .conta-cliente {
+    padding: 12px !important;
+  }
+
+  .conta-cliente-conteudo {
+    margin: 2vh auto;
+    padding: 18px 15px;
+    border-radius: 15px;
+  }
+}
+/* CORREÇÃO — FIM DA TELA DE ACESSO SOBRE O CARRINHO */
