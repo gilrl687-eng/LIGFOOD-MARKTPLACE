@@ -40,6 +40,17 @@
     .botao-disp{border:0;border-radius:12px;background:#fff;color:#17442e;padding:13px 17px;font-size:13px;font-weight:850;min-width:145px}
     .botao-disp.off{background:#f0b34e;color:#39280b}
     .secao-cabecalho{display:flex;justify-content:space-between;align-items:center;margin:0 0 14px}
+    .navegacao-entregas{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:0 0 16px}
+    .aba-entregas{border:1px solid #d8e4da;background:#fff;color:#365342;border-radius:13px;padding:14px 10px;font-size:12px;font-weight:900}
+    .aba-entregas.ativa{background:#174b35;color:#fff;border-color:#174b35;box-shadow:0 5px 14px #174b3525}
+    .resumo-taxas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:0 0 22px}
+    .taxa-card{background:#fff;border:1px solid var(--borda);border-radius:14px;padding:13px 10px;min-width:0}
+    .taxa-card span{display:block;color:#718078;font-size:10px;font-weight:800}
+    .taxa-card strong{display:block;color:#168a45;font-size:19px;font-weight:950;margin-top:7px;overflow-wrap:anywhere}
+    .taxa-entrega{font-size:12px;font-weight:850;color:#168a45;background:#eaf6ed;border-radius:9px;padding:8px 10px;margin-top:10px;display:inline-block}
+    .historico-nota{font-size:12px;color:#718078;margin:-5px 0 14px;line-height:1.5}
+    @media(max-width:390px){.resumo-taxas{gap:6px}.taxa-card{padding:11px 7px}.taxa-card strong{font-size:16px}.taxa-card span{font-size:9px}}
+
     .secao-cabecalho h2{font-size:19px;margin:0;color:#203b2b}
     .atualizacao{font-size:11px;color:#87938b}
     .lista-pedidos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
@@ -196,14 +207,30 @@
         <button id="botao-disponibilidade" class="botao-disp off" type="button">FICAR DISPONÍVEL</button>
       </section>
 
-      <section>
+      <nav class="navegacao-entregas" aria-label="Visualização das entregas">
+        <button id="aba-dia" class="aba-entregas ativa" type="button">📍 ENTREGAS DO DIA</button>
+        <button id="aba-historico" class="aba-entregas" type="button">📚 TODAS AS ENTREGAS</button>
+      </nav>
+
+      <section id="pagina-dia">
+        <div class="resumo-taxas" aria-label="Ganhos com taxas de entrega">
+          <article class="taxa-card"><span>HOJE</span><strong id="taxas-hoje">R$ 0,00</strong></article>
+          <article class="taxa-card"><span>ESTA SEMANA</span><strong id="taxas-semana">R$ 0,00</strong></article>
+          <article class="taxa-card"><span>ESTE MÊS</span><strong id="taxas-mes">R$ 0,00</strong></article>
+        </div>
         <div class="secao-cabecalho">
-          <h2>📍 Minhas entregas</h2>
+          <h2>📍 Em andamento e concluídas hoje</h2>
           <span id="ultima-atualizacao" class="atualizacao">Carregando pedidos...</span>
         </div>
         <div id="lista-pedidos" class="lista-pedidos">
           <div class="vazio"><div class="vazio-icone">📦</div><strong>Buscando seus pedidos</strong>Um instante, estamos organizando sua área.</div>
         </div>
+      </section>
+
+      <section id="pagina-historico" hidden>
+        <div class="secao-cabecalho"><h2>📚 Todas as entregas</h2></div>
+        <p class="historico-nota">Consulte aqui os pedidos atribuídos a você, inclusive os já concluídos.</p>
+        <div id="lista-historico" class="lista-pedidos"></div>
       </section>
       <footer class="rodape">LIGFOOD Marketplace · Sua dedicação movimenta a cidade.</footer>
     </main>
@@ -451,6 +478,7 @@
 
       pedidosAtuais = resposta.data || [];
       desenharIndicadores();
+      atualizarResumoTaxas();
       desenharPedidos();
       el("ultima-atualizacao").textContent = "Atualizado às " + new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
     }
@@ -486,11 +514,55 @@
       return linha;
     }
 
+    function mesmaData(a, b) {
+      return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+    }
+
+    function atualizarResumoTaxas() {
+      const agora = new Date();
+      const inicioSemana = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate());
+      const diaSemana = (inicioSemana.getDay() + 6) % 7;
+      inicioSemana.setDate(inicioSemana.getDate() - diaSemana);
+      inicioSemana.setHours(0, 0, 0, 0);
+      const inicioMes = new Date(agora.getFullYear(), agora.getMonth(), 1);
+      const concluidos = pedidosAtuais.filter(p => p.status === "delivered" && p.criado_em);
+      const somar = (inicio, fim) => concluidos.reduce((total, p) => {
+        const data = new Date(p.criado_em);
+        return data >= inicio && data < fim ? total + Number(p.taxa_entrega || 0) : total;
+      }, 0);
+      const amanha = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate() + 1);
+      const proximaSemana = new Date(inicioSemana); proximaSemana.setDate(proximaSemana.getDate() + 7);
+      const proximoMes = new Date(agora.getFullYear(), agora.getMonth() + 1, 1);
+      el("taxas-hoje").textContent = formatarMoeda(somar(new Date(agora.getFullYear(), agora.getMonth(), agora.getDate()), amanha));
+      el("taxas-semana").textContent = formatarMoeda(somar(inicioSemana, proximaSemana));
+      el("taxas-mes").textContent = formatarMoeda(somar(inicioMes, proximoMes));
+    }
+
+    let visualizacaoEntregas = "dia";
+    function trocarVisualizacaoEntregas(modo) {
+      visualizacaoEntregas = modo;
+      el("pagina-dia").hidden = modo !== "dia";
+      el("pagina-historico").hidden = modo !== "historico";
+      el("aba-dia").classList.toggle("ativa", modo === "dia");
+      el("aba-historico").classList.toggle("ativa", modo === "historico");
+    }
+    el("aba-dia").addEventListener("click", () => trocarVisualizacaoEntregas("dia"));
+    el("aba-historico").addEventListener("click", () => trocarVisualizacaoEntregas("historico"));
+
     function desenharPedidos() {
-      const lista = el("lista-pedidos");
+      const hoje = new Date();
+      const ativos = pedidosAtuais.filter(p => p.status !== "delivered" && p.status !== "cancelled");
+      const concluidosHoje = pedidosAtuais.filter(p => p.status === "delivered" && p.criado_em && mesmaData(new Date(p.criado_em), hoje));
+      const pedidosDoDia = ativos.concat(concluidosHoje).sort((a,b) => new Date(b.criado_em || 0) - new Date(a.criado_em || 0));
+      desenharListaPedidos("lista-pedidos", pedidosDoDia, "Nenhuma entrega em andamento ou concluída hoje.");
+      desenharListaPedidos("lista-historico", pedidosAtuais, "Ainda não há entregas no seu histórico.");
+    }
+
+    function desenharListaPedidos(listaId, pedidosExibidos, mensagemVazia) {
+      const lista = el(listaId);
       lista.replaceChildren();
 
-      if (!pedidosAtuais.length) {
+      if (!pedidosExibidos.length) {
         const vazio = document.createElement("div");
         vazio.className = "vazio";
         const icone = document.createElement("div");
@@ -499,13 +571,13 @@
         const titulo = document.createElement("strong");
         titulo.textContent = "Nenhuma entrega atribuída ainda";
         const texto = document.createElement("span");
-        texto.textContent = "Quando o administrador direcionar um pedido para você, ele aparecerá aqui.";
+        texto.textContent = mensagemVazia;
         vazio.append(icone, titulo, texto);
         lista.appendChild(vazio);
         return;
       }
 
-      pedidosAtuais.forEach(function(pedido) {
+      pedidosExibidos.forEach(function(pedido) {
         const cartao = document.createElement("article");
         cartao.className = "pedido";
 
@@ -566,6 +638,9 @@
         const pagamento = document.createElement("span");
         pagamento.className = "pagamento";
         pagamento.textContent = "Pagamento: " + (pedido.forma_pagamento || "Não informado");
+        const taxa = document.createElement("span");
+        taxa.className = "taxa-entrega";
+        taxa.textContent = "Taxa da entrega: " + formatarMoeda(pedido.taxa_entrega || 0);
         const valor = document.createElement("span");
         valor.className = "valor";
         valor.textContent = formatarMoeda(pedido.total);
@@ -574,6 +649,7 @@
         // Removemos a cópia do cabeçalho duplicada; o original já está no cartão.
         cartao.removeChild(cartao.lastChild);
         cartao.appendChild(rodape);
+        cartao.appendChild(taxa);
 
         // INÍCIO — RESPOSTA DO ENTREGADOR À SOLICITAÇÃO
         const aceite = pedido.status_aceite_entregador || "pending";
