@@ -84,6 +84,19 @@
     area.style.color = erro ? "#b42318" : "#168a45";
   }
 
+  function limparCamposPessoaisClienteLigfood() {
+    // LIMPAR APENAS OS CAMPOS DA TELA. O PERFIL SALVO NO SUPABASE NÃO É APAGADO.
+    [
+      "clienteNome", "clienteTelefone", "clienteRua", "clienteNumero",
+      "clienteBairro", "clienteComplemento", "cliente-perfil-nome",
+      "cliente-perfil-telefone", "clientePerfilRua", "clientePerfilNumero",
+      "clientePerfilBairro", "clientePerfilComplemento", "cliente-conta-senha"
+    ].forEach(id => {
+      const campo = document.getElementById(id);
+      if (campo) campo.value = "";
+    });
+  }
+
   function mostrarEstadoContaClienteLigfood(usuario) {
     const acesso = document.getElementById("cliente-conta-acesso");
     const conectado = document.getElementById("cliente-conta-conectado");
@@ -93,7 +106,10 @@
     if (conectado) conectado.style.display = usuario ? "block" : "none";
     if (email) email.textContent = usuario?.email || "";
 
-    if (!usuario) perfilCliente = null;
+    if (!usuario) {
+      perfilCliente = null;
+      limparCamposPessoaisClienteLigfood();
+    }
   }
 
   function preencherEnderecoSalvoLigfood(endereco) {
@@ -158,11 +174,12 @@
         document.getElementById("cliente-perfil-telefone")
       ];
 
+      // O banco é a fonte oficial: atualizar os campos com os dados mais recentes.
       camposNome.forEach(campo => {
-        if (campo && !campo.value) campo.value = perfilCliente.nome || "";
+        if (campo) campo.value = perfilCliente.nome || "";
       });
       camposTelefone.forEach(campo => {
-        if (campo && !campo.value) campo.value = perfilCliente.telefone || "";
+        if (campo) campo.value = perfilCliente.telefone || "";
       });
 
       preencherEnderecoSalvoLigfood(perfilCliente.endereco || "");
@@ -356,17 +373,25 @@
     const banco = obterBancoClientesLigfood();
     if (!banco) return;
 
-    const { error } = await banco.auth.signOut();
+    const { error } = await banco.auth.signOut({ scope: "local" });
     if (error) {
       console.error("LIGFOOD: erro ao sair da conta:", error);
-      mostrarMensagemClienteLigfood("Não foi possível sair da conta.", true);
+      mostrarMensagemClienteLigfood("Não foi possível sair da conta. Tente novamente.", true);
       return;
     }
 
+    // ENCERRAR A SESSÃO NESTE APARELHO, SEM EXCLUIR O USUÁRIO OU O PERFIL DO BANCO.
     usuarioCliente = null;
     perfilCliente = null;
+    try { localStorage.removeItem("ligfood-checkout-pendente"); } catch (_) {}
     mostrarEstadoContaClienteLigfood(null);
-    mostrarMensagemClienteLigfood("Você saiu da sua conta.");
+
+    const secao = document.getElementById("conta-cliente");
+    if (secao) {
+      secao.hidden = false;
+      secao.style.display = "block";
+    }
+    mostrarMensagemClienteLigfood("Você saiu da sua conta. Seus dados continuam salvos; entre novamente com o mesmo e-mail e senha para recuperá-los.");
   }
 
   async function salvarCadastroClienteLigfood(dados) {
@@ -434,20 +459,32 @@
       usuarioCliente = sessao?.user || null;
       mostrarEstadoContaClienteLigfood(usuarioCliente);
 
-      if (usuarioCliente) {
-        Promise.resolve()
-          .then(() => carregarPerfilClienteLigfood(usuarioCliente))
-          .then(perfil => {
-            if (perfil) {
-              mostrarMensagemClienteLigfood("Conta conectada e cadastro encontrado.");
-            } else {
-              mostrarMensagemClienteLigfood("Sua sessão está ativa, mas o cadastro de cliente não foi encontrado. Preencha seus dados para continuar.");
-            }
-            if (evento === "SIGNED_IN") {
-              return continuarCheckoutPendenteClienteLigfood();
-            }
-          });
+      if (!usuarioCliente) {
+        if (evento === "SIGNED_OUT") {
+          mostrarMensagemClienteLigfood("Você saiu da sua conta. Seus dados permanecem salvos no LIGFOOD.");
+        }
+        return;
       }
+
+      const usuarioAtual = usuarioCliente;
+      Promise.resolve()
+        .then(() => carregarPerfilClienteLigfood(usuarioAtual))
+        .then(perfil => {
+          // Ignorar respostas atrasadas de uma sessão que já foi encerrada/trocada.
+          if (!usuarioCliente || usuarioCliente.id !== usuarioAtual.id) return;
+          if (perfil) {
+            mostrarMensagemClienteLigfood("Conta conectada e cadastro recuperado. Seus dados foram carregados do banco.");
+          } else {
+            mostrarMensagemClienteLigfood("Sua sessão está ativa, mas seu perfil não foi encontrado. Preencha seus dados para cadastrá-los novamente.");
+          }
+          if (evento === "SIGNED_IN") {
+            return continuarCheckoutPendenteClienteLigfood();
+          }
+        })
+        .catch(erro => {
+          console.error("LIGFOOD: não foi possível atualizar o perfil após a mudança de sessão:", erro);
+          mostrarMensagemClienteLigfood("Não foi possível carregar seus dados agora. Verifique a conexão e tente novamente.", true);
+        });
     });
   }
 
