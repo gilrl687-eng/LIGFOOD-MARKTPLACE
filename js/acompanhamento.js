@@ -255,24 +255,12 @@
     }
   }
 
-  async function sair() {
-    try {
-      const { error } = await iniciarBanco().auth.signOut({scope:"local"});
-      if (error) throw error;
-      mostrarSessao(null);
-      mensagem("Você saiu da conta. Seus pedidos continuam salvos.");
-    } catch (erro) {
-      mensagem("Não foi possível sair: " + erro.message, true);
-    }
-  }
-
   document.addEventListener("DOMContentLoaded", async () => {
     try {
       const client = iniciarBanco();
       el("entrar").addEventListener("click", entrar);
       el("senha").addEventListener("keydown", e => { if(e.key === "Enter") entrar(); });
       el("atualizar").addEventListener("click", carregarPedidos);
-      el("sair").addEventListener("click", sair);
       const { data, error } = await client.auth.getSession();
       if (error) throw error;
       const usuario = data.session?.user || null;
