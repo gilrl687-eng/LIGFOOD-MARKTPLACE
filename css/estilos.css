@@ -729,6 +729,9 @@ textarea {
     font-size: 14px;
 }
 
+/* A sessão Master é uma área administrativa separada da experiência do cliente. */
+body.master-aberto .topo,
+body.master-aberto #conta-cliente,
 body.master-aberto #inicio,
 body.master-aberto #rodape,
 body.master-aberto #acompanhamento-pedidos-ligfood {
