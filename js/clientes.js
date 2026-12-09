@@ -75,11 +75,17 @@
     const numero = partes.find(p => p.trim().toLowerCase().startsWith("nº "));
     const complemento = valores["complemento"];
 
+    const numeroTexto = numero ? numero.replace(/^nº\s*/i, "").trim() : "";
+
     const campos = {
       clienteRua: valores["rua"],
-      clienteNumero: numero ? numero.replace(/^nº\s*/i, "").trim() : "",
+      clienteNumero: numeroTexto,
       clienteBairro: valores["bairro"],
-      clienteComplemento: complemento || ""
+      clienteComplemento: complemento || "",
+      clientePerfilRua: valores["rua"],
+      clientePerfilNumero: numeroTexto,
+      clientePerfilBairro: valores["bairro"],
+      clientePerfilComplemento: complemento || ""
     };
 
     Object.entries(campos).forEach(([id, valor]) => {
@@ -106,10 +112,22 @@
     perfilCliente = data || null;
 
     if (perfilCliente) {
-      const nome = document.getElementById("clienteNome");
-      const telefone = document.getElementById("clienteTelefone");
-      if (nome && !nome.value) nome.value = perfilCliente.nome || "";
-      if (telefone && !telefone.value) telefone.value = perfilCliente.telefone || "";
+      const camposNome = [
+        document.getElementById("clienteNome"),
+        document.getElementById("cliente-perfil-nome")
+      ];
+      const camposTelefone = [
+        document.getElementById("clienteTelefone"),
+        document.getElementById("cliente-perfil-telefone")
+      ];
+
+      camposNome.forEach(campo => {
+        if (campo && !campo.value) campo.value = perfilCliente.nome || "";
+      });
+      camposTelefone.forEach(campo => {
+        if (campo && !campo.value) campo.value = perfilCliente.telefone || "";
+      });
+
       preencherEnderecoSalvoLigfood(perfilCliente.endereco || "");
     }
 
@@ -207,7 +225,7 @@
       if (data.session && data.user) {
         usuarioCliente = data.user;
         mostrarEstadoContaClienteLigfood(usuarioCliente);
-        mostrarMensagemClienteLigfood("Conta criada e conectada. Complete seus dados no primeiro pedido.");
+        mostrarMensagemClienteLigfood("Conta criada e conectada. Complete seus dados na área Meus dados.");
       } else {
         mostrarMensagemClienteLigfood("Conta criada! Confira seu e-mail e confirme o cadastro antes de entrar.");
       }
@@ -218,6 +236,46 @@
       if (botao) {
         botao.disabled = false;
         botao.textContent = "Criar conta";
+      }
+    }
+  }
+
+  async function salvarPerfilClienteLigfood() {
+    const nome = document.getElementById("cliente-perfil-nome")?.value.trim() || "";
+    const telefone = document.getElementById("cliente-perfil-telefone")?.value.trim() || "";
+    const rua = document.getElementById("clientePerfilRua")?.value.trim() || "";
+    const numero = document.getElementById("clientePerfilNumero")?.value.trim() || "";
+    const bairro = document.getElementById("clientePerfilBairro")?.value.trim() || "";
+    const complemento = document.getElementById("clientePerfilComplemento")?.value.trim() || "";
+    const botao = document.getElementById("cliente-perfil-salvar");
+
+    if (!nome || !telefone || !rua || !numero || !bairro) {
+      mostrarMensagemClienteLigfood("Preencha nome, telefone, rua, número e bairro.", true);
+      return;
+    }
+
+    const endereco = [
+      "Rua: " + rua,
+      "Nº " + numero,
+      "Bairro: " + bairro,
+      complemento ? "Complemento: " + complemento : ""
+    ].filter(Boolean).join(" | ");
+
+    if (botao) {
+      botao.disabled = true;
+      botao.textContent = "SALVANDO...";
+    }
+
+    try {
+      await salvarCadastroClienteLigfood({ nome, telefone, endereco });
+      mostrarMensagemClienteLigfood("Seus dados foram salvos com sucesso! Eles serão preenchidos nos próximos pedidos.");
+    } catch (erro) {
+      console.error("LIGFOOD: erro ao salvar dados do cliente:", erro);
+      mostrarMensagemClienteLigfood("Não foi possível salvar seus dados: " + (erro?.message || "erro não identificado"), true);
+    } finally {
+      if (botao) {
+        botao.disabled = false;
+        botao.textContent = "Salvar meus dados";
       }
     }
   }
@@ -286,6 +344,9 @@
 
     document.getElementById("cliente-conta-sair")
       ?.addEventListener("click", sairContaClienteLigfood);
+
+    document.getElementById("cliente-perfil-salvar")
+      ?.addEventListener("click", salvarPerfilClienteLigfood);
 
     document.getElementById("cliente-conta-senha")
       ?.addEventListener("keydown", evento => {
