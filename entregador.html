@@ -39,6 +39,28 @@
     .disp-titulo{font-size:16px;font-weight:800}.disp-texto{font-size:12px;color:#d1e3d6;margin-top:4px;line-height:1.4}
     .botao-disp{border:0;border-radius:12px;background:#fff;color:#17442e;padding:13px 17px;font-size:13px;font-weight:850;min-width:145px}
     .botao-disp.off{background:#f0b34e;color:#39280b}
+    /* INÍCIO — NOVA ORGANIZAÇÃO: MAPA, PEDIDOS E DISPONIBILIDADE */
+    .area-mapa{background:#fff;border:1px solid var(--borda);border-radius:19px;padding:17px;margin:0 0 20px;box-shadow:0 5px 18px #183d2408}
+    .mapa-cabecalho{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:13px}
+    .mapa-etiqueta{font-size:9px;letter-spacing:1.5px;font-weight:950;color:#168a45}
+    .mapa-cabecalho h2{font-size:18px;color:#203b2b;margin:4px 0}
+    .mapa-cabecalho p{font-size:11px;color:#718078;margin:0}
+    .mapa-em-breve{font-size:9px;font-weight:900;color:#7b652e;background:#fff4d9;border:1px solid #f0dfb6;border-radius:20px;padding:7px 9px;white-space:nowrap}
+    .mapa-reservado{height:190px;position:relative;overflow:hidden;border-radius:14px;background:linear-gradient(135deg,#e5f0e5,#dcebdd 48%,#eaf1e5)}
+    .mapa-reservado:before,.mapa-reservado:after{content:"";position:absolute;background:#fff;border:1px solid #d5e1d5;border-radius:30px;transform:rotate(-17deg)}
+    .mapa-reservado:before{width:130%;height:22px;left:-12%;top:45%}
+    .mapa-reservado:after{width:22px;height:150%;left:57%;top:-25%;transform:rotate(28deg)}
+    .mapa-rua{position:absolute;height:10px;background:#fff;border:1px solid #d5e1d5;border-radius:20px;z-index:1}
+    .mapa-rua-1{width:70%;top:20%;left:12%;transform:rotate(12deg)}
+    .mapa-rua-2{width:58%;bottom:17%;right:-5%;transform:rotate(-13deg)}
+    .mapa-rua-3{width:38%;top:68%;left:-7%;transform:rotate(34deg)}
+    .mapa-parque{position:absolute;width:90px;height:54px;left:12%;top:39%;background:#c8e2c8;border-radius:18px;transform:rotate(-17deg);z-index:0}
+    .mapa-pino{position:absolute;z-index:2;left:52%;top:34%;width:42px;height:42px;display:grid;place-items:center;background:#fff;border:3px solid #168a45;border-radius:50% 50% 50% 8px;transform:rotate(-45deg);box-shadow:0 5px 14px #173b2930;font-size:19px}
+    .mapa-legenda{position:absolute;z-index:3;left:12px;right:12px;bottom:10px;background:#ffffffed;border:1px solid #dce7dc;border-radius:9px;padding:8px;text-align:center;color:#52675a;font-size:10px;font-weight:750}
+    .painel-disponibilidade{margin-top:22px;margin-bottom:0}
+    @media(max-width:700px){.area-mapa{padding:13px;border-radius:16px}.mapa-reservado{height:165px}.mapa-cabecalho{align-items:flex-start}.mapa-cabecalho h2{font-size:16px}.mapa-em-breve{font-size:8px;padding:6px 7px}.painel-disponibilidade{margin-top:18px}}
+    /* FIM — NOVA ORGANIZAÇÃO: MAPA, PEDIDOS E DISPONIBILIDADE */
+
     .secao-cabecalho{display:flex;justify-content:space-between;align-items:center;margin:0 0 14px}
     .navegacao-entregas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:0 0 16px}
     .aba-entregas{border:1px solid #d8e4da;background:#fff;color:#365342;border-radius:13px;padding:14px 10px;font-size:12px;font-weight:900}
@@ -196,16 +218,26 @@
         </article>
       </section>
 
-      <section class="painel-disponibilidade">
-        <div class="disp-esquerda">
-          <div class="disp-icone">🟢</div>
+      <!-- INÍCIO — ÁREA RESERVADA PARA O MAPA DE ENTREGAS -->
+      <section class="area-mapa" aria-label="Área do mapa de entregas">
+        <div class="mapa-cabecalho">
           <div>
-            <div id="titulo-disponibilidade" class="disp-titulo">Você está indisponível</div>
-            <div id="texto-disponibilidade" class="disp-texto">Ative sua disponibilidade quando estiver pronto para receber entregas.</div>
+            <span class="mapa-etiqueta">NAVEGAÇÃO LIGFOOD</span>
+            <h2>🗺️ Mapa de entregas</h2>
+            <p>Esta área receberá o mapa e a rota até o destino.</p>
           </div>
+          <span class="mapa-em-breve">MAPA EM PREPARAÇÃO</span>
         </div>
-        <button id="botao-disponibilidade" class="botao-disp off" type="button">FICAR DISPONÍVEL</button>
+        <div class="mapa-reservado" role="img" aria-label="Espaço reservado para o futuro mapa e as rotas">
+          <div class="mapa-rua mapa-rua-1"></div>
+          <div class="mapa-rua mapa-rua-2"></div>
+          <div class="mapa-rua mapa-rua-3"></div>
+          <div class="mapa-parque"></div>
+          <div class="mapa-pino">📍</div>
+          <div class="mapa-legenda">O mapa aparecerá aqui quando a navegação for integrada.</div>
+        </div>
       </section>
+      <!-- FIM — ÁREA RESERVADA PARA O MAPA DE ENTREGAS -->
 
       <nav class="navegacao-entregas" aria-label="Visualização das entregas">
         <button id="aba-atual" class="aba-entregas ativa" type="button">🛵 EM ANDAMENTO</button>
@@ -238,6 +270,17 @@
         <p class="historico-nota">Consulte aqui os pedidos atribuídos a você, inclusive os já concluídos.</p>
         <div id="lista-historico" class="lista-pedidos"></div>
       </section>
+      <section class="painel-disponibilidade">
+        <div class="disp-esquerda">
+          <div class="disp-icone">🟢</div>
+          <div>
+            <div id="titulo-disponibilidade" class="disp-titulo">Você está indisponível</div>
+            <div id="texto-disponibilidade" class="disp-texto">Ative sua disponibilidade quando estiver pronto para receber entregas.</div>
+          </div>
+        </div>
+        <button id="botao-disponibilidade" class="botao-disp off" type="button">FICAR DISPONÍVEL</button>
+      </section>
+
       <footer class="rodape">LIGFOOD Marketplace · Sua dedicação movimenta a cidade.</footer>
     </main>
   </div>
