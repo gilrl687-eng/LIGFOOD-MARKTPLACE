@@ -833,10 +833,30 @@ async function finalizarPedidoLigfood() {
           hex.slice(12, 16) + "-" + hex.slice(16, 20) + "-" + hex.slice(20);
       })();
 
+  // SALVAR OU ATUALIZAR O PERFIL DO CLIENTE NA CONTA AUTENTICADA
+  let clienteId = null;
+
+  try {
+    if (typeof window.salvarCadastroClienteLigfood !== "function") {
+      throw new Error("O módulo de contas de clientes não foi carregado.");
+    }
+
+    clienteId = await window.salvarCadastroClienteLigfood({
+      nome,
+      telefone,
+      endereco
+    });
+  } catch (erroCadastro) {
+    console.error("LIGFOOD: não foi possível salvar o perfil:", erroCadastro);
+    alert(erroCadastro.message || "Entre na sua conta para finalizar o pedido.");
+    return;
+  }
+
   // MONTAR PEDIDO
   // OS VALORES FINANCEIROS SERÃO RECALCULADOS NO SUPABASE
   const pedido = {
     codigo_acompanhamento: codigoAcompanhamento,
+    cliente_id: clienteId,
     restaurante_id: restauranteId,
     nome_cliente: nome,
     telefone_cliente: telefone,
@@ -8142,6 +8162,11 @@ function iniciarAplicativoLigfood() {
   if (window.ligfoodAplicativoIniciado) return;
 
   window.ligfoodAplicativoIniciado = true;
+
+  // INICIAR CONTA DO CLIENTE COM SESSÃO SEPARADA DO MASTER
+  if (typeof window.iniciarClientesLigfood === "function") {
+    window.iniciarClientesLigfood();
+  }
 
   prepararCarrinhoLigfood();
   iniciarAcompanhamentoPedidosLigfood();
