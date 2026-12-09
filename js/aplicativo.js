@@ -2018,8 +2018,92 @@ function prepararMenuMasterLigfood() {
   mensagem.setAttribute("role", "status");
   mensagem.style.fontWeight = "700";
   mensagem.style.lineHeight = "1.5";
-  formularioEntregador.append(campoNome, campoTelefone, campoEmail, botaoCadastrar, mensagem);
+  // BOTÃO SEPARADO: GERAR NOVO LINK PARA QUEM JÁ ESTÁ CADASTRADO
+  const botaoGerarAcesso = criarElementoLigfood("button", "", "🔗 Gerar novo link de acesso");
+  botaoGerarAcesso.type = "button";
+  botaoGerarAcesso.style.minHeight = "48px";
+  botaoGerarAcesso.style.padding = "12px";
+  botaoGerarAcesso.style.border = "1px solid #168a45";
+  botaoGerarAcesso.style.borderRadius = "9px";
+  botaoGerarAcesso.style.background = "#eef8f1";
+  botaoGerarAcesso.style.color = "#126b36";
+  botaoGerarAcesso.style.fontWeight = "700";
+
+  const ajudaNovoAcesso = criarElementoLigfood("p", "", "Já cadastrou este entregador? Digite o e-mail dele acima e use este botão. Será gerado um link para a conta existente, sem criar outra conta.");
+  ajudaNovoAcesso.style.lineHeight = "1.5";
+  ajudaNovoAcesso.style.margin = "4px 0";
+  const linkGerado = document.createElement("a");
+  linkGerado.style.display = "none";
+  linkGerado.style.wordBreak = "break-all";
+  linkGerado.style.color = "#126b36";
+  linkGerado.style.fontWeight = "700";
+  const botaoCopiarLink = criarElementoLigfood("button", "", "Copiar link de acesso");
+  botaoCopiarLink.type = "button";
+  botaoCopiarLink.style.display = "none";
+  botaoCopiarLink.style.minHeight = "44px";
+  botaoCopiarLink.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(linkGerado.href);
+      mensagem.textContent = "Link copiado. Agora envie-o ao entregador pelo WhatsApp ou e-mail.";
+      mensagem.style.color = "#16703a";
+    } catch (_) {
+      mensagem.textContent = "Toque e segure o link acima para copiá-lo e enviá-lo ao entregador.";
+      mensagem.style.color = "#16703a";
+    }
+  });
+
+  formularioEntregador.append(campoNome, campoTelefone, campoEmail, botaoCadastrar, ajudaNovoAcesso, botaoGerarAcesso, mensagem, linkGerado, botaoCopiarLink);
   areaEntregadores.append(botaoVoltarEntregadores, tituloEntregadores, textoEntregadores, formularioEntregador);
+
+  botaoGerarAcesso.addEventListener("click", async () => {
+    const banco = obterBancoLigfood();
+    const email = campoEmail.value.trim().toLowerCase();
+    if (!banco) {
+      mensagem.textContent = "Conexão indisponível. Atualize a página e tente novamente.";
+      mensagem.style.color = "#b42318";
+      return;
+    }
+    if (!email || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+      mensagem.textContent = "Digite no campo E-mail o endereço já cadastrado do entregador.";
+      mensagem.style.color = "#b42318";
+      campoEmail.focus();
+      return;
+    }
+    botaoGerarAcesso.disabled = true;
+    botaoGerarAcesso.textContent = "GERANDO LINK...";
+    mensagem.textContent = "Conferindo o cadastro e gerando um link seguro...";
+    mensagem.style.color = "#555";
+    linkGerado.style.display = "none";
+    botaoCopiarLink.style.display = "none";
+    try {
+      const resultado = await banco.functions.invoke("ligfood-gerar-acesso-entregador", { body: { email } });
+      if (resultado.error) {
+        let detalhe = resultado.error.message || "Não foi possível gerar o link.";
+        try {
+          const resposta = await resultado.error.context?.clone?.().json?.();
+          if (resposta?.erro) detalhe = resposta.erro;
+        } catch (_) {}
+        throw new Error(detalhe);
+      }
+      const dados = resultado.data;
+      if (!dados?.ok || !dados?.link) throw new Error(dados?.erro || "O servidor não confirmou a geração do link.");
+      linkGerado.href = dados.link;
+      linkGerado.textContent = "Abrir link seguro de acesso para " + (dados.nome || email);
+      linkGerado.target = "_blank";
+      linkGerado.rel = "noopener noreferrer";
+      linkGerado.style.display = "block";
+      botaoCopiarLink.style.display = "block";
+      mensagem.textContent = "Link gerado para a conta já existente. Nenhuma conta nova foi criada. Copie e envie o link ao entregador.";
+      mensagem.style.color = "#16703a";
+    } catch (erro) {
+      console.error("Erro ao gerar acesso do entregador:", erro);
+      mensagem.textContent = "Não foi possível gerar o link: " + (erro.message || "tente novamente.");
+      mensagem.style.color = "#b42318";
+    } finally {
+      botaoGerarAcesso.disabled = false;
+      botaoGerarAcesso.textContent = "🔗 Gerar novo link de acesso";
+    }
+  });
 
   formularioEntregador.addEventListener("submit", async evento => {
     evento.preventDefault();
