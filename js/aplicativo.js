@@ -1959,13 +1959,21 @@ function prepararMenuMasterLigfood() {
 
   const alerta = document.getElementById("area-alerta-pedidos");
   const listaPedidos = document.getElementById("listaPedidosAdmin");
+  const secaoCadastroRestaurante = document.getElementById("cadastroRestauranteMaster");
   const formulario = document.getElementById("form-restaurante");
   const listaRestaurantes = document.getElementById("listaRestaurantesAdmin");
   const sair = document.getElementById("master-sair");
 
   if (alerta) areaPedidos.appendChild(alerta);
   if (listaPedidos) areaPedidos.appendChild(listaPedidos);
-  if (formulario) areaRestaurantes.appendChild(formulario);
+
+  // Mover a seção COMPLETA de cadastro, preservando título e formulário.
+  if (secaoCadastroRestaurante) {
+    areaRestaurantes.appendChild(secaoCadastroRestaurante);
+  } else if (formulario) {
+    areaRestaurantes.appendChild(formulario);
+  }
+
   if (listaRestaurantes) areaRestaurantes.appendChild(listaRestaurantes);
 
   // FORMULÁRIO DE CADASTRO DE ENTREGADOR
@@ -2220,11 +2228,9 @@ function prepararMenuMasterLigfood() {
     });
   }
 
-  const ultimaSecao = recuperarSecao();
-  if (ultimaSecao === "pedidos") mostrarPedidos();
-  else if (ultimaSecao === "restaurantes") mostrarRestaurantes();
-  else if (ultimaSecao === "entregadores") mostrarEntregadores();
-  else mostrarMenu();
+  // Segurança operacional: ao entrar no Master, mostrar PEDIDOS primeiro.
+  // Assim um novo pedido nunca fica escondido na área de restaurantes.
+  mostrarPedidos();
 }
 
 /* =========================================================
