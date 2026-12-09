@@ -1,0 +1,314 @@
+/* =========================================================
+   LIGFOOD MARKETPLACE
+   ARQUIVO: js/clientes.js
+   AUTENTICAÇÃO E PERFIL DOS CLIENTES
+   INÍCIO
+   ========================================================= */
+
+(function () {
+  "use strict";
+
+  const SUPABASE_URL_CLIENTE = "https://qhqueokgdvcsasnkasma.supabase.co";
+  const SUPABASE_CHAVE_PUBLICA_CLIENTE = "sb_publishable_uGmrlDRP7Ls6fuhobe0NZQ_os7NWSE2";
+
+  let bancoCliente = null;
+  let usuarioCliente = null;
+  let perfilCliente = null;
+
+  function obterBancoClientesLigfood() {
+    if (bancoCliente) return bancoCliente;
+
+    if (!window.supabase || !window.supabase.createClient) {
+      console.error("LIGFOOD: biblioteca de autenticação indisponível.");
+      return null;
+    }
+
+    bancoCliente = window.supabase.createClient(
+      SUPABASE_URL_CLIENTE,
+      SUPABASE_CHAVE_PUBLICA_CLIENTE,
+      {
+        auth: {
+          storageKey: "ligfood-cliente-auth",
+          persistSession: true,
+          autoRefreshToken: true,
+          detectSessionInUrl: true
+        }
+      }
+    );
+
+    window.bancoClientesLigfood = bancoCliente;
+    return bancoCliente;
+  }
+
+  function mostrarMensagemClienteLigfood(mensagem, erro = false) {
+    const area = document.getElementById("cliente-conta-mensagem");
+    if (!area) return;
+    area.textContent = mensagem;
+    area.style.color = erro ? "#b42318" : "#168a45";
+  }
+
+  function mostrarEstadoContaClienteLigfood(usuario) {
+    const acesso = document.getElementById("cliente-conta-acesso");
+    const conectado = document.getElementById("cliente-conta-conectado");
+    const email = document.getElementById("cliente-conta-email");
+
+    if (acesso) acesso.style.display = usuario ? "none" : "block";
+    if (conectado) conectado.style.display = usuario ? "block" : "none";
+    if (email) email.textContent = usuario?.email || "";
+
+    if (!usuario) perfilCliente = null;
+  }
+
+  function preencherEnderecoSalvoLigfood(endereco) {
+    if (!endereco) return;
+
+    const partes = endereco.split(" | ");
+    const valores = {};
+
+    partes.forEach(parte => {
+      const posicao = parte.indexOf(":");
+      if (posicao < 0) return;
+      const chave = parte.slice(0, posicao).trim().toLowerCase();
+      valores[chave] = parte.slice(posicao + 1).trim();
+    });
+
+    const numero = partes.find(p => p.trim().toLowerCase().startsWith("nº "));
+    const complemento = valores["complemento"];
+
+    const campos = {
+      clienteRua: valores["rua"],
+      clienteNumero: numero ? numero.replace(/^nº\s*/i, "").trim() : "",
+      clienteBairro: valores["bairro"],
+      clienteComplemento: complemento || ""
+    };
+
+    Object.entries(campos).forEach(([id, valor]) => {
+      const campo = document.getElementById(id);
+      if (campo && valor && !campo.value) campo.value = valor;
+    });
+  }
+
+  async function carregarPerfilClienteLigfood(usuario) {
+    const banco = obterBancoClientesLigfood();
+    if (!banco || !usuario) return null;
+
+    const { data, error } = await banco
+      .from("clientes")
+      .select("id,nome,telefone,email,endereco")
+      .eq("auth_user_id", usuario.id)
+      .maybeSingle();
+
+    if (error) {
+      console.error("LIGFOOD: erro ao carregar perfil do cliente:", error);
+      return null;
+    }
+
+    perfilCliente = data || null;
+
+    if (perfilCliente) {
+      const nome = document.getElementById("clienteNome");
+      const telefone = document.getElementById("clienteTelefone");
+      if (nome && !nome.value) nome.value = perfilCliente.nome || "";
+      if (telefone && !telefone.value) telefone.value = perfilCliente.telefone || "";
+      preencherEnderecoSalvoLigfood(perfilCliente.endereco || "");
+    }
+
+    return perfilCliente;
+  }
+
+  async function atualizarSessaoClienteLigfood() {
+    const banco = obterBancoClientesLigfood();
+    if (!banco) return;
+
+    const { data, error } = await banco.auth.getSession();
+    if (error) {
+      console.error("LIGFOOD: erro ao consultar sessão do cliente:", error);
+      return;
+    }
+
+    usuarioCliente = data.session?.user || null;
+    mostrarEstadoContaClienteLigfood(usuarioCliente);
+
+    if (usuarioCliente) {
+      await carregarPerfilClienteLigfood(usuarioCliente);
+      mostrarMensagemClienteLigfood("Conta conectada. Seus dados serão aproveitados nos próximos pedidos.");
+    }
+  }
+
+  async function entrarClienteLigfood() {
+    const banco = obterBancoClientesLigfood();
+    const email = document.getElementById("cliente-conta-email-entrada")?.value.trim();
+    const senha = document.getElementById("cliente-conta-senha")?.value || "";
+    const botao = document.getElementById("cliente-conta-entrar");
+
+    if (!email || !senha) {
+      mostrarMensagemClienteLigfood("Informe seu e-mail e sua senha.", true);
+      return;
+    }
+
+    if (botao) {
+      botao.disabled = true;
+      botao.textContent = "ENTRANDO...";
+    }
+
+    try {
+      const { data, error } = await banco.auth.signInWithPassword({
+        email,
+        password: senha
+      });
+      if (error) throw error;
+
+      usuarioCliente = data.user;
+      mostrarEstadoContaClienteLigfood(usuarioCliente);
+      await carregarPerfilClienteLigfood(usuarioCliente);
+      mostrarMensagemClienteLigfood("Login realizado. Bem-vindo ao LIGFOOD!");
+    } catch (erro) {
+      console.error("LIGFOOD: erro no login do cliente:", erro);
+      mostrarMensagemClienteLigfood("Não foi possível entrar. Confira e-mail e senha.", true);
+    } finally {
+      if (botao) {
+        botao.disabled = false;
+        botao.textContent = "Entrar";
+      }
+    }
+  }
+
+  async function criarContaClienteLigfood() {
+    const banco = obterBancoClientesLigfood();
+    const email = document.getElementById("cliente-conta-email-entrada")?.value.trim();
+    const senha = document.getElementById("cliente-conta-senha")?.value || "";
+    const botao = document.getElementById("cliente-conta-criar");
+
+    if (!email || !senha) {
+      mostrarMensagemClienteLigfood("Informe seu e-mail e crie uma senha.", true);
+      return;
+    }
+
+    if (senha.length < 6) {
+      mostrarMensagemClienteLigfood("A senha precisa ter pelo menos 6 caracteres.", true);
+      return;
+    }
+
+    if (botao) {
+      botao.disabled = true;
+      botao.textContent = "CRIANDO...";
+    }
+
+    try {
+      const { data, error } = await banco.auth.signUp({
+        email,
+        password: senha,
+        options: {
+          emailRedirectTo: "https://gilrl687-eng.github.io/LIGFOOD-MARKTPLACE/"
+        }
+      });
+      if (error) throw error;
+
+      if (data.session && data.user) {
+        usuarioCliente = data.user;
+        mostrarEstadoContaClienteLigfood(usuarioCliente);
+        mostrarMensagemClienteLigfood("Conta criada e conectada. Complete seus dados no primeiro pedido.");
+      } else {
+        mostrarMensagemClienteLigfood("Conta criada! Confira seu e-mail e confirme o cadastro antes de entrar.");
+      }
+    } catch (erro) {
+      console.error("LIGFOOD: erro ao criar conta:", erro);
+      mostrarMensagemClienteLigfood("Não foi possível criar a conta. Confira o e-mail ou tente entrar.", true);
+    } finally {
+      if (botao) {
+        botao.disabled = false;
+        botao.textContent = "Criar conta";
+      }
+    }
+  }
+
+  async function sairContaClienteLigfood() {
+    const banco = obterBancoClientesLigfood();
+    if (!banco) return;
+
+    const { error } = await banco.auth.signOut();
+    if (error) {
+      console.error("LIGFOOD: erro ao sair da conta:", error);
+      mostrarMensagemClienteLigfood("Não foi possível sair da conta.", true);
+      return;
+    }
+
+    usuarioCliente = null;
+    perfilCliente = null;
+    mostrarEstadoContaClienteLigfood(null);
+    mostrarMensagemClienteLigfood("Você saiu da sua conta.");
+  }
+
+  async function salvarCadastroClienteLigfood(dados) {
+    const banco = obterBancoClientesLigfood();
+    if (!banco) throw new Error("A conexão da conta do cliente não está disponível.");
+
+    const { data: sessaoData, error: sessaoErro } = await banco.auth.getSession();
+    if (sessaoErro) throw sessaoErro;
+
+    const usuario = sessaoData.session?.user;
+    if (!usuario) throw new Error("Entre na sua conta antes de finalizar o pedido.");
+
+    const { data, error } = await banco.rpc("ligfood_salvar_meu_cadastro", {
+      p_dados: {
+        nome: dados.nome,
+        telefone: dados.telefone,
+        endereco: dados.endereco
+      }
+    });
+
+    if (error) throw error;
+    if (data === null || data === undefined) {
+      throw new Error("Não foi possível salvar o cadastro do cliente.");
+    }
+
+    usuarioCliente = usuario;
+    perfilCliente = {
+      id: data,
+      nome: dados.nome,
+      telefone: dados.telefone,
+      email: usuario.email,
+      endereco: dados.endereco
+    };
+
+    return Number(data);
+  }
+
+  function iniciarClientesLigfood() {
+    const banco = obterBancoClientesLigfood();
+    if (!banco) return;
+
+    document.getElementById("cliente-conta-entrar")
+      ?.addEventListener("click", entrarClienteLigfood);
+
+    document.getElementById("cliente-conta-criar")
+      ?.addEventListener("click", criarContaClienteLigfood);
+
+    document.getElementById("cliente-conta-sair")
+      ?.addEventListener("click", sairContaClienteLigfood);
+
+    document.getElementById("cliente-conta-senha")
+      ?.addEventListener("keydown", evento => {
+        if (evento.key === "Enter") entrarClienteLigfood();
+      });
+
+    atualizarSessaoClienteLigfood();
+
+    banco.auth.onAuthStateChange((evento, sessao) => {
+      usuarioCliente = sessao?.user || null;
+      mostrarEstadoContaClienteLigfood(usuarioCliente);
+
+      if (usuarioCliente) {
+        Promise.resolve().then(() => carregarPerfilClienteLigfood(usuarioCliente));
+      }
+    });
+  }
+
+  window.iniciarClientesLigfood = iniciarClientesLigfood;
+  window.salvarCadastroClienteLigfood = salvarCadastroClienteLigfood;
+  window.obterUsuarioClienteLigfood = () => usuarioCliente;
+})();
+
+/* =========================================================
+   FIM — AUTENTICAÇÃO E PERFIL DOS CLIENTES
+   ========================================================= */
