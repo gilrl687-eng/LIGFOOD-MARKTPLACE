@@ -552,7 +552,7 @@
           acoes.className = "acoes-pedido";
 
           // ETAPA 1 — Aceitou: confirmar chegada ao restaurante.
-          if (["received", "preparing"].includes(pedido.status) &&
+          if (["pending", "received", "preparing"].includes(pedido.status) &&
               !["chegou_restaurante", "saiu_para_entrega", "chegou_cliente", "entregue"].includes(etapa)) {
             const botao = document.createElement("button");
             botao.type = "button"; botao.className = "botao-status";
@@ -604,10 +604,7 @@
             cartao.append(campo, botao);
           }
           if (acoes.childElementCount) cartao.appendChild(acoes);
-          const respostaAceite = document.createElement("div");
-          respostaAceite.className = "resposta-entrega recusada";
-          respostaAceite.textContent = "Entrega recusada. O administrador poderá direcionar este pedido para outro entregador.";
-          cartao.appendChild(respostaAceite);
+
         }
         // FIM — RESPOSTA DO ENTREGADOR À SOLICITAÇÃO
         lista.appendChild(cartao);
