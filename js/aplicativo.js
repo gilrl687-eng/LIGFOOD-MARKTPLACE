@@ -2570,6 +2570,16 @@ async function carregarPedidosAdminLigfood(forcar = false) {
 
     const registros = pedidos || [];
 
+    // Buscar entregadores ativos para oferecer atribuição no painel Master.
+    const respostaEntregadores = await banco
+      .from("entregadores")
+      .select("id,nome,telefone,ativo,disponivel")
+      .eq("ativo", true)
+      .order("nome", { ascending: true });
+
+    if (respostaEntregadores.error) throw respostaEntregadores.error;
+    const entregadoresAtivos = respostaEntregadores.data || [];
+
     // Identificar pedidos pendentes que não estão
     // passando por uma atualização neste momento.
     const pendentes = registros.filter(pedido =>
@@ -2605,6 +2615,7 @@ async function carregarPedidosAdminLigfood(forcar = false) {
       [
         pedido.id,
         pedido.restaurante_id,
+        pedido.entregador_id,
         pedido.status,
         pedido.nome_cliente,
         pedido.telefone_cliente,
@@ -2805,6 +2816,46 @@ async function carregarPedidosAdminLigfood(forcar = false) {
           "Status: " + nomeStatusPedidoLigfood(pedido.status)
         ));
 
+        // Atribuição de entregador diretamente no cartão do pedido.
+        const areaAtribuicao = criarElementoLigfood("div", "atribuicao-entregador-master");
+        areaAtribuicao.style.cssText = "margin:12px 0;padding:12px;border:1px solid #dcebe0;border-radius:12px;background:#f7fbf8;display:grid;gap:8px;";
+        const rotuloAtribuicao = criarElementoLigfood("label", "", "🛵 Entregador responsável");
+        rotuloAtribuicao.style.cssText = "font-weight:800;color:#245238;font-size:13px;";
+        const seletorEntregador = document.createElement("select");
+        seletorEntregador.style.cssText = "width:100%;min-height:44px;padding:10px;border:1px solid #cbd8ce;border-radius:9px;background:#fff;font-size:14px;";
+        const opcaoVazia = document.createElement("option");
+        opcaoVazia.value = "";
+        opcaoVazia.textContent = "Sem entregador atribuído";
+        seletorEntregador.appendChild(opcaoVazia);
+
+        entregadoresAtivos.forEach(entregador => {
+          const opcao = document.createElement("option");
+          opcao.value = String(entregador.id);
+          opcao.textContent = (entregador.nome || "Entregador") +
+            (entregador.disponivel === true ? " — Disponível" : " — Indisponível");
+          seletorEntregador.appendChild(opcao);
+        });
+
+        seletorEntregador.value = pedido.entregador_id ? String(pedido.entregador_id) : "";
+        if (pedido.entregador_id && !entregadoresAtivos.some(e => String(e.id) === String(pedido.entregador_id))) {
+          const opcaoAtual = document.createElement("option");
+          opcaoAtual.value = String(pedido.entregador_id);
+          opcaoAtual.textContent = "Entregador atualmente atribuído (inativo)";
+          seletorEntregador.appendChild(opcaoAtual);
+          seletorEntregador.value = String(pedido.entregador_id);
+        }
+
+        const ajudaAtribuicao = criarElementoLigfood("small", "", pedido.entregador_id
+          ? "Este pedido já está vinculado a um entregador."
+          : "Escolha um entregador ativo para enviar o pedido à área dele.");
+        ajudaAtribuicao.style.cssText = "color:#66756b;line-height:1.4;";
+        rotuloAtribuicao.appendChild(seletorEntregador);
+        areaAtribuicao.append(rotuloAtribuicao, ajudaAtribuicao);
+        seletorEntregador.addEventListener("change", async () => {
+          await atribuirEntregadorPedidoLigfood(pedido.id, seletorEntregador.value, seletorEntregador, ajudaAtribuicao);
+        });
+        cartao.appendChild(areaAtribuicao);
+
         // Botões de atendimento.
         const acoes = criarElementoLigfood(
           "div",
@@ -2955,6 +3006,49 @@ async function alterarStatusPedidoLigfood(id, novoStatus) {
     idsPedidosEmAtualizacaoLigfood.delete(identificador);
 
     // Consultar novamente o estado verdadeiro do banco.
+    await carregarPedidosAdminLigfood(true);
+  }
+}
+
+
+// =========================================================
+// ATRIBUIR OU RETIRAR ENTREGADOR DE UM PEDIDO
+// =========================================================
+
+async function atribuirEntregadorPedidoLigfood(pedidoId, entregadorId, seletor, ajuda) {
+  const banco = obterBancoLigfood();
+  const identificador = String(pedidoId);
+  if (!banco || idsPedidosEmAtualizacaoLigfood.has(identificador)) return;
+
+  idsPedidosEmAtualizacaoLigfood.add(identificador);
+  seletor.disabled = true;
+  ajuda.textContent = "Salvando atribuição...";
+  ajuda.style.color = "#8a5a08";
+
+  try {
+    const { data, error } = await banco
+      .from("pedidos")
+      .update({ entregador_id: entregadorId ? Number(entregadorId) : null })
+      .eq("id", pedidoId)
+      .select("id,entregador_id")
+      .maybeSingle();
+
+    if (error) throw error;
+    if (!data) throw new Error("O banco não confirmou a atribuição.");
+
+    informarMasterLigfood(
+      entregadorId
+        ? "Entregador atribuído ao pedido #" + pedidoId + "."
+        : "Entregador retirado do pedido #" + pedidoId + "."
+    );
+
+    // A assinatura dos pedidos inclui entregador_id; a lista será redesenhada.
+    ultimoEstadoPedidosLigfood = "";
+  } catch (erro) {
+    console.error("Erro ao atribuir entregador:", erro);
+    alert(erro.message || "Não foi possível salvar a atribuição.");
+  } finally {
+    idsPedidosEmAtualizacaoLigfood.delete(identificador);
     await carregarPedidosAdminLigfood(true);
   }
 }
