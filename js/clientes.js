@@ -114,7 +114,22 @@
     });
   }
 
+  // MOSTRAR "MEUS PEDIDOS" SOMENTE PARA CLIENTE COM SESSÃO ATIVA.
+  // O acompanhamento continua protegido também na própria página acompanhar.html.
+  function atualizarAcessosPedidosClienteLigfood(usuario) {
+    const mostrar = Boolean(usuario);
+    const atalho = document.getElementById("atalho-meus-pedidos");
+    const link = document.getElementById("link-meus-pedidos");
+
+    [atalho, link].forEach(elemento => {
+      if (!elemento) return;
+      elemento.hidden = !mostrar;
+      elemento.style.display = mostrar ? "" : "none";
+    });
+  }
+
   function mostrarEstadoContaClienteLigfood(usuario) {
+    atualizarAcessosPedidosClienteLigfood(usuario);
     const acesso = document.getElementById("cliente-conta-acesso");
     const conectado = document.getElementById("cliente-conta-conectado");
     const email = document.getElementById("cliente-conta-email");
@@ -451,6 +466,9 @@
   }
 
   function iniciarClientesLigfood() {
+    // Por segurança visual, esconder os acessos até confirmar a sessão do cliente.
+    atualizarAcessosPedidosClienteLigfood(null);
+
     // A conta fica disponível pelo menu, sem exigir que o cliente inicie um pedido.
     ocultarAcessoClienteLigfood();
 
