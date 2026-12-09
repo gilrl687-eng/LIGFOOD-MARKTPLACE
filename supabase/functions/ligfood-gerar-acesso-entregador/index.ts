@@ -24,7 +24,7 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: HEADERS });
   if (req.method !== "POST") return json({ ok: false, erro: "Método não permitido." }, 405);
   try {
-    const token = (req.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "").trim();
+    const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "").trim();
     if (!token) return json({ ok: false, erro: "Sessão do Master não informada." }, 401);
     const { data: authData, error: authError } = await adminClient.auth.getUser(token);
     if (authError || !authData.user) return json({ ok: false, erro: "Sessão inválida ou expirada." }, 401);
@@ -39,7 +39,7 @@ Deno.serve(async (req: Request) => {
 
     const body = await req.json();
     const email = String(body?.email || "").trim().toLowerCase();
-    if (email.length > 254 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+    if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return json({ ok: false, erro: "Informe um e-mail válido." }, 400);
     }
 
