@@ -2934,7 +2934,12 @@ async function carregarPedidosAdminLigfood(forcar = false) {
         const rotuloAtribuicao = criarElementoLigfood("label", "", "🛵 Entregador responsável");
         rotuloAtribuicao.style.cssText = "font-weight:800;color:#245238;font-size:13px;";
         const seletorEntregador = document.createElement("select");
-        seletorEntregador.style.cssText = "width:100%;min-height:44px;padding:10px;border:1px solid #cbd8ce;border-radius:9px;background:#fff;font-size:14px;";
+        const pedidoBloqueadoParaAtribuicao = ["cancelled", "delivered"].includes(
+          String(pedido.status || "").toLowerCase()
+        );
+        seletorEntregador.disabled = pedidoBloqueadoParaAtribuicao;
+        seletorEntregador.style.cssText = "width:100%;min-height:44px;padding:10px;border:1px solid #cbd8ce;border-radius:9px;background:" +
+          (pedidoBloqueadoParaAtribuicao ? "#edf0ee" : "#fff") + ";font-size:14px;";
         const opcaoVazia = document.createElement("option");
         opcaoVazia.value = "";
         opcaoVazia.textContent = "Sem entregador atribuído";
@@ -2957,9 +2962,13 @@ async function carregarPedidosAdminLigfood(forcar = false) {
           seletorEntregador.value = String(pedido.entregador_id);
         }
 
-        const ajudaAtribuicao = criarElementoLigfood("small", "", pedido.entregador_id
-          ? "Este pedido já está vinculado a um entregador."
-          : "Escolha um entregador ativo para enviar o pedido à área dele.");
+        const ajudaAtribuicao = criarElementoLigfood("small", "", pedidoBloqueadoParaAtribuicao
+          ? (String(pedido.status).toLowerCase() === "cancelled"
+            ? "Pedido cancelado: não é permitido atribuir entregador."
+            : "Pedido entregue: não é permitido atribuir outro entregador.")
+          : pedido.entregador_id
+            ? "Este pedido já está vinculado a um entregador."
+            : "Escolha um entregador ativo para enviar o pedido à área dele.");
         ajudaAtribuicao.style.cssText = "color:#66756b;line-height:1.4;";
         rotuloAtribuicao.appendChild(seletorEntregador);
         areaAtribuicao.append(rotuloAtribuicao, ajudaAtribuicao);
@@ -3138,6 +3147,26 @@ async function atribuirEntregadorPedidoLigfood(pedidoId, entregadorId, seletor, 
   ajuda.style.color = "#8a5a08";
 
   try {
+    // Conferir o status atual antes de tentar atribuir ou retirar entregador.
+    // A proteção definitiva também será aplicada no banco de dados.
+    const { data: pedidoAtual, error: erroConsulta } = await banco
+      .from("pedidos")
+      .select("id,status")
+      .eq("id", pedidoId)
+      .maybeSingle();
+
+    if (erroConsulta) throw erroConsulta;
+    if (!pedidoAtual) throw new Error("Pedido não encontrado.");
+
+    const statusAtual = String(pedidoAtual.status || "").toLowerCase();
+    if (entregadorId && ["cancelled", "delivered"].includes(statusAtual)) {
+      throw new Error(
+        statusAtual === "cancelled"
+          ? "Este pedido está cancelado e não pode ser atribuído a um entregador."
+          : "Este pedido já foi entregue e não pode receber outro entregador."
+      );
+    }
+
     const { data, error } = await banco
       .from("pedidos")
       .update({
