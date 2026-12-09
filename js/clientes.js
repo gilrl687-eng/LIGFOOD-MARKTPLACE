@@ -400,10 +400,35 @@
     });
   }
 
+  async function preencherCheckoutClienteLigfood() {
+    const banco = obterBancoClientesLigfood();
+    if (!banco) return;
+    try {
+      const { data, error } = await banco.auth.getSession();
+      if (error) throw error;
+      const usuario = data?.session?.user;
+      if (!usuario) return;
+      const perfil = perfilCliente || await carregarPerfilClienteLigfood(usuario);
+      if (!perfil) return;
+      const campos = {
+        clienteNome: perfil.nome || "",
+        clienteTelefone: perfil.telefone || ""
+      };
+      Object.entries(campos).forEach(([id, valor]) => {
+        const campo = document.getElementById(id);
+        if (campo && !campo.value && valor) campo.value = valor;
+      });
+      preencherEnderecoSalvoLigfood(perfil.endereco || "");
+    } catch (erro) {
+      console.error("LIGFOOD: erro ao preencher dados salvos no checkout:", erro);
+    }
+  }
+
   window.iniciarClientesLigfood = iniciarClientesLigfood;
   window.solicitarAcessoClienteLigfood = solicitarAcessoClienteLigfood;
   window.salvarCadastroClienteLigfood = salvarCadastroClienteLigfood;
   window.obterUsuarioClienteLigfood = () => usuarioCliente;
+  window.preencherCheckoutClienteLigfood = preencherCheckoutClienteLigfood;
 })();
 
 /* =========================================================
