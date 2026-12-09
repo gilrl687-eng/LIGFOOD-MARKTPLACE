@@ -2363,39 +2363,86 @@ function prepararMenuMasterLigfood() {
     if (!banco) return;
     resumoMapa.textContent = "Atualizando posições...";
     try {
-      const [resLocais, resEntregadores] = await Promise.all([
+      const [resLocais, resEntregadores, resPedidos] = await Promise.all([
         banco.from("localizacoes_entregadores").select("entregador_id,latitude,longitude,precisao_metros,atualizado_em,online").eq("online", true),
-        banco.from("entregadores").select("id,nome,disponivel,ativo").eq("ativo", true).eq("disponivel", true).order("nome")
+        banco.from("entregadores").select("id,nome,disponivel,ativo").eq("ativo", true).order("nome"),
+        banco.from("pedidos").select("id,entregador_id,status,status_aceite_entregador,etapa_entrega,restaurante_id,criado_em").not("entregador_id", "is", null).order("criado_em", { ascending: false })
       ]);
       if (resLocais.error) throw resLocais.error;
       if (resEntregadores.error) throw resEntregadores.error;
-      const disponiveis = resEntregadores.data || [];
-      const nomes = new Map(disponiveis.map(e => [String(e.id), e]));
+      if (resPedidos.error) throw resPedidos.error;
+
+      // Considerar todos os entregadores ativos, inclusive quem está offline.
+      const entregadores = resEntregadores.data || [];
+      const nomes = new Map(entregadores.map(e => [String(e.id), e]));
+      const pedidosAtivos = (resPedidos.data || []).filter(p =>
+        p.entregador_id != null && !["delivered", "cancelled"].includes(String(p.status || "").toLowerCase())
+      );
+      const pedidosPorEntregador = new Map();
+      pedidosAtivos.forEach(p => {
+        const chave = String(p.entregador_id);
+        if (!pedidosPorEntregador.has(chave)) pedidosPorEntregador.set(chave, []);
+        pedidosPorEntregador.get(chave).push(p);
+      });
+
+      function situacaoEntregadorMaster(entregador) {
+        const pedidos = pedidosPorEntregador.get(String(entregador.id)) || [];
+        const pedido = pedidos[0];
+        if (pedido) {
+          const etapa = String(pedido.etapa_entrega || "");
+          if (pedido.status === "out_for_delivery" && etapa === "chegou_cliente") {
+            return { codigo: "entrega", titulo: "CHEGOU AO CLIENTE", detalhe: "Pedido #" + pedido.id, cor: "#2563eb", pedido };
+          }
+          if (pedido.status === "out_for_delivery") {
+            return { codigo: "entrega", titulo: "EM ROTA DE ENTREGA", detalhe: "Pedido #" + pedido.id, cor: "#2563eb", pedido };
+          }
+          if (pedido.status_aceite_entregador === "accepted") {
+            const etapaTexto = etapa === "chegou_restaurante" ? "No restaurante" : "Entrega aceita";
+            return { codigo: "entrega", titulo: "EM ATENDIMENTO", detalhe: etapaTexto + " • Pedido #" + pedido.id, cor: "#2563eb", pedido };
+          }
+          return { codigo: "chamado", titulo: "CHAMADO PARA ENTREGA", detalhe: "Aguardando resposta • Pedido #" + pedido.id, cor: "#d97706", pedido };
+        }
+        if (entregador.disponivel === true) {
+          return { codigo: "disponivel", titulo: "DISPONÍVEL", detalhe: "Aguardando novo pedido", cor: "#168a45", pedido: null };
+        }
+        return { codigo: "offline", titulo: "OFFLINE", detalhe: "Não está disponível para entregas", cor: "#667085", pedido: null };
+      }
+
       const locais = (resLocais.data || []).filter(p => nomes.has(String(p.entregador_id)) && Number.isFinite(Number(p.latitude)) && Number.isFinite(Number(p.longitude)));
       const agora = Date.now();
       const recentes = locais.filter(p => agora - new Date(p.atualizado_em).getTime() <= 120000);
-      resumoMapa.textContent = disponiveis.length + " entregador(es) disponível(is) • " + recentes.length + " com localização atualizada";
+      const situacoes = entregadores.map(e => ({ entregador: e, situacao: situacaoEntregadorMaster(e) }));
+      const totalDisponiveis = situacoes.filter(x => x.situacao.codigo === "disponivel").length;
+      const totalEmEntrega = situacoes.filter(x => x.situacao.codigo === "entrega").length;
+      const totalChamados = situacoes.filter(x => x.situacao.codigo === "chamado").length;
+      const totalOffline = situacoes.filter(x => x.situacao.codigo === "offline").length;
+      resumoMapa.textContent = totalDisponiveis + " disponíveis • " + totalEmEntrega + " em entrega • " + totalChamados + " chamados • " + totalOffline + " offline • " + recentes.length + " posições recentes";
+
       listaLocalizacoes.replaceChildren();
-      if (!disponiveis.length) {
-        listaLocalizacoes.textContent = "Nenhum entregador está disponível neste momento.";
+      if (!entregadores.length) {
+        listaLocalizacoes.textContent = "Nenhum entregador cadastrado e ativo.";
         entregadorAcompanhadoMaster = null;
       } else {
-        disponiveis.forEach(e => {
+        situacoes.forEach(({ entregador: e, situacao }) => {
           const pos = locais.find(p => String(p.entregador_id) === String(e.id));
           const fresco = Boolean(pos && agora - new Date(pos.atualizado_em).getTime() <= 120000);
           const cartao = criarElementoLigfood("div", "");
           cartao.dataset.entregadorId = String(e.id);
-          cartao.style.cssText = "padding:13px;border:1px solid #dce8df;border-left:5px solid " + (fresco ? "#168a45" : "#d97706") + ";border-radius:12px;background:#fff;transition:outline .15s;";
+          cartao.style.cssText = "padding:13px;border:1px solid #dce8df;border-left:5px solid " + situacao.cor + ";border-radius:12px;background:#fff;transition:outline .15s;";
           const nome = criarElementoLigfood("strong", "", "🛵 " + (e.nome || "Entregador"));
           nome.style.cssText = "display:block;font-size:16px;color:#173b25;";
-          const detalhe = criarElementoLigfood("span", "", !pos ? "Aguardando primeira localização" : (fresco ? "● " : "● ") + textoTempoLocalizacaoMaster(pos.atualizado_em));
-          detalhe.style.cssText = "display:block;margin-top:5px;font-size:13px;font-weight:600;color:" + (fresco ? "#168a45" : "#b45309") + ";";
+          const estado = criarElementoLigfood("span", "", situacao.titulo);
+          estado.style.cssText = "display:inline-block;margin-top:8px;padding:5px 9px;border-radius:20px;background:" + situacao.cor + "18;color:" + situacao.cor + ";font-size:11px;font-weight:900;letter-spacing:.3px;";
+          const detalhe = criarElementoLigfood("span", "", situacao.detalhe);
+          detalhe.style.cssText = "display:block;margin-top:6px;font-size:13px;font-weight:700;color:#34463a;";
+          const local = criarElementoLigfood("span", "", !pos ? "Localização indisponível" : (fresco ? "● GPS atualizado • " : "● GPS antigo • ") + textoTempoLocalizacaoMaster(pos.atualizado_em));
+          local.style.cssText = "display:block;margin-top:5px;font-size:12px;font-weight:600;color:" + (fresco ? "#168a45" : "#b45309") + ";";
           const botaoSeguir = criarElementoLigfood("button", "botao-secundario", "📍 Acompanhar no mapa");
           botaoSeguir.type = "button";
           botaoSeguir.disabled = !pos;
-          botaoSeguir.style.cssText = "margin-top:10px;min-height:40px;padding:8px 12px;border:1px solid #168a45;border-radius:9px;background:" + (pos ? "#edf8f0" : "#f2f4f7") + ";color:" + (pos ? "#126b36" : "#667085") + ";font-weight:700;";
+          botaoSeguir.style.cssText = "margin-top:10px;min-height:40px;padding:8px 12px;border:1px solid " + (pos ? "#168a45" : "#cbd5ce") + ";border-radius:9px;background:" + (pos ? "#edf8f0" : "#f2f4f7") + ";color:" + (pos ? "#126b36" : "#667085") + ";font-weight:700;";
           botaoSeguir.addEventListener("click", () => acompanharEntregadorNoMapaMaster(e.id));
-          cartao.append(nome, detalhe, botaoSeguir);
+          cartao.append(nome, estado, detalhe, local, botaoSeguir);
           listaLocalizacoes.appendChild(cartao);
         });
       }
@@ -2420,7 +2467,16 @@ function prepararMenuMasterLigfood() {
           fillColor: fresco ? "#22c55e" : "#f59e0b", fillOpacity: 0.9
         }).addTo(mapaLeafletMaster);
         const nomeSeguro = escaparHTMLLigfood(entregador.nome || "Entregador");
-        marcador.bindPopup("<strong>" + nomeSeguro + "</strong><br>" + textoTempoLocalizacaoMaster(p.atualizado_em) + (p.precisao_metros ? "<br>Precisão aproximada: " + Math.round(p.precisao_metros) + " m" : ""));
+        const situacao = situacaoEntregadorMaster(entregador);
+        marcador.setStyle({
+          color: fresco ? situacao.cor : "#b45309",
+          fillColor: situacao.cor,
+          fillOpacity: 0.9
+        });
+        marcador.bindPopup("<strong>" + nomeSeguro + "</strong><br><b>" + situacao.titulo + "</b>" +
+          (situacao.pedido ? "<br>Pedido #" + situacao.pedido.id : "") +
+          "<br>" + textoTempoLocalizacaoMaster(p.atualizado_em) +
+          (p.precisao_metros ? "<br>Precisão aproximada: " + Math.round(p.precisao_metros) + " m" : ""));
         marcador.on("click", () => acompanharEntregadorNoMapaMaster(p.entregador_id));
         marcadoresMapaMaster.set(String(p.entregador_id), marcador);
         pontos.push([Number(p.latitude), Number(p.longitude)]);
