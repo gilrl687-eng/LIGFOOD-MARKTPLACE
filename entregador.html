@@ -467,7 +467,8 @@
         // Eles só aparecem depois da primeira confirmação de saída.
         const dadosEntrega = document.createElement("div");
         dadosEntrega.className = "dados-entrega-confirmacao";
-        dadosEntrega.hidden = true;
+        // Manter os dados visíveis durante o trajeto e após a saída.
+        dadosEntrega.hidden = pedido.status !== "out_for_delivery" && pedido.status !== "delivered";
 
         const tituloDadosEntrega = document.createElement("div");
         tituloDadosEntrega.className = "dados-entrega-titulo";
@@ -546,48 +547,63 @@
           respostaAceite.textContent = "✓ Entrega aceita por você.";
           cartao.appendChild(respostaAceite);
 
-          // Depois de aceitar, aparecem os botões de andamento da entrega.
-          if (pedido.status === "preparing" || pedido.status === "out_for_delivery") {
-            const acoes = document.createElement("div");
-            acoes.className = "acoes-pedido";
-            const botaoStatus = document.createElement("button");
-            botaoStatus.type = "button";
-            botaoStatus.className = "botao-status";
-            if (pedido.status === "preparing") {
-              botaoStatus.textContent = "🛵 SAIR PARA ENTREGA";
-              let etapaConfirmacaoSaida = 0;
+          const etapa = pedido.etapa_entrega || "aguardando_entregador";
+          const acoes = document.createElement("div");
+          acoes.className = "acoes-pedido";
 
-              botaoStatus.addEventListener("click", function() {
-                if (etapaConfirmacaoSaida === 0) {
-                  const desejaSair = window.confirm(
-                    "TEM CERTEZA DE QUE DESEJA SAIR PARA ENTREGA?\\n\\n" +
-                    "Se continuar, os dados do cliente serão exibidos para você conferir o pedido com o restaurante.\\n\\n" +
-                    "Escolha CANCELAR para permanecer no restaurante."
-                  );
-
-                  if (!desejaSair) return;
-
-                  dadosEntrega.hidden = false;
-                  etapaConfirmacaoSaida = 1;
-                  botaoStatus.textContent = "✓ CONFIRMAR QUE ESTOU COM O PEDIDO";
-                  return;
-                }
-
-                // A segunda ação confirma que o entregador conferiu o nome e recebeu o pedido.
-                if (etapaConfirmacaoSaida === 1) {
-                  atualizarStatusEntrega(pedido.id, "out_for_delivery", botaoStatus);
-                }
-              });
-            } else {
-              botaoStatus.textContent = "✓ CONFIRMAR ENTREGA";
-              botaoStatus.addEventListener("click", function() {
-                atualizarStatusEntrega(pedido.id, "delivered", botaoStatus);
-              });
-            }
-            acoes.appendChild(botaoStatus);
-            cartao.appendChild(acoes);
+          // ETAPA 1 — Aceitou: confirmar chegada ao restaurante.
+          if (["received", "preparing"].includes(pedido.status) &&
+              !["chegou_restaurante", "saiu_para_entrega", "chegou_cliente", "entregue"].includes(etapa)) {
+            const botao = document.createElement("button");
+            botao.type = "button"; botao.className = "botao-status";
+            botao.textContent = "📍 CHEGUEI AO RESTAURANTE";
+            botao.addEventListener("click", () => registrarEtapaEntrega(pedido.id, "chegou_restaurante", botao));
+            acoes.appendChild(botao);
           }
-        } else if (aceite === "declined") {
+          // ETAPA 2 — No restaurante: confirmar que recebeu o pacote correto.
+          else if (pedido.status === "preparing" && etapa === "chegou_restaurante") {
+            const botao = document.createElement("button");
+            botao.type = "button"; botao.className = "botao-status";
+            botao.textContent = "🛵 SAIR PARA ENTREGA";
+            let conferiu = false;
+            botao.addEventListener("click", function() {
+              if (!conferiu) {
+                if (!window.confirm("CONFIRMAR SAÍDA PARA ENTREGA?\\n\\nOs dados do cliente serão exibidos para conferir o nome e o endereço.\\nCancele para permanecer no restaurante.")) return;
+                dadosEntrega.hidden = false;
+                conferiu = true;
+                botao.textContent = "✓ CONFIRMAR QUE ESTOU COM O PEDIDO";
+                return;
+              }
+              atualizarStatusEntrega(pedido.id, "out_for_delivery", botao);
+            });
+            acoes.appendChild(botao);
+          }
+          // ETAPA 3 — Chegada ao cliente.
+          else if (pedido.status === "out_for_delivery" && etapa === "saiu_para_entrega") {
+            const botao = document.createElement("button");
+            botao.type = "button"; botao.className = "botao-status";
+            botao.textContent = "📍 CHEGUEI AO CLIENTE";
+            botao.addEventListener("click", () => registrarEtapaEntrega(pedido.id, "chegou_cliente", botao));
+            acoes.appendChild(botao);
+          }
+          // ETAPA 4 — Validar os quatro últimos dígitos do telefone com o cliente.
+          else if (pedido.status === "out_for_delivery" && etapa === "chegou_cliente") {
+            const ajuda = document.createElement("p");
+            ajuda.className = "ajuda-aceite";
+            ajuda.textContent = "Peça ao cliente os quatro últimos dígitos do telefone cadastrado no LIGFOOD.";
+            cartao.appendChild(ajuda);
+            const campo = document.createElement("input");
+            campo.type = "text"; campo.inputMode = "numeric"; campo.maxLength = 4;
+            campo.placeholder = "4 últimos dígitos";
+            campo.setAttribute("aria-label", "Quatro últimos dígitos do telefone do cliente");
+            campo.style.cssText = "width:100%;padding:13px;border:1px solid #dce5dd;border-radius:10px;margin-top:8px;font-size:18px;letter-spacing:5px;text-align:center;";
+            const botao = document.createElement("button");
+            botao.type = "button"; botao.className = "botao-status";
+            botao.textContent = "✓ CONFIRMAR ENTREGA";
+            botao.addEventListener("click", () => confirmarEntregaPorTelefone(pedido.id, campo.value, botao, campo));
+            cartao.append(campo, botao);
+          }
+          if (acoes.childElementCount) cartao.appendChild(acoes);
           const respostaAceite = document.createElement("div");
           respostaAceite.className = "resposta-entrega recusada";
           respostaAceite.textContent = "Entrega recusada. O administrador poderá direcionar este pedido para outro entregador.";
@@ -652,6 +668,43 @@
         botao.textContent = textoOriginal;
       }
     }
+
+    // INÍCIO — REGISTRAR CHEGADAS DO ENTREGADOR
+    async function registrarEtapaEntrega(pedidoId, etapa, botao) {
+      if (!entregadorAtual || botao.disabled) return;
+      const original = botao.textContent;
+      botao.disabled = true; botao.textContent = "REGISTRANDO...";
+      try {
+        const { data, error } = await bancoEntregador.rpc("ligfood_registrar_etapa_entrega", { p_pedido_id: pedidoId, p_etapa: etapa });
+        if (error) throw error;
+        if (data !== true) throw new Error("O banco não confirmou esta etapa. Atualize e tente novamente.");
+        await carregarPedidos();
+      } catch (erro) {
+        console.error("Erro ao registrar etapa:", erro);
+        alert(erro.message || "Não foi possível registrar esta etapa.");
+        botao.disabled = false; botao.textContent = original;
+      }
+    }
+    // FIM — REGISTRAR CHEGADAS
+
+    // INÍCIO — VALIDAR CÓDIGO INFORMADO PELO CLIENTE
+    async function confirmarEntregaPorTelefone(pedidoId, codigo, botao, campo) {
+      const digitos = String(codigo || "").replace(/\D/g, "");
+      if (digitos.length !== 4) { alert("Digite os quatro últimos dígitos informados pelo cliente."); campo.focus(); return; }
+      if (!entregadorAtual || botao.disabled) return;
+      botao.disabled = true; botao.textContent = "VALIDANDO CÓDIGO...";
+      try {
+        const { data, error } = await bancoEntregador.rpc("ligfood_confirmar_entrega_por_telefone", { p_pedido_id: pedidoId, p_ultimos_digitos: digitos });
+        if (error) throw error;
+        if (data !== true) throw new Error("Código incorreto ou etapa ainda não autorizada. Confira os quatro dígitos com o cliente.");
+        await carregarPedidos();
+      } catch (erro) {
+        console.error("Erro ao confirmar entrega:", erro);
+        alert(erro.message || "Não foi possível confirmar a entrega.");
+        botao.disabled = false; botao.textContent = "✓ CONFIRMAR ENTREGA"; campo.value = ""; campo.focus();
+      }
+    }
+    // FIM — VALIDAR CÓDIGO
 
     function iniciarAtualizacaoAutomatica() {
       if (temporizadorPedidos) clearInterval(temporizadorPedidos);
