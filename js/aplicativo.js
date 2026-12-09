@@ -2301,6 +2301,36 @@ function prepararMenuMasterLigfood() {
   let marcadoresMapaMaster = new Map();
   let intervaloMapaMaster = null;
   let carregandoLeafletMaster = false;
+  // ID do entregador que o Master escolheu acompanhar no mapa.
+  let entregadorAcompanhadoMaster = null;
+
+  function textoTempoLocalizacaoMaster(data) {
+    const instante = new Date(data).getTime();
+    if (!Number.isFinite(instante)) return "Horário não informado";
+    const segundos = Math.max(0, Math.floor((Date.now() - instante) / 1000));
+    if (segundos < 60) return "Atualizada há " + segundos + " s";
+    const minutos = Math.floor(segundos / 60);
+    if (minutos < 60) return "Atualizada há " + minutos + (minutos === 1 ? " minuto" : " minutos");
+    const horas = Math.floor(minutos / 60);
+    if (horas < 24) return "Atualizada há " + horas + (horas === 1 ? " hora" : " horas");
+    return "Atualizada em " + new Date(data).toLocaleString("pt-BR");
+  }
+
+  function acompanharEntregadorNoMapaMaster(id) {
+    const chave = String(id);
+    const marcador = marcadoresMapaMaster.get(chave);
+    if (!marcador || !mapaLeafletMaster) {
+      resumoMapa.textContent = "Aguardando a próxima localização deste entregador...";
+      entregadorAcompanhadoMaster = chave;
+      return;
+    }
+    entregadorAcompanhadoMaster = chave;
+    mapaLeafletMaster.setView(marcador.getLatLng(), 17, { animate: true });
+    marcador.openPopup();
+    listaLocalizacoes.querySelectorAll("[data-entregador-id]").forEach(cartao => {
+      cartao.style.outline = cartao.dataset.entregadorId === chave ? "2px solid #168a45" : "none";
+    });
+  }
 
   function carregarBibliotecaMapaMaster() {
     return new Promise((resolve, reject) => {
@@ -2348,17 +2378,24 @@ function prepararMenuMasterLigfood() {
       listaLocalizacoes.replaceChildren();
       if (!disponiveis.length) {
         listaLocalizacoes.textContent = "Nenhum entregador está disponível neste momento.";
+        entregadorAcompanhadoMaster = null;
       } else {
         disponiveis.forEach(e => {
           const pos = locais.find(p => String(p.entregador_id) === String(e.id));
-          const fresco = pos && agora - new Date(pos.atualizado_em).getTime() <= 120000;
+          const fresco = Boolean(pos && agora - new Date(pos.atualizado_em).getTime() <= 120000);
           const cartao = criarElementoLigfood("div", "");
-          cartao.style.cssText = "padding:12px;border:1px solid #dce8df;border-left:5px solid " + (fresco ? "#168a45" : "#d97706") + ";border-radius:10px;background:#fff;";
-          const nome = criarElementoLigfood("strong", "", "🛵 " + e.nome);
-          nome.style.display = "block";
-          const detalhe = criarElementoLigfood("span", "", !pos ? "Aguardando primeira localização" : (fresco ? "● Localização atualizada" : "● Última posição recebida há mais de 2 minutos"));
-          detalhe.style.cssText = "display:block;margin-top:4px;font-size:13px;color:" + (fresco ? "#168a45" : "#b45309") + ";";
-          cartao.append(nome, detalhe);
+          cartao.dataset.entregadorId = String(e.id);
+          cartao.style.cssText = "padding:13px;border:1px solid #dce8df;border-left:5px solid " + (fresco ? "#168a45" : "#d97706") + ";border-radius:12px;background:#fff;transition:outline .15s;";
+          const nome = criarElementoLigfood("strong", "", "🛵 " + (e.nome || "Entregador"));
+          nome.style.cssText = "display:block;font-size:16px;color:#173b25;";
+          const detalhe = criarElementoLigfood("span", "", !pos ? "Aguardando primeira localização" : (fresco ? "● " : "● ") + textoTempoLocalizacaoMaster(pos.atualizado_em));
+          detalhe.style.cssText = "display:block;margin-top:5px;font-size:13px;font-weight:600;color:" + (fresco ? "#168a45" : "#b45309") + ";";
+          const botaoSeguir = criarElementoLigfood("button", "botao-secundario", "📍 Acompanhar no mapa");
+          botaoSeguir.type = "button";
+          botaoSeguir.disabled = !pos;
+          botaoSeguir.style.cssText = "margin-top:10px;min-height:40px;padding:8px 12px;border:1px solid #168a45;border-radius:9px;background:" + (pos ? "#edf8f0" : "#f2f4f7") + ";color:" + (pos ? "#126b36" : "#667085") + ";font-weight:700;";
+          botaoSeguir.addEventListener("click", () => acompanharEntregadorNoMapaMaster(e.id));
+          cartao.append(nome, detalhe, botaoSeguir);
           listaLocalizacoes.appendChild(cartao);
         });
       }
@@ -2382,13 +2419,25 @@ function prepararMenuMasterLigfood() {
           radius: 10, color: fresco ? "#126b36" : "#b45309", weight: 3,
           fillColor: fresco ? "#22c55e" : "#f59e0b", fillOpacity: 0.9
         }).addTo(mapaLeafletMaster);
-        marcador.bindPopup("<strong>" + escaparHTMLLigfood(entregador.nome) + "</strong><br>" + (fresco ? "Localização atualizada" : "Última posição há " + minutos + " min") + (p.precisao_metros ? "<br>Precisão aproximada: " + Math.round(p.precisao_metros) + " m" : ""));
+        const nomeSeguro = escaparHTMLLigfood(entregador.nome || "Entregador");
+        marcador.bindPopup("<strong>" + nomeSeguro + "</strong><br>" + textoTempoLocalizacaoMaster(p.atualizado_em) + (p.precisao_metros ? "<br>Precisão aproximada: " + Math.round(p.precisao_metros) + " m" : ""));
+        marcador.on("click", () => acompanharEntregadorNoMapaMaster(p.entregador_id));
         marcadoresMapaMaster.set(String(p.entregador_id), marcador);
         pontos.push([Number(p.latitude), Number(p.longitude)]);
       });
-      if (pontos.length === 1) mapaLeafletMaster.setView(pontos[0], 16);
-      else if (pontos.length > 1) mapaLeafletMaster.fitBounds(window.L.latLngBounds(pontos).pad(0.18), { maxZoom: 15 });
-      avisoMapa.textContent = "Pontos verdes: localização recente. Pontos amarelos: última posição com mais de 2 minutos. Se o entregador ficar indisponível, ele deixa de aparecer no mapa.";
+      if (entregadorAcompanhadoMaster && marcadoresMapaMaster.has(String(entregadorAcompanhadoMaster))) {
+        const marcadorSeguido = marcadoresMapaMaster.get(String(entregadorAcompanhadoMaster));
+        mapaLeafletMaster.setView(marcadorSeguido.getLatLng(), 17);
+        marcadorSeguido.openPopup();
+        listaLocalizacoes.querySelectorAll("[data-entregador-id]").forEach(cartao => {
+          cartao.style.outline = cartao.dataset.entregadorId === String(entregadorAcompanhadoMaster) ? "2px solid #168a45" : "none";
+        });
+      } else {
+        entregadorAcompanhadoMaster = null;
+        if (pontos.length === 1) mapaLeafletMaster.setView(pontos[0], 16);
+        else if (pontos.length > 1) mapaLeafletMaster.fitBounds(window.L.latLngBounds(pontos).pad(0.18), { maxZoom: 15 });
+      }
+      avisoMapa.textContent = "Toque em um marcador ou em “Acompanhar no mapa” para focar um entregador. O mapa atualiza a posição a cada 10 segundos. Pontos verdes são recentes; amarelos indicam posição com mais de 2 minutos.";
     } catch (erro) {
       console.error("Erro ao atualizar mapa dos entregadores:", erro);
       resumoMapa.textContent = "Não foi possível atualizar as localizações.";
