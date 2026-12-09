@@ -164,7 +164,7 @@
       mostrarMensagemClienteLigfood("Login realizado. Bem-vindo ao LIGFOOD!");
     } catch (erro) {
       console.error("LIGFOOD: erro no login do cliente:", erro);
-      mostrarMensagemClienteLigfood("Não foi possível entrar. Confira e-mail e senha.", true);
+      mostrarMensagemClienteLigfood("Falha no acesso: " + (erro?.message || "erro não identificado") + ". Confira os dados e tente novamente.", true);
     } finally {
       if (botao) {
         botao.disabled = false;
