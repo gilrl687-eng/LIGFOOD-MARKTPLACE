@@ -653,14 +653,12 @@ function mostrarCarrinhoLigfood() {
   finalizar.type = "button";
   finalizar.setAttribute("aria-label", "Finalizar pedido");
 
-  // SEGUNDA CAMADA DE SEGURANÇA: EVENTO DIRETO NO PRÓPRIO BOTÃO.
-  // O listener global também captura o clique; a trava evita execução duplicada.
+  // ÚNICO EVENTO DO BOTÃO: NÃO DESABILITAR ANTES DE VERIFICAR A SESSÃO.
   finalizar.onclick = async function(evento) {
     evento.preventDefault();
 
     if (finalizar.dataset.ligfoodProcessando === "true") return;
     finalizar.dataset.ligfoodProcessando = "true";
-    finalizar.disabled = true;
     finalizar.textContent = "ABRINDO FINALIZAÇÃO...";
 
     try {
@@ -670,7 +668,6 @@ function mostrarCarrinhoLigfood() {
       alert("Não foi possível iniciar a finalização. Tente novamente.");
     } finally {
       finalizar.dataset.ligfoodProcessando = "false";
-      finalizar.disabled = false;
       finalizar.textContent = "FINALIZAR PEDIDO";
     }
   };
@@ -801,10 +798,25 @@ async function finalizarPedidoLigfood() {
 
   // PRIMEIRO EXIGIR QUE O CLIENTE ENTRE OU CRIE UMA CONTA.
   // ASSIM A TELA DE CADASTRO ABRE ANTES DE PEDIR OS DADOS DA ENTREGA.
+  // GARANTIR A INICIALIZAÇÃO DA CONTA DO CLIENTE NO MOMENTO DO CHECKOUT.
+  if (
+    !window.bancoClientesLigfood &&
+    typeof window.iniciarClientesLigfood === "function"
+  ) {
+    try {
+      window.iniciarClientesLigfood();
+    } catch (erroInicializacaoCliente) {
+      console.error("LIGFOOD: erro ao iniciar a conta do cliente:", erroInicializacaoCliente);
+    }
+  }
+
   const bancoAutenticadoCliente = window.bancoClientesLigfood;
 
   if (!bancoAutenticadoCliente) {
-    alert("Não foi possível carregar a conta do cliente. Atualize a página e tente novamente.");
+    if (typeof window.solicitarAcessoClienteLigfood === "function") {
+      window.solicitarAcessoClienteLigfood();
+    }
+    alert("A conexão da conta do cliente não foi iniciada. A tela de acesso foi aberta; tente novamente.");
     return;
   }
 
@@ -8274,31 +8286,7 @@ function iniciarAplicativoLigfood() {
   console.log("LIGFOOD Marketplace iniciado.");
 }
 
-// O clique de finalização agora é registrado diretamente no botão ao criá-lo.
-// CAPTURAR O CLIQUE DE FINALIZAÇÃO ANTES DE OUTROS ELEMENTOS DA PÁGINA.
-document.addEventListener("click", async function(evento) {
-  const botao = evento.target?.closest?.(".botao-finalizar-pedido");
-  if (!botao) return;
-
-  evento.preventDefault();
-  evento.stopImmediatePropagation();
-
-  if (botao.dataset.ligfoodProcessando === "true") return;
-  botao.dataset.ligfoodProcessando = "true";
-  botao.disabled = true;
-
-  try {
-    console.log("LIGFOOD: clique em FINALIZAR PEDIDO capturado.");
-    await finalizarPedidoLigfood();
-  } catch (erroInesperado) {
-    console.error("LIGFOOD: erro inesperado ao finalizar:", erroInesperado);
-    alert("Não foi possível iniciar a finalização. Atualize a página e tente novamente.");
-  } finally {
-    botao.dataset.ligfoodProcessando = "false";
-    botao.disabled = false;
-  }
-}, true);
-
+// A finalização é tratada exclusivamente pelo evento direto do botão.
 if (document.readyState === "loading") {
   document.addEventListener(
     "DOMContentLoaded",
