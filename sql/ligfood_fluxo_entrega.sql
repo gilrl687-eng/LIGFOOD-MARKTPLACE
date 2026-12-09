@@ -125,6 +125,65 @@ grant execute on function public.ligfood_registrar_etapa_entrega(bigint,text) to
 -- FIM — REGISTRAR CHEGADAS
 
 
+-- INÍCIO — CONFIRMAR SAÍDA DO ENTREGADOR SEM DEPENDER DO STATUS DE PREPARAÇÃO
+-- A atribuição do Master e o aceite do entregador liberam o fluxo.
+-- O entregador só confirma a saída depois de registrar a chegada ao restaurante.
+create or replace function public.ligfood_confirmar_saida_entrega(
+  p_pedido_id bigint
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = public, auth
+as $
+declare
+  v_entregador_id bigint;
+  v_status text;
+  v_etapa text;
+begin
+  if auth.uid() is null then
+    return false;
+  end if;
+
+  select e.id into v_entregador_id
+  from public.entregadores e
+  where e.auth_user_id = auth.uid()
+    and e.ativo = true
+  limit 1;
+
+  if v_entregador_id is null then
+    return false;
+  end if;
+
+  select p.status, p.etapa_entrega
+    into v_status, v_etapa
+  from public.pedidos p
+  where p.id = p_pedido_id
+    and p.entregador_id = v_entregador_id
+    and p.status_aceite_entregador = 'accepted'
+  for update;
+
+  if not found
+     or v_status not in ('pending','received','preparing')
+     or v_etapa <> 'chegou_restaurante' then
+    return false;
+  end if;
+
+  update public.pedidos
+  set status = 'out_for_delivery'
+  where id = p_pedido_id
+    and entregador_id = v_entregador_id
+    and status in ('pending','received','preparing');
+
+  return found;
+end;
+$;
+
+revoke all on function public.ligfood_confirmar_saida_entrega(bigint) from public;
+revoke all on function public.ligfood_confirmar_saida_entrega(bigint) from anon;
+grant execute on function public.ligfood_confirmar_saida_entrega(bigint) to authenticated;
+-- FIM — CONFIRMAR SAÍDA INDEPENDENTE DO PREPARO
+
 -- INÍCIO — VALIDAR OS QUATRO ÚLTIMOS DÍGITOS DO TELEFONE
 -- A comparação acontece no banco. O entregador nunca recebe o telefone.
 create or replace function public.ligfood_confirmar_entrega_por_telefone(
