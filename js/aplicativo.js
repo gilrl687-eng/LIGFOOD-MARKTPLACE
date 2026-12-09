@@ -784,8 +784,36 @@ async function finalizarPedidoLigfood() {
     return;
   }
 
-  // PRIMEIRO CONFERIR OS DADOS DE ENTREGA.
-  // O CLIENTE DEVE SABER O QUE ESTÁ FALTANDO ANTES DO LOGIN.
+  // PRIMEIRO EXIGIR QUE O CLIENTE ENTRE OU CRIE UMA CONTA.
+  // ASSIM A TELA DE CADASTRO ABRE ANTES DE PEDIR OS DADOS DA ENTREGA.
+  const bancoAutenticadoCliente = window.bancoClientesLigfood;
+
+  if (!bancoAutenticadoCliente) {
+    alert("Não foi possível carregar a conta do cliente. Atualize a página e tente novamente.");
+    return;
+  }
+
+  let sessaoAtual;
+  try {
+    const respostaSessao = await bancoAutenticadoCliente.auth.getSession();
+    if (respostaSessao.error) throw respostaSessao.error;
+    sessaoAtual = respostaSessao.data;
+  } catch (erroSessaoAtual) {
+    console.error("LIGFOOD: erro ao verificar a conta do cliente:", erroSessaoAtual);
+    alert("Não foi possível verificar sua conta. Verifique sua conexão e tente novamente.");
+    return;
+  }
+
+  if (!sessaoAtual?.session?.user) {
+    if (typeof window.solicitarAcessoClienteLigfood === "function") {
+      window.solicitarAcessoClienteLigfood();
+    } else {
+      alert("Para finalizar seu pedido, entre ou crie sua conta LIGFOOD.");
+    }
+    return;
+  }
+
+  // COM A CONTA CONECTADA, CONFERIR OS DADOS PARA ENTREGA.
   const campoNome = document.getElementById("clienteNome");
   const campoTelefone = document.getElementById("clienteTelefone");
   const campoRua = document.getElementById("clienteRua");
@@ -812,8 +840,8 @@ async function finalizarPedidoLigfood() {
 
   if (camposFaltando.length > 0) {
     alert(
-      "Antes de finalizar, preencha estes campos:\n\n• " +
-      camposFaltando.join("\n• ")
+      "Sua conta está conectada. Antes de enviar o pedido, preencha estes campos:\\n\\n• " +
+      camposFaltando.join("\\n• ")
     );
 
     const primeiroCampo = [
@@ -824,35 +852,6 @@ async function finalizarPedidoLigfood() {
     if (primeiroCampo) {
       primeiroCampo.focus();
       primeiroCampo.scrollIntoView({ behavior: "smooth", block: "center" });
-    }
-    return;
-  }
-
-  // DEPOIS DE CONFERIR OS DADOS, EXIGIR LOGIN/CADASTRO.
-  // O CLIENTE CONTINUA LIVRE PARA NAVEGAR SEM CONTA.
-  const bancoAutenticadoCliente = window.bancoClientesLigfood;
-
-  if (!bancoAutenticadoCliente) {
-    alert("Não foi possível carregar a conta do cliente. Atualize a página e tente novamente.");
-    return;
-  }
-
-  let sessaoAtual;
-  try {
-    const respostaSessao = await bancoAutenticadoCliente.auth.getSession();
-    if (respostaSessao.error) throw respostaSessao.error;
-    sessaoAtual = respostaSessao.data;
-  } catch (erroSessaoAtual) {
-    console.error("LIGFOOD: erro ao verificar a conta do cliente:", erroSessaoAtual);
-    alert("Não foi possível verificar sua conta. Verifique sua conexão e tente novamente.");
-    return;
-  }
-
-  if (!sessaoAtual?.session?.user) {
-    if (typeof window.solicitarAcessoClienteLigfood === "function") {
-      window.solicitarAcessoClienteLigfood();
-    } else {
-      alert("Para finalizar seu pedido, entre ou crie sua conta LIGFOOD.");
     }
     return;
   }
