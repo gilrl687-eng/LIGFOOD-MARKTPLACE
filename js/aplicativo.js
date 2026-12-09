@@ -646,10 +646,14 @@ function mostrarCarrinhoLigfood() {
   );
 
   finalizar.type = "button";
-  finalizar.addEventListener(
-    "click",
-    finalizarPedidoLigfood
-  );
+  finalizar.addEventListener("click", async () => {
+    try {
+      await finalizarPedidoLigfood();
+    } catch (erroInesperado) {
+      console.error("LIGFOOD: falha inesperada ao finalizar o pedido:", erroInesperado);
+      alert("Ocorreu um problema ao iniciar a finalização. Confira os dados e tente novamente.");
+    }
+  });
 
   painel.appendChild(finalizar);
 
@@ -755,17 +759,7 @@ function adicionarProdutoLigfood(produto, restaurante) {
 
 
 /* =========================================================
-   BLOCO 7 — ENVIAR PEDIDO PARA O SUPABASE
-   INÍCIO
-   ========================================================= */
-
-
-/* =========================================================
-   LIGFOOD — FINALIZAÇÃO SEGURA DO PEDIDO
-   INÍCIO
-   ========================================================= */
-
-async function finalizarPedidoLigfood() {
+   BLOCO 7 — ENVIAR PEDIDO PARA O SUPABASEasync function finalizarPedidoLigfood() {
   const banco = obterBancoLigfood();
 
   if (!banco) {
@@ -781,8 +775,52 @@ async function finalizarPedidoLigfood() {
     return;
   }
 
-  // EXIGIR LOGIN/CADASTRO SOMENTE NESTE MOMENTO:
-  // o cliente pode navegar e montar o carrinho sem criar conta.
+  // PRIMEIRO CONFERIR OS DADOS DE ENTREGA.
+  // O CLIENTE DEVE SABER O QUE ESTÁ FALTANDO ANTES DO LOGIN.
+  const campoNome = document.getElementById("clienteNome");
+  const campoTelefone = document.getElementById("clienteTelefone");
+  const campoRua = document.getElementById("clienteRua");
+  const campoNumero = document.getElementById("clienteNumero");
+  const campoBairro = document.getElementById("clienteBairro");
+  const campoPagamento = document.getElementById("clientePagamento");
+
+  const nome = campoNome?.value.trim() || "";
+  const telefone = campoTelefone?.value.trim() || "";
+  const rua = campoRua?.value.trim() || "";
+  const numero = campoNumero?.value.trim() || "";
+  const bairro = campoBairro?.value.trim() || "";
+  const complemento = document.getElementById("clienteComplemento")?.value.trim() || "";
+  const pagamento = campoPagamento?.value || "";
+  const observacoes = document.getElementById("clienteObservacoes")?.value.trim() || "";
+
+  const camposFaltando = [];
+  if (!nome) camposFaltando.push("nome completo");
+  if (!telefone) camposFaltando.push("telefone");
+  if (!rua) camposFaltando.push("rua ou avenida");
+  if (!numero) camposFaltando.push("número");
+  if (!bairro) camposFaltando.push("bairro");
+  if (!pagamento) camposFaltando.push("forma de pagamento");
+
+  if (camposFaltando.length > 0) {
+    alert(
+      "Antes de finalizar, preencha estes campos:\n\n• " +
+      camposFaltando.join("\n• ")
+    );
+
+    const primeiroCampo = [
+      campoNome, campoTelefone, campoRua,
+      campoNumero, campoBairro, campoPagamento
+    ].find(campo => campo && !campo.value.trim());
+
+    if (primeiroCampo) {
+      primeiroCampo.focus();
+      primeiroCampo.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+    return;
+  }
+
+  // DEPOIS DE CONFERIR OS DADOS, EXIGIR LOGIN/CADASTRO.
+  // O CLIENTE CONTINUA LIVRE PARA NAVEGAR SEM CONTA.
   const bancoAutenticadoCliente = window.bancoClientesLigfood;
 
   if (!bancoAutenticadoCliente) {
@@ -790,12 +828,14 @@ async function finalizarPedidoLigfood() {
     return;
   }
 
-  const { data: sessaoAtual, error: erroSessaoAtual } =
-    await bancoAutenticadoCliente.auth.getSession();
-
-  if (erroSessaoAtual) {
+  let sessaoAtual;
+  try {
+    const respostaSessao = await bancoAutenticadoCliente.auth.getSession();
+    if (respostaSessao.error) throw respostaSessao.error;
+    sessaoAtual = respostaSessao.data;
+  } catch (erroSessaoAtual) {
     console.error("LIGFOOD: erro ao verificar a conta do cliente:", erroSessaoAtual);
-    alert("Não foi possível verificar sua conta. Tente novamente.");
+    alert("Não foi possível verificar sua conta. Verifique sua conexão e tente novamente.");
     return;
   }
 
@@ -805,22 +845,6 @@ async function finalizarPedidoLigfood() {
     } else {
       alert("Para finalizar seu pedido, entre ou crie sua conta LIGFOOD.");
     }
-    return;
-  }
-
-  // BUSCAR DADOS DO CLIENTE APÓS A AUTENTICAÇÃO
-  const nome = document.getElementById("clienteNome")?.value.trim();
-  const telefone = document.getElementById("clienteTelefone")?.value.trim();
-  const rua = document.getElementById("clienteRua")?.value.trim();
-  const numero = document.getElementById("clienteNumero")?.value.trim();
-  const bairro = document.getElementById("clienteBairro")?.value.trim();
-  const complemento = document.getElementById("clienteComplemento")?.value.trim();
-  const pagamento = document.getElementById("clientePagamento")?.value;
-  const observacoes = document.getElementById("clienteObservacoes")?.value.trim();
-
-  // CONFERIR PREENCHIMENTO
-  if (!nome || !telefone || !rua || !numero || !bairro || !pagamento) {
-    alert("Preencha nome, telefone, endereço e forma de pagamento.");
     return;
   }
 
@@ -941,6 +965,19 @@ async function finalizarPedidoLigfood() {
 
   } catch (erro) {
     console.error("Erro ao enviar pedido:", erro);
+
+    alert(
+      "Não foi possível enviar o pedido. Verifique sua conexão e tente novamente."
+    );
+
+    // LIBERAR BOTÃO PARA NOVA TENTATIVA
+    if (botao) {
+      botao.disabled = false;
+      botao.textContent = "FINALIZAR PEDIDO";
+    }
+  }
+}
+rro);
 
     alert(
       "Não foi possível enviar o pedido. Verifique sua conexão e tente novamente."
