@@ -561,7 +561,7 @@
             acoes.appendChild(botao);
           }
           // ETAPA 2 — No restaurante: confirmar que recebeu o pacote correto.
-          else if (pedido.status === "preparing" && etapa === "chegou_restaurante") {
+          else if (["pending", "received", "preparing"].includes(pedido.status) && etapa === "chegou_restaurante") {
             const botao = document.createElement("button");
             botao.type = "button"; botao.className = "botao-status";
             botao.textContent = "🛵 SAIR PARA ENTREGA";
@@ -574,7 +574,7 @@
                 botao.textContent = "✓ CONFIRMAR QUE ESTOU COM O PEDIDO";
                 return;
               }
-              atualizarStatusEntrega(pedido.id, "out_for_delivery", botao);
+              confirmarSaidaEntrega(pedido.id, botao);
             });
             acoes.appendChild(botao);
           }
@@ -646,6 +646,28 @@
       }
     }
     // FIM — ACEITAR OU RECUSAR UMA ENTREGA
+
+    // INÍCIO — CONFIRMAR SAÍDA SEM DEPENDER DO PREPARO DO MASTER
+    async function confirmarSaidaEntrega(pedidoId, botao) {
+      if (!entregadorAtual || botao.disabled) return;
+      const original = botao.textContent;
+      botao.disabled = true;
+      botao.textContent = "CONFIRMANDO SAÍDA...";
+      try {
+        const { data, error } = await bancoEntregador.rpc("ligfood_confirmar_saida_entrega", {
+          p_pedido_id: pedidoId
+        });
+        if (error) throw error;
+        if (data !== true) throw new Error("Não foi possível confirmar a saída. Confira se você já chegou ao restaurante e se o pedido continua atribuído a você.");
+        await carregarPedidos();
+      } catch (erro) {
+        console.error("Erro ao confirmar saída:", erro);
+        alert(erro.message || "Não foi possível confirmar a saída para entrega.");
+        botao.disabled = false;
+        botao.textContent = original;
+      }
+    }
+    // FIM — CONFIRMAR SAÍDA INDEPENDENTE DO PREPARO
 
     // Atualiza somente o status permitido pelo procedimento seguro do banco.
     async function atualizarStatusEntrega(pedidoId, novoStatus, botao) {
