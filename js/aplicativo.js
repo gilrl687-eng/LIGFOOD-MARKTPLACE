@@ -2049,14 +2049,17 @@ function prepararMenuMasterLigfood() {
       if (resultado.error) {
         let detalhe = resultado.error.message || "Não foi possível concluir o cadastro.";
         try {
-          const resposta = await resultado.error.context?.json?.();
-          if (resposta?.error) detalhe = resposta.error;
+          const resposta = await resultado.error.context?.clone?.().json?.();
+          if (resposta?.erro) detalhe = resposta.erro;
+          else if (resposta?.error) detalhe = resposta.error;
           else if (resposta?.message) detalhe = resposta.message;
         } catch (_) {}
         throw new Error(detalhe);
       }
-      if (!data?.success) throw new Error(data?.error || data?.message || "O servidor não confirmou o cadastro.");
-      mensagem.textContent = data.message || "Entregador cadastrado. Confira se o convite chegou ao e-mail informado.";
+      if (!(data?.ok || data?.success)) {
+        throw new Error(data?.erro || data?.error || data?.message || "O servidor não confirmou o cadastro.");
+      }
+      mensagem.textContent = data.mensagem || data.message || "Entregador cadastrado. Confira se o convite chegou ao e-mail informado.";
       mensagem.style.color = "#16703a";
       formularioEntregador.reset();
     } catch (erro) {
