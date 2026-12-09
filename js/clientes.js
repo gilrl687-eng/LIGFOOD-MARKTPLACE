@@ -545,6 +545,7 @@
   window.solicitarAcessoClienteLigfood = solicitarAcessoClienteLigfood;
   window.salvarCadastroClienteLigfood = salvarCadastroClienteLigfood;
   window.obterUsuarioClienteLigfood = () => usuarioCliente;
+  window.obterPerfilClienteLigfood = () => perfilCliente;
   window.preencherCheckoutClienteLigfood = preencherCheckoutClienteLigfood;
 })();
 
