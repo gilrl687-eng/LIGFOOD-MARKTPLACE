@@ -730,7 +730,8 @@ textarea {
 }
 
 body.master-aberto #inicio,
-body.master-aberto #rodape {
+body.master-aberto #rodape,
+body.master-aberto #acompanhamento-pedidos-ligfood {
     display: none !important;
 }
 
