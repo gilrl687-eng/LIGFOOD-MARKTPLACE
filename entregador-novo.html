@@ -155,6 +155,15 @@ body.mapa-expandido .mapa-reservado{height:min(62vh,560px)}
 .painel-disponibilidade{margin-top:20px;padding:18px 20px;border-radius:18px;box-shadow:0 8px 22px #123c2b20;position:relative}.botao-disp{min-height:46px}.rodape{padding-bottom:8px}
 @media(max-width:700px){.topo{padding:15px 14px}.principal{margin:17px auto;padding:0 12px 25px}.grade-indicadores{gap:7px}.indicador{padding:12px 9px}.indicador-numero{font-size:23px}.mapa-reservado{height:220px}.mapa-cabecalho h2{font-size:17px}.navegacao-entregas{gap:6px}.aba-entregas{padding:13px 5px;font-size:10px}.lista-pedidos{grid-template-columns:1fr}.pedido{padding:15px}.pedido-cliente{font-size:21px}.pedido-endereco{font-size:17px}.painel-disponibilidade{padding:15px;gap:12px}}
 @media(max-width:370px){.grade-indicadores{grid-template-columns:1fr 1fr}.grade-indicadores .indicador:last-child{grid-column:1/-1}}
+/* INÍCIO — STATUS DO COMPARTILHAMENTO GPS */
+.gps-status{display:flex;align-items:center;gap:11px;margin-top:13px;padding:12px 14px;background:#f5f8f5;border:1px solid #e1e9e2;border-radius:12px}
+.gps-indicador{width:12px;height:12px;flex:0 0 12px;border-radius:50%;background:#9aa59d;box-shadow:0 0 0 4px #9aa59d20}
+.gps-indicador.ativo{background:#20a957;box-shadow:0 0 0 4px #20a95720}
+.gps-indicador.erro{background:#d9534f;box-shadow:0 0 0 4px #d9534f20}
+.gps-status strong{display:block;color:#244632;font-size:12px}
+.gps-status small{display:block;color:#718078;font-size:11px;line-height:1.4;margin-top:3px}
+/* FIM — STATUS DO COMPARTILHAMENTO GPS */
+
 /* FIM — NOVA EXPERIÊNCIA VISUAL DO ENTREGADOR */
 
 </style>
@@ -261,6 +270,10 @@ body.mapa-expandido .mapa-reservado{height:min(62vh,560px)}
           <div class="mapa-pino">📍</div>
           <div class="mapa-legenda">O mapa aparecerá aqui quando a navegação for integrada.</div>
         </div>
+        <div id="gps-status" class="gps-status" role="status" aria-live="polite">
+          <span id="gps-indicador" class="gps-indicador"></span>
+          <div><strong id="gps-titulo">Localização desligada</strong><small id="gps-detalhe">Ative sua disponibilidade para compartilhar sua posição com o Master.</small></div>
+        </div>
         <div class="mapa-controles"><button id="botao-ampliar-mapa" class="mapa-expandir" type="button">⛶ AMPLIAR MAPA</button></div>
       </section>
       <!-- FIM — ÁREA RESERVADA PARA O MAPA DE ENTREGAS -->
@@ -337,6 +350,11 @@ body.mapa-expandido .mapa-reservado{height:min(62vh,560px)}
     let pedidosAtuais = [];
     let temporizadorPedidos = null;
     let processando = false;
+    // INÍCIO — CONTROLE DO GPS AO VIVO
+    let observadorGPS = null;
+    let ultimaGravacaoGPS = 0;
+    let gravandoGPS = false;
+    // FIM — CONTROLE DO GPS AO VIVO
 
     function mostrarMensagem(texto, tipo) {
       const campo = el("mensagem-acesso");
@@ -489,10 +507,105 @@ body.mapa-expandido .mapa-reservado{height:min(62vh,560px)}
       el("nome-entregador").textContent = entregadorAtual.nome || "Entregador";
       atualizarDisponibilidadeVisual();
       mostrarPainel();
+      if (entregadorAtual.disponivel === true) {
+        try { await iniciarCompartilhamentoGPS(); }
+        catch (erroGPS) { console.warn("GPS aguardando autorização ou sinal:", erroGPS); }
+      }
       await carregarPedidos();
       iniciarAtualizacaoAutomatica();
     }
     /* FIM — VALIDAR CADASTRO */
+
+
+    // INÍCIO — COMPARTILHAR GPS COM O MASTER
+    function atualizarStatusGPS(titulo, detalhe, estado = "") {
+      el("gps-titulo").textContent = titulo;
+      el("gps-detalhe").textContent = detalhe;
+      el("gps-indicador").className = "gps-indicador" + (estado ? " " + estado : "");
+    }
+
+    async function gravarPosicaoGPS(posicao) {
+      if (!entregadorAtual || !entregadorAtual.disponivel || gravandoGPS) return;
+      const agora = Date.now();
+      if (agora - ultimaGravacaoGPS < 8000) return;
+      gravandoGPS = true;
+      try {
+        const coords = posicao.coords;
+        const registro = {
+          entregador_id: entregadorAtual.id,
+          latitude: coords.latitude,
+          longitude: coords.longitude,
+          precisao_metros: coords.accuracy ?? null,
+          direcao_graus: coords.heading ?? null,
+          velocidade_m_s: coords.speed ?? null,
+          online: true,
+          atualizado_em: new Date().toISOString()
+        };
+        const { error } = await bancoEntregador
+          .from("localizacoes_entregadores")
+          .upsert(registro, { onConflict: "entregador_id" });
+        if (error) throw error;
+        ultimaGravacaoGPS = agora;
+        atualizarStatusGPS("Localização compartilhada", "O Master já pode acompanhar sua posição.", "ativo");
+      } catch (erro) {
+        console.error("Erro ao enviar localização GPS:", erro);
+        atualizarStatusGPS("Não foi possível compartilhar a localização", "Confira sua conexão e tente novamente.", "erro");
+      } finally {
+        gravandoGPS = false;
+      }
+    }
+
+    function pararObservadorGPS() {
+      if (observadorGPS !== null && navigator.geolocation) navigator.geolocation.clearWatch(observadorGPS);
+      observadorGPS = null;
+    }
+
+    function solicitarPosicaoInicial() {
+      return new Promise((resolve, reject) => {
+        if (!navigator.geolocation) {
+          reject(new Error("Este navegador não oferece suporte à localização GPS."));
+          return;
+        }
+        navigator.geolocation.getCurrentPosition(resolve, reject, {
+          enableHighAccuracy: true, timeout: 20000, maximumAge: 5000
+        });
+      });
+    }
+
+    async function iniciarCompartilhamentoGPS() {
+      if (!entregadorAtual) throw new Error("Não foi possível identificar seu cadastro.");
+      if (!window.isSecureContext) throw new Error("O GPS precisa de uma conexão segura (HTTPS). Abra o LIGFOOD pelo endereço oficial.");
+      atualizarStatusGPS("Solicitando autorização do GPS", "Permita o acesso à localização quando o celular perguntar.");
+      try {
+        const primeiraPosicao = await solicitarPosicaoInicial();
+        await gravarPosicaoGPS(primeiraPosicao);
+        if (!ultimaGravacaoGPS) throw new Error("Não foi possível salvar sua posição no sistema.");
+        pararObservadorGPS();
+        observadorGPS = navigator.geolocation.watchPosition(
+          gravarPosicaoGPS,
+          erro => {
+            console.error("Falha na atualização do GPS:", erro);
+            atualizarStatusGPS("Sinal GPS indisponível", "Confira se a localização do celular está ativada.", "erro");
+          },
+          { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 }
+        );
+      } catch (erro) {
+        pararObservadorGPS();
+        atualizarStatusGPS("Localização não compartilhada", "Ative a localização do celular e permita o acesso ao LIGFOOD.", "erro");
+        throw erro;
+      }
+    }
+
+    async function encerrarCompartilhamentoGPS() {
+      pararObservadorGPS();
+      ultimaGravacaoGPS = 0;
+      if (entregadorAtual) {
+        const { error } = await bancoEntregador.rpc("ligfood_encerrar_localizacao_entregador");
+        if (error) throw error;
+      }
+      atualizarStatusGPS("Localização desligada", "O Master não receberá novas posições deste entregador.");
+    }
+    // FIM — COMPARTILHAR GPS COM O MASTER
 
     /* =====================================================
        BLOCO 3 — DISPONIBILIDADE DO ENTREGADOR
@@ -518,15 +631,20 @@ body.mapa-expandido .mapa-reservado{height:min(62vh,560px)}
       botao.disabled = true;
       botao.textContent = "SALVANDO...";
       try {
+        if (novaDisponibilidade) await iniciarCompartilhamentoGPS();
         const { data, error } = await bancoEntregador.rpc("alterar_disponibilidade_entregador", {
           p_disponivel: novaDisponibilidade
         });
         if (error) throw error;
         if (data !== true) throw new Error("O banco não confirmou a alteração.");
         entregadorAtual.disponivel = novaDisponibilidade;
+        if (!novaDisponibilidade) await encerrarCompartilhamentoGPS();
         atualizarDisponibilidadeVisual();
       } catch (erro) {
         console.error("Erro ao alterar disponibilidade:", erro);
+        if (novaDisponibilidade && entregadorAtual && entregadorAtual.disponivel !== true) {
+          try { await encerrarCompartilhamentoGPS(); } catch (erroGPS) { console.error(erroGPS); }
+        }
         await mostrarAvisoLigfood(erro.message || "Não foi possível alterar sua disponibilidade. Tente novamente.", "erro");
         atualizarDisponibilidadeVisual();
       } finally {
@@ -1031,6 +1149,8 @@ body.mapa-expandido .mapa-reservado{height:min(62vh,560px)}
       const botaoSair = el("botao-sair");
       botaoSair.disabled = true;
       try {
+        try { await encerrarCompartilhamentoGPS(); }
+        catch (erroGPS) { console.warn("Não foi possível marcar GPS offline:", erroGPS); pararObservadorGPS(); }
         const { error } = await bancoEntregador.auth.signOut();
         if (error) throw error;
         if (temporizadorPedidos) clearInterval(temporizadorPedidos);
@@ -1082,6 +1202,7 @@ body.mapa-expandido .mapa-reservado{height:min(62vh,560px)}
     bancoEntregador.auth.onAuthStateChange(function(evento, sessao) {
       if (evento === "SIGNED_OUT") {
         if (temporizadorPedidos) clearInterval(temporizadorPedidos);
+        pararObservadorGPS();
         entregadorAtual = null;
         mostrarAcesso("login");
       }
