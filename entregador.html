@@ -40,7 +40,7 @@
     .botao-disp{border:0;border-radius:12px;background:#fff;color:#17442e;padding:13px 17px;font-size:13px;font-weight:850;min-width:145px}
     .botao-disp.off{background:#f0b34e;color:#39280b}
     .secao-cabecalho{display:flex;justify-content:space-between;align-items:center;margin:0 0 14px}
-    .navegacao-entregas{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:0 0 16px}
+    .navegacao-entregas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:0 0 16px}
     .aba-entregas{border:1px solid #d8e4da;background:#fff;color:#365342;border-radius:13px;padding:14px 10px;font-size:12px;font-weight:900}
     .aba-entregas.ativa{background:#174b35;color:#fff;border-color:#174b35;box-shadow:0 5px 14px #174b3525}
     .resumo-taxas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:0 0 22px}
@@ -208,23 +208,29 @@
       </section>
 
       <nav class="navegacao-entregas" aria-label="Visualização das entregas">
-        <button id="aba-dia" class="aba-entregas ativa" type="button">📍 ENTREGAS DO DIA</button>
-        <button id="aba-historico" class="aba-entregas" type="button">📚 TODAS AS ENTREGAS</button>
+        <button id="aba-atual" class="aba-entregas ativa" type="button">🛵 EM ANDAMENTO</button>
+        <button id="aba-dia" class="aba-entregas" type="button">📍 ENTREGAS DO DIA</button>
+        <button id="aba-historico" class="aba-entregas" type="button">📚 TODAS</button>
       </nav>
 
-      <section id="pagina-dia">
-        <div class="resumo-taxas" aria-label="Ganhos com taxas de entrega">
-          <article class="taxa-card"><span>HOJE</span><strong id="taxas-hoje">R$ 0,00</strong></article>
-          <article class="taxa-card"><span>ESTA SEMANA</span><strong id="taxas-semana">R$ 0,00</strong></article>
-          <article class="taxa-card"><span>ESTE MÊS</span><strong id="taxas-mes">R$ 0,00</strong></article>
-        </div>
+      <section id="pagina-atual">
         <div class="secao-cabecalho">
-          <h2>📍 Em andamento e concluídas hoje</h2>
+          <h2>🛵 Entrega em andamento</h2>
           <span id="ultima-atualizacao" class="atualizacao">Carregando pedidos...</span>
         </div>
         <div id="lista-pedidos" class="lista-pedidos">
           <div class="vazio"><div class="vazio-icone">📦</div><strong>Buscando seus pedidos</strong>Um instante, estamos organizando sua área.</div>
         </div>
+      </section>
+
+      <section id="pagina-dia" hidden>
+        <div class="resumo-taxas" aria-label="Ganhos com taxas de entrega">
+          <article class="taxa-card"><span>HOJE</span><strong id="taxas-hoje">R$ 0,00</strong></article>
+          <article class="taxa-card"><span>ESTA SEMANA</span><strong id="taxas-semana">R$ 0,00</strong></article>
+          <article class="taxa-card"><span>ESTE MÊS</span><strong id="taxas-mes">R$ 0,00</strong></article>
+        </div>
+        <div class="secao-cabecalho"><h2>📍 Entregas concluídas hoje</h2></div>
+        <div id="lista-concluidas-dia" class="lista-pedidos"></div>
       </section>
 
       <section id="pagina-historico" hidden>
@@ -538,23 +544,30 @@
       el("taxas-mes").textContent = formatarMoeda(somar(inicioMes, proximoMes));
     }
 
-    let visualizacaoEntregas = "dia";
+    let visualizacaoEntregas = "atual";
     function trocarVisualizacaoEntregas(modo) {
       visualizacaoEntregas = modo;
+      el("pagina-atual").hidden = modo !== "atual";
       el("pagina-dia").hidden = modo !== "dia";
       el("pagina-historico").hidden = modo !== "historico";
+      el("aba-atual").classList.toggle("ativa", modo === "atual");
       el("aba-dia").classList.toggle("ativa", modo === "dia");
       el("aba-historico").classList.toggle("ativa", modo === "historico");
     }
+    el("aba-atual").addEventListener("click", () => trocarVisualizacaoEntregas("atual"));
     el("aba-dia").addEventListener("click", () => trocarVisualizacaoEntregas("dia"));
     el("aba-historico").addEventListener("click", () => trocarVisualizacaoEntregas("historico"));
 
     function desenharPedidos() {
       const hoje = new Date();
-      const ativos = pedidosAtuais.filter(p => p.status !== "delivered" && p.status !== "cancelled");
-      const concluidosHoje = pedidosAtuais.filter(p => p.status === "delivered" && p.criado_em && mesmaData(new Date(p.criado_em), hoje));
-      const pedidosDoDia = ativos.concat(concluidosHoje).sort((a,b) => new Date(b.criado_em || 0) - new Date(a.criado_em || 0));
-      desenharListaPedidos("lista-pedidos", pedidosDoDia, "Nenhuma entrega em andamento ou concluída hoje.");
+      const ativos = pedidosAtuais
+        .filter(p => p.status !== "delivered" && p.status !== "cancelled")
+        .sort((a,b) => new Date(b.criado_em || 0) - new Date(a.criado_em || 0));
+      const concluidosHoje = pedidosAtuais
+        .filter(p => p.status === "delivered" && p.criado_em && mesmaData(new Date(p.criado_em), hoje))
+        .sort((a,b) => new Date(b.criado_em || 0) - new Date(a.criado_em || 0));
+      desenharListaPedidos("lista-pedidos", ativos, "Você não tem entregas em andamento. Quando o Master atribuir uma nova entrega, ela aparecerá aqui.");
+      desenharListaPedidos("lista-concluidas-dia", concluidosHoje, "As entregas finalizadas hoje aparecerão aqui.");
       desenharListaPedidos("lista-historico", pedidosAtuais, "Ainda não há entregas no seu histórico.");
     }
 
