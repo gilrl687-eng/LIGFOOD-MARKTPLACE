@@ -1,2 +1,5 @@
 [functions.notificar-novo-pedido]
 verify_jwt = false
+
+[functions.ligfood-criar-entregador]
+verify_jwt = true
