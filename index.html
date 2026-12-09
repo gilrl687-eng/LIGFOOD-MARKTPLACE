@@ -18,7 +18,7 @@
   <title>LIGFOOD - Seu Delivery</title>
 
   <!-- Aparência do aplicativo -->
-  <link rel="stylesheet" href="css/estilos.css?v=30">
+  <link rel="stylesheet" href=?v=31"css/estilos.css?v=30">
 </head>
 
 <body>
@@ -75,7 +75,32 @@
       <div id="cliente-conta-conectado" style="display:none">
         <h2>👤 Minha conta</h2>
         <p>Conectado como <strong id="cliente-conta-email"></strong></p>
-        <p>Seus dados serão salvos para facilitar os próximos pedidos.</p>
+
+        <div class="cliente-perfil">
+          <h3>📋 Meus dados</h3>
+          <p>Preencha uma vez para facilitar seus próximos pedidos.</p>
+
+          <label for="cliente-perfil-nome">Nome completo</label>
+          <input type="text" id="cliente-perfil-nome" placeholder="Seu nome completo" autocomplete="name">
+
+          <label for="cliente-perfil-telefone">Telefone / WhatsApp</label>
+          <input type="tel" id="cliente-perfil-telefone" placeholder="(11) 99999-9999" autocomplete="tel">
+
+          <label for="clientePerfilRua">Rua ou avenida</label>
+          <input type="text" id="clientePerfilRua" placeholder="Nome da rua" autocomplete="street-address">
+
+          <label for="clientePerfilNumero">Número</label>
+          <input type="text" id="clientePerfilNumero" placeholder="Número da residência">
+
+          <label for="clientePerfilBairro">Bairro</label>
+          <input type="text" id="clientePerfilBairro" placeholder="Seu bairro" autocomplete="address-level3">
+
+          <label for="clientePerfilComplemento">Complemento (opcional)</label>
+          <input type="text" id="clientePerfilComplemento" placeholder="Apartamento, bloco, referência">
+
+          <button type="button" id="cliente-perfil-salvar">Salvar meus dados</button>
+        </div>
+
         <button type="button" id="cliente-conta-sair" class="botao-secundario">Sair da conta</button>
       </div>
       <p id="cliente-conta-mensagem" class="cliente-conta-mensagem" role="status" aria-live="polite"></p>
@@ -966,7 +991,7 @@
        APLICATIVO DO CLIENTE E PAINEL MASTER
        ============================================ -->
 
-  <script src="js/clientes.js?v=3"></script>
+  <script src="js/clientes.js?v=4"></script>
   <script src="js/aplicativo.js?v=29"></script>
 
 </body>
