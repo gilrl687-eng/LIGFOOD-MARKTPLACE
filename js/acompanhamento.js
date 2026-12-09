@@ -74,7 +74,7 @@
       const codigoAviso = document.createElement("div");
       codigoAviso.className = "mensagem-etapa";
       codigoAviso.style.cssText = "background:#fff7df;border:1px solid #f0d58c;color:#73510a;font-weight:800;";
-      codigoAviso.textContent = "🔐 O entregador chegou! Informe a ele os quatro últimos dígitos do telefone cadastrado nesta conta para confirmar o recebimento.";
+      codigoAviso.textContent = "🔐 O entregador chegou! Informe a ele os quatro últimos números do seu cadastro para confirmar o recebimento.";
       cartao.appendChild(codigoAviso);
     }
 
@@ -192,7 +192,7 @@
       received: "✅ Pedido aceito! O restaurante confirmou que recebeu seu pedido.",
       preparing: "👨‍🍳 Seu pedido está sendo preparado pelo restaurante.",
       out_for_delivery: pedido.etapa_entrega === "chegou_cliente"
-        ? "📍 O entregador chegou ao seu endereço. Informe os quatro últimos dígitos do telefone cadastrado para confirmar o recebimento."
+        ? "📍 O entregador chegou ao seu endereço. Informe os quatro últimos números do seu cadastro para confirmar o recebimento."
         : "🛵 Seu pedido saiu para entrega e está a caminho.",
       delivered: "🎉 Pedido entregue! Esperamos que aproveite sua refeição."
     };
