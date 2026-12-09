@@ -1919,181 +1919,212 @@ async function sairMasterLigfood() {
 
 function prepararMenuMasterLigfood() {
   const painel = document.getElementById("master-painel");
+  if (!painel || document.getElementById("master-menu-principal")) return;
 
-  if (!painel || document.getElementById("master-menu-principal")) {
-    return;
-  }
-
-  // CHAVE PARA LEMBRAR A ÚLTIMA SEÇÃO NESTE APARELHO
   const chaveMemoria = "ligfoodMasterSecaoAtiva";
-
   function salvarSecao(secao) {
-    try {
-      localStorage.setItem(chaveMemoria, secao);
-    } catch (erro) {
-      console.warn("Não foi possível salvar a seção Master:", erro);
-    }
+    try { localStorage.setItem(chaveMemoria, secao); }
+    catch (erro) { console.warn("Não foi possível salvar a seção Master:", erro); }
   }
-
   function recuperarSecao() {
-    try {
-      return localStorage.getItem(chaveMemoria) || "menu";
-    } catch (erro) {
-      return "menu";
-    }
+    try { return localStorage.getItem(chaveMemoria) || "menu"; }
+    catch (erro) { return "menu"; }
   }
 
-  // MENU PRINCIPAL
   const menu = criarElementoLigfood("div", "master-menu-principal");
   menu.id = "master-menu-principal";
-
-  const titulo = criarElementoLigfood(
-    "h3",
-    "",
-    "Central de administração"
-  );
-
-  const descricao = criarElementoLigfood(
-    "p",
-    "",
-    "Escolha a área que deseja administrar."
-  );
-
+  const titulo = criarElementoLigfood("h3", "", "Central de administração");
+  const descricao = criarElementoLigfood("p", "", "Escolha a área que deseja administrar.");
   const botoes = criarElementoLigfood("div", "master-menu-botoes");
 
-  const botaoPedidos = criarElementoLigfood(
-    "button",
-    "botao-principal",
-    "📦 Pedidos"
-  );
-
-  const botaoRestaurantes = criarElementoLigfood(
-    "button",
-    "botao-principal",
-    "🏪 Restaurantes e cardápios"
-  );
-
-  botaoPedidos.type = "button";
-  botaoRestaurantes.type = "button";
-
-  botoes.append(botaoPedidos, botaoRestaurantes);
+  const botaoPedidos = criarElementoLigfood("button", "botao-principal", "📦 Pedidos");
+  const botaoRestaurantes = criarElementoLigfood("button", "botao-principal", "🏪 Restaurantes e cardápios");
+  const botaoEntregadores = criarElementoLigfood("button", "botao-principal", "🛵 Entregadores");
+  [botaoPedidos, botaoRestaurantes, botaoEntregadores].forEach(botao => {
+    botao.type = "button";
+    botao.style.margin = "5px";
+    botao.style.minHeight = "46px";
+  });
+  botoes.append(botaoPedidos, botaoRestaurantes, botaoEntregadores);
   menu.append(titulo, descricao, botoes);
 
-  // ÁREAS ADMINISTRATIVAS
   const areaPedidos = criarElementoLigfood("div", "master-subarea");
   areaPedidos.id = "master-area-pedidos";
-
   const areaRestaurantes = criarElementoLigfood("div", "master-subarea");
   areaRestaurantes.id = "master-area-restaurantes";
+  const areaEntregadores = criarElementoLigfood("div", "master-subarea");
+  areaEntregadores.id = "master-area-entregadores";
 
-  // BOTÕES DE VOLTAR
-  const botaoVoltarPedidos = criarElementoLigfood(
-    "button",
-    "botao-secundario",
-    "← Voltar ao menu"
-  );
+  const botaoVoltarPedidos = criarElementoLigfood("button", "botao-secundario", "← Voltar ao menu");
+  const botaoVoltarRestaurantes = criarElementoLigfood("button", "botao-secundario", "← Voltar ao menu");
+  const botaoVoltarEntregadores = criarElementoLigfood("button", "botao-secundario", "← Voltar ao menu");
+  [botaoVoltarPedidos, botaoVoltarRestaurantes, botaoVoltarEntregadores].forEach(botao => {
+    botao.type = "button";
+  });
 
-  const botaoVoltarRestaurantes = criarElementoLigfood(
-    "button",
-    "botao-secundario",
-    "← Voltar ao menu"
-  );
-
-  botaoVoltarPedidos.type = "button";
-  botaoVoltarRestaurantes.type = "button";
-
-  // LOCALIZAR ELEMENTOS EXISTENTES
   const alerta = document.getElementById("area-alerta-pedidos");
   const listaPedidos = document.getElementById("listaPedidosAdmin");
   const formulario = document.getElementById("form-restaurante");
   const listaRestaurantes = document.getElementById("listaRestaurantesAdmin");
   const sair = document.getElementById("master-sair");
 
-  // ORGANIZAR ÁREA DE PEDIDOS
   if (alerta) areaPedidos.appendChild(alerta);
   if (listaPedidos) areaPedidos.appendChild(listaPedidos);
-
-  // ORGANIZAR ÁREA DE RESTAURANTES
   if (formulario) areaRestaurantes.appendChild(formulario);
   if (listaRestaurantes) areaRestaurantes.appendChild(listaRestaurantes);
 
-  areaPedidos.prepend(botaoVoltarPedidos);
-  areaRestaurantes.prepend(botaoVoltarRestaurantes);
+  // FORMULÁRIO DE CADASTRO DE ENTREGADOR
+  const tituloEntregadores = criarElementoLigfood("h3", "", "Cadastrar entregador");
+  const textoEntregadores = criarElementoLigfood("p", "", "Informe os dados do entregador. O convite de acesso será enviado para o e-mail informado.");
+  textoEntregadores.style.lineHeight = "1.5";
 
-  // INSERIR AS ÁREAS NO PAINEL
+  const formularioEntregador = criarElementoLigfood("form", "form-entregador-master");
+  formularioEntregador.id = "form-entregador-master";
+  formularioEntregador.style.display = "grid";
+  formularioEntregador.style.gap = "12px";
+  formularioEntregador.style.maxWidth = "520px";
+
+  function criarCampoEntregador(rotulo, id, tipo, dica) {
+    const grupo = criarElementoLigfood("label", "");
+    grupo.style.display = "grid";
+    grupo.style.gap = "6px";
+    grupo.style.fontWeight = "700";
+    grupo.textContent = rotulo;
+    const campo = document.createElement("input");
+    campo.id = id;
+    campo.name = id;
+    campo.type = tipo;
+    campo.placeholder = dica;
+    campo.required = true;
+    campo.autocomplete = tipo === "email" ? "email" : (tipo === "tel" ? "tel" : "name");
+    campo.style.width = "100%";
+    campo.style.boxSizing = "border-box";
+    campo.style.padding = "13px";
+    campo.style.border = "1px solid #cbd5ce";
+    campo.style.borderRadius = "9px";
+    campo.style.fontSize = "16px";
+    grupo.appendChild(campo);
+    return campo;
+  }
+
+  const campoNome = criarCampoEntregador("Nome completo", "entregador-nome", "text", "Nome do entregador");
+  const campoTelefone = criarCampoEntregador("Telefone / WhatsApp", "entregador-telefone", "tel", "(11) 99999-9999");
+  const campoEmail = criarCampoEntregador("E-mail", "entregador-email", "email", "entregador@email.com");
+  const botaoCadastrar = criarElementoLigfood("button", "botao-principal", "Cadastrar e enviar convite");
+  botaoCadastrar.type = "submit";
+  botaoCadastrar.style.minHeight = "48px";
+  const mensagem = criarElementoLigfood("p", "");
+  mensagem.id = "mensagem-entregador-master";
+  mensagem.setAttribute("role", "status");
+  mensagem.style.fontWeight = "700";
+  mensagem.style.lineHeight = "1.5";
+  formularioEntregador.append(campoNome, campoTelefone, campoEmail, botaoCadastrar, mensagem);
+  areaEntregadores.append(botaoVoltarEntregadores, tituloEntregadores, textoEntregadores, formularioEntregador);
+
+  formularioEntregador.addEventListener("submit", async evento => {
+    evento.preventDefault();
+    const banco = obterBancoLigfood();
+    if (!banco) {
+      mensagem.textContent = "Conexão com o sistema indisponível. Atualize a página e tente novamente.";
+      mensagem.style.color = "#b42318";
+      return;
+    }
+    const nome = campoNome.value.trim();
+    const telefone = campoTelefone.value.trim();
+    const email = campoEmail.value.trim().toLowerCase();
+    if (nome.length < 3 || telefone.length < 8 || !email) {
+      mensagem.textContent = "Confira o nome, telefone e e-mail antes de continuar.";
+      mensagem.style.color = "#b42318";
+      return;
+    }
+    botaoCadastrar.disabled = true;
+    botaoCadastrar.textContent = "CADASTRANDO...";
+    mensagem.textContent = "Enviando cadastro com segurança...";
+    mensagem.style.color = "#555";
+    try {
+      const resultado = await banco.functions.invoke("ligfood-criar-entregador", {
+        body: { nome, telefone, email }
+      });
+      const data = resultado.data;
+      if (resultado.error) {
+        let detalhe = resultado.error.message || "Não foi possível concluir o cadastro.";
+        try {
+          const resposta = await resultado.error.context?.json?.();
+          if (resposta?.error) detalhe = resposta.error;
+          else if (resposta?.message) detalhe = resposta.message;
+        } catch (_) {}
+        throw new Error(detalhe);
+      }
+      if (!data?.success) throw new Error(data?.error || data?.message || "O servidor não confirmou o cadastro.");
+      mensagem.textContent = data.message || "Entregador cadastrado. Confira se o convite chegou ao e-mail informado.";
+      mensagem.style.color = "#16703a";
+      formularioEntregador.reset();
+    } catch (erro) {
+      console.error("Erro ao cadastrar entregador:", erro);
+      mensagem.textContent = "Não foi possível cadastrar: " + (erro.message || "verifique a conexão e tente novamente.");
+      mensagem.style.color = "#b42318";
+    } finally {
+      botaoCadastrar.disabled = false;
+      botaoCadastrar.textContent = "Cadastrar e enviar convite";
+    }
+  });
+
   painel.insertBefore(menu, painel.firstChild);
   painel.insertBefore(areaPedidos, menu.nextSibling);
   painel.insertBefore(areaRestaurantes, areaPedidos.nextSibling);
+  painel.insertBefore(areaEntregadores, areaRestaurantes.nextSibling);
 
-  // MOSTRAR MENU PRINCIPAL
   function mostrarMenu() {
     salvarSecao("menu");
-
     menu.style.display = "block";
     areaPedidos.style.display = "none";
     areaRestaurantes.style.display = "none";
+    areaEntregadores.style.display = "none";
   }
-
-  // ABRIR PEDIDOS
   function mostrarPedidos() {
     salvarSecao("pedidos");
-
     menu.style.display = "none";
     areaPedidos.style.display = "block";
     areaRestaurantes.style.display = "none";
-
+    areaEntregadores.style.display = "none";
     carregarPedidosAdminLigfood();
   }
-
-  // ABRIR RESTAURANTES
   function mostrarRestaurantes() {
     salvarSecao("restaurantes");
-
     menu.style.display = "none";
     areaPedidos.style.display = "none";
     areaRestaurantes.style.display = "block";
-
+    areaEntregadores.style.display = "none";
     carregarRestaurantesAdminLigfood();
   }
+  function mostrarEntregadores() {
+    salvarSecao("entregadores");
+    menu.style.display = "none";
+    areaPedidos.style.display = "none";
+    areaRestaurantes.style.display = "none";
+    areaEntregadores.style.display = "block";
+  }
 
-  // EVENTOS DOS BOTÕES
   botaoPedidos.addEventListener("click", mostrarPedidos);
-
-  botaoRestaurantes.addEventListener(
-    "click",
-    mostrarRestaurantes
-  );
-
+  botaoRestaurantes.addEventListener("click", mostrarRestaurantes);
+  botaoEntregadores.addEventListener("click", mostrarEntregadores);
   botaoVoltarPedidos.addEventListener("click", mostrarMenu);
+  botaoVoltarRestaurantes.addEventListener("click", mostrarMenu);
+  botaoVoltarEntregadores.addEventListener("click", mostrarMenu);
 
-  botaoVoltarRestaurantes.addEventListener(
-    "click",
-    mostrarMenu
-  );
-
-  // LIMPAR MEMÓRIA AO SAIR DO MASTER
   if (sair) {
     sair.addEventListener("click", () => {
-      try {
-        localStorage.removeItem(chaveMemoria);
-      } catch (erro) {
-        console.warn("Não foi possível limpar a memória Master:", erro);
-      }
-
+      try { localStorage.removeItem(chaveMemoria); }
+      catch (erro) { console.warn("Não foi possível limpar a memória Master:", erro); }
       sairMasterLigfood();
     });
   }
 
-  // RESTAURAR A ÚLTIMA SEÇÃO UTILIZADA
   const ultimaSecao = recuperarSecao();
-
-  if (ultimaSecao === "pedidos") {
-    mostrarPedidos();
-  } else if (ultimaSecao === "restaurantes") {
-    mostrarRestaurantes();
-  } else {
-    mostrarMenu();
-  }
+  if (ultimaSecao === "pedidos") mostrarPedidos();
+  else if (ultimaSecao === "restaurantes") mostrarRestaurantes();
+  else if (ultimaSecao === "entregadores") mostrarEntregadores();
+  else mostrarMenu();
 }
 
 /* =========================================================
