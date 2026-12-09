@@ -1955,6 +1955,19 @@ function prepararMenuMasterLigfood() {
   const botaoVoltarEntregadores = criarElementoLigfood("button", "botao-secundario", "← Voltar ao menu");
   [botaoVoltarPedidos, botaoVoltarRestaurantes, botaoVoltarEntregadores].forEach(botao => {
     botao.type = "button";
+    // Estilo explícito para o botão ficar visível também em celulares.
+    botao.style.display = "block";
+    botao.style.width = "100%";
+    botao.style.minHeight = "48px";
+    botao.style.margin = "0 0 14px 0";
+    botao.style.padding = "12px 16px";
+    botao.style.background = "#e8f5ec";
+    botao.style.color = "#126b36";
+    botao.style.border = "2px solid #168a45";
+    botao.style.borderRadius = "10px";
+    botao.style.fontSize = "16px";
+    botao.style.fontWeight = "700";
+    botao.style.cursor = "pointer";
   });
 
   const alerta = document.getElementById("area-alerta-pedidos");
@@ -2232,11 +2245,18 @@ function prepararMenuMasterLigfood() {
     });
   }
 
-  // Ao entrar no Master, abrir a central de administração.
-  // O usuário escolhe Pedidos, Restaurantes ou Entregadores.
-  // Os alertas e a atualização dos pedidos continuam funcionando
-  // quando a área de Pedidos é aberta pelo botão correspondente.
-  mostrarMenu();
+  // Restaurar a última área utilizada após recarregar a página.
+  // Se ainda não houver uma escolha salva, abrir diretamente Pedidos.
+  const secaoSalva = recuperarSecao();
+  if (secaoSalva === "restaurantes") {
+    mostrarRestaurantes();
+  } else if (secaoSalva === "entregadores") {
+    mostrarEntregadores();
+  } else if (secaoSalva === "menu") {
+    mostrarMenu();
+  } else {
+    mostrarPedidos();
+  }
 }
 
 /* =========================================================
