@@ -2042,6 +2042,24 @@ function prepararMenuMasterLigfood() {
     mensagem.textContent = "Enviando cadastro com segurança...";
     mensagem.style.color = "#555";
     try {
+      // PRIMEIRO: conferir se o e-mail já está cadastrado.
+      // Se existir, não chamar a função nem reenviar convite.
+      const { data: entregadorExistente, error: erroConsulta } = await banco
+        .from("entregadores")
+        .select("id, nome, email")
+        .eq("email", email)
+        .maybeSingle();
+
+      if (erroConsulta) {
+        throw new Error("Não foi possível conferir se este entregador já está cadastrado. Nenhum novo convite foi enviado.");
+      }
+
+      if (entregadorExistente) {
+        mensagem.textContent = "Este entregador já está cadastrado no LIGFOOD. Nenhuma conta duplicada ou novo convite foi criado.";
+        mensagem.style.color = "#16703a";
+        return;
+      }
+
       const resultado = await banco.functions.invoke("ligfood-criar-entregador", {
         body: { nome, telefone, email }
       });
