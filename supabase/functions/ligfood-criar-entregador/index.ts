@@ -6,7 +6,8 @@
 // - Exige sessão autenticada.
 // - Confere o usuário em public.admin_users.
 // - Usa Service Role somente no servidor.
-// - Envia convite por e-mail; não recebe nem armazena senha.
+// - Não recebe nem armazena senha.
+// - É idempotente: não duplica entregadores já cadastrados.
 // =====================================================
 
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -44,9 +45,9 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
-    // 1. Validar o token da sessão enviada pelo painel Master.
+    // 1. Validar a sessão do Master.
     const authorization = req.headers.get("Authorization") || "";
-    const token = authorization.replace(/^Bearer\s+/i, "").trim();
+    const token = authorization.replace(/^Bearer\\s+/i, "").trim();
 
     if (!token) {
       return resposta({ ok: false, erro: "Sessão não informada." }, 401);
@@ -59,16 +60,19 @@ Deno.serve(async (req: Request) => {
       return resposta({ ok: false, erro: "Sessão inválida ou expirada." }, 401);
     }
 
-    const userId = usuarioAuth.user.id;
-
-    // 2. Confirmar autorização do Master pela tabela administrativa.
+    // 2. Confirmar autorização do Master.
     const { data: admin, error: erroAdmin } = await supabaseAdmin
       .from("admin_users")
       .select("user_id")
-      .eq("user_id", userId)
+      .eq("user_id", usuarioAuth.user.id)
       .maybeSingle();
 
-    if (erroAdmin || !admin) {
+    if (erroAdmin) {
+      console.error("Erro ao verificar autorização Master:", erroAdmin.message);
+      return resposta({ ok: false, erro: "Não foi possível validar a autorização do Master." }, 500);
+    }
+
+    if (!admin) {
       return resposta({ ok: false, erro: "Apenas o Master pode cadastrar entregadores." }, 403);
     }
 
@@ -86,22 +90,35 @@ Deno.serve(async (req: Request) => {
       return resposta({ ok: false, erro: "Informe um telefone válido." }, 400);
     }
 
-    if (
-      email.length > 254 ||
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
-    ) {
+    if (email.length > 254 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
       return resposta({ ok: false, erro: "Informe um e-mail válido." }, 400);
     }
 
-    // 4. Criar a conta e enviar convite por e-mail.
-    // O entregador definirá sua própria senha pelo fluxo do Supabase.
+    // 4. Se o registro já existe, confirmar sucesso sem criar outra conta.
+    const { data: existente, error: erroBusca } = await supabaseAdmin
+      .from("entregadores")
+      .select("id, nome, telefone, email, ativo, disponivel, criado_em")
+      .eq("email", email)
+      .maybeSingle();
+
+    if (erroBusca) {
+      console.error("Erro ao consultar entregador existente:", erroBusca.message);
+      return resposta({ ok: false, erro: "Não foi possível verificar o cadastro existente." }, 500);
+    }
+
+    if (existente) {
+      return resposta({
+        ok: true,
+        jaCadastrado: true,
+        mensagem: "Este entregador já está cadastrado. Nenhuma conta ou registro duplicado foi criado.",
+        entregador: existente,
+      });
+    }
+
+    // 5. Criar a conta e enviar o convite por e-mail.
     const { data: convite, error: erroConvite } =
       await supabaseAdmin.auth.admin.inviteUserByEmail(email, {
-        data: {
-          nome,
-          telefone,
-          perfil: "entregador",
-        },
+        data: { nome, telefone, perfil: "entregador" },
       });
 
     if (erroConvite || !convite.user) {
@@ -112,7 +129,7 @@ Deno.serve(async (req: Request) => {
       }, 400);
     }
 
-    // 5. Registrar o entregador como ativo, mas indisponível inicialmente.
+    // 6. Registrar o entregador.
     const { data: entregador, error: erroCadastro } = await supabaseAdmin
       .from("entregadores")
       .insert({
@@ -127,7 +144,28 @@ Deno.serve(async (req: Request) => {
       .single();
 
     if (erroCadastro || !entregador) {
-      // Evitar deixar uma conta sem cadastro correspondente.
+      // Verificar se o banco gravou o registro apesar de retornar um erro.
+      const { data: registroConfirmado, error: erroConfirmacao } = await supabaseAdmin
+        .from("entregadores")
+        .select("id, nome, telefone, email, ativo, disponivel, criado_em")
+        .eq("email", email)
+        .maybeSingle();
+
+      if (!erroConfirmacao && registroConfirmado) {
+        console.warn("Cadastro confirmado por consulta após retorno de erro no INSERT.");
+        return resposta({
+          ok: true,
+          jaCadastrado: true,
+          mensagem: "Entregador cadastrado e confirmado. O convite foi enviado por e-mail.",
+          entregador: registroConfirmado,
+        });
+      }
+
+      console.error("Falha ao registrar entregador:", erroCadastro?.message);
+      if (erroConfirmacao) {
+        console.error("Falha ao confirmar registro:", erroConfirmacao.message);
+      }
+
       const { error: erroExclusao } =
         await supabaseAdmin.auth.admin.deleteUser(convite.user.id);
 
@@ -135,13 +173,13 @@ Deno.serve(async (req: Request) => {
         console.error("Não foi possível remover conta sem cadastro:", erroExclusao.message);
       }
 
-      console.error("Falha ao registrar entregador:", erroCadastro?.message);
       return resposta({
         ok: false,
-        erro: "O convite foi iniciado, mas não foi possível concluir o cadastro. Avise o suporte antes de tentar novamente.",
+        erro: "O convite foi iniciado, mas não foi possível confirmar o cadastro no banco.",
       }, 500);
     }
 
+    // 7. Responder sucesso somente após confirmar o registro.
     return resposta({
       ok: true,
       mensagem: "Entregador cadastrado. Um convite foi enviado para o e-mail informado.",
