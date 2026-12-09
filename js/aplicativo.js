@@ -653,26 +653,7 @@ function mostrarCarrinhoLigfood() {
   finalizar.type = "button";
   finalizar.setAttribute("aria-label", "Finalizar pedido");
 
-  // EVENTO DIRETO NO BOTÃO: ELE É CRIADO NOVAMENTE A CADA ATUALIZAÇÃO DO CARRINHO.
-  finalizar.addEventListener("click", async function(evento) {
-    evento.preventDefault();
-    evento.stopPropagation();
-
-    if (finalizar.dataset.ligfoodProcessando === "true") return;
-    finalizar.dataset.ligfoodProcessando = "true";
-    finalizar.disabled = true;
-
-    try {
-      console.log("LIGFOOD: clique em FINALIZAR PEDIDO detectado.");
-      await finalizarPedidoLigfood();
-    } catch (erroInesperado) {
-      console.error("LIGFOOD: erro ao iniciar a finalização:", erroInesperado);
-      alert("Ocorreu um erro ao iniciar a finalização. Atualize a página e tente novamente.");
-    } finally {
-      finalizar.dataset.ligfoodProcessando = "false";
-      finalizar.disabled = false;
-    }
-  });
+  // O clique é tratado no listener global em fase de captura.
 
   painel.appendChild(finalizar);
 
@@ -1717,7 +1698,12 @@ function mostrarPainelMasterLigfood(autorizado) {
   if (painel) painel.style.display = autorizado ? "block" : "none";
 
   document.body.classList.toggle("master-aberto", autorizado);
-  document.body.classList.toggle("master-login-aberto", !autorizado);
+
+  // Não abrir a tela de login Master automaticamente.
+  // O login só é exibido pelo link "Área Master" do menu.
+  if (autorizado) {
+    document.body.classList.remove("master-login-aberto");
+  }
 
   if (autorizado && identificacao) {
     identificacao.textContent = "Administrador LIGFOOD";
@@ -1788,6 +1774,7 @@ function iniciarLoginMasterLigfood() {
       if (!autorizado) {
         await banco.auth.signOut();
         mostrarPainelMasterLigfood(false);
+        document.body.classList.add("master-login-aberto");
         informarMasterLigfood(
           "Este usuário não possui autorização para acessar o painel Master.",
           true
@@ -8268,6 +8255,30 @@ function iniciarAplicativoLigfood() {
 }
 
 // O clique de finalização agora é registrado diretamente no botão ao criá-lo.
+// CAPTURAR O CLIQUE DE FINALIZAÇÃO ANTES DE OUTROS ELEMENTOS DA PÁGINA.
+document.addEventListener("click", async function(evento) {
+  const botao = evento.target?.closest?.(".botao-finalizar-pedido");
+  if (!botao) return;
+
+  evento.preventDefault();
+  evento.stopImmediatePropagation();
+
+  if (botao.dataset.ligfoodProcessando === "true") return;
+  botao.dataset.ligfoodProcessando = "true";
+  botao.disabled = true;
+
+  try {
+    console.log("LIGFOOD: clique em FINALIZAR PEDIDO capturado.");
+    await finalizarPedidoLigfood();
+  } catch (erroInesperado) {
+    console.error("LIGFOOD: erro inesperado ao finalizar:", erroInesperado);
+    alert("Não foi possível iniciar a finalização. Atualize a página e tente novamente.");
+  } finally {
+    botao.dataset.ligfoodProcessando = "false";
+    botao.disabled = false;
+  }
+}, true);
+
 if (document.readyState === "loading") {
   document.addEventListener(
     "DOMContentLoaded",
