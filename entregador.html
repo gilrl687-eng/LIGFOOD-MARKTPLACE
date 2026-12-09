@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#168a45">
+  <title>LIGFOOD — Acesso do Entregador</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;background:#f3f6f4;font-family:Arial,sans-serif;color:#24332a;display:flex;align-items:center;justify-content:center;padding:20px}
+    .cartao{width:100%;max-width:430px;background:#fff;border-radius:16px;padding:26px;box-shadow:0 8px 30px #173d2418}
+    .marca{text-align:center;color:#168a45;font-size:27px;font-weight:800;margin-bottom:8px}.sub{text-align:center;color:#647067;line-height:1.5;margin-bottom:24px}
+    label{display:block;font-weight:700;margin:15px 0 7px}input{width:100%;padding:14px;border:1px solid #ccd6ce;border-radius:9px;font-size:16px}
+    button{width:100%;padding:15px;border:0;border-radius:9px;background:#168a45;color:white;font-weight:700;font-size:16px;margin-top:20px}
+    button:disabled{opacity:.6}.mensagem{margin-top:16px;line-height:1.5;text-align:center}.nota{font-size:13px;color:#718078;text-align:center;margin-top:18px}
+  </style>
+</head>
+<body>
+  <main class="cartao">
+    <div class="marca">LIGFOOD</div>
+    <h2 style="text-align:center;margin:0 0 8px">Acesso do entregador</h2>
+    <p class="sub">Crie sua senha para acessar futuramente sua área exclusiva de entregas.</p>
+    <form id="form-senha" hidden>
+      <label for="senha">Criar senha</label>
+      <input id="senha" type="password" minlength="8" autocomplete="new-password" required placeholder="Mínimo de 8 caracteres">
+      <label for="confirmar">Confirmar senha</label>
+      <input id="confirmar" type="password" minlength="8" autocomplete="new-password" required placeholder="Digite a senha novamente">
+      <button id="salvar" type="submit">Criar minha senha</button>
+    </form>
+    <p id="mensagem" class="mensagem">Validando seu convite...</p>
+    <p class="nota">Esta página é exclusiva para entregadores. Ela não dá acesso ao painel Master.</p>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    const URL_BANCO = "https://qhqueokgdvcsasnkasma.supabase.co";
+    const CHAVE_PUBLICA = "sb_publishable_uGmrlDRP7Ls6fuhobe0NZQ_os7NWSE2";
+    const bancoEntregador = window.supabase.createClient(URL_BANCO, CHAVE_PUBLICA, {
+      auth: { storageKey: "ligfood-entregador-auth", persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+    });
+    const formulario = document.getElementById("form-senha");
+    const mensagem = document.getElementById("mensagem");
+    const botao = document.getElementById("salvar");
+    (async function validarConvite(){
+      try {
+        const { data, error } = await bancoEntregador.auth.getSession();
+        if (error) throw error;
+        if (!data.session) {
+          mensagem.textContent = "Não foi possível validar este link. Ele pode ter expirado ou já ter sido utilizado. Solicite ao administrador um novo link de acesso.";
+          return;
+        }
+        formulario.hidden = false;
+        mensagem.textContent = "Convite validado. Agora crie sua senha.";
+      } catch (erro) {
+        console.error("LIGFOOD convite:", erro);
+        mensagem.textContent = "Não foi possível validar o convite. Solicite ajuda ao administrador.";
+      }
+    })();
+    formulario.addEventListener("submit", async function(evento){
+      evento.preventDefault();
+      const senha = document.getElementById("senha").value;
+      const confirmar = document.getElementById("confirmar").value;
+      if (senha.length < 8) { mensagem.textContent = "A senha precisa ter pelo menos 8 caracteres."; return; }
+      if (senha !== confirmar) { mensagem.textContent = "As senhas não são iguais."; return; }
+      botao.disabled = true;
+      botao.textContent = "SALVANDO...";
+      try {
+        const { error } = await bancoEntregador.auth.updateUser({ password: senha });
+        if (error) throw error;
+        formulario.hidden = true;
+        mensagem.textContent = "Senha criada com sucesso! O acesso ao painel exclusivo do entregador será liberado nesta mesma área quando a configuração for concluída. Feche esta página por enquanto.";
+      } catch (erro) {
+        console.error("LIGFOOD senha entregador:", erro);
+        mensagem.textContent = erro.message || "Não foi possível salvar a senha. Tente novamente pelo link mais recente.";
+        botao.disabled = false;
+        botao.textContent = "Criar minha senha";
+      }
+    });
+  </script>
+</body>
+</html>
