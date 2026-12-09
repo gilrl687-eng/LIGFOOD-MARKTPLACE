@@ -213,7 +213,7 @@
       }
     } catch (erro) {
       console.error("LIGFOOD: erro ao criar conta:", erro);
-      mostrarMensagemClienteLigfood("Não foi possível criar a conta. Confira o e-mail ou tente entrar.", true);
+      mostrarMensagemClienteLigfood("Falha no cadastro: " + (erro?.message || "erro não identificado") + ". Confira os dados e tente novamente.", true);
     } finally {
       if (botao) {
         botao.disabled = false;
