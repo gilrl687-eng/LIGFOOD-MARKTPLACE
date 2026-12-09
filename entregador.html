@@ -48,14 +48,14 @@
     .pedido-numero{font-weight:900;color:#183d29;font-size:15px}
     .status{border-radius:30px;padding:6px 10px;font-size:10px;font-weight:850;background:#fff2d9;color:#8a5a08;white-space:nowrap}
     .status.preparing{background:#e8f0ff;color:#315b9a}.status.out_for_delivery{background:#e5f7ed;color:#16723c}.status.delivered{background:#e9eeee;color:#56645b}.status.cancelled{background:#ffebeb;color:#a52c2c}
-    .pedido-cliente{font-size:15px;font-weight:800;margin:14px 0 10px}
-    .linha-info{display:flex;gap:9px;align-items:flex-start;font-size:12px;color:#627067;line-height:1.5;margin:8px 0;overflow-wrap:anywhere}
+    .pedido-cliente{font-size:21px;font-weight:950;line-height:1.35;color:#173b29;margin:15px 0 12px;overflow-wrap:anywhere}.pedido-endereco{display:flex;gap:11px;align-items:flex-start;background:#fff;border:2px solid #d6e8da;border-radius:13px;padding:14px;margin-top:9px;color:#173b29;font-size:19px;font-weight:850;line-height:1.5;overflow-wrap:anywhere}.pedido-endereco .ico{font-size:22px;width:25px;flex:0 0 25px}
+    .linha-info{display:flex;gap:9px;align-items:flex-start;font-size:12px;color:#627067;line-height:1.5;margin:8px 0;overflow-wrap:anywhere}.dados-entrega-confirmacao .linha-info{display:none}
     .linha-info .ico{width:17px;flex:0 0 17px}
     .itens-pedido{background:#f6f8f6;border-radius:11px;padding:11px 12px;margin-top:12px;font-size:12px;color:#526158;line-height:1.65;white-space:pre-line;overflow-wrap:anywhere}
     .pedido-rodape{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid #edf1ed;margin-top:13px;padding-top:13px}
     .pagamento{font-size:11px;color:#718078}.valor{font-size:17px;font-weight:900;color:#168a45}
     .botao-telefone{display:inline-block;text-decoration:none;color:#16743d;font-weight:800;font-size:11px;background:#eaf6ed;padding:8px 10px;border-radius:9px;margin-top:5px}
-    .dados-entrega-confirmacao{margin-top:12px;padding:13px;background:#fff8e8;border:1px solid #f0d79c;border-radius:12px}.dados-entrega-titulo{font-size:12px;font-weight:900;color:#79530b;margin-bottom:7px}.dados-entrega-aviso{font-size:11px;color:#765f35;line-height:1.5;margin-top:8px}
+    .dados-entrega-confirmacao{margin-top:12px;padding:16px;background:#eff9f1;border:2px solid #b8dfc2;border-radius:15px}.dados-entrega-titulo{font-size:13px;font-weight:950;color:#176b36;margin-bottom:10px;letter-spacing:.3px}.dados-entrega-aviso{font-size:12px;color:#526b59;line-height:1.5;margin-top:10px}
     .acoes-pedido{display:flex;gap:9px;margin-top:13px}.botao-status{width:100%;border:0;border-radius:11px;padding:13px 12px;background:linear-gradient(120deg,#168a45,#116c37);color:#fff;font-size:12px;font-weight:900}.botao-status:disabled{opacity:.6;cursor:wait}
     .botao-aceite{flex:1;min-width:0;border:0;border-radius:11px;padding:13px 8px;background:linear-gradient(120deg,#168a45,#116c37);color:#fff;font-size:12px;font-weight:900}.botao-aceite.recusar{background:#fff0f0;color:#a52c2c;border:1px solid #f1cccc}.botao-aceite:disabled{opacity:.6;cursor:wait}.ajuda-aceite{margin:9px 0 0;color:#78847c;font-size:11px;line-height:1.45}.resposta-entrega{margin-top:12px;padding:11px 12px;border-radius:11px;background:#edf7ef;color:#24613a;font-size:12px;font-weight:750;line-height:1.5}.resposta-entrega.recusada{background:#fff2f0;color:#a33b32}
     /* INÍCIO — MODAL PERSONALIZADO LIGFOOD */
@@ -64,7 +64,7 @@
     .ligfood-modal-icone{width:66px;height:66px;border-radius:20px;background:#eaf6ed;display:grid;place-items:center;margin:0 auto 15px;font-size:32px}
     .ligfood-modal h2{font-size:21px;line-height:1.25;color:#173b29;margin:0 0 10px}
     .ligfood-modal p{font-size:14px;line-height:1.6;color:#647269;margin:0}
-    .ligfood-modal-acoes{display:grid;grid-template-columns:1fr 1.25fr;gap:10px;margin-top:23px}
+    .ligfood-modal-acoes{display:grid;grid-template-columns:1fr 1.25fr;gap:10px;margin-top:23px}.ligfood-modal-acoes.somente-ok{grid-template-columns:1fr}.ligfood-modal-icone.erro{background:#fff0ef}.ligfood-modal-icone.sucesso{background:#eaf6ed}
     .ligfood-modal-acoes button{border:0;border-radius:12px;padding:14px 10px;font-size:12px;font-weight:900}
     .ligfood-modal-voltar{background:#f0f3f1;color:#46554b}
     .ligfood-modal-confirmar{background:linear-gradient(120deg,#168a45,#116c37);color:#fff;box-shadow:0 5px 12px #168a4530}
@@ -261,21 +261,48 @@
       el("painel").hidden = false;
     }
 
-    // INÍCIO — MODAL PERSONALIZADO DE CONFIRMAÇÃO
-    function confirmarSaidaComModal() {
+    // INÍCIO — JANELAS PERSONALIZADAS DE AVISO E CONFIRMAÇÃO LIGFOOD
+    function abrirModalLigfood(titulo, mensagem, tipo = "aviso", textoConfirmar = "ENTENDI") {
+      const confirmacao = tipo === "confirmacao";
       return new Promise(resolve => {
         const fundo = document.createElement("div");
         fundo.className = "ligfood-modal-fundo";
         fundo.setAttribute("role", "presentation");
-        fundo.innerHTML = '<section class="ligfood-modal" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-saida"><div class="ligfood-modal-icone">🛵</div><h2 id="titulo-modal-saida">Confirmar saída para entrega?</h2><p>Antes de continuar, confira o nome do cliente e o endereço. Confirme somente quando estiver com o pedido em mãos.</p><div class="ligfood-modal-acoes"><button type="button" class="ligfood-modal-voltar">VOLTAR</button><button type="button" class="ligfood-modal-confirmar">SIM, CONTINUAR</button></div></section>';
+        fundo.innerHTML = '<section class="ligfood-modal" role="dialog" aria-modal="true"><div class="ligfood-modal-icone"></div><h2 class="titulo-modal-ligfood"></h2><p class="mensagem-modal-ligfood"></p><div class="ligfood-modal-acoes"></div></section>';
+        const icone = fundo.querySelector(".ligfood-modal-icone");
+        icone.textContent = tipo === "erro" ? "⚠️" : tipo === "sucesso" ? "✓" : confirmacao ? "❔" : "ℹ️";
+        if (tipo === "erro") icone.classList.add("erro");
+        if (tipo === "sucesso") icone.classList.add("sucesso");
+        fundo.querySelector(".titulo-modal-ligfood").textContent = titulo;
+        fundo.querySelector(".mensagem-modal-ligfood").textContent = mensagem;
+        const acoes = fundo.querySelector(".ligfood-modal-acoes");
+        if (!confirmacao) acoes.classList.add("somente-ok");
+        if (confirmacao) {
+          const voltar = document.createElement("button");
+          voltar.type = "button"; voltar.className = "ligfood-modal-voltar"; voltar.textContent = "VOLTAR";
+          voltar.addEventListener("click", () => fechar(false));
+          acoes.appendChild(voltar);
+        }
+        const ok = document.createElement("button");
+        ok.type = "button"; ok.className = "ligfood-modal-confirmar"; ok.textContent = confirmacao ? textoConfirmar : "ENTENDI";
+        ok.addEventListener("click", () => fechar(true));
+        acoes.appendChild(ok);
         document.body.appendChild(fundo);
         const fechar = resposta => { fundo.remove(); resolve(resposta); };
-        fundo.querySelector(".ligfood-modal-voltar").addEventListener("click", () => fechar(false));
-        fundo.querySelector(".ligfood-modal-confirmar").addEventListener("click", () => fechar(true));
         fundo.addEventListener("click", evento => { if (evento.target === fundo) fechar(false); });
       });
     }
-    // FIM — MODAL PERSONALIZADO DE CONFIRMAÇÃO
+    function mostrarAvisoLigfood(mensagem, tipo = "aviso") {
+      const titulo = tipo === "erro" ? "Não foi possível concluir" : tipo === "sucesso" ? "Tudo certo!" : "Atenção";
+      return abrirModalLigfood(titulo, mensagem, tipo);
+    }
+    function confirmarAcaoLigfood(titulo, mensagem, texto = "SIM, CONTINUAR") {
+      return abrirModalLigfood(titulo, mensagem, "confirmacao", texto);
+    }
+    function confirmarSaidaComModal() {
+      return confirmarAcaoLigfood("Confirmar saída para entrega?", "Antes de continuar, confira o nome do cliente e o endereço. Confirme somente quando estiver com o pedido em mãos.", "SIM, CONTINUAR");
+    }
+    // FIM — JANELAS PERSONALIZADAS LIGFOOD
 
     function formatarMoeda(valor) {
       const numero = Number(valor || 0);
@@ -395,7 +422,7 @@
         atualizarDisponibilidadeVisual();
       } catch (erro) {
         console.error("Erro ao alterar disponibilidade:", erro);
-        alert(erro.message || "Não foi possível alterar sua disponibilidade. Tente novamente.");
+        await mostrarAvisoLigfood(erro.message || "Não foi possível alterar sua disponibilidade. Tente novamente.", "erro");
         atualizarDisponibilidadeVisual();
       } finally {
         botao.disabled = false;
@@ -510,7 +537,7 @@
         dadosEntrega.append(
           tituloDadosEntrega,
           cliente,
-          criarLinha("📍", pedido.endereco_entrega || "Endereço não informado")
+          (() => { const endereco = criarLinha("📍", pedido.endereco_entrega || "Endereço não informado"); endereco.classList.add("pedido-endereco"); return endereco; })()
         );
 
         const avisoDadosEntrega = document.createElement("div");
@@ -653,7 +680,7 @@
     async function responderEntregaEntregador(pedidoId, aceitar, botao) {
       if (!entregadorAtual || botao.disabled) return;
 
-      if (!aceitar && !window.confirm("Deseja recusar esta entrega? O pedido do cliente continuará ativo.")) {
+      if (!aceitar && !(await confirmarAcaoLigfood("Recusar esta entrega?", "O pedido do cliente continuará ativo. Você apenas estará recusando a atribuição desta entrega.", "SIM, RECUSAR"))) {
         return;
       }
 
@@ -675,7 +702,7 @@
         await carregarPedidos();
       } catch (erro) {
         console.error("Erro ao responder à entrega:", erro);
-        alert(erro.message || "Não foi possível registrar sua resposta. Tente novamente.");
+        await mostrarAvisoLigfood(erro.message || "Não foi possível registrar sua resposta. Tente novamente.", "erro");
         botao.disabled = false;
         botao.textContent = textoOriginal;
       }
@@ -697,7 +724,7 @@
         await carregarPedidos();
       } catch (erro) {
         console.error("Erro ao confirmar saída:", erro);
-        alert(erro.message || "Não foi possível confirmar a saída para entrega.");
+        await mostrarAvisoLigfood(erro.message || "Não foi possível confirmar a saída para entrega.", "erro");
         botao.disabled = false;
         botao.textContent = original;
       }
@@ -720,7 +747,7 @@
         await carregarPedidos();
       } catch (erro) {
         console.error("Erro ao atualizar entrega:", erro);
-        alert(erro.message || "Não foi possível atualizar o pedido. Tente novamente.");
+        await mostrarAvisoLigfood(erro.message || "Não foi possível atualizar o pedido. Tente novamente.", "erro");
         botao.disabled = false;
         botao.textContent = textoOriginal;
       }
@@ -738,7 +765,7 @@
         await carregarPedidos();
       } catch (erro) {
         console.error("Erro ao registrar etapa:", erro);
-        alert(erro.message || "Não foi possível registrar esta etapa.");
+        await mostrarAvisoLigfood(erro.message || "Não foi possível registrar esta etapa.", "erro");
         botao.disabled = false; botao.textContent = original;
       }
     }
@@ -747,7 +774,7 @@
     // INÍCIO — VALIDAR CÓDIGO INFORMADO PELO CLIENTE
     async function confirmarEntregaPorTelefone(pedidoId, codigo, botao, campo) {
       const digitos = String(codigo || "").replace(/\D/g, "");
-      if (digitos.length !== 4) { alert("Digite os quatro últimos dígitos informados pelo cliente."); campo.focus(); return; }
+      if (digitos.length !== 4) { await mostrarAvisoLigfood("Digite os quatro últimos dígitos informados pelo cliente.", "aviso"); campo.focus(); return; }
       if (!entregadorAtual || botao.disabled) return;
       botao.disabled = true; botao.textContent = "VALIDANDO CÓDIGO...";
       try {
@@ -757,7 +784,7 @@
         await carregarPedidos();
       } catch (erro) {
         console.error("Erro ao confirmar entrega:", erro);
-        alert(erro.message || "Não foi possível confirmar a entrega.");
+        await mostrarAvisoLigfood(erro.message || "Não foi possível confirmar a entrega.", "erro");
         botao.disabled = false; botao.textContent = "✓ CONFIRMAR ENTREGA"; campo.value = ""; campo.focus();
       }
     }
