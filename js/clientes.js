@@ -48,6 +48,13 @@
   }
 
   function solicitarAcessoClienteLigfood() {
+    // MARCAR QUE O CLIENTE ESTÁ NO CHECKOUT PARA RETOMAR APÓS O LOGIN/CONFIRMAÇÃO.
+    try {
+      localStorage.setItem("ligfood-checkout-pendente", "1");
+    } catch (erro) {
+      console.warn("LIGFOOD: não foi possível registrar a retomada do checkout.", erro);
+    }
+
     const secao = document.getElementById("conta-cliente");
     if (!secao) {
       alert("Não foi possível abrir a tela de acesso. Atualize a página e tente novamente.");
@@ -164,6 +171,23 @@
     return perfilCliente;
   }
 
+  async function continuarCheckoutPendenteClienteLigfood() {
+    let pendente = false;
+    try {
+      pendente = localStorage.getItem("ligfood-checkout-pendente") === "1";
+    } catch (_) {}
+
+    if (!pendente || !usuarioCliente) return;
+
+    try {
+      localStorage.removeItem("ligfood-checkout-pendente");
+    } catch (_) {}
+
+    if (typeof window.continuarCheckoutLigfood === "function") {
+      await window.continuarCheckoutLigfood();
+    }
+  }
+
   async function atualizarSessaoClienteLigfood() {
     const banco = obterBancoClientesLigfood();
     if (!banco) return;
@@ -180,6 +204,7 @@
     if (usuarioCliente) {
       await carregarPerfilClienteLigfood(usuarioCliente);
       mostrarMensagemClienteLigfood("Conta conectada. Seus dados serão aproveitados nos próximos pedidos.");
+      await continuarCheckoutPendenteClienteLigfood();
     }
   }
 
@@ -210,7 +235,10 @@
       mostrarEstadoContaClienteLigfood(usuarioCliente);
       await carregarPerfilClienteLigfood(usuarioCliente);
       ocultarAcessoClienteLigfood();
-      alert("Acesso confirmado! Seus dados foram carregados. Volte ao carrinho e toque novamente em FINALIZAR PEDIDO.");
+      try { localStorage.removeItem("ligfood-checkout-pendente"); } catch (_) {}
+      if (typeof window.continuarCheckoutLigfood === "function") {
+        await window.continuarCheckoutLigfood();
+      }
     } catch (erro) {
       console.error("LIGFOOD: erro no login do cliente:", erro);
       mostrarMensagemClienteLigfood("Falha no acesso: " + (erro?.message || "erro não identificado") + ". Confira os dados e tente novamente.", true);
@@ -257,9 +285,12 @@
         usuarioCliente = data.user;
         mostrarEstadoContaClienteLigfood(usuarioCliente);
         ocultarAcessoClienteLigfood();
-        alert("Conta criada com sucesso! Agora volte ao carrinho e toque novamente em FINALIZAR PEDIDO.");
+        try { localStorage.removeItem("ligfood-checkout-pendente"); } catch (_) {}
+        if (typeof window.continuarCheckoutLigfood === "function") {
+          await window.continuarCheckoutLigfood();
+        }
       } else {
-        mostrarMensagemClienteLigfood("Conta criada! Confira seu e-mail e confirme o cadastro antes de entrar.");
+        mostrarMensagemClienteLigfood("Conta criada! Enviamos um link para seu e-mail. Confirme o cadastro; ao voltar ao LIGFOOD, sua finalização será retomada automaticamente.");
       }
     } catch (erro) {
       console.error("LIGFOOD: erro ao criar conta:", erro);
@@ -395,7 +426,13 @@
       mostrarEstadoContaClienteLigfood(usuarioCliente);
 
       if (usuarioCliente) {
-        Promise.resolve().then(() => carregarPerfilClienteLigfood(usuarioCliente));
+        Promise.resolve()
+          .then(() => carregarPerfilClienteLigfood(usuarioCliente))
+          .then(() => {
+            if (evento === "SIGNED_IN") {
+              return continuarCheckoutPendenteClienteLigfood();
+            }
+          });
       }
     });
   }
