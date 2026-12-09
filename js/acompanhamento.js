@@ -12,6 +12,9 @@
   let intervalo = null;
 
   const el = id => document.getElementById(id);
+  function dinheiro(valor) {
+    return Number(valor || 0).toLocaleString("pt-BR", {style:"currency",currency:"BRL"});
+  }
   function mensagem(texto, erro = false) {
     const area = el("mensagem");
     area.textContent = texto;
@@ -80,6 +83,79 @@
     total.innerHTML = "<strong>Total:</strong> " + Number(pedido.total || 0).toLocaleString("pt-BR", {style:"currency",currency:"BRL"});
 
     cartao.append(topo, data, codigo, total);
+
+    // DETALHES DO PEDIDO: produtos, endereço, pagamento e valores.
+    const detalhes = document.createElement("details");
+    detalhes.className = "detalhes-pedido";
+    const resumo = document.createElement("summary");
+    resumo.textContent = "Ver detalhes completos do pedido";
+    detalhes.appendChild(resumo);
+
+    const conteudo = document.createElement("div");
+    conteudo.className = "conteudo-detalhes";
+
+    const tituloItens = document.createElement("strong");
+    tituloItens.textContent = "Produtos";
+    conteudo.appendChild(tituloItens);
+
+    const itens = Array.isArray(pedido.itens)
+      ? pedido.itens
+      : (pedido.itens && typeof pedido.itens === "object" ? Object.values(pedido.itens) : []);
+
+    const listaItens = document.createElement("ul");
+    listaItens.className = "lista-itens";
+    if (!itens.length) {
+      const vazio = document.createElement("li");
+      vazio.textContent = "Os itens deste pedido não estão disponíveis para exibição.";
+      listaItens.appendChild(vazio);
+    } else {
+      itens.forEach(item => {
+        const linha = document.createElement("li");
+        const nome = item.nome || item.produto_nome || item.name || item.titulo ||
+          (item.produto_id ? "Produto #" + item.produto_id : "Produto");
+        const quantidade = Number(item.quantidade ?? item.quantity ?? 1);
+        const preco = Number(item.preco_unitario ?? item.preco ?? item.price ?? item.valor_unitario);
+        const subtotalItem = Number(item.subtotal ?? item.total_item);
+        let texto = String(nome) + " × " + (Number.isFinite(quantidade) ? quantidade : 1);
+        if (Number.isFinite(subtotalItem)) {
+          texto += " — " + dinheiro(subtotalItem);
+        } else if (Number.isFinite(preco)) {
+          texto += " — " + dinheiro(preco * (Number.isFinite(quantidade) ? quantidade : 1));
+        }
+        linha.textContent = texto;
+        listaItens.appendChild(linha);
+      });
+    }
+    conteudo.appendChild(listaItens);
+
+    const dados = [
+      ["Endereço de entrega", pedido.endereco_entrega],
+      ["Forma de pagamento", pedido.forma_pagamento],
+      ["Subtotal dos produtos", dinheiro(pedido.subtotal)],
+      ["Taxa de entrega", dinheiro(pedido.taxa_entrega)],
+      ["Desconto", dinheiro(pedido.desconto)]
+    ];
+    dados.forEach(([rotulo, valor]) => {
+      if (valor === null || valor === undefined || valor === "") return;
+      const linha = document.createElement("p");
+      linha.className = "linha-detalhe";
+      const forte = document.createElement("strong");
+      forte.textContent = rotulo + ": ";
+      linha.append(forte, document.createTextNode(String(valor)));
+      conteudo.appendChild(linha);
+    });
+
+    if (pedido.observacoes) {
+      const obs = document.createElement("p");
+      obs.className = "linha-detalhe";
+      const forte = document.createElement("strong");
+      forte.textContent = "Observações: ";
+      obs.append(forte, document.createTextNode(String(pedido.observacoes)));
+      conteudo.appendChild(obs);
+    }
+
+    detalhes.appendChild(conteudo);
+    cartao.appendChild(detalhes);
 
     const etapas = ["received", "preparing", "out_for_delivery", "delivered"];
     const posicao = estado === "pending" ? 0 : etapas.indexOf(estado);
