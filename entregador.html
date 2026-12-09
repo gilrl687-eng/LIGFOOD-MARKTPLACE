@@ -58,6 +58,19 @@
     .dados-entrega-confirmacao{margin-top:12px;padding:13px;background:#fff8e8;border:1px solid #f0d79c;border-radius:12px}.dados-entrega-titulo{font-size:12px;font-weight:900;color:#79530b;margin-bottom:7px}.dados-entrega-aviso{font-size:11px;color:#765f35;line-height:1.5;margin-top:8px}
     .acoes-pedido{display:flex;gap:9px;margin-top:13px}.botao-status{width:100%;border:0;border-radius:11px;padding:13px 12px;background:linear-gradient(120deg,#168a45,#116c37);color:#fff;font-size:12px;font-weight:900}.botao-status:disabled{opacity:.6;cursor:wait}
     .botao-aceite{flex:1;min-width:0;border:0;border-radius:11px;padding:13px 8px;background:linear-gradient(120deg,#168a45,#116c37);color:#fff;font-size:12px;font-weight:900}.botao-aceite.recusar{background:#fff0f0;color:#a52c2c;border:1px solid #f1cccc}.botao-aceite:disabled{opacity:.6;cursor:wait}.ajuda-aceite{margin:9px 0 0;color:#78847c;font-size:11px;line-height:1.45}.resposta-entrega{margin-top:12px;padding:11px 12px;border-radius:11px;background:#edf7ef;color:#24613a;font-size:12px;font-weight:750;line-height:1.5}.resposta-entrega.recusada{background:#fff2f0;color:#a33b32}
+    /* INÍCIO — MODAL PERSONALIZADO LIGFOOD */
+    .ligfood-modal-fundo{position:fixed;inset:0;z-index:9999;background:rgba(7,25,16,.72);display:grid;place-items:center;padding:20px;backdrop-filter:blur(4px);animation:ligfood-fade .18s ease-out}
+    .ligfood-modal{width:min(100%,420px);background:#fff;border-radius:24px;padding:26px 22px 20px;text-align:center;box-shadow:0 24px 80px #0005;animation:ligfood-pop .2s ease-out}
+    .ligfood-modal-icone{width:66px;height:66px;border-radius:20px;background:#eaf6ed;display:grid;place-items:center;margin:0 auto 15px;font-size:32px}
+    .ligfood-modal h2{font-size:21px;line-height:1.25;color:#173b29;margin:0 0 10px}
+    .ligfood-modal p{font-size:14px;line-height:1.6;color:#647269;margin:0}
+    .ligfood-modal-acoes{display:grid;grid-template-columns:1fr 1.25fr;gap:10px;margin-top:23px}
+    .ligfood-modal-acoes button{border:0;border-radius:12px;padding:14px 10px;font-size:12px;font-weight:900}
+    .ligfood-modal-voltar{background:#f0f3f1;color:#46554b}
+    .ligfood-modal-confirmar{background:linear-gradient(120deg,#168a45,#116c37);color:#fff;box-shadow:0 5px 12px #168a4530}
+    @keyframes ligfood-fade{from{opacity:0}to{opacity:1}}
+    @keyframes ligfood-pop{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+    /* FIM — MODAL PERSONALIZADO LIGFOOD */
     .vazio{grid-column:1/-1;background:white;border:1px dashed #cbd8ce;border-radius:17px;padding:35px 20px;text-align:center;color:#718078}
     .vazio-icone{font-size:34px;margin-bottom:9px}.vazio strong{display:block;color:#284333;margin-bottom:5px}
     .rodape{margin-top:30px;text-align:center;color:#94a097;font-size:11px}
@@ -247,6 +260,22 @@
       el("tela-acesso").hidden = true;
       el("painel").hidden = false;
     }
+
+    // INÍCIO — MODAL PERSONALIZADO DE CONFIRMAÇÃO
+    function confirmarSaidaComModal() {
+      return new Promise(resolve => {
+        const fundo = document.createElement("div");
+        fundo.className = "ligfood-modal-fundo";
+        fundo.setAttribute("role", "presentation");
+        fundo.innerHTML = '<section class="ligfood-modal" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-saida"><div class="ligfood-modal-icone">🛵</div><h2 id="titulo-modal-saida">Confirmar saída para entrega?</h2><p>Antes de continuar, confira o nome do cliente e o endereço. Confirme somente quando estiver com o pedido em mãos.</p><div class="ligfood-modal-acoes"><button type="button" class="ligfood-modal-voltar">VOLTAR</button><button type="button" class="ligfood-modal-confirmar">SIM, CONTINUAR</button></div></section>';
+        document.body.appendChild(fundo);
+        const fechar = resposta => { fundo.remove(); resolve(resposta); };
+        fundo.querySelector(".ligfood-modal-voltar").addEventListener("click", () => fechar(false));
+        fundo.querySelector(".ligfood-modal-confirmar").addEventListener("click", () => fechar(true));
+        fundo.addEventListener("click", evento => { if (evento.target === fundo) fechar(false); });
+      });
+    }
+    // FIM — MODAL PERSONALIZADO DE CONFIRMAÇÃO
 
     function formatarMoeda(valor) {
       const numero = Number(valor || 0);
@@ -490,6 +519,14 @@
         dadosEntrega.appendChild(avisoDadosEntrega);
 
         cartao.append(cabecalho, dadosEntrega);
+
+        // Código de retirada igual ao exibido no painel Master.
+        const codigoRetirada = document.createElement("div");
+        codigoRetirada.className = "resposta-entrega";
+        codigoRetirada.style.cssText = "background:#eaf6ed;color:#176b36;font-size:15px;letter-spacing:1px;";
+        codigoRetirada.textContent = "🔐 CÓDIGO DE RETIRADA: " + (pedido.codigo_retirada || "Aguardando geração");
+        cartao.appendChild(codigoRetirada);
+
         if (pedido.criado_em) cartao.appendChild(criarLinha("🕒", "Recebido em " + dataLocal(pedido.criado_em)));
 
         const itens = document.createElement("div");
@@ -566,9 +603,10 @@
             botao.type = "button"; botao.className = "botao-status";
             botao.textContent = "🛵 SAIR PARA ENTREGA";
             let conferiu = false;
-            botao.addEventListener("click", function() {
+            botao.addEventListener("click", async function() {
               if (!conferiu) {
-                if (!window.confirm("CONFIRMAR SAÍDA PARA ENTREGA?\\n\\nOs dados do cliente serão exibidos para conferir o nome e o endereço.\\nCancele para permanecer no restaurante.")) return;
+                const confirmou = await confirmarSaidaComModal();
+                if (!confirmou) return;
                 dadosEntrega.hidden = false;
                 conferiu = true;
                 botao.textContent = "✓ CONFIRMAR QUE ESTOU COM O PEDIDO";
