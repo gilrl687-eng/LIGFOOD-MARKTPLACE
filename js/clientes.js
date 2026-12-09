@@ -40,6 +40,36 @@
     return bancoCliente;
   }
 
+  function ocultarAcessoClienteLigfood() {
+    const secao = document.getElementById("conta-cliente");
+    if (!secao) return;
+    secao.hidden = true;
+    secao.style.display = "none";
+  }
+
+  function solicitarAcessoClienteLigfood() {
+    const secao = document.getElementById("conta-cliente");
+    if (!secao) {
+      alert("Não foi possível abrir a tela de acesso. Atualize a página e tente novamente.");
+      return;
+    }
+
+    secao.hidden = false;
+    secao.style.display = "block";
+
+    const acesso = document.getElementById("cliente-conta-acesso");
+    if (acesso) acesso.style.display = "block";
+
+    const conectado = document.getElementById("cliente-conta-conectado");
+    if (conectado && !usuarioCliente) conectado.style.display = "none";
+
+    mostrarMensagemClienteLigfood(
+      "Para concluir seu pedido, entre na sua conta ou crie uma conta gratuita."
+    );
+
+    secao.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
   function mostrarMensagemClienteLigfood(mensagem, erro = false) {
     const area = document.getElementById("cliente-conta-mensagem");
     if (!area) return;
@@ -179,7 +209,8 @@
       usuarioCliente = data.user;
       mostrarEstadoContaClienteLigfood(usuarioCliente);
       await carregarPerfilClienteLigfood(usuarioCliente);
-      mostrarMensagemClienteLigfood("Login realizado. Bem-vindo ao LIGFOOD!");
+      ocultarAcessoClienteLigfood();
+      alert("Acesso confirmado! Seus dados foram carregados. Volte ao carrinho e toque novamente em FINALIZAR PEDIDO.");
     } catch (erro) {
       console.error("LIGFOOD: erro no login do cliente:", erro);
       mostrarMensagemClienteLigfood("Falha no acesso: " + (erro?.message || "erro não identificado") + ". Confira os dados e tente novamente.", true);
@@ -225,7 +256,8 @@
       if (data.session && data.user) {
         usuarioCliente = data.user;
         mostrarEstadoContaClienteLigfood(usuarioCliente);
-        mostrarMensagemClienteLigfood("Conta criada e conectada. Complete seus dados na área Meus dados.");
+        ocultarAcessoClienteLigfood();
+        alert("Conta criada com sucesso! Agora volte ao carrinho e toque novamente em FINALIZAR PEDIDO.");
       } else {
         mostrarMensagemClienteLigfood("Conta criada! Confira seu e-mail e confirme o cadastro antes de entrar.");
       }
@@ -333,6 +365,9 @@
   }
 
   function iniciarClientesLigfood() {
+    // A conta não aparece durante a navegação. Só será aberta no checkout.
+    ocultarAcessoClienteLigfood();
+
     const banco = obterBancoClientesLigfood();
     if (!banco) return;
 
@@ -366,6 +401,7 @@
   }
 
   window.iniciarClientesLigfood = iniciarClientesLigfood;
+  window.solicitarAcessoClienteLigfood = solicitarAcessoClienteLigfood;
   window.salvarCadastroClienteLigfood = salvarCadastroClienteLigfood;
   window.obterUsuarioClienteLigfood = () => usuarioCliente;
 })();
