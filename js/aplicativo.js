@@ -1090,11 +1090,14 @@ async function finalizarPedidoLigfood() {
       throw error;
     }
 
-    // O ACOMPANHAMENTO COMPLETO FICA NA PÁGINA EXCLUSIVA DO CLIENTE.
-    // O cliente acessa pelo link "Meus pedidos" no menu principal.
-    alert(
-      "Pedido enviado com sucesso! Para acompanhar o andamento, toque em 'Meus pedidos' no menu do cliente."
+    // OFERECER O ACOMPANHAMENTO IMEDIATAMENTE APÓS O ENVIO.
+    // A página usa a mesma sessão autenticada do cliente.
+    const acompanharAgora = confirm(
+      "Pedido enviado com sucesso!\n\nDeseja acompanhar seu pedido agora?"
     );
+    if (acompanharAgora) {
+      window.location.href = "acompanhar.html?v=3";
+    }
 
     // LIMPAR CARRINHO APÓS CONFIRMAÇÃO
     window.carrinhoLigfood = [];
