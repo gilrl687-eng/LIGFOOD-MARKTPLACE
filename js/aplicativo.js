@@ -1027,16 +1027,11 @@ async function finalizarPedidoLigfood() {
       throw error;
     }
 
-    // GUARDAR O CÓDIGO PRIVADO NESTE CELULAR PARA CONSULTAS FUTURAS
-    guardarPedidoAcompanhamentoLigfood(codigoAcompanhamento);
-
+    // O ACOMPANHAMENTO COMPLETO FICA NA PÁGINA EXCLUSIVA DO CLIENTE.
+    // O cliente acessa pelo link "Meus pedidos" no menu principal.
     alert(
-      "Pedido enviado com sucesso! Agora você pode acompanhar o andamento na seção Acompanhamento do Pedido."
+      "Pedido enviado com sucesso! Para acompanhar o andamento, toque em 'Meus pedidos' no menu do cliente."
     );
-
-    // MOSTRAR A ÁREA DE ACOMPANHAMENTO E BUSCAR O PRIMEIRO STATUS
-    mostrarAcompanhamentoPedidosLigfood();
-    atualizarAcompanhamentoPedidosLigfood();
 
     // LIMPAR CARRINHO APÓS CONFIRMAÇÃO
     window.carrinhoLigfood = [];
@@ -8538,7 +8533,6 @@ function iniciarAplicativoLigfood() {
   }
 
   prepararCarrinhoLigfood();
-  iniciarAcompanhamentoPedidosLigfood();
   iniciarFiltrosCategoriaLigfood();
   iniciarBuscaLigfood();
   iniciarLoginMasterLigfood();
