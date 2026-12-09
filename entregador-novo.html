@@ -525,7 +525,7 @@ body.mapa-expandido .mapa-reservado{height:min(62vh,560px)}
     }
 
     async function gravarPosicaoGPS(posicao) {
-      if (!entregadorAtual || !entregadorAtual.disponivel || gravandoGPS) return;
+      if (!entregadorAtual || gravandoGPS) return;
       const agora = Date.now();
       if (agora - ultimaGravacaoGPS < 8000) return;
       gravandoGPS = true;
