@@ -98,9 +98,18 @@
     tituloItens.textContent = "Produtos";
     conteudo.appendChild(tituloItens);
 
-    const itens = Array.isArray(pedido.itens)
-      ? pedido.itens
-      : (pedido.itens && typeof pedido.itens === "object" ? Object.values(pedido.itens) : []);
+    // O Supabase normalmente entrega JSONB como array/objeto.
+    // Esta conversão também aceita o caso em que a resposta venha como texto JSON.
+    let itensRecebidos = pedido.itens;
+    if (typeof itensRecebidos === "string") {
+      try { itensRecebidos = JSON.parse(itensRecebidos); }
+      catch (_) { itensRecebidos = []; }
+    }
+    const itens = Array.isArray(itensRecebidos)
+      ? itensRecebidos
+      : (itensRecebidos && typeof itensRecebidos === "object"
+          ? Object.values(itensRecebidos)
+          : []);
 
     const listaItens = document.createElement("ul");
     listaItens.className = "lista-itens";
@@ -113,9 +122,14 @@
         const linha = document.createElement("li");
         const nome = item.nome || item.produto_nome || item.name || item.titulo ||
           (item.produto_id ? "Produto #" + item.produto_id : "Produto");
-        const quantidade = Number(item.quantidade ?? item.quantity ?? 1);
-        const preco = Number(item.preco_unitario ?? item.preco ?? item.price ?? item.valor_unitario);
-        const subtotalItem = Number(item.subtotal ?? item.total_item);
+        const quantidadeBruta = item.quantidade ?? item.quantity ?? 1;
+        const quantidade = Number(quantidadeBruta);
+        const precoBruto = item.preco_unitario ?? item.preco ?? item.price ?? item.valor_unitario;
+        const subtotalBruto = item.subtotal ?? item.total_item;
+        const preco = precoBruto === null || precoBruto === undefined || precoBruto === ""
+          ? NaN : Number(precoBruto);
+        const subtotalItem = subtotalBruto === null || subtotalBruto === undefined || subtotalBruto === ""
+          ? NaN : Number(subtotalBruto);
         let texto = String(nome) + " × " + (Number.isFinite(quantidade) ? quantidade : 1);
         if (Number.isFinite(subtotalItem)) {
           texto += " — " + dinheiro(subtotalItem);
@@ -128,12 +142,14 @@
     }
     conteudo.appendChild(listaItens);
 
+    // Converter os valores sem transformar campos ausentes em R$ 0,00.
+    // Quando vierem preenchidos pelo banco, serão exibidos exatamente como gravados.
     const dados = [
       ["Endereço de entrega", pedido.endereco_entrega],
       ["Forma de pagamento", pedido.forma_pagamento],
-      ["Subtotal dos produtos", dinheiro(pedido.subtotal)],
-      ["Taxa de entrega", dinheiro(pedido.taxa_entrega)],
-      ["Desconto", dinheiro(pedido.desconto)]
+      ["Subtotal dos produtos", pedido.subtotal ?? pedido.subtotal_produtos],
+      ["Taxa de entrega", pedido.taxa_entrega ?? pedido.frete],
+      ["Desconto", pedido.desconto]
     ];
     dados.forEach(([rotulo, valor]) => {
       if (valor === null || valor === undefined || valor === "") return;
@@ -141,7 +157,10 @@
       linha.className = "linha-detalhe";
       const forte = document.createElement("strong");
       forte.textContent = rotulo + ": ";
-      linha.append(forte, document.createTextNode(String(valor)));
+      const exibicao = ["Subtotal dos produtos", "Taxa de entrega", "Desconto"].includes(rotulo)
+        ? dinheiro(valor)
+        : String(valor);
+      linha.append(forte, document.createTextNode(exibicao));
       conteudo.appendChild(linha);
     });
 
