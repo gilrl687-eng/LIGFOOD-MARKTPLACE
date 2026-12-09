@@ -176,23 +176,38 @@
     detalhes.appendChild(conteudo);
     cartao.appendChild(detalhes);
 
+    // A barra tem quatro etapas. Enquanto aguarda confirmação, nenhuma fica marcada.
     const etapas = ["received", "preparing", "out_for_delivery", "delivered"];
-    const posicao = estado === "pending" ? 0 : etapas.indexOf(estado);
-    if (estado !== "cancelled" && posicao >= 0) {
+    const mensagensEtapa = {
+      pending: "⏳ Aguardando confirmação do restaurante. Assim que ele aceitar, atualizaremos esta etapa.",
+      received: "✅ Pedido aceito! O restaurante confirmou que recebeu seu pedido.",
+      preparing: "👨‍🍳 Seu pedido está sendo preparado pelo restaurante.",
+      out_for_delivery: "🛵 Seu pedido saiu para entrega e está a caminho.",
+      delivered: "🎉 Pedido entregue! Esperamos que aproveite sua refeição."
+    };
+
+    if (estado === "cancelled") {
+      const aviso = document.createElement("div");
+      aviso.className = "mensagem-cancelado";
+      aviso.setAttribute("role", "status");
+      aviso.textContent = "⚠️ Pedido cancelado. O acompanhamento deste pedido foi encerrado. Se precisar de ajuda, entre em contato com o restaurante.";
+      cartao.appendChild(aviso);
+    } else {
       const barra = document.createElement("div");
       barra.className = "etapas";
+      const posicao = etapas.indexOf(estado);
       etapas.forEach((_, i) => {
         const parte = document.createElement("i");
-        if (i <= posicao) parte.className = "ativa";
+        if (posicao >= 0 && i <= posicao) parte.className = "ativa";
         barra.appendChild(parte);
       });
       cartao.appendChild(barra);
-    }
-    if (estado === "out_for_delivery") {
-      const aviso = document.createElement("p");
-      aviso.className = "pequeno";
-      aviso.textContent = "Seu pedido está a caminho. O mapa do entregador será disponibilizado em uma próxima etapa.";
-      cartao.appendChild(aviso);
+
+      const avisoEtapa = document.createElement("p");
+      avisoEtapa.className = "mensagem-etapa";
+      avisoEtapa.setAttribute("role", "status");
+      avisoEtapa.textContent = mensagensEtapa[estado] || "Estamos atualizando as informações do seu pedido.";
+      cartao.appendChild(avisoEtapa);
     }
     return cartao;
   }
