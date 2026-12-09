@@ -27,7 +27,15 @@ function iniciarSupabase() {
         if (!window.bancoLigfood) {
             window.bancoLigfood = window.supabase.createClient(
                 SUPABASE_URL,
-                SUPABASE_ANON_KEY
+                SUPABASE_ANON_KEY,
+                {
+                    auth: {
+                        storageKey: "ligfood-master-auth",
+                        persistSession: true,
+                        autoRefreshToken: true,
+                        detectSessionInUrl: false
+                    }
+                }
             );
         }
 
