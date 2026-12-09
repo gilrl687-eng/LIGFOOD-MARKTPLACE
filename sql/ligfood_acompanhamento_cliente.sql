@@ -21,6 +21,7 @@ as $$
         'restaurante', r.nome,
         'nome_cliente', p.nome_cliente,
         'telefone_cliente', p.telefone_cliente,
+        'etapa_entrega', p.etapa_entrega,
         'endereco_entrega', p.endereco_entrega,
         'itens', p.itens,
         'subtotal', p.subtotal,
