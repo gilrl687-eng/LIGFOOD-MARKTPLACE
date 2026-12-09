@@ -403,12 +403,16 @@
     try { localStorage.removeItem("ligfood-checkout-pendente"); } catch (_) {}
     mostrarEstadoContaClienteLigfood(null);
 
-    const secao = document.getElementById("conta-cliente");
-    if (secao) {
-      secao.hidden = false;
-      secao.style.display = "block";
+    // APÓS SAIR, ESCONDER A TELA DE LOGIN E VOLTAR À VITRINE DE RESTAURANTES.
+    // A conta e o perfil continuam salvos; apenas a sessão deste aparelho é encerrada.
+    ocultarAcessoClienteLigfood();
+
+    const restaurantes = document.getElementById("restaurantes");
+    if (restaurantes) {
+      restaurantes.scrollIntoView({ behavior: "smooth", block: "start" });
+    } else {
+      document.getElementById("inicio")?.scrollIntoView({ behavior: "smooth", block: "start" });
     }
-    mostrarMensagemClienteLigfood("Você saiu da sua conta. Seus dados continuam salvos; entre novamente com o mesmo e-mail e senha para recuperá-los.");
   }
 
   async function salvarCadastroClienteLigfood(dados) {
