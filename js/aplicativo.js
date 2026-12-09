@@ -167,6 +167,16 @@ function criarImagemLigfood(url, textoAlternativo, tipo) {
    ========================================================= */
 
 function prepararCarrinhoLigfood() {
+  // RECUPERAR O CARRINHO SE O CLIENTE VOLTAR DE UMA CONFIRMAÇÃO DE E-MAIL.
+  if (!window.carrinhoLigfood.length) {
+    try {
+      const salvo = JSON.parse(localStorage.getItem("ligfood-carrinho-v1") || "[]");
+      if (Array.isArray(salvo)) window.carrinhoLigfood = salvo;
+    } catch (erro) {
+      console.warn("LIGFOOD: não foi possível recuperar o carrinho salvo.", erro);
+    }
+  }
+
   let barra = document.getElementById("barraCarrinhoLigfood");
 
   if (!barra) {
@@ -189,7 +199,16 @@ function prepararCarrinhoLigfood() {
   atualizarBarraCarrinhoLigfood();
 }
 
+function salvarCarrinhoLigfood() {
+  try {
+    localStorage.setItem("ligfood-carrinho-v1", JSON.stringify(window.carrinhoLigfood || []));
+  } catch (erro) {
+    console.warn("LIGFOOD: não foi possível salvar o carrinho neste aparelho.", erro);
+  }
+}
+
 function atualizarBarraCarrinhoLigfood() {
+  salvarCarrinhoLigfood();
   const barra = document.getElementById("barraCarrinhoLigfood");
   if (!barra) return;
 
@@ -679,6 +698,33 @@ function mostrarCarrinhoLigfood() {
   painel.scrollTop = posicaoRolagem;
 }
 
+// DEPOIS DO LOGIN, VOLTAR DIRETAMENTE À FINALIZAÇÃO.
+// O CLIENTE NÃO PRECISA PROCURAR O BOTÃO NOVAMENTE.
+async function continuarCheckoutLigfood() {
+  if (!window.carrinhoLigfood || !window.carrinhoLigfood.length) {
+    alert("Seu carrinho está vazio. Escolha os produtos novamente.");
+    return;
+  }
+
+  window.carrinhoAbertoLigfood = true;
+  mostrarCarrinhoLigfood();
+
+  if (typeof window.preencherCheckoutClienteLigfood === "function") {
+    await window.preencherCheckoutClienteLigfood();
+  }
+
+  const painel = document.getElementById("carrinhoLigfood");
+  const formulario = painel?.querySelector(".formulario-finalizacao");
+  if (formulario) {
+    formulario.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  const nome = document.getElementById("clienteNome");
+  if (nome && !nome.value) nome.focus({ preventScroll: true });
+}
+
+window.continuarCheckoutLigfood = continuarCheckoutLigfood;
+
 /* =========================================================
    LIGFOOD — CARRINHO PROFISSIONAL
    FIM
@@ -994,6 +1040,7 @@ async function finalizarPedidoLigfood() {
 
     // LIMPAR CARRINHO APÓS CONFIRMAÇÃO
     window.carrinhoLigfood = [];
+    salvarCarrinhoLigfood();
 
     fecharCarrinhoLigfood();
     atualizarBarraCarrinhoLigfood();
