@@ -91,7 +91,7 @@ begin
   end if;
 
   if p_etapa = 'chegou_restaurante' then
-    if v_status not in ('received','preparing') then
+    if v_status not in ('pending','received','preparing') then
       return false;
     end if;
 
