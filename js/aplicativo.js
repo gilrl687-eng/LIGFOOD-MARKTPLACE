@@ -781,7 +781,34 @@ async function finalizarPedidoLigfood() {
     return;
   }
 
-  // BUSCAR DADOS DO CLIENTE
+  // EXIGIR LOGIN/CADASTRO SOMENTE NESTE MOMENTO:
+  // o cliente pode navegar e montar o carrinho sem criar conta.
+  const bancoAutenticadoCliente = window.bancoClientesLigfood;
+
+  if (!bancoAutenticadoCliente) {
+    alert("Não foi possível carregar a conta do cliente. Atualize a página e tente novamente.");
+    return;
+  }
+
+  const { data: sessaoAtual, error: erroSessaoAtual } =
+    await bancoAutenticadoCliente.auth.getSession();
+
+  if (erroSessaoAtual) {
+    console.error("LIGFOOD: erro ao verificar a conta do cliente:", erroSessaoAtual);
+    alert("Não foi possível verificar sua conta. Tente novamente.");
+    return;
+  }
+
+  if (!sessaoAtual?.session?.user) {
+    if (typeof window.solicitarAcessoClienteLigfood === "function") {
+      window.solicitarAcessoClienteLigfood();
+    } else {
+      alert("Para finalizar seu pedido, entre ou crie sua conta LIGFOOD.");
+    }
+    return;
+  }
+
+  // BUSCAR DADOS DO CLIENTE APÓS A AUTENTICAÇÃO
   const nome = document.getElementById("clienteNome")?.value.trim();
   const telefone = document.getElementById("clienteTelefone")?.value.trim();
   const rua = document.getElementById("clienteRua")?.value.trim();
@@ -887,12 +914,6 @@ async function finalizarPedidoLigfood() {
     // O GATILHO DO SUPABASE VALIDARÁ OS PRODUTOS
     // E RECALCULARÁ TODOS OS VALORES
     // USAR A SESSÃO AUTENTICADA DO CLIENTE PARA RESPEITAR A POLÍTICA DE ACESSO.
-    const bancoAutenticadoCliente = window.bancoClientesLigfood;
-
-    if (!bancoAutenticadoCliente) {
-      throw new Error("A conexão autenticada do cliente não está disponível.");
-    }
-
     const { error } = await bancoAutenticadoCliente
       .from("pedidos")
       .insert([pedido]);
