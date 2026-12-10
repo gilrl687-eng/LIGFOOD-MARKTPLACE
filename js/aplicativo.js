@@ -9495,9 +9495,12 @@ function iniciarAplicativoLigfood() {
   // Preparar o Service Worker de notificações do LIGFOOD.
   iniciarNotificacoesPushLigfood();
 
-  // Abre a área Master ao tocar no link do menu.
-  document.querySelectorAll('.menu-principal a[href="#area-master"], .rodape a[href="#area-master"]').forEach(link => {
+  // Abre a área Master ao tocar no link do menu ou do rodapé.
+document.querySelectorAll('.menu-principal a[href="#area-master"], .rodape a[href="#area-master"]').forEach(link => {
+  link.addEventListener("click", () => {
+    document.body.classList.add("master-login-aberto");
   });
+});
 
   // Mantém o painel fechado até confirmar a autorização.
   mostrarPainelMasterLigfood(false);
