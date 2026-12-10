@@ -5695,3 +5695,21 @@ body:not(.master-aberto) .topo .menu-principal a:hover {
 }
 
 /* FIM — ALERTAS VISUAIS DE TEMPO DE ESPERA NO MASTER */
+
+/* =========================================================
+   ACESSIBILIDADE — CATEGORIAS INTERATIVAS
+   Botões reais: funcionam por toque, mouse e teclado.
+   ========================================================= */
+body:not(.master-aberto) #inicio button.categoria-item {
+  appearance: none;
+  -webkit-appearance: none;
+  font-family: inherit;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+body:not(.master-aberto) #inicio button.categoria-item:focus-visible {
+  outline: 3px solid rgba(22, 138, 69, .38);
+  outline-offset: 3px;
+}
+
