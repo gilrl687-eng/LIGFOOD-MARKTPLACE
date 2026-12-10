@@ -2979,11 +2979,104 @@ function nomeStatusPedidoLigfood(status) {
 // CARREGAR PEDIDOS DO MASTER
 // =========================================================
 
-async function carregarPedidosAdminLigfood(forcar = false) {
+async // =========================================================
+// BUSCA E FILTRO RÁPIDO DA CENTRAL DE PEDIDOS MASTER
+// =========================================================
+
+function prepararFiltrosPedidosMasterLigfood() {
+  const lista = document.getElementById("listaPedidosAdmin");
+  if (!lista || document.getElementById("filtros-pedidos-master")) return;
+
+  const area = document.createElement("div");
+  area.id = "filtros-pedidos-master";
+  area.style.cssText = "display:grid;grid-template-columns:minmax(0,2fr) minmax(150px,1fr);gap:10px;margin:12px 0 16px;padding:12px;border:1px solid #e0ebe2;border-radius:14px;background:#f8fbf8;";
+
+  const busca = document.createElement("input");
+  busca.id = "busca-pedidos-master";
+  busca.type = "search";
+  busca.placeholder = "🔎 Buscar pedido, cliente, telefone ou restaurante";
+  busca.setAttribute("aria-label", "Buscar pedidos por número, cliente, telefone ou restaurante");
+  busca.style.cssText = "width:100%;min-width:0;min-height:44px;padding:10px 12px;border:1px solid #cbd8ce;border-radius:10px;box-sizing:border-box;font-size:14px;";
+
+  const filtro = document.createElement("select");
+  filtro.id = "filtro-status-pedidos-master";
+  filtro.setAttribute("aria-label", "Filtrar pedidos por situação");
+  filtro.style.cssText = "width:100%;min-width:0;min-height:44px;padding:10px;border:1px solid #cbd8ce;border-radius:10px;background:#fff;font-size:14px;";
+
+  [
+    ["todos", "Todas as situações"],
+    ["pending", "Aguardando"],
+    ["received", "Recebidos"],
+    ["preparing", "Em preparação"],
+    ["ready", "Prontos"],
+    ["out_for_delivery", "Em entrega"],
+    ["delivered", "Entregues"],
+    ["cancelled", "Cancelados"]
+  ].forEach(([valor, rotulo]) => {
+    const opcao = document.createElement("option");
+    opcao.value = valor;
+    opcao.textContent = rotulo;
+    filtro.appendChild(opcao);
+  });
+
+  const resultado = document.createElement("small");
+  resultado.id = "resultado-filtro-pedidos-master";
+  resultado.style.cssText = "grid-column:1/-1;color:#526158;font-weight:700;";
+  resultado.textContent = "Mostrando todos os pedidos.";
+
+  const aplicar = () => aplicarFiltroPedidosMasterLigfood();
+  busca.addEventListener("input", aplicar);
+  filtro.addEventListener("change", aplicar);
+
+  area.append(busca, filtro, resultado);
+  lista.parentElement.insertBefore(area, lista);
+}
+
+function aplicarFiltroPedidosMasterLigfood() {
+  const lista = document.getElementById("listaPedidosAdmin");
+  const busca = document.getElementById("busca-pedidos-master");
+  const filtro = document.getElementById("filtro-status-pedidos-master");
+  const resultado = document.getElementById("resultado-filtro-pedidos-master");
+  if (!lista || !busca || !filtro) return;
+
+  const termo = busca.value.trim().toLocaleLowerCase("pt-BR");
+  const statusEscolhido = filtro.value;
+  let visiveis = 0;
+  let total = 0;
+
+  lista.querySelectorAll(".cartao-pedido-admin").forEach(cartao => {
+    total++;
+    const correspondeTexto = !termo ||
+      cartao.textContent.toLocaleLowerCase("pt-BR").includes(termo);
+    const correspondeStatus = statusEscolhido === "todos" ||
+      cartao.dataset.status === statusEscolhido;
+    const mostrar = correspondeTexto && correspondeStatus;
+    cartao.hidden = !mostrar;
+    if (mostrar) visiveis++;
+  });
+
+  lista.querySelectorAll(".grupo-restaurante-admin").forEach(grupo => {
+    const possuiPedidoVisivel = Array.from(
+      grupo.querySelectorAll(".cartao-pedido-admin")
+    ).some(cartao => !cartao.hidden);
+    grupo.hidden = !possuiPedidoVisivel;
+  });
+
+  if (resultado) {
+    resultado.textContent = termo || statusEscolhido !== "todos"
+      ? visiveis + " de " + total + " pedido(s) encontrado(s)."
+      : "Mostrando todos os " + total + " pedido(s).";
+  }
+}
+
+
+function carregarPedidosAdminLigfood(forcar = false) {
   const banco = obterBancoLigfood();
   const lista = document.getElementById("listaPedidosAdmin");
 
   if (!banco || !lista) return;
+
+  prepararFiltrosPedidosMasterLigfood();
 
   // Não permitir consultas simultâneas.
   if (carregandoPedidosLigfood) {
@@ -3481,6 +3574,7 @@ async function carregarPedidosAdminLigfood(forcar = false) {
 
     // Substituir a lista de uma só vez.
     lista.replaceChildren(novaLista);
+    aplicarFiltroPedidosMasterLigfood();
 
     ultimoEstadoPedidosLigfood = assinatura;
 
