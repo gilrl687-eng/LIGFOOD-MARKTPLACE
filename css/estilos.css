@@ -5618,3 +5618,30 @@ body:not(.master-aberto) .topo .menu-principal a:hover {
 }
 
 /* FIM — DESTAQUE DE PEDIDOS AGUARDANDO */
+
+
+/* =========================================================
+   LIGFOOD — ETAPA PRONTO E BOTÕES MASTER
+   INÍCIO
+   ========================================================= */
+
+/* PRONTO: etapa entre preparo e saída para entrega. */
+#master-area-pedidos .cartao-pedido-admin.pedido-status-ready {
+  border-left-color: #168a45;
+  background: #f7fcf8;
+}
+
+/* Ordem dos botões: Recebido, Em preparação, Pronto, Cancelar. */
+#master-area-pedidos .cartao-pedido-admin .acoes-pedido-admin button:nth-child(3) {
+  background: #e8f7ed;
+  border: 1px solid #a9d8b7;
+  color: #176b36;
+}
+
+#master-area-pedidos .cartao-pedido-admin .acoes-pedido-admin button:nth-child(4) {
+  background: #fff1f1;
+  border: 1px solid #f2caca;
+  color: #a52828;
+}
+
+/* FIM — ETAPA PRONTO E BOTÕES MASTER */
