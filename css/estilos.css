@@ -6319,4 +6319,87 @@ body:not(.master-aberto) #listaRestaurantes #estado-busca-vazio::before {
 /* FIM — ESTADO VAZIO */
 
 
+/* LIGFOOD — SEÇÃO RESTAURANTES PARCEIROS */
+
+body:not(.master-aberto) #restaurantes {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 38px 0 28px;
+  padding: 27px 22px 30px;
+  border: 1px solid #e5eee7;
+  border-radius: 23px;
+  background: linear-gradient(145deg, #f8fcf8, #ffffff 65%);
+}
+
+body:not(.master-aberto) #restaurantes > .titulo-secao {
+  margin: 0 0 8px;
+  color: #124b2b;
+  font-size: clamp(23px, 3.5vw, 30px);
+  font-weight: 900;
+  line-height: 1.25;
+  letter-spacing: -.7px;
+}
+
+body:not(.master-aberto) #restaurantes > .titulo-secao::before {
+  content: "DESCUBRA NOVOS SABORES";
+  display: block;
+  margin-bottom: 9px;
+  color: #168a45;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 2px;
+}
+
+body:not(.master-aberto) #restaurantes > .titulo-secao::after {
+  content: "Uma seleção especial de restaurantes para deixar seu dia mais gostoso.";
+  display: block;
+  max-width: 580px;
+  margin-top: 9px;
+  color: #68786d;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.6;
+  letter-spacing: 0;
+}
+
+body:not(.master-aberto) #restaurantes .grade-cartoes {
+  width: 100%;
+  margin-top: 22px;
+}
+
+body:not(.master-aberto) #restaurantes #listaRestaurantes {
+  margin-top: 0;
+}
+
+@media (max-width: 600px) {
+  body:not(.master-aberto) #restaurantes {
+    margin: 28px 0 20px;
+    padding: 22px 13px 20px;
+    border-radius: 19px;
+  }
+
+  body:not(.master-aberto) #restaurantes > .titulo-secao {
+    font-size: 23px;
+  }
+
+  body:not(.master-aberto) #restaurantes > .titulo-secao::before {
+    font-size: 10px;
+    letter-spacing: 1.7px;
+  }
+
+  body:not(.master-aberto) #restaurantes > .titulo-secao::after {
+    font-size: 13px;
+  }
+
+  body:not(.master-aberto) #restaurantes .grade-cartoes {
+    margin-top: 17px;
+  }
+}
+
+/* FIM — SEÇÃO RESTAURANTES */
+
+
+
+
 
