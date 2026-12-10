@@ -6274,3 +6274,49 @@ body:not(.master-aberto) #inicio .campo-busca::-webkit-search-cancel-button {
 /* FIM — BUSCA PROFISSIONAL */
 
 
+
+
+
+/* LIGFOOD — ESTADO VAZIO DA BUSCA | ETAPA 5 */
+
+body:not(.master-aberto) #listaRestaurantes #estado-busca-vazio {
+  grid-column: 1 / -1;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 12px 0 24px;
+  padding: 35px 22px;
+  border: 1px solid #e1eee4;
+  border-radius: 22px;
+  background: linear-gradient(145deg, #ffffff, #f2faf4);
+  color: #315440;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.7;
+  text-align: center;
+  box-shadow: 0 7px 22px rgba(20,70,35,.055);
+}
+
+body:not(.master-aberto) #listaRestaurantes #estado-busca-vazio::before {
+  content: "🔎";
+  display: block;
+  margin-bottom: 12px;
+  font-size: 42px;
+  line-height: 1.2;
+}
+
+@media (max-width: 600px) {
+  body:not(.master-aberto) #listaRestaurantes #estado-busca-vazio {
+    padding: 29px 17px;
+    border-radius: 18px;
+    font-size: 14px;
+  }
+
+  body:not(.master-aberto) #listaRestaurantes #estado-busca-vazio::before {
+    font-size: 38px;
+  }
+}
+
+/* FIM — ESTADO VAZIO */
+
+
+
