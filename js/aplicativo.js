@@ -1579,6 +1579,12 @@ async function carregarRestaurantes() {
           // RESTAURAR A VITRINE COMPLETA DO CLIENTE
           document.body.classList.remove("ligfood-cardapio-aberto");
 
+           // VOLTAR SUAVEMENTE À LISTA DE RESTAURANTES
+         document.getElementById("restaurantes").scrollIntoView({
+            behavior: "smooth",
+           block: "start"
+         });
+
           // MOSTRAR NOVAMENTE TODOS OS RESTAURANTES
           document.querySelectorAll(".cartao-restaurante").forEach(outroCartao => {
             outroCartao.style.display = "block";
