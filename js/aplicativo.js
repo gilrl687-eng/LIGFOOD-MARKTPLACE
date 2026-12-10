@@ -2989,7 +2989,8 @@ function prepararFiltrosPedidosMasterLigfood() {
 
   const area = document.createElement("div");
   area.id = "filtros-pedidos-master";
-  area.style.cssText = "display:grid;grid-template-columns:minmax(0,2fr) minmax(150px,1fr);gap:10px;margin:12px 0 16px;padding:12px;border:1px solid #e0ebe2;border-radius:14px;background:#f8fbf8;";
+  // Layout responsivo: os controles se reorganizam em telas estreitas.
+  area.style.cssText = "display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:12px 0 16px;padding:12px;border:1px solid #e0ebe2;border-radius:14px;background:#f8fbf8;box-sizing:border-box;";
 
   const busca = document.createElement("input");
   busca.id = "busca-pedidos-master";
@@ -3019,6 +3020,13 @@ function prepararFiltrosPedidosMasterLigfood() {
     filtro.appendChild(opcao);
   });
 
+  // Botão para limpar a busca e voltar a mostrar todos os pedidos.
+  const limpar = document.createElement("button");
+  limpar.type = "button";
+  limpar.textContent = "✖ Limpar filtros";
+  limpar.setAttribute("aria-label", "Limpar busca e filtro de situação");
+  limpar.style.cssText = "width:100%;min-height:44px;padding:10px 12px;border:1px solid #b8cbbd;border-radius:10px;background:#fff;color:#245b36;font-size:14px;font-weight:700;cursor:pointer;";
+
   const resultado = document.createElement("small");
   resultado.id = "resultado-filtro-pedidos-master";
   resultado.style.cssText = "grid-column:1/-1;color:#526158;font-weight:700;";
@@ -3027,8 +3035,14 @@ function prepararFiltrosPedidosMasterLigfood() {
   const aplicar = () => aplicarFiltroPedidosMasterLigfood();
   busca.addEventListener("input", aplicar);
   filtro.addEventListener("change", aplicar);
+  limpar.addEventListener("click", () => {
+    busca.value = "";
+    filtro.value = "todos";
+    aplicar();
+    busca.focus();
+  });
 
-  area.append(busca, filtro, resultado);
+  area.append(busca, filtro, limpar, resultado);
   lista.parentElement.insertBefore(area, lista);
 }
 
