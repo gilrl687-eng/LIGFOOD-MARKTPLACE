@@ -1719,15 +1719,22 @@ function iniciarFiltrosCategoriaLigfood() {
    INÍCIO
    ========================================================= */
 
+
+  
+  
 function aplicarBuscaLigfood() {
   const lista = document.getElementById("listaRestaurantes");
   const campo = document.getElementById("campo-busca");
 
   if (!lista) return;
 
-  const termo = normalizarCategoriaLigfood(campo?.value || "");
+  const buscaDigitada = campo?.value.trim() || "";
+  const termo = normalizarCategoriaLigfood(buscaDigitada);
 
-  lista.querySelectorAll(".cartao-restaurante").forEach(restaurante => {
+  const restaurantes = lista.querySelectorAll(".cartao-restaurante");
+  let quantidadeVisivel = 0;
+
+  restaurantes.forEach(restaurante => {
     const nome = normalizarCategoriaLigfood(
       restaurante.dataset.restaurante
     );
@@ -1759,10 +1766,50 @@ function aplicarBuscaLigfood() {
     const encontrouCategoria =
       restaurante.dataset.filtroCategoria !== "nao";
 
-    restaurante.style.display =
-      encontrouBusca && encontrouCategoria ? "" : "none";
+    const mostrar = encontrouBusca && encontrouCategoria;
+
+    restaurante.style.display = mostrar ? "" : "none";
+
+    if (mostrar) quantidadeVisivel++;
   });
+
+  let estado = lista.querySelector("#estado-busca-vazio");
+
+  if (!estado) {
+    estado = document.createElement("div");
+    estado.id = "estado-busca-vazio";
+    estado.setAttribute("role", "status");
+    estado.setAttribute("aria-live", "polite");
+    lista.appendChild(estado);
+  }
+
+  if (quantidadeVisivel === 0) {
+    const botaoCategoria = document.querySelector(
+      ".categoria-item[data-categoria].ativa"
+    );
+
+    const categoriaAtual = normalizarCategoriaLigfood(
+      botaoCategoria?.dataset.categoria || "TODOS"
+    );
+
+    if (termo) {
+      estado.textContent =
+        `Não encontramos resultados para "${buscaDigitada}". Tente outro nome ou alimento.`;
+    } else if (categoriaAtual !== "todos") {
+      estado.textContent =
+        "Não encontramos restaurantes nesta categoria. Experimente outra categoria.";
+    } else {
+      estado.textContent =
+        "Ainda não há restaurantes disponíveis. Volte em breve!";
+    }
+
+    estado.style.display = "block";
+  } else {
+    estado.style.display = "none";
+    estado.textContent = "";
+  }
 }
+
 
 function iniciarBuscaLigfood() {
   const campo = document.getElementById("campo-busca");
