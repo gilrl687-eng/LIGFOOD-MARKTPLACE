@@ -1299,6 +1299,17 @@ async function carregarRestaurantes() {
         );
 
         cartao.appendChild(imagemCapa);
+      } else {
+        const capaSemImagem = criarElementoLigfood(
+          "div",
+          "capa-restaurante capa-sem-imagem",
+          "🍽️"
+        );
+        capaSemImagem.setAttribute(
+          "aria-label",
+          "Foto do restaurante ainda não cadastrada"
+        );
+        cartao.appendChild(capaSemImagem);
       }
 
       // FIM — CAPA DO RESTAURANTE
@@ -1379,13 +1390,6 @@ async function carregarRestaurantes() {
         "🕒 Previsão: 30 a 50 minutos"
       ));
 
-
-      // AVALIAÇÕES DOS CLIENTES — SISTEMA FUTURO
-      conteudo.appendChild(criarElementoLigfood(
-        "p",
-        "avaliacao-restaurante",
-        "⭐"
-      ));
 
       // INDICADOR DE ABERTO OU FECHADO
       const statusRestaurante = criarElementoLigfood(
