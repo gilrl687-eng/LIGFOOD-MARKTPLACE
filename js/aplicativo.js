@@ -3543,6 +3543,35 @@ async function alterarStatusPedidoLigfood(id, novoStatus) {
     return;
   }
 
+  // Conferir o estado verdadeiro antes de alterar: pedidos entregues ou
+  // cancelados são finais e não podem ser reabertos pelo painel Master.
+  const { data: pedidoAtual, error: erroConsultaStatus } = await banco
+    .from("pedidos")
+    .select("id,status")
+    .eq("id", id)
+    .maybeSingle();
+
+  if (erroConsultaStatus) {
+    console.error("Não foi possível conferir o status atual do pedido:", erroConsultaStatus);
+    alert("Não foi possível confirmar o status atual. Tente novamente.");
+    return;
+  }
+
+  if (!pedidoAtual) {
+    alert("Este pedido não foi encontrado.");
+    return;
+  }
+
+  const statusAtual = String(pedidoAtual.status || "").toLowerCase();
+  if (["delivered", "cancelled"].includes(statusAtual)) {
+    alert(
+      statusAtual === "delivered"
+        ? "Este pedido já foi entregue. O status final está protegido."
+        : "Este pedido já foi cancelado. O status final está protegido."
+    );
+    return;
+  }
+
   idsPedidosEmAtualizacaoLigfood.add(identificador);
 
   // Invalidar consultas iniciadas antes desta atualização.
