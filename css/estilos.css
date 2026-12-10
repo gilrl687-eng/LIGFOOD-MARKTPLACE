@@ -3578,7 +3578,7 @@ body:not(.master-aberto) .rodape {
   padding: 34px 22px 28px;
 }
 
-#inicio.conteudo > h1 {
+#inicio.conteudo > h2 {
   max-width: 760px;
   margin: 12px 0 10px;
   color: #075329;
