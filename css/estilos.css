@@ -5645,3 +5645,53 @@ body:not(.master-aberto) .topo .menu-principal a:hover {
 }
 
 /* FIM — ETAPA PRONTO E BOTÕES MASTER */
+
+
+/* =========================================================
+   LIGFOOD — ALERTAS VISUAIS DE TEMPO DE ESPERA NO MASTER
+   INÍCIO
+   ========================================================= */
+
+/* A partir de 15 minutos: destacar para acompanhamento. */
+#master-area-pedidos .cartao-pedido-admin.pedido-espera-atencao {
+  border-color: #e6b64d;
+  border-left-color: #d99a16;
+  background: linear-gradient(135deg, #fffbed 0%, #ffffff 70%);
+}
+
+#master-area-pedidos .cartao-pedido-admin.pedido-espera-atencao .tempo-pedido-master {
+  display: inline-block;
+  width: fit-content;
+  padding: 7px 10px;
+  border: 1px solid #f0d58e;
+  border-radius: 9px;
+  background: #fff4ce;
+  color: #815500;
+}
+
+/* A partir de 30 minutos: alerta mais forte, sem mudar o status. */
+#master-area-pedidos .cartao-pedido-admin.pedido-espera-urgente {
+  border: 2px solid #e5a09a;
+  border-left: 7px solid #c9362b;
+  background: linear-gradient(135deg, #fff1ef 0%, #ffffff 72%);
+  box-shadow: 0 5px 18px rgba(180, 40, 30, .10);
+}
+
+#master-area-pedidos .cartao-pedido-admin.pedido-espera-urgente .tempo-pedido-master {
+  display: inline-block;
+  width: fit-content;
+  padding: 8px 10px;
+  border: 1px solid #efb6b0;
+  border-radius: 9px;
+  background: #ffe5e1;
+  color: #a12620;
+  font-weight: 900;
+}
+
+@media (max-width: 520px) {
+  #master-area-pedidos .cartao-pedido-admin.pedido-espera-urgente {
+    border-left-width: 6px;
+  }
+}
+
+/* FIM — ALERTAS VISUAIS DE TEMPO DE ESPERA NO MASTER */
