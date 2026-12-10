@@ -7111,3 +7111,9 @@ body:not(.master-aberto) .cardapio .grade-produtos
 
 
 
+
+/* LIGFOOD — cor permanente dos links do rodapé */
+footer a,
+.rodape a {
+  color: #ff9f1c !important;
+}
