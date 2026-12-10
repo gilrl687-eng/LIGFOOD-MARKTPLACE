@@ -3142,32 +3142,66 @@ async function carregarPedidosAdminLigfood(forcar = false) {
       return;
     }
 
-    // Agrupar pedidos por restaurante.
+    // Organizar primeiro por situação e depois por restaurante.
+    // Cada pedido continua sendo criado uma única vez, sem alterar suas ações.
+    const configuracaoSituacoes = {
+      pending: { titulo: "Aguardando atendimento", icone: "🟠", ordem: 1 },
+      received: { titulo: "Pedido recebido", icone: "🟡", ordem: 2 },
+      preparing: { titulo: "Em preparação", icone: "🔵", ordem: 3 },
+      out_for_delivery: { titulo: "Saiu para entrega", icone: "🟣", ordem: 4 },
+      delivered: { titulo: "Entregues", icone: "🟢", ordem: 5 },
+      cancelled: { titulo: "Cancelados", icone: "🔴", ordem: 6 }
+    };
+
     const grupos = new Map();
 
     registros.forEach(pedido => {
-      const chave = String(
-        pedido.restaurante_id || "sem-restaurante"
-      );
+      const status = String(pedido.status || "pending").toLowerCase();
+      const restauranteId = String(pedido.restaurante_id || "sem-restaurante");
+      const chave = status + "::" + restauranteId;
 
       if (!grupos.has(chave)) {
-        grupos.set(chave, []);
+        grupos.set(chave, {
+          status,
+          restauranteId,
+          pedidos: []
+        });
       }
 
-      grupos.get(chave).push(pedido);
+      grupos.get(chave).pedidos.push(pedido);
     });
 
-    // Exibir cada grupo de restaurante.
-    grupos.forEach((pedidosGrupo, restauranteId) => {
+    // Ordem fixa: os pedidos que exigem atenção aparecem primeiro.
+    const gruposOrdenados = Array.from(grupos.values()).sort((a, b) => {
+      const ordemA = configuracaoSituacoes[a.status]?.ordem || 99;
+      const ordemB = configuracaoSituacoes[b.status]?.ordem || 99;
+
+      if (ordemA !== ordemB) return ordemA - ordemB;
+      return (nomes.get(a.restauranteId) || "").localeCompare(
+        nomes.get(b.restauranteId) || "",
+        "pt-BR"
+      );
+    });
+
+    // Exibir cada situação e, dentro dela, separar os restaurantes.
+    gruposOrdenados.forEach(({ status, restauranteId, pedidos: pedidosGrupo }) => {
+      const situacao = configuracaoSituacoes[status] || {
+        titulo: "Outros pedidos",
+        icone: "⚪"
+      };
+
       const grupo = criarElementoLigfood(
         "section",
-        "grupo-restaurante-admin"
+        "grupo-restaurante-admin grupo-situacao-" + status.replace(/[^a-z_]/g, "")
       );
 
+      grupo.dataset.status = status;
       grupo.appendChild(criarElementoLigfood(
         "h3",
         "",
-        nomes.get(restauranteId) || "Restaurante não identificado"
+        situacao.icone + " " + situacao.titulo +
+          " · " + (nomes.get(restauranteId) || "Restaurante não identificado") +
+          " (" + pedidosGrupo.length + ")"
       ));
 
       pedidosGrupo.forEach(pedido => {
