@@ -6912,7 +6912,7 @@ body:not(.master-aberto) .cardapio {
 
 @media (max-width: 650px) {
   body:not(.master-aberto) .cardapio {
-    scroll-margin-top: 175px;
+    scroll-margin-top: 180px;
 }
 
 /* FIM — POSICIONAMENTO DO CARDÁPIO */
