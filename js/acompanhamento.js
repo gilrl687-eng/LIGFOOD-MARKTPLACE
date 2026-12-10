@@ -36,10 +36,40 @@
     return banco;
   }
 
+  // BUSCAR O NOME OFICIAL DO CLIENTE PELO VÍNCULO DA CONTA AUTENTICADA.
+  // O nome nunca é escolhido pelo e-mail nem por um campo livre desta página.
+  async function carregarNomeCliente(usuario) {
+    const campoNome = el("nome-cliente-atual");
+    if (!campoNome || !usuario) return;
+
+    campoNome.textContent = "cliente";
+    try {
+      const { data, error } = await iniciarBanco()
+        .from("clientes")
+        .select("nome")
+        .eq("auth_user_id", usuario.id)
+        .maybeSingle();
+
+      if (error) throw error;
+
+      // Não aplicar o resultado se a conta tiver sido trocada durante a consulta.
+      const { data: sessaoAtual } = await iniciarBanco().auth.getSession();
+      if (sessaoAtual.session?.user?.id !== usuario.id) return;
+
+      const nome = String(data?.nome || "").trim();
+      campoNome.textContent = nome || "cliente";
+    } catch (erro) {
+      console.warn("LIGFOOD: não foi possível carregar o nome do cliente:", erro);
+      campoNome.textContent = "cliente";
+    }
+  }
+
   function mostrarSessao(usuario) {
     el("acesso").hidden = !!usuario;
     el("conta").hidden = !usuario;
     el("email-atual").textContent = usuario?.email || "";
+    el("nome-cliente-atual").textContent = usuario ? "cliente" : "";
+    if (usuario) carregarNomeCliente(usuario);
     if (!usuario) {
       el("lista").textContent = "Entre na sua conta para consultar seus pedidos.";
       if (intervalo) clearInterval(intervalo);
