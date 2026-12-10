@@ -7052,5 +7052,62 @@ body:not(.master-aberto) .cardapio .grade-produtos
 }
 
 
+/* LIGFOOD — NOSSOS COMPROMISSOS */
+
+.compromissos-ligfood {
+  max-width: 620px;
+  margin: 26px auto;
+  padding: 24px 20px;
+  color: #fff;
+  text-align: center;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 18px;
+}
+
+.compromissos-ligfood h3 {
+  margin: 0 0 10px;
+  color: #ffb347;
+  font-size: 23px;
+  font-weight: 800;
+}
+
+.compromissos-ligfood .subtitulo-compromissos {
+  margin: 0 0 20px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.compromissos-ligfood div {
+  margin: 12px 0;
+  padding: 15px 12px;
+  background: rgba(9, 107, 53, 0.55);
+  border-radius: 13px;
+}
+
+.compromissos-ligfood div strong {
+  display: block;
+  color: #ffb347;
+  font-size: 15px;
+}
+
+.compromissos-ligfood div p {
+  margin: 8px 0 0;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.compromissos-ligfood h4 {
+  margin: 22px 0 6px;
+  color: #ffb347;
+  font-size: 21px;
+  font-weight: 900;
+}
+
+.compromissos-ligfood > strong:last-child {
+  display: block;
+  font-size: 14px;
+}
+
 
 
