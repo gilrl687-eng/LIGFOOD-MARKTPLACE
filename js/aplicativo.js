@@ -3177,6 +3177,10 @@ async function carregarPedidosAdminLigfood(forcar = false) {
         );
 
         cartao.dataset.pedidoId = pedido.id;
+        // Identificador visual do status para destacar cada pedido sem alterar seu fluxo.
+        const statusCartao = String(pedido.status || "pending").toLowerCase().replace(/[^a-z_]/g, "");
+        cartao.dataset.status = statusCartao;
+        cartao.classList.add("pedido-status-" + statusCartao);
 
         const data = pedido.criado_em
           ? new Date(pedido.criado_em).toLocaleString("pt-BR")
