@@ -2010,16 +2010,18 @@ function prepararMenuMasterLigfood() {
   const descricao = criarElementoLigfood("p", "", "Escolha a área que deseja administrar.");
   const botoes = criarElementoLigfood("div", "master-menu-botoes");
 
+  const botaoVisaoGeral = criarElementoLigfood("button", "botao-principal", "📊 Visão geral");
   const botaoPedidos = criarElementoLigfood("button", "botao-principal", "📦 Pedidos");
   const botaoRestaurantes = criarElementoLigfood("button", "botao-principal", "🏪 Restaurantes e cardápios");
+  const botaoFinanceiro = criarElementoLigfood("button", "botao-principal", "💰 Financeiro");
   const botaoEntregadores = criarElementoLigfood("button", "botao-principal", "🛵 Entregadores");
   const botaoMapaEntregadores = criarElementoLigfood("button", "botao-principal", "📍 Mapa dos entregadores");
-  [botaoPedidos, botaoRestaurantes, botaoEntregadores, botaoMapaEntregadores].forEach(botao => {
+  [botaoVisaoGeral, botaoPedidos, botaoRestaurantes, botaoEntregadores, botaoMapaEntregadores, botaoFinanceiro].forEach(botao => {
     botao.type = "button";
     botao.style.margin = "5px";
     botao.style.minHeight = "46px";
   });
-  botoes.append(botaoPedidos, botaoRestaurantes, botaoEntregadores, botaoMapaEntregadores);
+  botoes.append(botaoVisaoGeral, botaoPedidos, botaoRestaurantes, botaoEntregadores, botaoMapaEntregadores, botaoFinanceiro);
   menu.append(titulo, descricao, botoes);
 
   const areaPedidos = criarElementoLigfood("div", "master-subarea");
@@ -2030,12 +2032,18 @@ function prepararMenuMasterLigfood() {
   areaEntregadores.id = "master-area-entregadores";
   const areaMapaEntregadores = criarElementoLigfood("div", "master-subarea");
   areaMapaEntregadores.id = "master-area-mapa-entregadores";
+  const areaVisaoGeral = criarElementoLigfood("div", "master-subarea");
+  areaVisaoGeral.id = "master-area-visao-geral";
+  const areaFinanceiro = criarElementoLigfood("div", "master-subarea");
+  areaFinanceiro.id = "master-area-financeiro";
 
   const botaoVoltarPedidos = criarElementoLigfood("button", "botao-secundario", "← Voltar ao menu");
   const botaoVoltarRestaurantes = criarElementoLigfood("button", "botao-secundario", "← Voltar ao menu");
   const botaoVoltarEntregadores = criarElementoLigfood("button", "botao-secundario", "← Voltar ao menu");
   const botaoVoltarMapaEntregadores = criarElementoLigfood("button", "botao-secundario", "← Voltar ao menu");
-  [botaoVoltarPedidos, botaoVoltarRestaurantes, botaoVoltarEntregadores, botaoVoltarMapaEntregadores].forEach(botao => {
+  const botaoVoltarVisaoGeral = criarElementoLigfood("button", "botao-secundario", "← Voltar ao menu");
+  const botaoVoltarFinanceiro = criarElementoLigfood("button", "botao-secundario", "← Voltar ao menu");
+  [botaoVoltarPedidos, botaoVoltarRestaurantes, botaoVoltarEntregadores, botaoVoltarMapaEntregadores, botaoVoltarVisaoGeral, botaoVoltarFinanceiro].forEach(botao => {
     botao.type = "button";
     // Estilo explícito para o botão ficar visível também em celulares.
     botao.style.display = "block";
@@ -2057,12 +2065,32 @@ function prepararMenuMasterLigfood() {
   const secaoCadastroRestaurante = document.getElementById("cadastroRestauranteMaster");
   const formulario = document.getElementById("form-restaurante");
   const listaRestaurantes = document.getElementById("listaRestaurantesAdmin");
+  const resumoProdutos = document.getElementById("resumoProdutosMaster");
+  const desempenhoPedidos = document.getElementById("desempenhoPedidosMaster");
+  const painelFinanceiro = document.getElementById("painelFinanceiroMaster");
+  const historicoFinanceiro = document.getElementById("historicoFinanceiroMaster");
+  const resumoFinanceiro = document.getElementById("resumoFinanceiroRestaurantes");
+  const relatorioFinanceiro = document.getElementById("relatorioFinanceiroDetalhado");
+  const historicoRelatorios = document.getElementById("historicoRelatoriosFinanceiros");
   const sair = document.getElementById("master-sair");
 
   // Botão para retornar à central principal do Master.
   areaPedidos.appendChild(botaoVoltarPedidos);
   if (alerta) areaPedidos.appendChild(alerta);
   if (listaPedidos) areaPedidos.appendChild(listaPedidos);
+
+  // Reunir indicadores em uma única tela, sem deixá-los espalhados pelo painel.
+  areaVisaoGeral.appendChild(botaoVoltarVisaoGeral);
+  if (resumoProdutos) areaVisaoGeral.appendChild(resumoProdutos);
+  if (desempenhoPedidos) areaVisaoGeral.appendChild(desempenhoPedidos);
+
+  // Reunir todos os relatórios financeiros em uma área própria.
+  areaFinanceiro.appendChild(botaoVoltarFinanceiro);
+  if (painelFinanceiro) areaFinanceiro.appendChild(painelFinanceiro);
+  if (historicoFinanceiro) areaFinanceiro.appendChild(historicoFinanceiro);
+  if (resumoFinanceiro) areaFinanceiro.appendChild(resumoFinanceiro);
+  if (relatorioFinanceiro) areaFinanceiro.appendChild(relatorioFinanceiro);
+  if (historicoRelatorios) areaFinanceiro.appendChild(historicoRelatorios);
 
   // Mover a seção COMPLETA de cadastro, preservando título e formulário.
   if (secaoCadastroRestaurante) {
@@ -2281,6 +2309,8 @@ function prepararMenuMasterLigfood() {
   painel.insertBefore(areaRestaurantes, areaPedidos.nextSibling);
   painel.insertBefore(areaEntregadores, areaRestaurantes.nextSibling);
   painel.insertBefore(areaMapaEntregadores, areaEntregadores.nextSibling);
+  painel.insertBefore(areaVisaoGeral, areaMapaEntregadores.nextSibling);
+  painel.insertBefore(areaFinanceiro, areaVisaoGeral.nextSibling);
 
   // INÍCIO — MAPA AO VIVO DOS ENTREGADORES
   const tituloMapa = criarElementoLigfood("h2", "", "📍 Entregadores em tempo real");
@@ -2546,59 +2576,71 @@ function prepararMenuMasterLigfood() {
   }
   // FIM — MAPA AO VIVO DOS ENTREGADORES
 
+  function ocultarTodasAreasMaster() {
+    [areaPedidos, areaRestaurantes, areaEntregadores, areaMapaEntregadores, areaVisaoGeral, areaFinanceiro]
+      .forEach(area => area.style.display = "none");
+  }
   function mostrarMenu() {
     salvarSecao("menu");
     menu.style.display = "block";
-    areaPedidos.style.display = "none";
-    areaRestaurantes.style.display = "none";
-    areaEntregadores.style.display = "none";
-    areaMapaEntregadores.style.display = "none";
+    ocultarTodasAreasMaster();
     pararAtualizacaoMapaMaster();
   }
   function mostrarPedidos() {
     salvarSecao("pedidos");
     menu.style.display = "none";
+    ocultarTodasAreasMaster();
     areaPedidos.style.display = "block";
-    areaRestaurantes.style.display = "none";
-    areaEntregadores.style.display = "none";
-    areaMapaEntregadores.style.display = "none";
     pararAtualizacaoMapaMaster();
     carregarPedidosAdminLigfood();
   }
   function mostrarRestaurantes() {
     salvarSecao("restaurantes");
     menu.style.display = "none";
-    areaPedidos.style.display = "none";
+    ocultarTodasAreasMaster();
     areaRestaurantes.style.display = "block";
-    areaEntregadores.style.display = "none";
-    areaMapaEntregadores.style.display = "none";
     pararAtualizacaoMapaMaster();
     carregarRestaurantesAdminLigfood();
   }
   function mostrarEntregadores() {
     salvarSecao("entregadores");
     menu.style.display = "none";
-    areaPedidos.style.display = "none";
-    areaRestaurantes.style.display = "none";
+    ocultarTodasAreasMaster();
     areaEntregadores.style.display = "block";
-    areaMapaEntregadores.style.display = "none";
     pararAtualizacaoMapaMaster();
   }
   function mostrarMapaEntregadores() {
     salvarSecao("mapa-entregadores");
     menu.style.display = "none";
-    areaPedidos.style.display = "none";
-    areaRestaurantes.style.display = "none";
-    areaEntregadores.style.display = "none";
+    ocultarTodasAreasMaster();
     areaMapaEntregadores.style.display = "block";
     iniciarAtualizacaoMapaMaster();
   }
 
+  function mostrarVisaoGeral() {
+    salvarSecao("visao-geral");
+    menu.style.display = "none";
+    ocultarTodasAreasMaster();
+    areaVisaoGeral.style.display = "block";
+    pararAtualizacaoMapaMaster();
+  }
+  function mostrarFinanceiro() {
+    salvarSecao("financeiro");
+    menu.style.display = "none";
+    ocultarTodasAreasMaster();
+    areaFinanceiro.style.display = "block";
+    pararAtualizacaoMapaMaster();
+  }
+
   botaoAtualizarMapa.addEventListener("click", atualizarMapaEntregadoresMaster);
+  botaoVisaoGeral.addEventListener("click", mostrarVisaoGeral);
   botaoPedidos.addEventListener("click", mostrarPedidos);
   botaoRestaurantes.addEventListener("click", mostrarRestaurantes);
   botaoEntregadores.addEventListener("click", mostrarEntregadores);
   botaoMapaEntregadores.addEventListener("click", mostrarMapaEntregadores);
+  botaoFinanceiro.addEventListener("click", mostrarFinanceiro);
+  botaoVoltarVisaoGeral.addEventListener("click", mostrarMenu);
+  botaoVoltarFinanceiro.addEventListener("click", mostrarMenu);
   botaoVoltarPedidos.addEventListener("click", mostrarMenu);
   botaoVoltarRestaurantes.addEventListener("click", mostrarMenu);
   botaoVoltarEntregadores.addEventListener("click", mostrarMenu);
@@ -2615,7 +2657,11 @@ function prepararMenuMasterLigfood() {
   // Restaurar a última área utilizada após recarregar a página.
   // Se ainda não houver uma escolha salva, abrir diretamente Pedidos.
   const secaoSalva = recuperarSecao();
-  if (secaoSalva === "restaurantes") {
+  if (secaoSalva === "visao-geral") {
+    mostrarVisaoGeral();
+  } else if (secaoSalva === "financeiro") {
+    mostrarFinanceiro();
+  } else if (secaoSalva === "restaurantes") {
     mostrarRestaurantes();
   } else if (secaoSalva === "entregadores") {
     mostrarEntregadores();
