@@ -3046,6 +3046,25 @@ function prepararFiltrosPedidosMasterLigfood() {
   lista.parentElement.insertBefore(area, lista);
 }
 
+// Atualiza o tempo de espera sem reconstruir os cartões a cada consulta.
+function atualizarTempoPedidosMasterLigfood() {
+  document.querySelectorAll("#listaPedidosAdmin .tempo-pedido-master").forEach(elemento => {
+    const instante = Number(elemento.dataset.instante || 0);
+    if (!instante) return;
+    const minutos = Math.max(0, Math.floor((Date.now() - instante) / 60000));
+    let texto = "⏱ Recebido há menos de 1 minuto";
+    if (minutos >= 1 && minutos < 60) {
+      texto = "⏱ Recebido há " + minutos + (minutos === 1 ? " minuto" : " minutos");
+    } else if (minutos >= 60) {
+      const horas = Math.floor(minutos / 60);
+      const resto = minutos % 60;
+      texto = "⏱ Recebido há " + horas + (horas === 1 ? " hora" : " horas");
+      if (resto > 0) texto += " e " + resto + " min";
+    }
+    elemento.textContent = texto;
+  });
+}
+
 function aplicarFiltroPedidosMasterLigfood() {
   const lista = document.getElementById("listaPedidosAdmin");
   const busca = document.getElementById("busca-pedidos-master");
@@ -3187,6 +3206,7 @@ async function carregarPedidosAdminLigfood(forcar = false) {
 
     // Se os dados forem iguais, manter a tela como está.
     if (!houveAlteracao) {
+      atualizarTempoPedidosMasterLigfood();
       await atualizarIndicadoresMasterLigfood();
       return;
     }
@@ -3386,9 +3406,19 @@ async function carregarPedidosAdminLigfood(forcar = false) {
 
         cartao.appendChild(criarElementoLigfood(
           "p",
-          "",
+          "data-pedido-master",
           "Data: " + data
         ));
+
+        if (pedido.criado_em) {
+          const instantePedido = new Date(pedido.criado_em).getTime();
+          if (Number.isFinite(instantePedido)) {
+            const tempoPedido = criarElementoLigfood("small", "tempo-pedido-master");
+            tempoPedido.dataset.instante = String(instantePedido);
+            tempoPedido.style.cssText = "display:block;margin:-3px 0 9px;color:#8a570d;font-size:12px;font-weight:800;";
+            cartao.appendChild(tempoPedido);
+          }
+        }
 
         cartao.appendChild(criarElementoLigfood(
           "h4",
@@ -3627,6 +3657,7 @@ async function carregarPedidosAdminLigfood(forcar = false) {
 
     // Substituir a lista de uma só vez.
     lista.replaceChildren(novaLista);
+    atualizarTempoPedidosMasterLigfood();
     aplicarFiltroPedidosMasterLigfood();
 
     ultimoEstadoPedidosLigfood = assinatura;
