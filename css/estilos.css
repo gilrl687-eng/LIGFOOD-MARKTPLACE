@@ -5429,3 +5429,147 @@ body:not(.master-aberto) .topo .menu-principal a:hover {
 }
 
 /* FIM — CARTÕES DE PEDIDOS POR SITUAÇÃO */
+
+
+
+/* =========================================================
+   LIGFOOD — REFINAMENTO VISUAL DA CENTRAL DE PEDIDOS MASTER
+   INÍCIO
+   ========================================================= */
+
+/* Cabeçalho da lista: deixa a finalidade da área mais clara. */
+#master-area-pedidos #listaPedidosAdmin > h3 {
+  margin: 4px 0 2px;
+  padding: 0 0 10px;
+  color: #174a2a;
+  font-size: clamp(20px, 4vw, 25px);
+  line-height: 1.25;
+}
+
+#master-area-pedidos #listaPedidosAdmin > p {
+  margin: 0 0 8px;
+  color: #68766d;
+  font-size: 14px;
+}
+
+/* Grupos de restaurante com leitura mais organizada. */
+#master-area-pedidos .grupo-restaurante-admin {
+  padding: clamp(12px, 2.5vw, 18px);
+  border-top: 1px solid #e2eee5;
+  box-shadow: 0 5px 16px rgba(20, 70, 35, .045);
+}
+
+#master-area-pedidos .grupo-restaurante-admin > h3 {
+  position: relative;
+  padding: 2px 2px 12px 34px;
+  color: #174a2a;
+  font-size: 17px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+#master-area-pedidos .grupo-restaurante-admin > h3::before {
+  content: "🏪";
+  position: absolute;
+  left: 2px;
+  top: 1px;
+  font-size: 20px;
+}
+
+/* Cartões mais fáceis de percorrer no celular. */
+#master-area-pedidos .cartao-pedido-admin {
+  padding: clamp(13px, 2.8vw, 19px);
+  border-radius: 14px;
+  box-shadow: 0 3px 12px rgba(20, 70, 35, .055);
+  transition: box-shadow .18s ease, transform .18s ease;
+}
+
+#master-area-pedidos .cartao-pedido-admin h4 {
+  padding-bottom: 9px;
+  border-bottom: 1px solid #edf2ee;
+  font-size: 20px;
+}
+
+#master-area-pedidos .cartao-pedido-admin > p:not(.status-pedido-admin) {
+  overflow-wrap: anywhere;
+}
+
+#master-area-pedidos .cartao-pedido-admin .codigo-retirada-master {
+  border: 1px dashed #9ac9a6;
+  font-size: 14px;
+}
+
+#master-area-pedidos .cartao-pedido-admin .itens-pedido-admin {
+  border: 1px solid #e7eee8;
+  line-height: 1.6;
+}
+
+#master-area-pedidos .cartao-pedido-admin .acoes-pedido-admin {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #edf2ee;
+}
+
+#master-area-pedidos .cartao-pedido-admin .acoes-pedido-admin button {
+  min-height: 46px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+#master-area-pedidos .cartao-pedido-admin .acoes-pedido-admin button:nth-child(1) {
+  background: #168a45;
+  border-color: #168a45;
+  color: #ffffff;
+}
+
+#master-area-pedidos .cartao-pedido-admin .acoes-pedido-admin button:nth-child(2) {
+  background: #eaf2ff;
+  border: 1px solid #bfd3f5;
+  color: #1e4f91;
+}
+
+#master-area-pedidos .cartao-pedido-admin .acoes-pedido-admin button:nth-child(3) {
+  background: #fff1f1;
+  border: 1px solid #f2caca;
+  color: #a52828;
+}
+
+#master-area-pedidos .cartao-pedido-admin .acoes-pedido-admin button:focus-visible,
+#master-area-pedidos .cartao-pedido-admin .atribuicao-entregador-master select:focus-visible {
+  outline: 3px solid rgba(22, 138, 69, .22);
+  outline-offset: 2px;
+}
+
+#master-area-pedidos .cartao-pedido-admin .atribuicao-entregador-master {
+  border-color: #e2ece4 !important;
+  background: #f8fbf8 !important;
+}
+
+@media (hover: hover) {
+  #master-area-pedidos .cartao-pedido-admin:hover {
+    box-shadow: 0 7px 19px rgba(20, 70, 35, .09);
+    transform: translateY(-1px);
+  }
+}
+
+@media (max-width: 520px) {
+  #master-area-pedidos .grupo-restaurante-admin {
+    border-left-width: 4px;
+  }
+
+  #master-area-pedidos .cartao-pedido-admin {
+    margin-top: 10px;
+  }
+
+  #master-area-pedidos .cartao-pedido-admin .acoes-pedido-admin {
+    grid-template-columns: 1fr;
+  }
+
+  #master-area-pedidos .cartao-pedido-admin .acoes-pedido-admin button {
+    width: 100%;
+  }
+}
+
+/* FIM — REFINAMENTO VISUAL DA CENTRAL DE PEDIDOS MASTER */
