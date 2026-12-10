@@ -3254,13 +3254,32 @@ async function carregarPedidosAdminLigfood(forcar = false) {
     ];
 
     indicadoresResumo.forEach(([icone, titulo, quantidade, fundo, cor]) => {
-      const indicador = criarElementoLigfood("div", "indicador-situacao-pedido-master");
-      indicador.style.cssText = "padding:12px 10px;border-radius:12px;background:" + fundo + ";color:" + cor + ";border:1px solid " + cor + "22;display:grid;gap:5px;min-height:68px;box-sizing:border-box;";
+      // Cada indicador também funciona como atalho de filtro por situação.
+      const indicador = criarElementoLigfood("button", "indicador-situacao-pedido-master");
+      indicador.type = "button";
+      indicador.setAttribute("aria-label", "Filtrar pedidos: " + titulo + " (" + quantidade + ")");
+      indicador.title = "Toque para ver somente os pedidos: " + titulo;
+      indicador.style.cssText = "width:100%;padding:12px 10px;border-radius:12px;background:" + fundo + ";color:" + cor + ";border:1px solid " + cor + "22;display:grid;gap:5px;min-height:68px;box-sizing:border-box;text-align:left;cursor:pointer;transition:transform .15s ease,box-shadow .15s ease;";
       const rotulo = criarElementoLigfood("span", "", icone + " " + titulo);
-      rotulo.style.cssText = "font-size:12px;font-weight:800;";
+      rotulo.style.cssText = "font-size:12px;font-weight:800;color:inherit;";
       const numero = criarElementoLigfood("strong", "", String(quantidade));
-      numero.style.cssText = "font-size:25px;line-height:1.1;font-weight:900;";
+      numero.style.cssText = "font-size:25px;line-height:1.1;font-weight:900;color:inherit;";
       indicador.append(rotulo, numero);
+      indicador.addEventListener("click", () => {
+        const filtroRapido = document.getElementById("filtro-status-pedidos-master");
+        const buscaRapida = document.getElementById("busca-pedidos-master");
+        if (filtroRapido) filtroRapido.value = ({
+          "Aguardando": "pending",
+          "Recebidos": "received",
+          "Preparação": "preparing",
+          "Prontos": "ready",
+          "Em entrega": "out_for_delivery",
+          "Entregues": "delivered",
+          "Cancelados": "cancelled"
+        })[titulo] || "todos";
+        if (buscaRapida) buscaRapida.value = "";
+        aplicarFiltroPedidosMasterLigfood();
+      });
       resumo.appendChild(indicador);
     });
 
