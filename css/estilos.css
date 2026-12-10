@@ -6963,6 +6963,45 @@ body:not(.master-aberto) .cardapio .grade-produtos
 
 
 
+/* LIGFOOD — SEÇÃO SOBRE */
+.sobre-ligfood {
+  max-width: 720px;
+  margin: 28px auto 20px;
+  padding: 24px 20px;
+  text-align: center;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  line-height: 1.7;
+}
+
+.sobre-ligfood h3 {
+  margin: 0 0 12px;
+  color: #ffb347;
+  font-size: 23px;
+  font-weight: 800;
+}
+
+.sobre-ligfood h4 {
+  margin: 0 0 14px;
+  color: #fff;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.sobre-ligfood p {
+  margin: 0 0 12px;
+  font-size: 14px;
+}
+
+.sobre-ligfood strong {
+  display: block;
+  margin-top: 18px;
+  color: #ffb347;
+  font-size: 15px;
+}
+
 
 
 
