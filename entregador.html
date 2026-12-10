@@ -80,6 +80,7 @@
     .lista-pedidos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
     .aviso-pedido-pronto{margin:0 0 14px;padding:15px 16px;border:1px solid #e8c66e;border-left:5px solid #e3a52e;border-radius:14px;background:#fff8e6;color:#684b12;box-shadow:0 5px 16px #8b67120d}.aviso-pedido-pronto strong{display:block;font-size:14px;margin-bottom:4px}.aviso-pedido-pronto p{margin:0;font-size:12px;line-height:1.5}.aviso-pedido-pronto button{margin-top:10px;border:0;border-radius:9px;padding:8px 12px;background:#f0dfb6;color:#62470f;font-size:11px;font-weight:900}
     .pedido{background:white;border:1px solid var(--borda);border-radius:17px;padding:18px;box-shadow:0 5px 18px #183d2408;min-width:0}
+    .pedido.pronto-retirada{border:2px solid #e2b34c;background:linear-gradient(180deg,#fffdf7,#fff 42%);box-shadow:0 8px 22px #b98a2518}.pedido-pronto-faixa{margin-top:12px;padding:11px 12px;border-radius:11px;background:#fff4d8;color:#76540f;font-size:12px;font-weight:850;line-height:1.5}.pedido-pronto-faixa span{display:block;font-size:10px;font-weight:650;margin-top:3px;color:#866b30}
     .pedido-cabecalho{display:flex;justify-content:space-between;align-items:center;gap:10px;padding-bottom:13px;border-bottom:1px solid #edf1ed}
     .pedido-numero{font-weight:900;color:#183d29;font-size:15px}
     .status{border-radius:30px;padding:6px 10px;font-size:10px;font-weight:850;background:#fff2d9;color:#8a5a08;white-space:nowrap}
@@ -680,7 +681,7 @@
 
       pedidosExibidos.forEach(function(pedido) {
         const cartao = document.createElement("article");
-        cartao.className = "pedido";
+        cartao.className = "pedido" + (pedido.status === "ready" ? " pronto-retirada" : "");
 
         const cabecalho = document.createElement("div");
         cabecalho.className = "pedido-cabecalho";
@@ -719,6 +720,15 @@
         dadosEntrega.appendChild(avisoDadosEntrega);
 
         cartao.append(cabecalho, dadosEntrega);
+        if (pedido.status === "ready") {
+          const faixaPronto = document.createElement("div");
+          faixaPronto.className = "pedido-pronto-faixa";
+          faixaPronto.textContent = "📦 PEDIDO PRONTO — RETIRADA NO RESTAURANTE";
+          const orientacaoPronto = document.createElement("span");
+          orientacaoPronto.textContent = "Confira a embalagem e registre as etapas no painel antes de seguir para o cliente.";
+          faixaPronto.appendChild(orientacaoPronto);
+          cartao.appendChild(faixaPronto);
+        }
 
         // LINHA DO TEMPO DA ENTREGA: leitura visual dos status e etapas já registrados.
         // Não altera o pedido nem substitui as confirmações do entregador.
