@@ -6790,6 +6790,83 @@ body:not(.master-aberto) .grade-produtos .produto .botao-adicionar:active {
 
 
 
+/* ==========================================
+   LIGFOOD — CABEÇALHO PREMIUM DO CARDÁPIO
+   ========================================== */
+
+/* Área superior do cardápio */
+body:not(.master-aberto) #listaRestaurantes
+.cartao-restaurante > .cardapio:not([hidden]) {
+  padding: 16px;
+  border: 1px solid #e0ece3;
+  border-radius: 20px;
+  background: linear-gradient(160deg, #ffffff 0%, #f5fbf6 100%);
+  box-shadow: 0 7px 22px rgba(20, 70, 35, .055);
+}
+
+/* Nome do restaurante */
+body:not(.master-aberto) .cardapio .titulo-cardapio {
+  margin: 15px 0 9px;
+  padding: 15px 13px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #168a45, #075329);
+  color: #ffffff;
+  font-size: 21px;
+  font-weight: 900;
+  line-height: 1.25;
+  text-align: center;
+  box-shadow: 0 5px 13px rgba(7, 83, 41, .16);
+}
+
+/* Descrição do restaurante */
+body:not(.master-aberto) .cardapio
+.descricao-restaurante-cardapio {
+  margin: 10px 3px 17px;
+  color: #52665a;
+  font-size: 14px;
+  line-height: 1.55;
+  text-align: center;
+}
+
+/* Botão voltar aos restaurantes */
+body:not(.master-aberto) .cardapio > .botao-principal {
+  width: 100%;
+  min-height: 46px;
+  margin: 0 0 13px;
+  border: 1px solid #cfe5d4;
+  border-radius: 12px;
+  background: #edf8ef;
+  color: #096b35;
+  font-size: 12px;
+  font-weight: 900;
+  box-shadow: none;
+}
+
+/* Espaçamento entre os produtos */
+body:not(.master-aberto) .cardapio .grade-produtos {
+  margin-top: 16px;
+  row-gap: 14px;
+}
+
+/* Ajustes para celular */
+@media (max-width: 600px) {
+  body:not(.master-aberto) #listaRestaurantes
+  .cartao-restaurante > .cardapio:not([hidden]) {
+    padding: 12px;
+    border-radius: 16px;
+  }
+
+  body:not(.master-aberto) .cardapio .titulo-cardapio {
+    font-size: 18px;
+    padding: 13px 10px;
+  }
+}
+
+/* FIM — CABEÇALHO PREMIUM DO CARDÁPIO */
+
+
+
+
 
 
 
