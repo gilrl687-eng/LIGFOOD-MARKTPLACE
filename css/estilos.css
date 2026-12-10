@@ -6909,10 +6909,10 @@ body:not(.master-aberto) .cardapio {
   scroll-margin-top: 105px;
 }
 
+
 @media (max-width: 650px) {
   body:not(.master-aberto) .cardapio {
-    scroll-margin-top: 155px;
-  }
+    scroll-margin-top: 175px;
 }
 
 /* FIM — POSICIONAMENTO DO CARDÁPIO */
