@@ -1596,8 +1596,8 @@ async function carregarRestaurantes() {
           aplicarBuscaLigfood();
 
         });
-
-        cardapio.insertBefore(botaoVoltar, cardapio.firstChild);
+              cardapio.appendChild(botaoVoltar);
+        
 
       });
 
