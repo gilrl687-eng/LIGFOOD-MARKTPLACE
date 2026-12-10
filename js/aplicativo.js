@@ -3579,7 +3579,7 @@ async function carregarPedidosAdminLigfood(forcar = false) {
           etapaAtualLinhaTempoMaster = 5;
         } else if (etapaEntregaMaster === "chegou_restaurante") {
           etapaAtualLinhaTempoMaster = 4;
-        } else if (estadoAceite === "accepted") {
+        } else if (String(pedido.status_aceite_entregador || "pending").toLowerCase() === "accepted") {
           etapaAtualLinhaTempoMaster = 3;
         } else if (statusLinhaTempoMaster === "ready") {
           etapaAtualLinhaTempoMaster = 2;
