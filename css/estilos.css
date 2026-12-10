@@ -6132,3 +6132,90 @@ body:not(.master-aberto) #listaRestaurantes .cartao-conteudo > .botao-principal 
   }
 }
 
+
+
+/* LIGFOOD — CATEGORIAS | ETAPA 2 */
+
+body:not(.master-aberto) #inicio .lista-categorias {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 12px;
+  max-width: 100%;
+  box-sizing: border-box;
+  margin: 12px 0 28px;
+  padding: 8px 2px 14px;
+}
+
+body:not(.master-aberto) #inicio .categoria-item {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  min-height: 48px;
+  padding: 11px 19px;
+  border: 1px solid #dce9df;
+  border-radius: 15px;
+  background: #fff;
+  color: #315440;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+  box-shadow: 0 3px 10px rgba(20,70,35,.06);
+  transition: background .2s ease, color .2s ease,
+              border-color .2s ease, transform .2s ease,
+              box-shadow .2s ease;
+}
+
+body:not(.master-aberto) #inicio .categoria-item.ativa {
+  border-color: #168a45;
+  background: linear-gradient(135deg, #168a45, #096b35);
+  color: #fff;
+  box-shadow: 0 5px 14px rgba(22,138,69,.20);
+}
+
+@media (hover: hover) {
+  body:not(.master-aberto) #inicio .categoria-item:hover {
+    transform: translateY(-2px);
+    border-color: #168a45;
+    box-shadow: 0 6px 14px rgba(20,70,35,.10);
+  }
+}
+
+body:not(.master-aberto) #inicio .categoria-item:focus-visible {
+  outline: 3px solid rgba(22,138,69,.35);
+  outline-offset: 3px;
+}
+
+@media (max-width: 600px) {
+  body:not(.master-aberto) #inicio .lista-categorias {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    gap: 9px;
+    width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 8px 3px 14px;
+    scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  body:not(.master-aberto) #inicio .lista-categorias::-webkit-scrollbar {
+    display: none;
+  }
+
+  body:not(.master-aberto) #inicio .categoria-item {
+    min-height: 45px;
+    padding: 10px 16px;
+    border-radius: 14px;
+    font-size: 13px;
+    scroll-snap-align: start;
+  }
+}
+
+/* FIM — CATEGORIAS ETAPA 2 */
+
