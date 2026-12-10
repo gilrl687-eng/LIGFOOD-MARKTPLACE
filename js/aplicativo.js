@@ -3062,6 +3062,21 @@ function atualizarTempoPedidosMasterLigfood() {
       if (resto > 0) texto += " e " + resto + " min";
     }
     elemento.textContent = texto;
+
+    const cartao = elemento.closest(".cartao-pedido-admin");
+    if (!cartao) return;
+    cartao.classList.remove("pedido-espera-atencao", "pedido-espera-urgente");
+
+    // O alerta de demora só vale enquanto o pedido ainda está no restaurante.
+    const status = String(cartao.dataset.status || "");
+    const emAtendimento = ["pending", "received", "preparing", "ready"].includes(status);
+    if (emAtendimento && minutos >= 30) {
+      cartao.classList.add("pedido-espera-urgente");
+      elemento.textContent = "🚨 " + texto.replace("⏱ ", "") + " · ATENÇÃO";
+    } else if (emAtendimento && minutos >= 15) {
+      cartao.classList.add("pedido-espera-atencao");
+      elemento.textContent = "⚠️ " + texto.replace("⏱ ", "") + " · ACOMPANHAR";
+    }
   });
 }
 
