@@ -2979,7 +2979,7 @@ function nomeStatusPedidoLigfood(status) {
 // CARREGAR PEDIDOS DO MASTER
 // =========================================================
 
-async // =========================================================
+// =========================================================
 // BUSCA E FILTRO RÁPIDO DA CENTRAL DE PEDIDOS MASTER
 // =========================================================
 
@@ -3070,7 +3070,7 @@ function aplicarFiltroPedidosMasterLigfood() {
 }
 
 
-function carregarPedidosAdminLigfood(forcar = false) {
+async function carregarPedidosAdminLigfood(forcar = false) {
   const banco = obterBancoLigfood();
   const lista = document.getElementById("listaPedidosAdmin");
 
