@@ -1707,8 +1707,12 @@ function iniciarFiltrosCategoriaLigfood() {
 
   botoes.forEach(botao => {
     botao.addEventListener("click", () => {
-      botoes.forEach(item => item.classList.remove("ativa"));
+      botoes.forEach(item => {
+        item.classList.remove("ativa");
+        item.setAttribute("aria-pressed", "false");
+      });
       botao.classList.add("ativa");
+      botao.setAttribute("aria-pressed", "true");
       aplicarFiltroCategoriaLigfood();
     });
   });
