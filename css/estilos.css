@@ -6594,6 +6594,45 @@ body:not(.master-aberto) #categorias .categoria-item.ativa {
 
 
 
+/* ==========================================
+   LIGFOOD — HARMONIA VISUAL DA VITRINE
+   ========================================== */
+
+body:not(.master-aberto) {
+  background:
+    radial-gradient(
+      circle at 8% 25%,
+      rgba(22,138,69,.055),
+      transparent 27%
+    ),
+    radial-gradient(
+      circle at 92% 65%,
+      rgba(255,159,28,.045),
+      transparent 25%
+    ),
+    #f3f7f3;
+}
+
+body:not(.master-aberto) #inicio {
+  background: #ffffff;
+  border: 1px solid #e5eee7;
+  border-radius: 25px;
+  box-shadow:
+    0 12px 35px rgba(20,70,35,.055),
+    0 2px 8px rgba(20,70,35,.025);
+}
+
+@media (max-width: 600px) {
+  body:not(.master-aberto) #inicio {
+    border-radius: 19px;
+    box-shadow: 0 7px 22px rgba(20,70,35,.055);
+  }
+}
+
+/* FIM — HARMONIA VISUAL */
+
+
+
 
 
 
