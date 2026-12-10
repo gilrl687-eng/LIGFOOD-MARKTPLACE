@@ -1557,6 +1557,11 @@ async function carregarRestaurantes() {
         cardapio.hidden = false;
         botaoCardapio.hidden = true;
 
+        cardapio.scrollIntoView({
+          behavior: "smooth",
+          block: "start"
+       });
+
         // CRIAR BOTÃO PARA VOLTAR
         const botaoVoltar = criarElementoLigfood(
           "button",
