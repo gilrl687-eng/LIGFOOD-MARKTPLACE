@@ -3554,6 +3554,75 @@ async function carregarPedidosAdminLigfood(forcar = false) {
           mensagemStatusMaster
         ));
 
+        // LINHA DO TEMPO OPERACIONAL: leitura visual das etapas já registradas.
+        // Ela não altera status, não cria marcos no banco e não substitui a confirmação do entregador.
+        const etapasLinhaTempoMaster = [
+          "Recebido",
+          "Preparação",
+          "Pronto",
+          "Aceito",
+          "No restaurante",
+          "Em rota",
+          "No cliente",
+          "Entregue"
+        ];
+        const statusLinhaTempoMaster = statusVisivelMaster;
+        let etapaAtualLinhaTempoMaster = -1;
+
+        if (statusLinhaTempoMaster === "cancelled") {
+          etapaAtualLinhaTempoMaster = -2;
+        } else if (statusLinhaTempoMaster === "delivered" || etapaEntregaMaster === "entregue") {
+          etapaAtualLinhaTempoMaster = 7;
+        } else if (etapaEntregaMaster === "chegou_cliente") {
+          etapaAtualLinhaTempoMaster = 6;
+        } else if (statusLinhaTempoMaster === "out_for_delivery" || etapaEntregaMaster === "saiu_para_entrega") {
+          etapaAtualLinhaTempoMaster = 5;
+        } else if (etapaEntregaMaster === "chegou_restaurante") {
+          etapaAtualLinhaTempoMaster = 4;
+        } else if (estadoAceite === "accepted") {
+          etapaAtualLinhaTempoMaster = 3;
+        } else if (statusLinhaTempoMaster === "ready") {
+          etapaAtualLinhaTempoMaster = 2;
+        } else if (statusLinhaTempoMaster === "preparing") {
+          etapaAtualLinhaTempoMaster = 1;
+        } else if (["pending", "received"].includes(statusLinhaTempoMaster)) {
+          etapaAtualLinhaTempoMaster = 0;
+        }
+
+        const painelLinhaTempoMaster = criarElementoLigfood("div", "linha-tempo-pedido-master");
+        painelLinhaTempoMaster.style.cssText = "margin:12px 0 14px;padding:12px;border:1px solid #e1eae3;border-radius:12px;background:#fbfdfb;";
+        painelLinhaTempoMaster.appendChild(criarElementoLigfood("strong", "", "📍 Etapas do pedido"));
+        if (etapaAtualLinhaTempoMaster === -2) {
+          const cancelado = criarElementoLigfood("p", "", "❌ Pedido cancelado. A linha de entrega foi encerrada.");
+          cancelado.style.cssText = "margin:8px 0 0;color:#b42318;font-weight:800;font-size:13px;";
+          painelLinhaTempoMaster.appendChild(cancelado);
+        } else {
+          const trilho = criarElementoLigfood("div", "");
+          trilho.style.cssText = "display:grid;grid-template-columns:repeat(8,minmax(62px,1fr));gap:5px;min-width:535px;margin-top:12px;";
+          etapasLinhaTempoMaster.forEach((nomeEtapa, indice) => {
+            const concluida = etapaAtualLinhaTempoMaster >= indice;
+            const atual = etapaAtualLinhaTempoMaster === indice;
+            const item = criarElementoLigfood("div", "");
+            item.style.cssText = "display:grid;justify-items:center;align-content:start;gap:6px;text-align:center;min-width:0;";
+            const circulo = criarElementoLigfood("span", "", concluida ? "✓" : String(indice + 1));
+            circulo.style.cssText = "display:grid;place-items:center;width:25px;height:25px;border-radius:50%;background:" + (concluida ? "#168a45" : "#e8eee9") + ";color:" + (concluida ? "#fff" : "#66756b") + ";font-size:12px;font-weight:900;border:" + (atual ? "3px solid #a7dfb7" : "2px solid transparent") + ";";
+            const legenda = criarElementoLigfood("small", "", nomeEtapa);
+            legenda.style.cssText = "font-size:10px;line-height:1.2;font-weight:" + (atual ? "900" : "600") + ";color:" + (concluida ? "#176b36" : "#78857b") + ";overflow-wrap:anywhere;";
+            item.append(circulo, legenda);
+            trilho.appendChild(item);
+          });
+          const rolagemTrilho = criarElementoLigfood("div", "");
+          rolagemTrilho.style.cssText = "overflow-x:auto;overscroll-behavior-x:contain;padding-bottom:4px;";
+          rolagemTrilho.appendChild(trilho);
+          painelLinhaTempoMaster.appendChild(rolagemTrilho);
+          const legendaAtual = criarElementoLigfood("small", "", etapaAtualLinhaTempoMaster >= 0
+            ? "Etapa atual: " + etapasLinhaTempoMaster[etapaAtualLinhaTempoMaster] + "."
+            : "Aguardando atualização das etapas.");
+          legendaAtual.style.cssText = "display:block;margin-top:8px;color:#526158;font-size:12px;font-weight:700;";
+          painelLinhaTempoMaster.appendChild(legendaAtual);
+        }
+        cartao.appendChild(painelLinhaTempoMaster);
+
         // Mostrar ao Master a resposta do entregador, sem alterar o status do cliente.
         const estadoAceite = String(pedido.status_aceite_entregador || "pending").toLowerCase();
         const textoAceite = estadoAceite === "accepted"
