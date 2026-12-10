@@ -6866,6 +6866,37 @@ body:not(.master-aberto) .cardapio .grade-produtos {
 
 
 
+/* LIGFOOD — CORREÇÃO DE LEITURA DO NOME DO RESTAURANTE */
+
+body:not(.master-aberto) .cardapio .titulo-cardapio {
+  background: linear-gradient(135deg, #ffffff, #edf8ef) !important;
+  color: #075329 !important;
+  border: 1px solid #cfe5d4;
+  border-left: 5px solid #168a45;
+  box-shadow: 0 4px 13px rgba(20, 70, 35, .07);
+  text-shadow: none !important;
+}
+
+/* FIM — TÍTULO LEGÍVEL */
+
+
+
+/* LIGFOOD — CORREÇÃO DE LEITURA DO NOME DO RESTAURANTE */
+
+body:not(.master-aberto) .cardapio .titulo-cardapio {
+  background: linear-gradient(135deg, #ffffff, #edf8ef) !important;
+  color: #075329 !important;
+  border: 1px solid #cfe5d4;
+  border-left: 5px solid #168a45;
+  box-shadow: 0 4px 13px rgba(20, 70, 35, .07);
+  text-shadow: none !important;
+}
+
+/* FIM — TÍTULO LEGÍVEL */
+
+
+
+
 
 
 
