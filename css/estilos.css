@@ -7005,3 +7005,52 @@ body:not(.master-aberto) .cardapio .grade-produtos
 
 
 
+/* LIGFOOD — ATENDIMENTO POR PÚBLICO */
+
+.atendimento-ligfood {
+  max-width: 520px;
+  margin: 24px auto;
+  padding: 22px 18px;
+  text-align: center;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 18px;
+}
+
+.atendimento-ligfood h3 {
+  margin: 0 0 8px;
+  color: #ffb347;
+  font-size: 21px;
+  font-weight: 800;
+}
+
+.atendimento-ligfood > p {
+  margin: 0 0 14px;
+  font-size: 14px;
+}
+
+.atendimento-ligfood p:has(a) {
+  margin: 10px 0;
+}
+
+.atendimento-ligfood a {
+  display: block;
+  padding: 13px 15px;
+  color: #fff;
+  background: #096b35;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 800;
+  text-decoration: none;
+  transition: background 0.2s ease;
+}
+
+.atendimento-ligfood a:hover {
+  background: #168a45;
+}
+
+
+
+
