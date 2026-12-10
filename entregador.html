@@ -859,7 +859,7 @@
           acoes.className = "acoes-pedido";
 
           // ETAPA 1 — Aceitou: confirmar chegada ao restaurante.
-          if (["pending", "received", "preparing"].includes(pedido.status) &&
+          if (["pending", "received", "preparing", "ready"].includes(pedido.status) &&
               !["chegou_restaurante", "saiu_para_entrega", "chegou_cliente", "entregue"].includes(etapa)) {
             const botao = document.createElement("button");
             botao.type = "button"; botao.className = "botao-status";
@@ -868,7 +868,7 @@
             acoes.appendChild(botao);
           }
           // ETAPA 2 — No restaurante: confirmar que recebeu o pacote correto.
-          else if (["pending", "received", "preparing"].includes(pedido.status) && etapa === "chegou_restaurante") {
+          else if (pedido.status === "ready" && etapa === "chegou_restaurante") {
             const botao = document.createElement("button");
             botao.type = "button"; botao.className = "botao-status";
             botao.textContent = "🛵 SAIR PARA ENTREGA";
@@ -885,6 +885,13 @@
               confirmarSaidaEntrega(pedido.id, botao);
             });
             acoes.appendChild(botao);
+          }
+          // Se o entregador chegou antes de o restaurante concluir, aguarda o status PRONTO.
+          else if (["pending", "received", "preparing"].includes(pedido.status) && etapa === "chegou_restaurante") {
+            const aguardando = document.createElement("div");
+            aguardando.className = "resposta-entrega";
+            aguardando.textContent = "⏳ Você já chegou ao restaurante. Aguarde o pedido ficar PRONTO antes de confirmar a saída.";
+            cartao.appendChild(aguardando);
           }
           // ETAPA 3 — Chegada ao cliente.
           else if (pedido.status === "out_for_delivery" && etapa === "saiu_para_entrega") {
