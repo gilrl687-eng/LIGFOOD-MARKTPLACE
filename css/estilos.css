@@ -6921,5 +6921,48 @@ body:not(.master-aberto) .cardapio {
 
 
 
+/* ==========================================
+   LIGFOOD — ALINHAMENTO DOS PRODUTOS
+   ========================================== */
+
+body:not(.master-aberto) .cardapio .grade-produtos {
+  align-items: stretch;
+  grid-auto-rows: 1fr;
+}
+
+body:not(.master-aberto) .cardapio .grade-produtos .produto {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+body:not(.master-aberto) .cardapio .grade-produtos
+.produto .produto-titulo {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  min-height: 2.6em;
+}
+
+body:not(.master-aberto) .cardapio .grade-produtos
+.produto .cartao-preco {
+  margin-top: auto;
+}
+
+body:not(.master-aberto) .cardapio .grade-produtos
+.produto .botao-adicionar {
+  margin-top: 0;
+}
+
+/* FIM — PRODUTOS ALINHADOS */
+
+
+
+
+
+
 
 
