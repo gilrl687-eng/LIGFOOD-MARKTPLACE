@@ -78,6 +78,7 @@
     .secao-cabecalho h2{font-size:19px;margin:0;color:#203b2b}
     .atualizacao{font-size:11px;color:#87938b}
     .lista-pedidos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+    .aviso-pedido-pronto{margin:0 0 14px;padding:15px 16px;border:1px solid #e8c66e;border-left:5px solid #e3a52e;border-radius:14px;background:#fff8e6;color:#684b12;box-shadow:0 5px 16px #8b67120d}.aviso-pedido-pronto strong{display:block;font-size:14px;margin-bottom:4px}.aviso-pedido-pronto p{margin:0;font-size:12px;line-height:1.5}.aviso-pedido-pronto button{margin-top:10px;border:0;border-radius:9px;padding:8px 12px;background:#f0dfb6;color:#62470f;font-size:11px;font-weight:900}
     .pedido{background:white;border:1px solid var(--borda);border-radius:17px;padding:18px;box-shadow:0 5px 18px #183d2408;min-width:0}
     .pedido-cabecalho{display:flex;justify-content:space-between;align-items:center;gap:10px;padding-bottom:13px;border-bottom:1px solid #edf1ed}
     .pedido-numero{font-weight:900;color:#183d29;font-size:15px}
@@ -252,6 +253,7 @@
           <h2>🛵 Entrega em andamento</h2>
           <span id="ultima-atualizacao" class="atualizacao">Carregando pedidos...</span>
         </div>
+        <div id="aviso-pedido-pronto" class="aviso-pedido-pronto" role="status" aria-live="polite" hidden><strong>🔔 PEDIDO PRONTO PARA RETIRADA</strong><p id="texto-pedido-pronto"></p><button id="fechar-aviso-pronto" type="button">ENTENDI</button></div>
         <div id="lista-pedidos" class="lista-pedidos">
           <div class="vazio"><div class="vazio-icone">📦</div><strong>Buscando seus pedidos</strong>Um instante, estamos organizando sua área.</div>
         </div>
@@ -311,6 +313,8 @@
     const el = (id) => document.getElementById(id);
     let entregadorAtual = null;
     let pedidosAtuais = [];
+    let statusAnteriorPedidos = new Map();
+    let primeiraCargaPedidos = true;
     let temporizadorPedidos = null;
     let processando = false;
 
@@ -532,12 +536,46 @@
         return;
       }
 
+      const novosProntos = identificarPedidosQueFicaramProntos(resposta.data || []);
       pedidosAtuais = resposta.data || [];
+      if (novosProntos.length) mostrarAvisoPedidosProntos(novosProntos);
       desenharIndicadores();
       atualizarResumoTaxas();
       desenharPedidos();
       el("ultima-atualizacao").textContent = "Atualizado às " + new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
     }
+
+    // Detecta somente a mudança real para PRONTO depois da primeira consulta.
+    // Assim, atualizar a página não dispara um aviso falso para pedidos antigos.
+    function identificarPedidosQueFicaramProntos(pedidos) {
+      const novosProntos = [];
+      const mapaAtual = new Map();
+      pedidos.forEach(function(pedido) {
+        const id = String(pedido.id);
+        const statusAtual = pedido.status || "";
+        const statusAnterior = statusAnteriorPedidos.get(id);
+        if (!primeiraCargaPedidos && statusAtual === "ready" && statusAnterior && statusAnterior !== "ready") {
+          novosProntos.push(pedido);
+        }
+        mapaAtual.set(id, statusAtual);
+      });
+      statusAnteriorPedidos = mapaAtual;
+      primeiraCargaPedidos = false;
+      return novosProntos;
+    }
+
+    function mostrarAvisoPedidosProntos(pedidos) {
+      const aviso = el("aviso-pedido-pronto");
+      const numeros = pedidos.map(function(pedido) { return "#" + pedido.id; });
+      el("texto-pedido-pronto").textContent = numeros.length === 1
+        ? "O pedido " + numeros[0] + " foi marcado como pronto. Dirija-se ao restaurante quando estiver com a entrega atribuída e siga as etapas do painel."
+        : "Os pedidos " + numeros.join(", ") + " foram marcados como prontos. Confira suas entregas atribuídas no painel.";
+      aviso.hidden = false;
+    }
+
+    el("fechar-aviso-pronto").addEventListener("click", function() {
+      el("aviso-pedido-pronto").hidden = true;
+    });
 
     function desenharIndicadores() {
       const hoje = new Date();
