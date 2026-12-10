@@ -6903,5 +6903,23 @@ body:not(.master-aberto) .cardapio .titulo-cardapio {
 
 
 
+/* LIGFOOD — CARDÁPIO SEM FICAR ATRÁS DO CABEÇALHO */
+
+body:not(.master-aberto) .cardapio {
+  scroll-margin-top: 105px;
+}
+
+@media (max-width: 650px) {
+  body:not(.master-aberto) .cardapio {
+    scroll-margin-top: 155px;
+  }
+}
+
+/* FIM — POSICIONAMENTO DO CARDÁPIO */
+
+
+
+
+
 
 
