@@ -2965,6 +2965,7 @@ function nomeStatusPedidoLigfood(status) {
     pending: "Aguardando atendimento",
     received: "Recebido",
     preparing: "Em preparação",
+    ready: "Pronto para entrega",
     out_for_delivery: "Saiu para entrega",
     delivered: "Entregue",
     cancelled: "Cancelado"
@@ -3127,6 +3128,7 @@ async function carregarPedidosAdminLigfood(forcar = false) {
       pending: registros.filter(p => String(p.status || "pending").toLowerCase() === "pending").length,
       received: registros.filter(p => String(p.status || "").toLowerCase() === "received").length,
       preparing: registros.filter(p => String(p.status || "").toLowerCase() === "preparing").length,
+      ready: registros.filter(p => String(p.status || "").toLowerCase() === "ready").length,
       out_for_delivery: registros.filter(p => String(p.status || "").toLowerCase() === "out_for_delivery").length,
       delivered: registros.filter(p => String(p.status || "").toLowerCase() === "delivered").length,
       cancelled: registros.filter(p => String(p.status || "").toLowerCase() === "cancelled").length
@@ -3138,6 +3140,7 @@ async function carregarPedidosAdminLigfood(forcar = false) {
       ["🟠", "Aguardando", contagemSituacoes.pending, "#fff3e5", "#98520b"],
       ["🟡", "Recebidos", contagemSituacoes.received, "#fff9df", "#806000"],
       ["🔵", "Preparação", contagemSituacoes.preparing, "#eaf2ff", "#2456a6"],
+      ["🟢", "Prontos", contagemSituacoes.ready, "#e8f7ed", "#176b36"],
       ["🟣", "Em entrega", contagemSituacoes.out_for_delivery, "#f2eaff", "#6335a0"],
       ["🟢", "Entregues", contagemSituacoes.delivered, "#e8f7ed", "#176b36"],
       ["🔴", "Cancelados", contagemSituacoes.cancelled, "#fff0f0", "#a52b2b"]
@@ -3182,9 +3185,10 @@ async function carregarPedidosAdminLigfood(forcar = false) {
       pending: { titulo: "Aguardando atendimento", icone: "🟠", ordem: 1 },
       received: { titulo: "Pedido recebido", icone: "🟡", ordem: 2 },
       preparing: { titulo: "Em preparação", icone: "🔵", ordem: 3 },
-      out_for_delivery: { titulo: "Saiu para entrega", icone: "🟣", ordem: 4 },
-      delivered: { titulo: "Entregues", icone: "🟢", ordem: 5 },
-      cancelled: { titulo: "Cancelados", icone: "🔴", ordem: 6 }
+      ready: { titulo: "Prontos para entrega", icone: "🟢", ordem: 4 },
+      out_for_delivery: { titulo: "Saiu para entrega", icone: "🟣", ordem: 5 },
+      delivered: { titulo: "Entregues", icone: "🟢", ordem: 6 },
+      cancelled: { titulo: "Cancelados", icone: "🔴", ordem: 7 }
     };
 
     const grupos = new Map();
@@ -3431,12 +3435,13 @@ async function carregarPedidosAdminLigfood(forcar = false) {
           "acoes-pedido-admin"
         );
 
-        // O Master controla somente recebimento, preparação e cancelamento.
-        // Saída e confirmação da entrega são ações exclusivas do entregador.
+        // O Master controla recebimento, preparação, pedido pronto e cancelamento.
+        // Saída e confirmação da entrega continuam exclusivas do entregador.
         const opcoes = [
-          ["received", "Recebido"],
-          ["preparing", "Em preparação"],
-          ["cancelled", "Cancelar"]
+          ["received", "RECEBIDO"],
+          ["preparing", "EM PREPARAÇÃO"],
+          ["ready", "PRONTO"],
+          ["cancelled", "CANCELAR"]
         ];
 
         opcoes.forEach(([valor, texto]) => {
@@ -3526,9 +3531,9 @@ async function alterarStatusPedidoLigfood(id, novoStatus) {
   if (!banco) return;
 
   // Bloqueio adicional no painel: o Master não pode marcar saída ou entrega.
-  const statusPermitidosMaster = ["received", "preparing", "cancelled"];
+  const statusPermitidosMaster = ["received", "preparing", "ready", "cancelled"];
   if (!statusPermitidosMaster.includes(String(novoStatus || "").toLowerCase())) {
-    alert("No painel Master, só é permitido marcar Recebido, Em preparação ou Cancelar. A saída e a confirmação da entrega são feitas pelo entregador.");
+    alert("No painel Master, só é permitido marcar Recebido, Em preparação, Pronto ou Cancelar. A saída e a confirmação da entrega são feitas pelo entregador.");
     return;
   }
 
@@ -8970,6 +8975,7 @@ function textoStatusAcompanhamentoLigfood(status) {
     pending: "Pedido recebido",
     received: "Pedido recebido",
     preparing: "Em preparação",
+    ready: "Pronto para entrega",
     out_for_delivery: "Saiu para entrega",
     delivered: "Pedido entregue",
     cancelled: "Pedido cancelado"
@@ -9075,7 +9081,7 @@ async function atualizarAcompanhamentoPedidosLigfood() {
         : "O status será atualizado automaticamente.";
 
       const etapa = String(registro.status || "").toLowerCase();
-      const etapas = ["received", "preparing", "out_for_delivery", "delivered"];
+      const etapas = ["received", "preparing", "ready", "out_for_delivery", "delivered"];
       const posicao = etapa === "pending" ? 0 : etapas.indexOf(etapa);
 
       if (etapa !== "cancelled" && posicao >= 0) {
