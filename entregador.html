@@ -79,6 +79,12 @@
     .atualizacao{font-size:11px;color:#87938b}
     .lista-pedidos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
     .aviso-pedido-pronto{margin:0 0 14px;padding:15px 16px;border:1px solid #e8c66e;border-left:5px solid #e3a52e;border-radius:14px;background:#fff8e6;color:#684b12;box-shadow:0 5px 16px #8b67120d}.aviso-pedido-pronto strong{display:block;font-size:14px;margin-bottom:4px}.aviso-pedido-pronto p{margin:0;font-size:12px;line-height:1.5}.aviso-pedido-pronto button{margin-top:10px;border:0;border-radius:9px;padding:8px 12px;background:#f0dfb6;color:#62470f;font-size:11px;font-weight:900}
+    /* INÍCIO — LINHA DO TEMPO RESPONSIVA */
+    .linha-tempo-trilho{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px 5px;margin-top:11px}
+    .linha-tempo-trilho>div{min-width:0}
+    .linha-tempo-trilho small{display:block;max-width:100%;overflow-wrap:anywhere}
+    @media(max-width:700px){.linha-tempo-trilho{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 6px}.linha-tempo-trilho small{font-size:10px!important}}
+    /* FIM — LINHA DO TEMPO RESPONSIVA */
     .pedido{background:white;border:1px solid var(--borda);border-radius:17px;padding:18px;box-shadow:0 5px 18px #183d2408;min-width:0}
     .pedido.pronto-retirada{border:2px solid #e2b34c;background:linear-gradient(180deg,#fffdf7,#fff 42%);box-shadow:0 8px 22px #b98a2518}.pedido-pronto-faixa{margin-top:12px;padding:11px 12px;border-radius:11px;background:#fff4d8;color:#76540f;font-size:12px;font-weight:850;line-height:1.5}.pedido-pronto-faixa span{display:block;font-size:10px;font-weight:650;margin-top:3px;color:#866b30}
     .pedido-cabecalho{display:flex;justify-content:space-between;align-items:center;gap:10px;padding-bottom:13px;border-bottom:1px solid #edf1ed}
@@ -760,7 +766,7 @@
           linhaTempo.appendChild(aviso);
         } else {
           const trilho = document.createElement("div");
-          trilho.style.cssText = "display:grid;grid-template-columns:repeat(8,minmax(58px,1fr));gap:5px;min-width:500px;margin-top:11px;";
+          trilho.className = "linha-tempo-trilho";
           nomesEtapas.forEach(function(nome, indice) {
             const concluida = etapaAtual >= indice;
             const atual = etapaAtual === indice;
@@ -775,10 +781,8 @@
             passo.append(circulo, legenda);
             trilho.appendChild(passo);
           });
-          const rolagem = document.createElement("div");
-          rolagem.style.cssText = "overflow-x:auto;overscroll-behavior-x:contain;padding:2px 0 5px;";
-          rolagem.appendChild(trilho);
-          linhaTempo.appendChild(rolagem);
+          // As oito etapas se reorganizam em duas linhas no celular, sem rolagem lateral.
+          linhaTempo.appendChild(trilho);
           const etapaTexto = document.createElement("small");
           etapaTexto.textContent = etapaAtual >= 0 ? "Etapa atual: " + nomesEtapas[etapaAtual] + "." : "Aguardando atualização do pedido.";
           etapaTexto.style.cssText = "display:block;margin-top:7px;color:#627067;font-size:11px;font-weight:750;";
