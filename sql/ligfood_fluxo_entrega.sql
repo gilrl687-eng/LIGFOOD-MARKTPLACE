@@ -91,7 +91,7 @@ begin
   end if;
 
   if p_etapa = 'chegou_restaurante' then
-    if v_status not in ('pending','received','preparing') then
+    if v_status not in ('pending','received','preparing','ready') then
       return false;
     end if;
 
@@ -125,9 +125,9 @@ grant execute on function public.ligfood_registrar_etapa_entrega(bigint,text) to
 -- FIM — REGISTRAR CHEGADAS
 
 
--- INÍCIO — CONFIRMAR SAÍDA DO ENTREGADOR SEM DEPENDER DO STATUS DE PREPARAÇÃO
+-- INÍCIO — CONFIRMAR SAÍDA SOMENTE COM O PEDIDO PRONTO
 -- A atribuição do Master e o aceite do entregador liberam o fluxo.
--- O entregador só confirma a saída depois de registrar a chegada ao restaurante.
+-- A saída só é autorizada quando o restaurante marcou PRONTO e o entregador registrou a chegada.
 create or replace function public.ligfood_confirmar_saida_entrega(
   p_pedido_id bigint
 )
@@ -164,7 +164,7 @@ begin
   for update;
 
   if not found
-     or v_status not in ('pending','received','preparing')
+     or v_status <> 'ready'
      or v_etapa <> 'chegou_restaurante' then
     return false;
   end if;
@@ -173,7 +173,7 @@ begin
   set status = 'out_for_delivery'
   where id = p_pedido_id
     and entregador_id = v_entregador_id
-    and status in ('pending','received','preparing');
+    and status = 'ready';
 
   return found;
 end;
@@ -182,7 +182,7 @@ $$;
 revoke all on function public.ligfood_confirmar_saida_entrega(bigint) from public;
 revoke all on function public.ligfood_confirmar_saida_entrega(bigint) from anon;
 grant execute on function public.ligfood_confirmar_saida_entrega(bigint) to authenticated;
--- FIM — CONFIRMAR SAÍDA INDEPENDENTE DO PREPARO
+-- FIM — CONFIRMAR SAÍDA SOMENTE COM PEDIDO PRONTO
 
 -- INÍCIO — VALIDAR OS QUATRO ÚLTIMOS DÍGITOS DO TELEFONE
 -- A comparação acontece no banco. O entregador nunca recebe o telefone.
