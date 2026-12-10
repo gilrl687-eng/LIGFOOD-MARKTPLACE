@@ -82,7 +82,7 @@
     .pedido-cabecalho{display:flex;justify-content:space-between;align-items:center;gap:10px;padding-bottom:13px;border-bottom:1px solid #edf1ed}
     .pedido-numero{font-weight:900;color:#183d29;font-size:15px}
     .status{border-radius:30px;padding:6px 10px;font-size:10px;font-weight:850;background:#fff2d9;color:#8a5a08;white-space:nowrap}
-    .status.preparing{background:#e8f0ff;color:#315b9a}.status.out_for_delivery{background:#e5f7ed;color:#16723c}.status.delivered{background:#e9eeee;color:#56645b}.status.cancelled{background:#ffebeb;color:#a52c2c}
+    .status.preparing{background:#e8f0ff;color:#315b9a}.status.ready{background:#fff3d8;color:#875a08}.status.out_for_delivery{background:#e5f7ed;color:#16723c}.status.delivered{background:#e9eeee;color:#56645b}.status.cancelled{background:#ffebeb;color:#a52c2c}
     .pedido-cliente{font-size:21px;font-weight:950;line-height:1.35;color:#173b29;margin:15px 0 12px;overflow-wrap:anywhere}.pedido-endereco{display:flex;gap:11px;align-items:flex-start;background:#fff;border:2px solid #d6e8da;border-radius:13px;padding:14px;margin-top:9px;color:#173b29;font-size:19px;font-weight:850;line-height:1.5;overflow-wrap:anywhere}.pedido-endereco .ico{font-size:22px;width:25px;flex:0 0 25px}
     .linha-info{display:flex;gap:9px;align-items:flex-start;font-size:12px;color:#627067;line-height:1.5;margin:8px 0;overflow-wrap:anywhere}.dados-entrega-confirmacao .linha-info{display:none}
     .linha-info .ico{width:17px;flex:0 0 17px}
@@ -399,6 +399,7 @@
         pending: "Recebido",
         received: "Recebido",
         preparing: "Em preparação",
+        ready: "Pronto para retirada",
         out_for_delivery: "Saiu para entrega",
         delivered: "Entregue",
         cancelled: "Cancelado"
@@ -408,6 +409,7 @@
 
     function classeStatus(status) {
       if (status === "preparing") return "preparing";
+      if (status === "ready") return "ready";
       if (status === "out_for_delivery") return "out_for_delivery";
       if (status === "delivered") return "delivered";
       if (status === "cancelled") return "cancelled";
