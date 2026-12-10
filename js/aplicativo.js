@@ -3408,20 +3408,40 @@ async function carregarPedidosAdminLigfood(forcar = false) {
         cartao.appendChild(criarElementoLigfood(
           "p",
           "",
-          "Cliente: " + (pedido.nome_cliente || "Não informado")
+          "👤 Cliente: " + (pedido.nome_cliente || "Não informado")
         ));
 
-        cartao.appendChild(criarElementoLigfood(
-          "p",
-          "",
-          "Telefone: " + (pedido.telefone_cliente || "Não informado")
-        ));
+        // Atalho de telefone: permite ligar diretamente pelo celular do Master.
+        const linhaTelefone = criarElementoLigfood("p", "contato-cliente-master");
+        linhaTelefone.appendChild(document.createTextNode("📞 Telefone: "));
+        const telefoneCliente = String(pedido.telefone_cliente || "").trim();
+        if (telefoneCliente) {
+          const linkTelefone = document.createElement("a");
+          linkTelefone.href = "tel:" + telefoneCliente.replace(/[^+\\d]/g, "");
+          linkTelefone.textContent = telefoneCliente;
+          linkTelefone.style.cssText = "color:#176b36;font-weight:800;text-decoration:underline;";
+          linhaTelefone.appendChild(linkTelefone);
+        } else {
+          linhaTelefone.appendChild(document.createTextNode("Não informado"));
+        }
+        cartao.appendChild(linhaTelefone);
 
-        cartao.appendChild(criarElementoLigfood(
-          "p",
-          "",
-          "Endereço: " + (pedido.endereco_entrega || "Não informado")
-        ));
+        // Atalho de mapa: abre o endereço em uma nova aba, sem alterar os dados do pedido.
+        const linhaEndereco = criarElementoLigfood("p", "endereco-cliente-master");
+        linhaEndereco.appendChild(document.createTextNode("📍 Endereço: "));
+        const enderecoCliente = String(pedido.endereco_entrega || "").trim();
+        if (enderecoCliente) {
+          const linkMapa = document.createElement("a");
+          linkMapa.href = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(enderecoCliente);
+          linkMapa.target = "_blank";
+          linkMapa.rel = "noopener noreferrer";
+          linkMapa.textContent = enderecoCliente + " · Abrir mapa";
+          linkMapa.style.cssText = "color:#176b36;font-weight:800;text-decoration:underline;overflow-wrap:anywhere;";
+          linhaEndereco.appendChild(linkMapa);
+        } else {
+          linhaEndereco.appendChild(document.createTextNode("Não informado"));
+        }
+        cartao.appendChild(linhaEndereco);
 
         const observacao = String(
           pedido.observacoes || ""
