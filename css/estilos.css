@@ -6704,6 +6704,93 @@ body:not(.master-aberto) .grade-produtos .produto .botao-adicionar:active {
 
 
 
+/* ==========================================
+   LIGFOOD — CARRINHO COM ACABAMENTO PREMIUM
+   ========================================== */
+
+#carrinhoLigfood .restaurante-carrinho {
+  border: 1px solid #d8eadc;
+  border-radius: 15px;
+  background: linear-gradient(135deg, #edf9f0, #ffffff);
+  padding: 15px;
+}
+
+#carrinhoLigfood .item-carrinho {
+  border: 1px solid #e3ece5;
+  border-radius: 16px;
+  box-shadow: 0 4px 13px rgba(20, 70, 35, .055);
+  padding: 12px;
+}
+
+#carrinhoLigfood .imagem-item-carrinho {
+  border-radius: 13px;
+}
+
+#carrinhoLigfood .nome-item-carrinho {
+  color: #17452b;
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+#carrinhoLigfood .total-item-carrinho {
+  color: #08763b;
+  font-size: 15px;
+}
+
+#carrinhoLigfood .controles-quantidade-carrinho {
+  border-radius: 12px;
+  background: #f0f8f2;
+}
+
+#carrinhoLigfood .botao-quantidade {
+  border-radius: 9px;
+}
+
+#carrinhoLigfood .formulario-finalizacao {
+  border-radius: 17px;
+  border-color: #dcebe0;
+  background: linear-gradient(145deg, #f5fbf6, #ffffff);
+}
+
+#carrinhoLigfood .resumo-carrinho {
+  border: 1px solid #d4e8d9;
+  border-radius: 17px;
+  background: linear-gradient(145deg, #edf9f0, #ffffff);
+}
+
+#carrinhoLigfood .total-geral-carrinho {
+  font-size: 23px;
+  color: #08763b;
+}
+
+#carrinhoLigfood .botao-finalizar-pedido {
+  min-height: 55px;
+  border-radius: 14px;
+  letter-spacing: .5px;
+  box-shadow: 0 5px 14px rgba(22, 138, 69, .20);
+}
+
+#carrinhoLigfood .botao-remover-item {
+  color: #b83232;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 480px) {
+  #carrinhoLigfood .item-carrinho {
+    border-radius: 13px;
+  }
+
+  #carrinhoLigfood .total-geral-carrinho {
+    font-size: 21px;
+  }
+}
+
+/* FIM — CARRINHO PREMIUM */
+
+
+
+
 
 
 
