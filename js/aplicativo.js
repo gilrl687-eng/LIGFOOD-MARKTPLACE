@@ -3122,6 +3122,40 @@ async function carregarPedidosAdminLigfood(forcar = false) {
     // Isso evita apagar a lista antes de terminar a montagem.
     const novaLista = document.createDocumentFragment();
 
+    // RESUMO RÁPIDO: contagem dos pedidos por situação.
+    const contagemSituacoes = {
+      pending: registros.filter(p => String(p.status || "pending").toLowerCase() === "pending").length,
+      received: registros.filter(p => String(p.status || "").toLowerCase() === "received").length,
+      preparing: registros.filter(p => String(p.status || "").toLowerCase() === "preparing").length,
+      out_for_delivery: registros.filter(p => String(p.status || "").toLowerCase() === "out_for_delivery").length,
+      delivered: registros.filter(p => String(p.status || "").toLowerCase() === "delivered").length,
+      cancelled: registros.filter(p => String(p.status || "").toLowerCase() === "cancelled").length
+    };
+
+    const resumo = criarElementoLigfood("div", "resumo-situacao-pedidos-master");
+    resumo.style.cssText = "display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:9px;margin:12px 0 18px;";
+    const indicadoresResumo = [
+      ["🟠", "Aguardando", contagemSituacoes.pending, "#fff3e5", "#98520b"],
+      ["🟡", "Recebidos", contagemSituacoes.received, "#fff9df", "#806000"],
+      ["🔵", "Preparação", contagemSituacoes.preparing, "#eaf2ff", "#2456a6"],
+      ["🟣", "Em entrega", contagemSituacoes.out_for_delivery, "#f2eaff", "#6335a0"],
+      ["🟢", "Entregues", contagemSituacoes.delivered, "#e8f7ed", "#176b36"],
+      ["🔴", "Cancelados", contagemSituacoes.cancelled, "#fff0f0", "#a52b2b"]
+    ];
+
+    indicadoresResumo.forEach(([icone, titulo, quantidade, fundo, cor]) => {
+      const indicador = criarElementoLigfood("div", "indicador-situacao-pedido-master");
+      indicador.style.cssText = "padding:12px 10px;border-radius:12px;background:" + fundo + ";color:" + cor + ";border:1px solid " + cor + "22;display:grid;gap:5px;min-height:68px;box-sizing:border-box;";
+      const rotulo = criarElementoLigfood("span", "", icone + " " + titulo);
+      rotulo.style.cssText = "font-size:12px;font-weight:800;";
+      const numero = criarElementoLigfood("strong", "", String(quantidade));
+      numero.style.cssText = "font-size:25px;line-height:1.1;font-weight:900;";
+      indicador.append(rotulo, numero);
+      resumo.appendChild(indicador);
+    });
+
+    novaLista.appendChild(resumo);
+
     novaLista.appendChild(criarElementoLigfood(
       "h3",
       "",
