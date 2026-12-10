@@ -1298,13 +1298,6 @@ async function carregarRestaurantes() {
           "capa"
         );
 
-        imagemCapa.style.display = "block";
-        imagemCapa.style.width = "100%";
-        imagemCapa.style.height = "170px";
-        imagemCapa.style.objectFit = "cover";
-        imagemCapa.style.borderRadius = "18px 18px 0 0";
-        imagemCapa.style.marginBottom = "0";
-
         cartao.appendChild(imagemCapa);
       }
 
@@ -1329,13 +1322,6 @@ async function carregarRestaurantes() {
           "logo"
         );
 
-        imagemLogo.style.width = "82px";
-        imagemLogo.style.height = "82px";
-        imagemLogo.style.objectFit = "cover";
-        imagemLogo.style.borderRadius = "50%";
-        imagemLogo.style.display = "block";
-        imagemLogo.style.margin = "0 auto 12px";
-
         conteudo.appendChild(imagemLogo);
 
       } else {
@@ -1345,13 +1331,13 @@ async function carregarRestaurantes() {
           "🍽️"
         );
 
-        logoVazio.style.width = "82px";
-        logoVazio.style.height = "82px";
+        logoVazio.style.width = "66px";
+        logoVazio.style.height = "66px";
         logoVazio.style.borderRadius = "50%";
         logoVazio.style.display = "flex";
         logoVazio.style.alignItems = "center";
         logoVazio.style.justifyContent = "center";
-        logoVazio.style.margin = "0 auto 12px";
+        logoVazio.style.margin = "0 0 9px";
 
         conteudo.appendChild(logoVazio);
       }
