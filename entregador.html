@@ -642,13 +642,15 @@
       if (!entregadorAtual || processando) return;
       const novaDisponibilidade = entregadorAtual.disponivel !== true;
 
-      // Uma entrega já aceita impede que o entregador fique offline antes da conclusão.
-      const possuiEntregaAceitaAtiva = (pedidosAtuais || []).some(p =>
-        String(p.status_aceite_entregador || "").toLowerCase() === "accepted" &&
-        !["delivered", "cancelled"].includes(String(p.status || "").toLowerCase())
+      // Uma oferta pendente ou entrega aceita mantém o entregador ONLINE.
+      // Ele só pode ficar OFFLINE depois de responder e concluir a entrega.
+      const possuiPedidoAguardandoRespostaOuEntregaAtiva = (pedidosAtuais || []).some(p =>
+        ["pending", "accepted"].includes(String(p.status_aceite_entregador || "").toLowerCase()) &&
+        !["delivered", "cancelled"].includes(String(p.status || "").toLowerCase()) &&
+        !["entregue", "delivered", "cancelled"].includes(String(p.etapa_entrega || "").toLowerCase())
       );
-      if (!novaDisponibilidade && possuiEntregaAceitaAtiva) {
-        await mostrarAvisoLigfood("Você tem uma entrega aceita em andamento. Conclua essa entrega antes de ficar OFFLINE.", "aviso");
+      if (!novaDisponibilidade && possuiPedidoAguardandoRespostaOuEntregaAtiva) {
+        await mostrarAvisoLigfood("Você tem um pedido atribuído. Aceite ou negue a oferta e conclua a entrega antes de ficar OFFLINE.", "aviso");
         return;
       }
       const botao = el("botao-disponibilidade");
