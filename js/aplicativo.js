@@ -3162,6 +3162,14 @@ function aplicarFiltroPedidosMasterLigfood() {
     grupo.hidden = !possuiPedidoVisivel;
   });
 
+  // Ocultar também o painel da situação quando nenhum pedido dele corresponder ao filtro.
+  lista.querySelectorAll(".painel-situacao-pedidos-master").forEach(painel => {
+    const possuiGrupoVisivel = Array.from(
+      painel.querySelectorAll(".grupo-restaurante-admin")
+    ).some(grupo => !grupo.hidden);
+    painel.hidden = !possuiGrupoVisivel;
+  });
+
   if (resultado) {
     resultado.textContent = termo || statusEscolhido !== "todos"
       ? visiveis + " de " + total + " pedido(s) encontrado(s)."
@@ -3434,12 +3442,39 @@ async function carregarPedidosAdminLigfood(forcar = false) {
       );
     });
 
-    // Exibir cada situação e, dentro dela, separar os restaurantes.
+    // Organizar em dois níveis: primeiro a situação do pedido, depois o restaurante.
+    // Cada pedido continua sendo criado uma única vez e mantém todas as ações existentes.
+    const paineisSituacao = new Map();
+
     gruposOrdenados.forEach(({ status, restauranteId, pedidos: pedidosGrupo }) => {
       const situacao = configuracaoSituacoes[status] || {
         titulo: "Outros pedidos",
         icone: "⚪"
       };
+
+      let painelSituacao = paineisSituacao.get(status);
+      if (!painelSituacao) {
+        painelSituacao = document.createElement("details");
+        painelSituacao.className = "painel-situacao-pedidos-master";
+        painelSituacao.dataset.status = status;
+        painelSituacao.style.cssText = "margin:12px 0;border:1px solid #dce8df;border-radius:14px;background:#fff;overflow:hidden;";
+        // O histórico fica recolhido inicialmente; os pedidos operacionais ficam visíveis.
+        painelSituacao.open = !["delivered", "cancelled"].includes(status);
+
+        const totalSituacao = registros.filter(p =>
+          String(p.status || "pending").toLowerCase() === status
+        ).length;
+        const cabecalhoSituacao = document.createElement("summary");
+        cabecalhoSituacao.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 15px;background:#f2f8f3;color:#174b2b;font-weight:900;font-size:15px;cursor:pointer;list-style-position:inside;";
+        const nomeSituacao = document.createElement("span");
+        nomeSituacao.textContent = situacao.icone + " " + situacao.titulo;
+        const quantidadeSituacao = document.createElement("strong");
+        quantidadeSituacao.textContent = String(totalSituacao);
+        quantidadeSituacao.style.cssText = "flex:0 0 auto;min-width:30px;padding:4px 9px;border-radius:20px;background:#168a45;color:#fff;text-align:center;font-size:13px;";
+        cabecalhoSituacao.append(nomeSituacao, quantidadeSituacao);
+        painelSituacao.appendChild(cabecalhoSituacao);
+        paineisSituacao.set(status, painelSituacao);
+      }
 
       const grupo = criarElementoLigfood(
         "section",
@@ -3447,12 +3482,12 @@ async function carregarPedidosAdminLigfood(forcar = false) {
       );
 
       grupo.dataset.status = status;
+      grupo.style.cssText = "margin:10px;padding:12px;border:1px solid #e6eee8;border-radius:11px;background:#fbfdfb;";
       grupo.appendChild(criarElementoLigfood(
-        "h3",
+        "h4",
         "",
-        situacao.icone + " " + situacao.titulo +
-          " · " + (nomes.get(restauranteId) || "Restaurante não identificado") +
-          " (" + pedidosGrupo.length + ")"
+        "🏪 " + (nomes.get(restauranteId) || "Restaurante não identificado") +
+          " · " + pedidosGrupo.length + (pedidosGrupo.length === 1 ? " pedido" : " pedidos")
       ));
 
       pedidosGrupo.forEach(pedido => {
@@ -3831,8 +3866,11 @@ async function carregarPedidosAdminLigfood(forcar = false) {
         grupo.appendChild(cartao);
       });
 
-      novaLista.appendChild(grupo);
+      painelSituacao.appendChild(grupo);
     });
+
+    // Inserir os painéis na ordem operacional já definida acima.
+    paineisSituacao.forEach(painel => novaLista.appendChild(painel));
 
     // Substituir a lista de uma só vez.
     lista.replaceChildren(novaLista);
