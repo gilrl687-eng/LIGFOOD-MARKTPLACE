@@ -100,6 +100,59 @@
     .botao-telefone{display:inline-block;text-decoration:none;color:#16743d;font-weight:800;font-size:11px;background:#eaf6ed;padding:8px 10px;border-radius:9px;margin-top:5px}
     .dados-entrega-confirmacao{margin-top:12px;padding:16px;background:#eff9f1;border:2px solid #b8dfc2;border-radius:15px}.dados-entrega-titulo{font-size:13px;font-weight:950;color:#176b36;margin-bottom:10px;letter-spacing:.3px}.dados-entrega-aviso{font-size:12px;color:#526b59;line-height:1.5;margin-top:10px}
     .acoes-pedido{display:flex;gap:9px;margin-top:13px}.botao-status{width:100%;border:0;border-radius:11px;padding:13px 12px;background:linear-gradient(120deg,#168a45,#116c37);color:#fff;font-size:12px;font-weight:900}.botao-status:disabled{opacity:.6;cursor:wait}
+    
+/* Botão deslizante para confirmar saída */
+.deslize-saida {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 56px;
+  margin-top: 12px;
+  overflow: hidden;
+  border: 1px solid #168a45;
+  border-radius: 14px;
+  background: #e8f3ec;
+  user-select: none;
+}
+
+.deslize-saida-preenchimento {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0;
+  background: linear-gradient(120deg, #168a45, #116c37);
+  pointer-events: none;
+}
+
+.deslize-saida-texto {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #116c37;
+  font-size: 12px;
+  font-weight: 900;
+  pointer-events: none;
+}
+
+.deslize-saida-alca {
+  position: absolute;
+  z-index: 2;
+  left: 4px;
+  top: 4px;
+  width: 46px;
+  height: 46px;
+  border: 0;
+  border-radius: 11px;
+  background: linear-gradient(120deg, #168a45, #116c37);
+  color: white;
+  font-size: 25px;
+  font-weight: 900;
+  touch-action: none;
+  user-select: none;
+}
+
     .botao-aceite{flex:1;min-width:0;border:0;border-radius:11px;padding:13px 8px;background:linear-gradient(120deg,#168a45,#116c37);color:#fff;font-size:12px;font-weight:900}.botao-aceite.recusar{background:#fff0f0;color:#a52c2c;border:1px solid #f1cccc}.botao-aceite:disabled{opacity:.6;cursor:wait}.ajuda-aceite{margin:9px 0 0;color:#78847c;font-size:11px;line-height:1.45}.resposta-entrega{margin-top:12px;padding:11px 12px;border-radius:11px;background:#edf7ef;color:#24613a;font-size:12px;font-weight:750;line-height:1.5}.resposta-entrega.recusada{background:#fff2f0;color:#a33b32}
     /* INÍCIO — MODAL PERSONALIZADO LIGFOOD */
     .ligfood-modal-fundo{position:fixed;inset:0;z-index:9999;background:rgba(7,25,16,.72);display:grid;place-items:center;padding:20px;backdrop-filter:blur(4px);animation:ligfood-fade .18s ease-out}
