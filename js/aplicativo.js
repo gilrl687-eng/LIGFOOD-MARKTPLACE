@@ -3709,10 +3709,14 @@ async function carregarPedidosAdminLigfood(forcar = false) {
         opcaoVazia.textContent = "Sem entregador atribuído";
         seletorEntregador.appendChild(opcaoVazia);
 
-        // Novas atribuições só podem ser feitas para entregadores ONLINE.
-        const entregadoresOnline = entregadoresAtivos.filter(entregador =>
-          entregador.disponivel === true
-        );
+        // Mostrar toda a equipe: ONLINE primeiro; OFFLINE depois e bloqueados para nova atribuição.
+        const entregadoresOnline = entregadoresAtivos
+          .filter(entregador => entregador.disponivel === true)
+          .sort((a, b) => String(a.nome || "").localeCompare(String(b.nome || ""), "pt-BR"));
+        const entregadoresOffline = entregadoresAtivos
+          .filter(entregador => entregador.disponivel !== true)
+          .sort((a, b) => String(a.nome || "").localeCompare(String(b.nome || ""), "pt-BR"));
+
         entregadoresOnline.forEach(entregador => {
           const opcao = document.createElement("option");
           opcao.value = String(entregador.id);
@@ -3720,14 +3724,21 @@ async function carregarPedidosAdminLigfood(forcar = false) {
           seletorEntregador.appendChild(opcao);
         });
 
+        entregadoresOffline.forEach(entregador => {
+          const opcao = document.createElement("option");
+          opcao.value = String(entregador.id);
+          opcao.textContent = (entregador.nome || "Entregador") + " — OFFLINE (indisponível)";
+          opcao.disabled = true;
+          seletorEntregador.appendChild(opcao);
+        });
+
+        // Preservar a identificação de um entregador já vinculado, mesmo se estiver OFFLINE.
         seletorEntregador.value = pedido.entregador_id ? String(pedido.entregador_id) : "";
-        if (pedido.entregador_id && !entregadoresOnline.some(e => String(e.id) === String(pedido.entregador_id))) {
+        if (pedido.entregador_id && !entregadoresAtivos.some(e => String(e.id) === String(pedido.entregador_id))) {
           const opcaoAtual = document.createElement("option");
-          const entregadorAtual = entregadoresAtivos.find(e => String(e.id) === String(pedido.entregador_id));
           opcaoAtual.value = String(pedido.entregador_id);
-          opcaoAtual.textContent = entregadorAtual
-            ? (entregadorAtual.nome || "Entregador") + (entregadorAtual.disponivel === true ? " — ONLINE (já atribuído)" : " — OFFLINE (já atribuído)")
-            : "Entregador atualmente atribuído (inativo)";
+          opcaoAtual.textContent = "Entregador atualmente atribuído (inativo)";
+          opcaoAtual.disabled = true;
           seletorEntregador.appendChild(opcaoAtual);
           seletorEntregador.value = String(pedido.entregador_id);
         }
