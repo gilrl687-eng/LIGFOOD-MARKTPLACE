@@ -195,6 +195,42 @@
       .topo-linha{align-items:flex-start}.topo-acoes{flex-direction:column;align-items:flex-end}
     }
     /* FIM — identidade visual e estrutura responsiva */
+  
+    /* ACESSIBILIDADE — melhor leitura dos textos pequenos, sem alterar o layout */
+    .principal { color: #24352b; }
+    .principal p,
+    .principal small,
+    .principal .linha-info,
+    .principal .itens-pedido,
+    .principal .atualizacao,
+    .principal .historico-nota,
+    .principal .indicador-topo,
+    .principal .indicador-legenda,
+    .principal .taxa-card span,
+    .principal .mapa-cabecalho p,
+    .principal .mapa-legenda {
+      color: #34443a;
+    }
+    .principal small,
+    .principal .indicador-legenda,
+    .principal .atualizacao,
+    .principal .taxa-card span,
+    .principal .mapa-cabecalho p,
+    .principal .mapa-legenda,
+    .principal .pedido-pronto-faixa span {
+      font-size: 12px !important;
+      line-height: 1.45;
+    }
+    .principal .linha-tempo-trilho small {
+      font-size: 12px !important;
+      color: #34443a !important;
+    }
+    .principal .mapa-etiqueta,
+    .principal .mapa-em-breve,
+    .principal .status {
+      font-size: 11px;
+    }
+
   </style>
 </head>
 <body>
