@@ -4010,11 +4010,11 @@ async function atribuirEntregadorPedidoLigfood(pedidoId, entregadorId, seletor, 
       ["delivered", "cancelled"].includes(statusAtual) ||
       ["entregue", "delivered"].includes(etapaAtual);
 
-    if (entregadorId && pedidoFinalizado) {
+    if (pedidoFinalizado) {
       throw new Error(
         statusAtual === "cancelled"
-          ? "Este pedido está cancelado e não pode ser atribuído a um entregador."
-          : "Este pedido já foi entregue e não pode receber outro entregador."
+          ? "Este pedido está cancelado. Não é permitido atribuir, retirar ou trocar o entregador."
+          : "Este pedido já foi entregue. Não é permitido atribuir, retirar ou trocar o entregador."
       );
     }
 
