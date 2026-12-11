@@ -541,6 +541,14 @@
         <div id="data-hoje" class="data-hoje">Hoje</div>
       </section>
 
+
+      <section id="configuracao-alertas-entregador" style="background:#fff;border:1px solid #dce9df;border-radius:18px;padding:18px;margin:18px 0;box-shadow:0 4px 18px #173c2510">
+        <h2 style="margin:0 0 8px;color:#174b35;font-size:1.12rem">🔔 Alertas de novas entregas</h2>
+        <p id="estado-push-entregador" style="margin:0 0 12px;color:#53645a;line-height:1.5">Ative os avisos para receber ofertas mesmo quando o aplicativo estiver fechado.</p>
+        <button id="entregador-ativar-notificacoes" type="button" style="width:100%;border:0;border-radius:12px;padding:14px;background:#168a45;color:#fff;font-weight:800">🔔 ATIVAR AVISOS DE ENTREGA</button>
+        <p style="margin:10px 0 0;color:#718078;font-size:.82rem">O Android controla o som da notificação. Para receber avisos, mantenha a internet ativa e permita notificações para o LIGFOOD.</p>
+      </section>
+
       <details class="painel-recolhivel">
         <summary><span>📊 Meu desempenho</span><small>Resumo das suas entregas</small></summary>
         <section class="grade-indicadores" aria-label="Resumo das entregas">
@@ -667,6 +675,94 @@
     });
 
     const el = (id) => document.getElementById(id);
+
+    // PUSH EXCLUSIVO DO ENTREGADOR — usa tabela, função e service worker separados do Master.
+    const CHAVE_PUSH_ENTREGADOR = "BIEBOspF-LJTSGL2Yhi8rm8CDhIr-CJVHSG6EaP0QI9hO88fY8KUBh7Dosp_riKwvtKTI89iAydfP2zdiWueGgQ";
+
+    function chavePushEntregadorParaBytes(chave) {
+      const padding = "=".repeat((4 - chave.length % 4) % 4);
+      const base64 = (chave + padding).replace(/-/g, "+").replace(/_/g, "/");
+      const binario = atob(base64);
+      return Uint8Array.from(binario, caractere => caractere.charCodeAt(0));
+    }
+
+    function estadoPushEntregador(mensagem, erro = false) {
+      const campo = el("estado-push-entregador");
+      if (!campo) return;
+      campo.textContent = mensagem;
+      campo.style.color = erro ? "#b42318" : "#168a45";
+    }
+
+    async function ativarPushEntregador() {
+      const botao = el("entregador-ativar-notificacoes");
+      if (!botao || !entregadorAtual) return;
+      const textoOriginal = botao.textContent;
+      botao.disabled = true;
+      botao.textContent = "⏳ ATIVANDO...";
+      try {
+        if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
+          throw new Error("Este navegador não oferece suporte a notificações push. Abra o LIGFOOD pelo Chrome atualizado.");
+        }
+        if (!window.isSecureContext) throw new Error("As notificações exigem conexão segura HTTPS.");
+        const permissao = Notification.permission === "default"
+          ? await Notification.requestPermission()
+          : Notification.permission;
+        if (permissao !== "granted") throw new Error("Permita as notificações do LIGFOOD nas configurações do Android/Chrome.");
+        const registro = await navigator.serviceWorker.register("./service-worker-entregador.js", { scope: "./entregador.html" });
+        await navigator.serviceWorker.ready;
+        let inscricao = await registro.pushManager.getSubscription();
+        if (!inscricao) {
+          inscricao = await registro.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: chavePushEntregadorParaBytes(CHAVE_PUSH_ENTREGADOR)
+          });
+        }
+        const { data: sessaoDados, error: erroSessao } = await bancoEntregador.auth.getSession();
+        if (erroSessao) throw erroSessao;
+        const usuario = sessaoDados && sessaoDados.session && sessaoDados.session.user;
+        if (!usuario) throw new Error("Sua sessão expirou. Entre novamente para ativar os avisos.");
+        const { error } = await bancoEntregador.from("push_subscriptions_entregadores").upsert({
+          user_id: usuario.id,
+          entregador_id: entregadorAtual.id,
+          endpoint: inscricao.endpoint,
+          subscription: inscricao.toJSON(),
+          user_agent: navigator.userAgent,
+          updated_at: new Date().toISOString()
+        }, { onConflict: "endpoint" });
+        if (error) throw error;
+        botao.textContent = "✅ AVISOS ATIVADOS";
+        estadoPushEntregador("Este celular está cadastrado para receber novas ofertas de entrega. Faça um teste com o aplicativo fechado.");
+      } catch (erro) {
+        console.error("Erro ao ativar push do entregador:", erro);
+        estadoPushEntregador(erro.message || "Não foi possível ativar os avisos.", true);
+        botao.textContent = textoOriginal;
+      } finally {
+        botao.disabled = false;
+      }
+    }
+
+    function prepararPushEntregador() {
+      const botao = el("entregador-ativar-notificacoes");
+      if (!botao || botao.dataset.configurado === "sim") return;
+      botao.dataset.configurado = "sim";
+      botao.addEventListener("click", ativarPushEntregador);
+      if (Notification.permission === "denied") {
+        estadoPushEntregador("As notificações estão bloqueadas. Altere a permissão do LIGFOOD nas configurações do Android/Chrome.", true);
+        return;
+      }
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("./service-worker-entregador.js", { scope: "./entregador.html" })
+          .then(registro => registro.pushManager.getSubscription())
+          .then(inscricao => {
+            if (inscricao && Notification.permission === "granted") {
+              botao.textContent = "✅ AVISOS ATIVADOS";
+              estadoPushEntregador("Este celular já está cadastrado para receber ofertas de entrega.");
+            }
+          })
+          .catch(erro => console.warn("Push do entregador ainda não preparado:", erro));
+      }
+    }
+
     let entregadorAtual = null;
     let pedidosAtuais = [];
     let statusAnteriorPedidos = new Map();
@@ -830,6 +926,7 @@
       el("perfil-telefone").textContent = entregadorAtual.telefone || "Não informado";
       atualizarDisponibilidadeVisual();
       mostrarPainel();
+      prepararPushEntregador();
       await carregarPedidos();
       iniciarAtualizacaoAutomatica();
     }
@@ -913,6 +1010,14 @@
       desenharIndicadores();
       atualizarResumoTaxas();
       desenharPedidos();
+      const pedidoAlvo = new URLSearchParams(window.location.search).get("pedido");
+      if (pedidoAlvo) {
+        const cartaoAlvo = document.getElementById("pedido-entrega-" + pedidoAlvo);
+        if (cartaoAlvo) {
+          cartaoAlvo.style.outline = "3px solid #f3a640";
+          cartaoAlvo.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+      }
       el("ultima-atualizacao").textContent = "Atualizado às " + new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
     }
 
@@ -1081,6 +1186,7 @@
       pedidosExibidos.forEach(function(pedido) {
         const cartao = document.createElement("article");
         cartao.className = "pedido";
+        cartao.id = "pedido-entrega-" + pedido.id;
 
         const cabecalho = document.createElement("div");
         cabecalho.className = "pedido-cabecalho";
