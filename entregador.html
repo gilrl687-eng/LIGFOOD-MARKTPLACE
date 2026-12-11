@@ -744,13 +744,39 @@
 
     function desenharPedidos() {
       const hoje = new Date();
-      const ativos = pedidosAtuais
-        .filter(p => p.status !== "delivered" && p.status !== "cancelled")
-        .sort((a,b) => new Date(b.criado_em || 0) - new Date(a.criado_em || 0));
+      const ordenarMaisRecentes = (a, b) =>
+        new Date(b.criado_em || 0) - new Date(a.criado_em || 0);
+
+      // Se já existe uma entrega aceita e ainda não concluída, ela tem prioridade.
+      // Mostramos apenas uma entrega ativa para evitar confusão no painel.
+      const aceitosEmAndamento = pedidosAtuais
+        .filter(p =>
+          String(p.status_aceite_entregador || "").toLowerCase() === "accepted" &&
+          p.status !== "delivered" &&
+          p.status !== "cancelled"
+        )
+        .sort(ordenarMaisRecentes);
+
+      // Sem entrega aceita em andamento, mostramos as solicitações aguardando resposta.
+      const disponiveis = pedidosAtuais
+        .filter(p =>
+          String(p.status_aceite_entregador || "pending").toLowerCase() === "pending" &&
+          p.status !== "delivered" &&
+          p.status !== "cancelled"
+        )
+        .sort(ordenarMaisRecentes);
+
+      const pedidoEmAcao = aceitosEmAndamento.length
+        ? [aceitosEmAndamento[0]]
+        : disponiveis;
+
       const concluidosHoje = pedidosAtuais
         .filter(p => p.status === "delivered" && p.criado_em && mesmaData(new Date(p.criado_em), hoje))
-        .sort((a,b) => new Date(b.criado_em || 0) - new Date(a.criado_em || 0));
-      desenharListaPedidos("lista-pedidos", ativos, "Você não tem entregas em andamento. Quando o Master atribuir uma nova entrega, ela aparecerá aqui.");
+        .sort(ordenarMaisRecentes);
+
+      desenharListaPedidos("lista-pedidos", pedidoEmAcao, aceitosEmAndamento.length
+        ? "Você não tem uma entrega em andamento."
+        : "Você não tem entregas disponíveis. Quando o Master atribuir uma nova entrega, ela aparecerá aqui.");
       desenharListaPedidos("lista-concluidas-dia", concluidosHoje, "As entregas finalizadas hoje aparecerão aqui.");
       desenharListaPedidos("lista-historico", pedidosAtuais, "Ainda não há entregas no seu histórico.");
     }
