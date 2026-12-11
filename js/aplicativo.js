@@ -4067,7 +4067,7 @@ async function liberarPedidoEntregadorMasterLigfood(pedidoId, botao) {
         entregador_id: null,
         status_aceite_entregador: "pending",
         resposta_entregador_em: null,
-        etapa_entrega: null
+        etapa_entrega: "aguardando_entregador"
       })
       .eq("id", pedidoId)
       .eq("entregador_id", pedidoAtual.entregador_id)
