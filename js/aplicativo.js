@@ -3168,6 +3168,10 @@ function aplicarFiltroPedidosMasterLigfood() {
       painel.querySelectorAll(".grupo-restaurante-admin")
     ).some(grupo => !grupo.hidden);
     painel.hidden = !possuiGrupoVisivel;
+    // Ao pesquisar ou escolher uma situação, abrir automaticamente o grupo encontrado.
+    if (possuiGrupoVisivel && (termo || statusEscolhido !== "todos")) {
+      painel.open = true;
+    }
   });
 
   if (resultado) {
