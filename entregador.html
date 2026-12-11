@@ -924,31 +924,75 @@
             botao.addEventListener("click", () => registrarEtapaEntrega(pedido.id, "chegou_restaurante", botao));
             acoes.appendChild(botao);
           }
-          // ETAPA 2 — No restaurante: confirmar que recebeu o pacote correto.
-          else if (pedido.status === "ready" && etapa === "chegou_restaurante") {
-            const botao = document.createElement("button");
-            botao.type = "button"; botao.className = "botao-status";
-            botao.textContent = "🛵 SAIR PARA ENTREGA";
-            let conferiu = false;
-            botao.addEventListener("click", async function() {
-              if (!conferiu) {
-                const confirmou = await confirmarSaidaComModal();
-                if (!confirmou) return;
-                dadosEntrega.hidden = false;
-                conferiu = true;
-                botao.textContent = "✓ CONFIRMAR QUE ESTOU COM O PEDIDO";
-                return;
-              }
-              confirmarSaidaEntrega(pedido.id, botao);
+          // ETAPA 2 — Saída com botão deslizante, sem bloquear se não estiver pronto.
+          else if (
+            ["pending", "received", "preparing", "ready"].includes(pedido.status) &&
+            etapa === "chegou_restaurante"
+          ) {
+            if (pedido.status !== "ready") {
+              const aviso = document.createElement("div");
+              aviso.className = "resposta-entrega";
+              aviso.textContent = "⚠️ O restaurante ainda não marcou o pedido como PRONTO. Confirme a saída somente depois de retirar o pedido.";
+              cartao.appendChild(aviso);
+            }
+
+            const trilho = document.createElement("div");
+            trilho.className = "deslize-saida";
+            const preenchimento = document.createElement("div");
+            preenchimento.className = "deslize-saida-preenchimento";
+            const textoDeslize = document.createElement("div");
+            textoDeslize.className = "deslize-saida-texto";
+            textoDeslize.textContent = "DESLIZE PARA CONFIRMAR SAÍDA";
+            const alca = document.createElement("button");
+            alca.type = "button";
+            alca.className = "deslize-saida-alca";
+            alca.textContent = "➜";
+            alca.setAttribute("aria-label", "Deslize para confirmar a saída");
+            trilho.append(preenchimento, textoDeslize, alca);
+            acoes.appendChild(trilho);
+
+            let inicioX = 0;
+            let inicioPosicao = 4;
+            let posicaoAtual = 4;
+            let arrastando = false;
+
+            function voltarInicio() {
+              posicaoAtual = 4;
+              alca.style.left = "4px";
+              preenchimento.style.width = "0";
+            }
+
+            alca.addEventListener("pointerdown", function(evento) {
+              if (alca.disabled) return;
+              inicioX = evento.clientX;
+              inicioPosicao = posicaoAtual;
+              arrastando = true;
+              alca.setPointerCapture(evento.pointerId);
             });
-            acoes.appendChild(botao);
-          }
-          // Se o entregador chegou antes de o restaurante concluir, aguarda o status PRONTO.
-          else if (["pending", "received", "preparing"].includes(pedido.status) && etapa === "chegou_restaurante") {
-            const aguardando = document.createElement("div");
-            aguardando.className = "resposta-entrega";
-            aguardando.textContent = "⏳ Você já chegou ao restaurante. Aguarde o pedido ficar PRONTO antes de confirmar a saída.";
-            cartao.appendChild(aguardando);
+
+            alca.addEventListener("pointermove", function(evento) {
+              if (!arrastando || alca.disabled) return;
+              const limite = trilho.clientWidth - alca.offsetWidth - 4;
+              posicaoAtual = Math.max(4, Math.min(limite, inicioPosicao + evento.clientX - inicioX));
+              alca.style.left = posicaoAtual + "px";
+              preenchimento.style.width = (posicaoAtual + alca.offsetWidth) + "px";
+            });
+
+            alca.addEventListener("pointerup", function() {
+              if (!arrastando) return;
+              arrastando = false;
+              const limite = trilho.clientWidth - alca.offsetWidth - 4;
+              if (posicaoAtual >= limite - 3) {
+                confirmarSaidaEntrega(pedido.id, alca, trilho, textoDeslize);
+              } else {
+                voltarInicio();
+              }
+            });
+
+            alca.addEventListener("pointercancel", function() {
+              arrastando = false;
+              voltarInicio();
+            });
           }
           // ETAPA 3 — Chegada ao cliente.
           else if (pedido.status === "out_for_delivery" && etapa === "saiu_para_entrega") {
@@ -1017,11 +1061,12 @@
     // FIM — ACEITAR OU RECUSAR UMA ENTREGA
 
     // INÍCIO — CONFIRMAR SAÍDA SEM DEPENDER DO PREPARO DO MASTER
-    async function confirmarSaidaEntrega(pedidoId, botao) {
+    async function confirmarSaidaEntrega(pedidoId, botao, trilho, textoDeslize) {
       if (!entregadorAtual || botao.disabled) return;
-      const original = botao.textContent;
       botao.disabled = true;
-      botao.textContent = "CONFIRMANDO SAÍDA...";
+      botao.textContent = "…";
+      if (textoDeslize) textoDeslize.textContent = "CONFIRMANDO SAÍDA...";
+
       try {
         const { data, error } = await bancoEntregador.rpc("ligfood_confirmar_saida_entrega", {
           p_pedido_id: pedidoId
@@ -1033,10 +1078,16 @@
         console.error("Erro ao confirmar saída:", erro);
         await mostrarAvisoLigfood(erro.message || "Não foi possível confirmar a saída para entrega.", "erro");
         botao.disabled = false;
-        botao.textContent = original;
+        botao.textContent = "➜";
+        if (textoDeslize) textoDeslize.textContent = "DESLIZE PARA CONFIRMAR SAÍDA";
+        if (trilho) {
+          const preenchimento = trilho.querySelector(".deslize-saida-preenchimento");
+          if (preenchimento) preenchimento.style.width = "0";
+          botao.style.left = "4px";
+        }
       }
     }
-    // FIM — CONFIRMAR SAÍDA INDEPENDENTE DO PREPARO
+        // FIM — CONFIRMAR SAÍDA INDEPENDENTE DO PREPARO
 
     // Atualiza somente o status permitido pelo procedimento seguro do banco.
     async function atualizarStatusEntrega(pedidoId, novoStatus, botao) {
