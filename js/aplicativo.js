@@ -3847,12 +3847,20 @@ async function carregarPedidosAdminLigfood(forcar = false) {
 
           botao.type = "button";
 
-          // Destaque visual da etapa atual, sem alterar a lógica dos botões.
+          // Identificação visual acumulada das etapas já alcançadas.
+          // Não altera status, banco de dados nem o funcionamento dos botões.
+          const ordemEtapasVisual = ["received", "preparing", "ready"];
+          const indiceBotaoVisual = ordemEtapasVisual.indexOf(valor);
+          const indiceEtapaAtualVisual = ordemEtapasVisual.indexOf(
+            String(pedido.status || "").toLowerCase()
+          );
+
           if (
-            ["received", "preparing", "ready"].includes(valor) &&
-            String(pedido.status || "").toLowerCase() === valor
+            indiceBotaoVisual !== -1 &&
+            indiceEtapaAtualVisual !== -1 &&
+            indiceBotaoVisual <= indiceEtapaAtualVisual
           ) {
-            botao.style.cssText = "background:#168a45;color:#fff;border:2px solid #075329;font-weight:900;box-shadow:0 0 0 3px rgba(22,138,69,.18);opacity:1;";
+            botao.style.cssText = "background:#facc15;color:#422006;border:2px solid #ca8a04;font-weight:900;box-shadow:0 0 0 3px rgba(250,204,21,.20);opacity:1;";
           }
 
           botao.disabled =
