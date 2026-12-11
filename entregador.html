@@ -259,6 +259,202 @@
       .painel-recolhivel > summary small { font-size:10px; }
     }
 
+
+    /* =====================================================
+       LIGFOOD ENTREGADOR — IDENTIDADE VISUAL PROFISSIONAL
+       Apenas apresentação e ordem visual. Sem alterar lógica.
+       ===================================================== */
+    :root{
+      --verde:#078b3d;
+      --verde-escuro:#063c21;
+      --verde-medio:#075c2e;
+      --laranja:#ff9418;
+      --fundo:#f1f5f1;
+      --borda:#dce8df;
+    }
+    body{
+      background:
+        radial-gradient(ellipse at 50% -12%,#d8f2dc 0,transparent 38%),
+        #f1f5f1;
+    }
+    .topo{
+      position:relative;
+      overflow:hidden;
+      background:
+        radial-gradient(ellipse at 88% 5%,#27b94d 0,transparent 35%),
+        linear-gradient(118deg,#042f19 0%,#075b2d 58%,#087b35 100%);
+      padding-top:19px;
+      padding-bottom:19px;
+      box-shadow:0 8px 28px #063c2126;
+    }
+    .topo:after{
+      content:"";
+      position:absolute;
+      width:190px;height:190px;
+      right:-65px;top:-112px;
+      border:1px solid #ffffff20;border-radius:50%;
+      box-shadow:0 0 0 22px #ffffff08,0 0 0 48px #ffffff06;
+      pointer-events:none;
+    }
+    .topo-linha{position:relative;z-index:1}
+    .marca{gap:13px}
+    .marca-icone{
+      width:52px;height:52px;border-radius:17px;
+      background:linear-gradient(145deg,#ffad31,#f27b00);
+      color:#fff;box-shadow:0 5px 16px #0003;
+      border:1px solid #ffffff65;
+    }
+    .marca-nome{font-size:25px;letter-spacing:.7px}
+    .marca-sub{font-size:10px;letter-spacing:2.1px}
+    .selo{background:#ffffff12;backdrop-filter:blur(8px)}
+    .botao-sair{background:#ffffff16;border-color:#ffffff50}
+    .principal{
+      display:flex;flex-direction:column;
+      gap:0;
+      max-width:900px;
+      margin:22px auto;
+      padding:0 16px 36px;
+    }
+    .boas-vindas{
+      order:1;
+      background:linear-gradient(120deg,#fff,#f5fbf6);
+      border:1px solid #dfebe1;border-left:5px solid var(--laranja);
+      border-radius:19px;padding:18px 19px;
+      margin-bottom:15px;
+      box-shadow:0 7px 22px #143b220b;
+    }
+    .boas-vindas h1{color:#0c4b27;font-size:clamp(23px,4vw,30px)}
+    .boas-vindas p{font-size:13px}
+    .data-hoje{background:#edf7ef;border-color:#d7eadb;color:#24633a}
+    .principal > .painel-disponibilidade{
+      order:2;
+      margin:0 0 17px;
+      padding:17px 19px;
+      border:1px solid #49c86d;
+      border-radius:19px;
+      background:
+        radial-gradient(circle at 100% 0%,#188d43 0,transparent 42%),
+        linear-gradient(120deg,#063d20,#075b2d);
+      box-shadow:0 9px 24px #075b2d25;
+    }
+    .disp-icone{background:#ffffff12;border:1px solid #ffffff28}
+    .disp-titulo{font-size:17px;letter-spacing:.1px}
+    .disp-texto{font-size:12px}
+    .botao-disp{
+      min-height:48px;border-radius:13px;
+      background:linear-gradient(120deg,#ffad28,#ff8610);
+      color:#3b2607;box-shadow:0 5px 13px #0002;
+    }
+    .botao-disp.off{background:#fff;color:#17442e}
+    .principal > .navegacao-entregas{order:3}
+    .navegacao-entregas{
+      gap:8px;margin-bottom:13px;
+      padding:5px;background:#e5eee7;
+      border:1px solid #d7e4d9;border-radius:16px;
+    }
+    .aba-entregas{
+      min-height:48px;border-radius:12px;
+      padding:11px 7px;font-size:11px;
+      transition:background .18s,box-shadow .18s;
+    }
+    .aba-entregas.ativa{
+      background:linear-gradient(120deg,#087e38,#07552b);
+      border-color:#087e38;box-shadow:0 4px 12px #075b2d25;
+    }
+    #pagina-atual{order:4}
+    .secao-cabecalho{
+      align-items:flex-start;gap:10px;
+      margin:3px 2px 13px;
+    }
+    .secao-cabecalho h2{color:#104b29;font-size:20px}
+    .atualizacao{white-space:nowrap}
+    .lista-pedidos{gap:13px}
+    .pedido{
+      border:1px solid #dce8df;border-radius:20px;
+      padding:17px;
+      box-shadow:0 8px 22px #123c210d;
+    }
+    .pedido.pronto-retirada{
+      border:2px solid #f0a52c;
+      box-shadow:0 8px 24px #e59a231c;
+    }
+    .pedido-cabecalho{padding-bottom:12px}
+    .pedido-numero{color:#0b5129;font-size:14px}
+    .pedido-cliente{color:#0b5129;font-size:20px}
+    .pedido-endereco{
+      background:#f6fbf7;border:1px solid #d7e9da;
+      border-radius:14px;padding:13px;font-size:16px;
+    }
+    .pedido-rodape{border-color:#e7eee8}
+    .valor{color:#078b3d}
+    .botao-status{
+      min-height:52px;border-radius:14px;
+      background:linear-gradient(120deg,#ff9f1c,#f47b00);
+      color:#2d210d;font-size:13px;
+      box-shadow:0 5px 13px #e8861428;
+    }
+    .botao-aceite{min-height:49px;border-radius:13px}
+    .botao-aceite:not(.recusar){
+      background:linear-gradient(120deg,#078b3d,#075b2d);
+    }
+    .deslize-saida{height:60px;border-radius:15px}
+    .deslize-saida-alca{width:50px;height:50px;border-radius:12px}
+    .aviso-pedido-pronto{border-radius:15px}
+    .principal > .area-mapa{
+      order:5;
+      margin:17px 0 15px;
+      border-radius:19px;
+      border-color:#dce8df;
+      box-shadow:0 7px 20px #143b220a;
+    }
+    .mapa-cabecalho h2{color:#104b29}
+    .mapa-reservado{border:1px solid #d6e7d8}
+    .principal > details:not(.painel-meus-dados){order:6}
+    .principal > #pagina-dia,
+    .principal > #pagina-historico{order:7}
+    .principal > .painel-meus-dados{order:8}
+    .principal > .rodape{order:9}
+    .painel-recolhivel{
+      border-radius:16px;
+      border-color:#dce8df;
+      box-shadow:0 5px 17px #143b2209;
+    }
+    .painel-recolhivel > summary{color:#104b29}
+    .painel-recolhivel > summary::after{
+      background:#fff0dc;color:#d87500;
+    }
+    .indicador{border-radius:16px;border-color:#e0eae2}
+    .indicador-numero{color:#0b6b32}
+    .taxa-card{border-radius:14px}
+    .rodape{color:#718078;padding-top:8px}
+    @media(max-width:700px){
+      .topo{padding:15px 14px}
+      .marca-icone{width:44px;height:44px}
+      .marca-nome{font-size:22px}
+      .principal{margin:15px auto;padding:0 12px 28px}
+      .boas-vindas{padding:15px 14px;margin-bottom:12px}
+      .principal > .painel-disponibilidade{
+        padding:15px;border-radius:17px;margin-bottom:14px;
+      }
+      .principal > .painel-disponibilidade .disp-esquerda{gap:11px}
+      .principal > .painel-disponibilidade .botao-disp{width:100%}
+      .navegacao-entregas{gap:5px;padding:4px}
+      .aba-entregas{font-size:10px;min-height:46px;padding:9px 4px}
+      .secao-cabecalho{flex-direction:column;gap:4px}
+      .secao-cabecalho h2{font-size:18px}
+      .lista-pedidos{grid-template-columns:1fr}
+      .pedido{padding:15px;border-radius:18px}
+      .pedido-endereco{font-size:15px}
+      .principal > .area-mapa{margin-top:14px}
+    }
+    @media(max-width:370px){
+      .selo{display:none}
+      .marca-nome{font-size:20px}
+      .aba-entregas{font-size:9px}
+      .pedido-cliente{font-size:18px}
+    }
+    /* FIM — IDENTIDADE VISUAL PROFISSIONAL */
+
   </style>
 </head>
 <body>
