@@ -641,6 +641,16 @@
     el("botao-disponibilidade").addEventListener("click", async function() {
       if (!entregadorAtual || processando) return;
       const novaDisponibilidade = entregadorAtual.disponivel !== true;
+
+      // Uma entrega já aceita impede que o entregador fique offline antes da conclusão.
+      const possuiEntregaAceitaAtiva = (pedidosAtuais || []).some(p =>
+        String(p.status_aceite_entregador || "").toLowerCase() === "accepted" &&
+        !["delivered", "cancelled"].includes(String(p.status || "").toLowerCase())
+      );
+      if (!novaDisponibilidade && possuiEntregaAceitaAtiva) {
+        await mostrarAvisoLigfood("Você tem uma entrega aceita em andamento. Conclua essa entrega antes de ficar OFFLINE.", "aviso");
+        return;
+      }
       const botao = el("botao-disponibilidade");
       botao.disabled = true;
       botao.textContent = "SALVANDO...";
@@ -807,13 +817,17 @@
         .sort(ordenarMaisRecentes);
 
       // Sem entrega aceita em andamento, mostramos as solicitações aguardando resposta.
-      const disponiveis = pedidosAtuais
-        .filter(p =>
-          String(p.status_aceite_entregador || "pending").toLowerCase() === "pending" &&
-          p.status !== "delivered" &&
-          p.status !== "cancelled"
-        )
-        .sort(ordenarMaisRecentes);
+      // Chamados pendentes só aparecem quando o entregador está ONLINE.
+      // A atribuição feita pelo Master permanece registrada e aparece quando ele voltar.
+      const disponiveis = entregadorAtual && entregadorAtual.disponivel === true
+        ? pedidosAtuais
+            .filter(p =>
+              String(p.status_aceite_entregador || "pending").toLowerCase() === "pending" &&
+              p.status !== "delivered" &&
+              p.status !== "cancelled"
+            )
+            .sort(ordenarMaisRecentes)
+        : [];
 
       const pedidoEmAcao = aceitosEmAndamento.length
         ? [aceitosEmAndamento[0]]
@@ -1141,6 +1155,29 @@
     // INÍCIO — ACEITAR OU RECUSAR UMA ENTREGA
     async function responderEntregaEntregador(pedidoId, aceitar, botao) {
       if (!entregadorAtual || botao.disabled) return;
+
+      // Confere a disponibilidade atual no banco antes de aceitar uma nova oferta.
+      if (aceitar) {
+        try {
+          const { data: disponibilidadeAtual, error: erroDisponibilidade } = await bancoEntregador
+            .from("entregadores")
+            .select("disponivel")
+            .eq("id", entregadorAtual.id)
+            .maybeSingle();
+          if (erroDisponibilidade) throw erroDisponibilidade;
+          if (!disponibilidadeAtual || disponibilidadeAtual.disponivel !== true) {
+            entregadorAtual.disponivel = false;
+            atualizarDisponibilidadeVisual();
+            await carregarPedidos();
+            await mostrarAvisoLigfood("Você está OFFLINE. Fique ONLINE para aceitar uma nova entrega.", "aviso");
+            return;
+          }
+        } catch (erro) {
+          console.error("Não foi possível confirmar a disponibilidade:", erro);
+          await mostrarAvisoLigfood("Não foi possível confirmar se você está ONLINE. Atualize a tela antes de aceitar.", "erro");
+          return;
+        }
+      }
 
       if (!aceitar && !(await confirmarAcaoLigfood("Recusar esta entrega?", "O pedido do cliente continuará ativo. Você apenas estará recusando a atribuição desta entrega.", "SIM, RECUSAR"))) {
         return;
