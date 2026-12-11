@@ -3709,19 +3709,25 @@ async function carregarPedidosAdminLigfood(forcar = false) {
         opcaoVazia.textContent = "Sem entregador atribuído";
         seletorEntregador.appendChild(opcaoVazia);
 
-        entregadoresAtivos.forEach(entregador => {
+        // Novas atribuições só podem ser feitas para entregadores ONLINE.
+        const entregadoresOnline = entregadoresAtivos.filter(entregador =>
+          entregador.disponivel === true
+        );
+        entregadoresOnline.forEach(entregador => {
           const opcao = document.createElement("option");
           opcao.value = String(entregador.id);
-          opcao.textContent = (entregador.nome || "Entregador") +
-            (entregador.disponivel === true ? " — Disponível" : " — Indisponível");
+          opcao.textContent = (entregador.nome || "Entregador") + " — ONLINE";
           seletorEntregador.appendChild(opcao);
         });
 
         seletorEntregador.value = pedido.entregador_id ? String(pedido.entregador_id) : "";
-        if (pedido.entregador_id && !entregadoresAtivos.some(e => String(e.id) === String(pedido.entregador_id))) {
+        if (pedido.entregador_id && !entregadoresOnline.some(e => String(e.id) === String(pedido.entregador_id))) {
           const opcaoAtual = document.createElement("option");
+          const entregadorAtual = entregadoresAtivos.find(e => String(e.id) === String(pedido.entregador_id));
           opcaoAtual.value = String(pedido.entregador_id);
-          opcaoAtual.textContent = "Entregador atualmente atribuído (inativo)";
+          opcaoAtual.textContent = entregadorAtual
+            ? (entregadorAtual.nome || "Entregador") + (entregadorAtual.disponivel === true ? " — ONLINE (já atribuído)" : " — OFFLINE (já atribuído)")
+            : "Entregador atualmente atribuído (inativo)";
           seletorEntregador.appendChild(opcaoAtual);
           seletorEntregador.value = String(pedido.entregador_id);
         }
@@ -3994,6 +4000,24 @@ async function atribuirEntregadorPedidoLigfood(pedidoId, entregadorId, seletor, 
           ? "Este pedido está cancelado e não pode ser atribuído a um entregador."
           : "Este pedido já foi entregue e não pode receber outro entregador."
       );
+    }
+
+    // Confirmar ONLINE no banco imediatamente antes da atribuição.
+    // A proteção definitiva também existe por trigger no banco de dados.
+    if (entregadorId) {
+      const { data: entregadorSelecionado, error: erroEntregador } = await banco
+        .from("entregadores")
+        .select("id,ativo,disponivel")
+        .eq("id", Number(entregadorId))
+        .maybeSingle();
+
+      if (erroEntregador) throw erroEntregador;
+      if (!entregadorSelecionado || entregadorSelecionado.ativo !== true) {
+        throw new Error("Este entregador não está ativo e não pode receber pedidos.");
+      }
+      if (entregadorSelecionado.disponivel !== true) {
+        throw new Error("Atribuição bloqueada: este entregador está OFFLINE. Escolha um entregador ONLINE.");
+      }
     }
 
     const { data, error } = await banco
