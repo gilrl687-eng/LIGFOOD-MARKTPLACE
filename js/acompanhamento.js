@@ -81,6 +81,7 @@
     pending: "Pedido recebido",
     received: "Pedido recebido",
     preparing: "Em preparação",
+    ready: "Pedido pronto",
     out_for_delivery: "Saiu para entrega",
     delivered: "Pedido entregue",
     cancelled: "Pedido cancelado"
@@ -218,12 +219,13 @@
     detalhes.appendChild(conteudo);
     cartao.appendChild(detalhes);
 
-    // A barra tem quatro etapas. Enquanto aguarda confirmação, nenhuma fica marcada.
-    const etapas = ["received", "preparing", "out_for_delivery", "delivered"];
+    // A barra acompanha também quando o restaurante marca o pedido como pronto.
+    const etapas = ["received", "preparing", "ready", "out_for_delivery", "delivered"];
     const mensagensEtapa = {
       pending: "⏳ Aguardando confirmação do restaurante. Assim que ele aceitar, atualizaremos esta etapa.",
       received: "✅ Pedido aceito! O restaurante confirmou que recebeu seu pedido.",
       preparing: "👨‍🍳 Seu pedido está sendo preparado pelo restaurante.",
+      ready: "✅ Seu pedido está pronto! O restaurante finalizou o preparo. Estamos aguardando a próxima etapa da entrega.",
       out_for_delivery: pedido.etapa_entrega === "chegou_cliente"
         ? (String(pedido.telefone_cliente || "").replace(/\D/g, "").slice(-4).length === 4
             ? "📍 O entregador chegou ao seu endereço. Informe os quatro últimos números do seu cadastro para confirmar o recebimento. Seu código: " + String(pedido.telefone_cliente).replace(/\D/g, "").slice(-4)
