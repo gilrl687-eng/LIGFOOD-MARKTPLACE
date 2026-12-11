@@ -231,6 +231,34 @@
       font-size: 11px;
     }
 
+    /* ORGANIZAÇÃO — painéis recolhíveis; ações da entrega continuam sempre visíveis */
+    .painel-recolhivel {
+      background:#fff; border:1px solid var(--borda); border-radius:16px;
+      margin:0 0 14px; padding:0 15px; box-shadow:0 4px 14px #183d2407;
+    }
+    .painel-recolhivel > summary {
+      min-height:58px; display:flex; align-items:center; justify-content:space-between;
+      gap:12px; cursor:pointer; list-style:none; color:#193b29; font-size:14px; font-weight:900;
+    }
+    .painel-recolhivel > summary::-webkit-details-marker { display:none; }
+    .painel-recolhivel > summary::after {
+      content:"+"; flex:0 0 28px; width:28px; height:28px; display:grid;
+      place-items:center; border-radius:9px; background:#eaf5ed; color:#168a45;
+      font-size:21px; line-height:1;
+    }
+    .painel-recolhivel[open] > summary::after { content:"−"; }
+    .painel-recolhivel > summary small {
+      margin-left:auto; color:#68786e; font-size:11px; font-weight:600; text-align:right;
+    }
+    .painel-meus-dados { margin-top:20px; }
+    .dados-entregador { padding:0 0 12px; color:#34443a; font-size:13px; overflow-wrap:anywhere; }
+    .dados-entregador p { margin:8px 0; }
+    @media(max-width:480px) {
+      .painel-recolhivel { padding-left:12px; padding-right:12px; }
+      .painel-recolhivel > summary { gap:8px; font-size:13px; }
+      .painel-recolhivel > summary small { font-size:10px; }
+    }
+
   </style>
 </head>
 <body>
@@ -299,7 +327,9 @@
         <div id="data-hoje" class="data-hoje">Hoje</div>
       </section>
 
-      <section class="grade-indicadores" aria-label="Resumo das entregas">
+      <details class="painel-recolhivel">
+        <summary><span>📊 Meu desempenho</span><small>Resumo das suas entregas</small></summary>
+        <section class="grade-indicadores" aria-label="Resumo das entregas">
         <article class="indicador">
           <div class="indicador-topo"><span>Pedidos atribuídos</span><span class="indicador-icone">📦</span></div>
           <div id="total-pedidos" class="indicador-numero">0</div>
@@ -315,7 +345,8 @@
           <div id="em-andamento" class="indicador-numero">0</div>
           <div class="indicador-legenda">Aguardando conclusão</div>
         </article>
-      </section>
+        </section>
+      </details>
 
       <!-- INÍCIO — ÁREA RESERVADA PARA O MAPA DE ENTREGAS -->
       <section class="area-mapa" aria-label="Área do mapa de entregas">
@@ -356,19 +387,26 @@
       </section>
 
       <section id="pagina-dia" hidden>
-        <div class="resumo-taxas" aria-label="Ganhos com taxas de entrega">
+        <details class="painel-recolhivel">
+          <summary><span>💰 Taxas de entrega</span><small>Hoje, semana e mês</small></summary>
+          <div class="resumo-taxas" aria-label="Ganhos com taxas de entrega">
           <article class="taxa-card"><span>HOJE</span><strong id="taxas-hoje">R$ 0,00</strong></article>
           <article class="taxa-card"><span>ESTA SEMANA</span><strong id="taxas-semana">R$ 0,00</strong></article>
           <article class="taxa-card"><span>ESTE MÊS</span><strong id="taxas-mes">R$ 0,00</strong></article>
-        </div>
-        <div class="secao-cabecalho"><h2>📍 Entregas concluídas hoje</h2></div>
-        <div id="lista-concluidas-dia" class="lista-pedidos"></div>
+          </div>
+        </details>
+        <details class="painel-recolhivel">
+          <summary><span>🏁 Entregas concluídas hoje</span><small>Pedidos finalizados no dia</small></summary>
+          <div id="lista-concluidas-dia" class="lista-pedidos"></div>
+        </details>
       </section>
 
       <section id="pagina-historico" hidden>
-        <div class="secao-cabecalho"><h2>📚 Todas as entregas</h2></div>
-        <p class="historico-nota">Consulte aqui os pedidos atribuídos a você, inclusive os já concluídos.</p>
-        <div id="lista-historico" class="lista-pedidos"></div>
+        <details class="painel-recolhivel">
+          <summary><span>📚 Histórico de entregas</span><small>Consulte seus pedidos anteriores</small></summary>
+          <p class="historico-nota">Consulte aqui os pedidos atribuídos a você, inclusive os já concluídos.</p>
+          <div id="lista-historico" class="lista-pedidos"></div>
+        </details>
       </section>
       <section class="painel-disponibilidade">
         <div class="disp-esquerda">
@@ -381,6 +419,14 @@
         <button id="botao-disponibilidade" class="botao-disp off" type="button">FICAR DISPONÍVEL</button>
       </section>
 
+      <details class="painel-recolhivel painel-meus-dados">
+        <summary><span>👤 Meus dados</span><small>Informações do seu cadastro</small></summary>
+        <div class="dados-entregador">
+          <p><strong>Nome:</strong> <span id="perfil-nome">—</span></p>
+          <p><strong>E-mail:</strong> <span id="perfil-email">—</span></p>
+          <p><strong>Telefone:</strong> <span id="perfil-telefone">—</span></p>
+        </div>
+      </details>
       <footer class="rodape">LIGFOOD Marketplace · Sua dedicação movimenta a cidade.</footer>
     </main>
   </div>
@@ -565,6 +611,9 @@
       }
       entregadorAtual = resposta.data;
       el("nome-entregador").textContent = entregadorAtual.nome || "Entregador";
+      el("perfil-nome").textContent = entregadorAtual.nome || "Não informado";
+      el("perfil-email").textContent = entregadorAtual.email || "Não informado";
+      el("perfil-telefone").textContent = entregadorAtual.telefone || "Não informado";
       atualizarDisponibilidadeVisual();
       mostrarPainel();
       await carregarPedidos();
