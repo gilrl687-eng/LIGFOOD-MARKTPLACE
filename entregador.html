@@ -3,7 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#102d22">
+  <meta name="theme-color" content="#075b2d">
+  <meta name="description" content="Aplicativo exclusivo para entregadores do LIGFOOD.">
+  <link rel="manifest" href="manifest-entregador.json">
+  <link rel="icon" type="image/svg+xml" href="icons/ligfood-entregador.svg">
   <title>LIGFOOD — Área do Entregador</title>
   <style>
     /* =====================================================
@@ -455,6 +458,20 @@
     }
     /* FIM — IDENTIDADE VISUAL PROFISSIONAL */
 
+
+    .botao-instalar-app{
+      border:1px solid #ffbd58;
+      background:linear-gradient(120deg,#ffb52e,#f47700);
+      color:#3a2608;border-radius:11px;
+      padding:10px 13px;font-size:12px;font-weight:900;
+      box-shadow:0 4px 12px #0002;
+    }
+    .botao-instalar-app[hidden]{display:none!important}
+    @media(max-width:700px){
+      .topo-acoes{flex-direction:row;flex-wrap:wrap;justify-content:flex-end}
+      .botao-instalar-app{padding:10px 11px;font-size:11px}
+    }
+
   </style>
 </head>
 <body>
@@ -509,6 +526,7 @@
         </div>
         <div class="topo-acoes">
           <span class="selo">● PAINEL SEGURO</span>
+          <button id="instalar-app-entregador" class="botao-instalar-app" type="button" hidden>⬇ INSTALAR APP</button>
           <button id="botao-sair" class="botao-sair" type="button">Sair da conta</button>
         </div>
       </div>
@@ -1606,7 +1624,47 @@
       }
     });
 
-    iniciarAplicativoEntregador();
+
+    /* =====================================================
+       PWA — INSTALAÇÃO DO APLICATIVO DO ENTREGADOR
+       Service worker exclusivo; não altera o Marketplace.
+       ===================================================== */
+    let instalacaoPwaEntregador = null;
+    const botaoInstalarPwaEntregador = document.getElementById("instalar-app-entregador");
+
+    window.addEventListener("beforeinstallprompt", function(evento) {
+      evento.preventDefault();
+      instalacaoPwaEntregador = evento;
+      if (botaoInstalarPwaEntregador) botaoInstalarPwaEntregador.hidden = false;
+    });
+
+    if (botaoInstalarPwaEntregador) {
+      botaoInstalarPwaEntregador.addEventListener("click", async function() {
+        if (!instalacaoPwaEntregador) return;
+        instalacaoPwaEntregador.prompt();
+        await instalacaoPwaEntregador.userChoice;
+        instalacaoPwaEntregador = null;
+        botaoInstalarPwaEntregador.hidden = true;
+      });
+    }
+
+    window.addEventListener("appinstalled", function() {
+      instalacaoPwaEntregador = null;
+      if (botaoInstalarPwaEntregador) botaoInstalarPwaEntregador.hidden = true;
+    });
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", function() {
+        navigator.serviceWorker.register("./service-worker-entregador.js", {
+          scope: "./entregador.html"
+        }).catch(function(erro) {
+          console.warn("Não foi possível preparar o modo aplicativo do entregador:", erro);
+        });
+      });
+    }
+    /* FIM — PWA DO ENTREGADOR */
+
+        iniciarAplicativoEntregador();
     /* FIM — LOGIN, CONVITE E SAÍDA */
   </script>
 </body>
