@@ -1,4 +1,4 @@
-/* LIGFOOD ENTREGADOR — service worker isolado do Marketplace */
+/* LIGFOOD ENTREGADOR — Service Worker exclusivo do aplicativo */
 const CACHE_ENTREGADOR = "ligfood-entregador-shell-v1";
 const URL_ENTREGADOR = new URL("./entregador.html", self.registration.scope).href;
 
@@ -25,7 +25,6 @@ self.addEventListener("fetch", evento => {
   const requisicao = evento.request;
   const url = new URL(requisicao.url);
   if (requisicao.method !== "GET" || requisicao.mode !== "navigate" || url.href.split("?")[0] !== URL_ENTREGADOR) return;
-
   evento.respondWith(
     fetch(requisicao).then(resposta => {
       if (resposta && resposta.ok) {
@@ -41,5 +40,39 @@ self.addEventListener("fetch", evento => {
         })
       )
     )
+  );
+});
+
+self.addEventListener("push", evento => {
+  let dados = {};
+  try { dados = evento.data ? evento.data.json() : {}; }
+  catch (_) { dados = { body: evento.data ? evento.data.text() : "Uma nova entrega está disponível." }; }
+  const pedidoId = dados.pedido_id || "";
+  evento.waitUntil(self.registration.showNotification(dados.title || "🛵 Nova entrega no LIGFOOD", {
+    body: dados.body || "Uma nova entrega foi atribuída a você. Toque para abrir.",
+    tag: dados.tag || ("ligfood-entrega-" + pedidoId),
+    renotify: true,
+    requireInteraction: true,
+    icon: "./icons/ligfood-entregador.svg",
+    badge: "./icons/ligfood-entregador.svg",
+    data: { url: dados.url || (new URL("./entregador.html" + (pedidoId ? "?pedido=" + encodeURIComponent(pedidoId) : ""), self.registration.scope)).href }
+  })));
+});
+
+self.addEventListener("notificationclick", evento => {
+  evento.notification.close();
+  const destino = evento.notification.data && evento.notification.data.url
+    ? evento.notification.data.url
+    : new URL("./entregador.html", self.registration.scope).href;
+  evento.waitUntil(
+    clients.matchAll({ type: "window", includeUncontrolled: true }).then(janelas => {
+      for (const janela of janelas) {
+        if (janela.url.startsWith(self.registration.scope)) {
+          if (typeof janela.navigate === "function") janela.navigate(destino);
+          return janela.focus();
+        }
+      }
+      return clients.openWindow(destino);
+    })
   );
 });
