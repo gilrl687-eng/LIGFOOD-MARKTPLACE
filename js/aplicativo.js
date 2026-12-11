@@ -3847,6 +3847,14 @@ async function carregarPedidosAdminLigfood(forcar = false) {
 
           botao.type = "button";
 
+          // Destaque visual da etapa atual, sem alterar a lógica dos botões.
+          if (
+            ["received", "preparing", "ready"].includes(valor) &&
+            String(pedido.status || "").toLowerCase() === valor
+          ) {
+            botao.style.cssText = "background:#168a45;color:#fff;border:2px solid #075329;font-weight:900;box-shadow:0 0 0 3px rgba(22,138,69,.18);opacity:1;";
+          }
+
           botao.disabled =
             pedido.status === valor ||
             idsPedidosEmAtualizacaoLigfood.has(String(pedido.id));
