@@ -3698,9 +3698,9 @@ async function carregarPedidosAdminLigfood(forcar = false) {
         const rotuloAtribuicao = criarElementoLigfood("label", "", "🛵 Entregador responsável");
         rotuloAtribuicao.style.cssText = "font-weight:800;color:#245238;font-size:13px;";
         const seletorEntregador = document.createElement("select");
-        const pedidoBloqueadoParaAtribuicao = ["cancelled", "delivered"].includes(
-          String(pedido.status || "").toLowerCase()
-        );
+        const pedidoBloqueadoParaAtribuicao =
+          ["cancelled", "delivered"].includes(String(pedido.status || "").toLowerCase()) ||
+          ["entregue", "delivered"].includes(String(pedido.etapa_entrega || "").toLowerCase());
         seletorEntregador.disabled = pedidoBloqueadoParaAtribuicao;
         seletorEntregador.style.cssText = "width:100%;min-height:44px;padding:10px;border:1px solid #cbd8ce;border-radius:9px;background:" +
           (pedidoBloqueadoParaAtribuicao ? "#edf0ee" : "#fff") + ";font-size:14px;";
@@ -3997,7 +3997,7 @@ async function atribuirEntregadorPedidoLigfood(pedidoId, entregadorId, seletor, 
     // A proteção definitiva também será aplicada no banco de dados.
     const { data: pedidoAtual, error: erroConsulta } = await banco
       .from("pedidos")
-      .select("id,status")
+      .select("id,status,etapa_entrega")
       .eq("id", pedidoId)
       .maybeSingle();
 
@@ -4005,7 +4005,12 @@ async function atribuirEntregadorPedidoLigfood(pedidoId, entregadorId, seletor, 
     if (!pedidoAtual) throw new Error("Pedido não encontrado.");
 
     const statusAtual = String(pedidoAtual.status || "").toLowerCase();
-    if (entregadorId && ["cancelled", "delivered"].includes(statusAtual)) {
+    const etapaAtual = String(pedidoAtual.etapa_entrega || "").toLowerCase();
+    const pedidoFinalizado =
+      ["delivered", "cancelled"].includes(statusAtual) ||
+      ["entregue", "delivered"].includes(etapaAtual);
+
+    if (entregadorId && pedidoFinalizado) {
       throw new Error(
         statusAtual === "cancelled"
           ? "Este pedido está cancelado e não pode ser atribuído a um entregador."
