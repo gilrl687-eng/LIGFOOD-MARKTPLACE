@@ -6473,7 +6473,8 @@ async function atualizarIndicadoresMasterLigfood() {
     const [
       resultadoPedidos,
       resultadoRestaurantes,
-      resultadoProdutos
+      resultadoProdutos,
+      resultadoEntregadores
     ] = await Promise.all([
 
       banco
@@ -6486,8 +6487,11 @@ async function atualizarIndicadoresMasterLigfood() {
 
       banco
         .from("produtos")
-        .select("id,ativo,restaurante_id")
+        .select("id,ativo,restaurante_id"),
 
+      banco
+        .from("entregadores")
+        .select("id,ativo,disponivel")
     ]);
 
     if (resultadoPedidos.error) {
@@ -6502,9 +6506,14 @@ async function atualizarIndicadoresMasterLigfood() {
       console.error("Erro ao buscar produtos:", resultadoProdutos.error);
     }
 
+    if (resultadoEntregadores.error) {
+      console.error("Erro ao buscar entregadores para os indicadores:", resultadoEntregadores.error);
+    }
+
     const pedidos = resultadoPedidos.data || [];
     const restaurantes = resultadoRestaurantes.data || [];
     const produtos = resultadoProdutos.data || [];
+    const entregadores = resultadoEntregadores.error ? [] : (resultadoEntregadores.data || []);
 
     /* INDICADORES GERAIS */
 
@@ -6521,6 +6530,76 @@ async function atualizarIndicadoresMasterLigfood() {
     const produtosAtivos = produtos.filter(p =>
       p.ativo === true
     ).length;
+
+    // PAINEL DE OPERAÇÃO: números reais do banco, sem estimativas.
+    const pedidosEmAndamento = pedidos.filter(p =>
+      ["pending", "received", "preparing", "ready", "out_for_delivery"].includes(String(p.status || "").toLowerCase())
+    ).length;
+    const pedidosEmRota = pedidos.filter(p =>
+      String(p.status || "").toLowerCase() === "out_for_delivery"
+    ).length;
+    const pedidosCancelados = pedidos.filter(p =>
+      String(p.status || "").toLowerCase() === "cancelled"
+    ).length;
+    const pedidosEntregues = pedidos.filter(p =>
+      String(p.status || "").toLowerCase() === "delivered"
+    );
+    const totalFreteEntregue = pedidosEntregues.reduce((soma, p) =>
+      soma + (Number(p.taxa_entrega) || 0), 0
+    );
+    const taxaCancelamento = pedidos.length
+      ? (pedidosCancelados / pedidos.length) * 100
+      : 0;
+    const entregadoresAtivos = entregadores.filter(e => e.ativo === true);
+    const entregadoresOnline = entregadoresAtivos.filter(e => e.disponivel === true).length;
+    const entregadoresOffline = entregadoresAtivos.filter(e => e.disponivel !== true).length;
+
+    let painelOperacao = document.getElementById("painel-operacao-master");
+    if (!painelOperacao) {
+      painelOperacao = document.createElement("section");
+      painelOperacao.id = "painel-operacao-master";
+      painelOperacao.style.cssText = "margin:0 0 20px;padding:16px;border:1px solid #dce9df;border-radius:16px;background:#fff;box-shadow:0 3px 12px rgba(0,0,0,.04);";
+      const destinoOperacao = document.getElementById("master-area-visao-geral") || document.getElementById("master-menu-principal");
+      if (destinoOperacao) destinoOperacao.prepend(painelOperacao);
+    }
+
+    if (painelOperacao) {
+      painelOperacao.replaceChildren();
+      const tituloOperacao = document.createElement("h2");
+      tituloOperacao.textContent = "📊 Central de operação";
+      tituloOperacao.style.cssText = "margin:0 0 5px;color:#145c32;font-size:21px;";
+      const subtituloOperacao = document.createElement("p");
+      subtituloOperacao.textContent = "Resumo acumulado de todos os pedidos cadastrados e da equipe ativa.";
+      subtituloOperacao.style.cssText = "margin:0 0 14px;color:#647268;font-size:13px;line-height:1.4;";
+      const gradeOperacao = document.createElement("div");
+      gradeOperacao.style.cssText = "display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;";
+      const criarIndicadorOperacao = (rotulo, valor, detalhe, cor) => {
+        const cartao = document.createElement("div");
+        cartao.style.cssText = "min-width:0;padding:13px;border:1px solid #e2ebe4;border-radius:12px;background:#f8fbf8;";
+        const nome = document.createElement("span");
+        nome.textContent = rotulo;
+        nome.style.cssText = "display:block;color:#526158;font-size:12px;font-weight:700;line-height:1.35;";
+        const numero = document.createElement("strong");
+        numero.textContent = valor;
+        numero.style.cssText = "display:block;margin:6px 0 3px;color:" + (cor || "#176b36") + ";font-size:24px;font-weight:900;overflow-wrap:anywhere;";
+        const observacao = document.createElement("small");
+        observacao.textContent = detalhe || "";
+        observacao.style.cssText = "display:block;color:#66756b;font-size:11px;line-height:1.35;";
+        cartao.append(nome, numero, observacao);
+        gradeOperacao.appendChild(cartao);
+      };
+      criarIndicadorOperacao("📦 Pedidos em andamento", String(pedidosEmAndamento), "Aguardando, preparando, prontos e em rota.");
+      criarIndicadorOperacao("🛵 Entregadores ONLINE", String(entregadoresOnline), "Inclui disponíveis e em atendimento.", "#168a45");
+      criarIndicadorOperacao("⚫ Entregadores OFFLINE", String(entregadoresOffline), "Entregadores ativos sem disponibilidade.", "#667085");
+      criarIndicadorOperacao("🚴 Pedidos em rota", String(pedidosEmRota), "Entregas que já saíram do restaurante.", "#2563eb");
+      criarIndicadorOperacao("✅ Pedidos entregues", String(pedidosEntregues.length), "Total histórico confirmado como entregue.");
+      criarIndicadorOperacao("❌ Cancelamentos", String(pedidosCancelados), taxaCancelamento.toFixed(1).replace(".", ",") + "% do total de pedidos.", "#b42318");
+      criarIndicadorOperacao("💰 Frete de entregas concluídas", totalFreteEntregue.toLocaleString("pt-BR", {style:"currency",currency:"BRL"}), "Soma da taxa_entrega dos pedidos entregues.");
+      const notaDados = document.createElement("p");
+      notaDados.textContent = "Ocorrências e quilômetros por entrega ainda não são contabilizados: o banco atual não possui registro de ocorrências nem coordenadas de origem e destino. Não exibimos números estimados para evitar informações falsas.";
+      notaDados.style.cssText = "margin:13px 0 0;padding:11px 12px;border-radius:10px;background:#fff8e8;color:#76521a;font-size:12px;line-height:1.5;";
+      painelOperacao.append(tituloOperacao, subtituloOperacao, gradeOperacao, notaDados);
+    }
 
     let painelIndicadores = document.getElementById(
       "indicadores-master-ligfood"
