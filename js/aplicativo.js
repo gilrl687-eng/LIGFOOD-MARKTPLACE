@@ -3741,16 +3741,20 @@ async function carregarPedidosAdminLigfood(forcar = false) {
         });
 
         if (pedido.entregador_id) {
-          const etapasBloqueadas = ["saiu_para_entrega", "chegou_cliente", "entregue"];
-          const statusBloqueados = ["out_for_delivery", "delivered", "cancelled"];
+          const statusPedidoMaster = String(pedido.status || "").toLowerCase();
+          const etapaPedidoMaster = String(pedido.etapa_entrega || "").toLowerCase();
           const liberacaoBloqueada =
-            statusBloqueados.includes(String(pedido.status || "").toLowerCase()) ||
-            etapasBloqueadas.includes(String(pedido.etapa_entrega || "").toLowerCase());
+            ["delivered", "cancelled"].includes(statusPedidoMaster) ||
+            etapaPedidoMaster === "entregue";
 
           const botaoLiberar = criarElementoLigfood(
             "button",
             "botao-secundario",
-            liberacaoBloqueada ? "🔒 PEDIDO EM ROTA — LIBERAÇÃO BLOQUEADA" : "↩️ LIBERAR PEDIDO"
+            liberacaoBloqueada
+              ? "🔒 PEDIDO FINALIZADO — LIBERAÇÃO BLOQUEADA"
+              : (statusPedidoMaster === "out_for_delivery" || ["saiu_para_entrega", "chegou_cliente"].includes(etapaPedidoMaster)
+                ? "↩️ LIBERAR PEDIDO DE TESTE (EM ROTA)"
+                : "↩️ LIBERAR PEDIDO")
           );
           botaoLiberar.type = "button";
           botaoLiberar.disabled = liberacaoBloqueada;
@@ -4028,7 +4032,7 @@ async function liberarPedidoEntregadorMasterLigfood(pedidoId, botao) {
   if (!window.bancoLigfood || idsPedidosEmAtualizacaoLigfood.has(String(pedidoId))) return;
 
   const confirmar = confirm(
-    "Deseja liberar este pedido do entregador? O pedido continuará registrado e poderá ser atribuído novamente. Esta ação não conclui a entrega."
+    "ATENÇÃO: confirme somente se este pedido é de TESTE e não está realmente com o entregador na rua.\n\nA liberação retira o entregador e reinicia a etapa de entrega, mas mantém o pedido e seus itens registrados. Deseja continuar?"
   );
   if (!confirmar) return;
 
@@ -4051,10 +4055,10 @@ async function liberarPedidoEntregadorMasterLigfood(pedidoId, botao) {
     const statusAtual = String(pedidoAtual.status || "").toLowerCase();
     const etapaAtual = String(pedidoAtual.etapa_entrega || "").toLowerCase();
     if (
-      ["out_for_delivery", "delivered", "cancelled"].includes(statusAtual) ||
-      ["saiu_para_entrega", "chegou_cliente", "entregue"].includes(etapaAtual)
+      ["delivered", "cancelled"].includes(statusAtual) ||
+      etapaAtual === "entregue"
     ) {
-      throw new Error("Este pedido já está em rota ou foi finalizado. A liberação está bloqueada.");
+      throw new Error("Este pedido já foi finalizado ou cancelado. A liberação está bloqueada.");
     }
 
     const { data: atualizado, error: erroAtualizacao } = await window.bancoLigfood
