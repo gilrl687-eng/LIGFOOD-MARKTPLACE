@@ -47,49 +47,6 @@ Deno.serve(async (req: Request) => {
       VAPID_PRIVATE_KEY
     );
 
-    // Ofertas atribuídas: enviar somente ao cadastro do entregador correspondente.
-    // Mantém a consulta administrativa abaixo independente.
-    if (pedido.entregador_id) {
-      const { data: entregador, error: erroEntregador } = await supabase
-        .from("entregadores")
-        .select("auth_user_id, nome")
-        .eq("id", pedido.entregador_id)
-        .eq("ativo", true)
-        .maybeSingle();
-      if (erroEntregador) throw erroEntregador;
-
-      if (entregador?.auth_user_id) {
-        const { data: dispositivosEntregador, error: erroDispositivosEntregador } = await supabase
-          .from("push_subscriptions_entregadores")
-          .select("endpoint, subscription")
-          .eq("user_id", entregador.auth_user_id)
-          .eq("entregador_id", pedido.entregador_id);
-        if (erroDispositivosEntregador) throw erroDispositivosEntregador;
-
-        const urlEntregador = "https://gilrl687-eng.github.io/LIGFOOD-MARKTPLACE/entregador.html?pedido=" + encodeURIComponent(String(pedido.id));
-        const mensagemEntregador = JSON.stringify({
-          title: "🛵 Nova entrega no LIGFOOD",
-          body: "Olá, " + (entregador.nome || "entregador") + "! Uma entrega foi atribuída a você. Toque para abrir.",
-          tag: "ligfood-entrega-" + pedido.id,
-          pedido_id: pedido.id,
-          url: urlEntregador
-        });
-
-        for (const dispositivo of dispositivosEntregador || []) {
-          try {
-            await webpush.sendNotification(dispositivo.subscription, mensagemEntregador, { TTL: 86400, urgency: "high" });
-          } catch (erro: any) {
-            const status = erro?.statusCode;
-            if (status === 404 || status === 410) {
-              await supabase.from("push_subscriptions_entregadores").delete().eq("endpoint", dispositivo.endpoint);
-            } else {
-              console.error("Falha no push do entregador:", status || erro?.message || erro);
-            }
-          }
-        }
-      }
-    }
-
     // Enviar somente aos dispositivos vinculados a usuários
     // que possuem autorização na tabela administrativa.
     const { data: administradores, error: erroAdmins } = await supabase
