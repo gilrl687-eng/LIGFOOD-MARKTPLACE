@@ -3739,6 +3739,28 @@ async function carregarPedidosAdminLigfood(forcar = false) {
         seletorEntregador.addEventListener("change", async () => {
           await atribuirEntregadorPedidoLigfood(pedido.id, seletorEntregador.value, seletorEntregador, ajudaAtribuicao);
         });
+
+        if (pedido.entregador_id) {
+          const etapasBloqueadas = ["saiu_para_entrega", "chegou_cliente", "entregue"];
+          const statusBloqueados = ["out_for_delivery", "delivered", "cancelled"];
+          const liberacaoBloqueada =
+            statusBloqueados.includes(String(pedido.status || "").toLowerCase()) ||
+            etapasBloqueadas.includes(String(pedido.etapa_entrega || "").toLowerCase());
+
+          const botaoLiberar = criarElementoLigfood(
+            "button",
+            "botao-secundario",
+            liberacaoBloqueada ? "🔒 PEDIDO EM ROTA — LIBERAÇÃO BLOQUEADA" : "↩️ LIBERAR PEDIDO"
+          );
+          botaoLiberar.type = "button";
+          botaoLiberar.disabled = liberacaoBloqueada;
+          botaoLiberar.style.cssText = "width:100%;min-height:44px;margin-top:8px;font-weight:800;border:1px solid #b9d8c2;border-radius:9px;color:#176b36;background:#edf8f0;";
+          botaoLiberar.addEventListener("click", async () => {
+            await liberarPedidoEntregadorMasterLigfood(pedido.id, botaoLiberar);
+          });
+          areaAtribuicao.appendChild(botaoLiberar);
+        }
+
         cartao.appendChild(areaAtribuicao);
 
         // Botões de atendimento.
@@ -3995,6 +4017,66 @@ async function atribuirEntregadorPedidoLigfood(pedidoId, entregadorId, seletor, 
   } catch (erro) {
     console.error("Erro ao atribuir entregador:", erro);
     alert(erro.message || "Não foi possível salvar a atribuição.");
+  } finally {
+    idsPedidosEmAtualizacaoLigfood.delete(identificador);
+    await carregarPedidosAdminLigfood(true);
+  }
+}
+
+
+async function liberarPedidoEntregadorMasterLigfood(pedidoId, botao) {
+  if (!window.bancoLigfood || idsPedidosEmAtualizacaoLigfood.has(String(pedidoId))) return;
+
+  const confirmar = confirm(
+    "Deseja liberar este pedido do entregador? O pedido continuará registrado e poderá ser atribuído novamente. Esta ação não conclui a entrega."
+  );
+  if (!confirmar) return;
+
+  const identificador = String(pedidoId);
+  idsPedidosEmAtualizacaoLigfood.add(identificador);
+  if (botao) botao.disabled = true;
+
+  try {
+    const { data: pedidoAtual, error: erroConsulta } = await window.bancoLigfood
+      .from("pedidos")
+      .select("id,status,entregador_id,etapa_entrega")
+      .eq("id", pedidoId)
+      .maybeSingle();
+
+    if (erroConsulta) throw erroConsulta;
+    if (!pedidoAtual || !pedidoAtual.entregador_id) {
+      throw new Error("Este pedido já não está atribuído a um entregador.");
+    }
+
+    const statusAtual = String(pedidoAtual.status || "").toLowerCase();
+    const etapaAtual = String(pedidoAtual.etapa_entrega || "").toLowerCase();
+    if (
+      ["out_for_delivery", "delivered", "cancelled"].includes(statusAtual) ||
+      ["saiu_para_entrega", "chegou_cliente", "entregue"].includes(etapaAtual)
+    ) {
+      throw new Error("Este pedido já está em rota ou foi finalizado. A liberação está bloqueada.");
+    }
+
+    const { data: atualizado, error: erroAtualizacao } = await window.bancoLigfood
+      .from("pedidos")
+      .update({
+        entregador_id: null,
+        status_aceite_entregador: "pending",
+        resposta_entregador_em: null,
+        etapa_entrega: null
+      })
+      .eq("id", pedidoId)
+      .eq("entregador_id", pedidoAtual.entregador_id)
+      .select("id")
+      .maybeSingle();
+
+    if (erroAtualizacao) throw erroAtualizacao;
+    if (!atualizado) throw new Error("O pedido mudou durante a operação. Atualize a Área Master e tente novamente.");
+
+    alert("Pedido liberado do entregador. O registro do pedido foi mantido.");
+  } catch (erro) {
+    console.error("Erro ao liberar pedido do entregador:", erro);
+    alert(erro.message || "Não foi possível liberar o pedido.");
   } finally {
     idsPedidosEmAtualizacaoLigfood.delete(identificador);
     await carregarPedidosAdminLigfood(true);
