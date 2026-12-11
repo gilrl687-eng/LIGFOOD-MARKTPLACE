@@ -866,17 +866,14 @@
 
       pedidosExibidos.forEach(function(pedido) {
         const cartao = document.createElement("article");
-        cartao.className = "pedido" + (pedido.status === "ready" ? " pronto-retirada" : "");
+        cartao.className = "pedido";
 
         const cabecalho = document.createElement("div");
         cabecalho.className = "pedido-cabecalho";
         const numero = document.createElement("span");
         numero.className = "pedido-numero";
         numero.textContent = "Pedido #" + pedido.id;
-        const status = document.createElement("span");
-        status.className = "status " + classeStatus(pedido.status);
-        status.textContent = textoStatus(pedido.status);
-        cabecalho.append(numero, status);
+        cabecalho.appendChild(numero);
 
         // Os dados do cliente ficam ocultos enquanto o entregador está no restaurante.
         // Eles só aparecem depois da primeira confirmação de saída.
@@ -905,32 +902,19 @@
         dadosEntrega.appendChild(avisoDadosEntrega);
 
         cartao.append(cabecalho, dadosEntrega);
-        if (pedido.status === "ready") {
-          const faixaPronto = document.createElement("div");
-          faixaPronto.className = "pedido-pronto-faixa";
-          faixaPronto.textContent = "📦 PEDIDO PRONTO — RETIRADA NO RESTAURANTE";
-          const orientacaoPronto = document.createElement("span");
-          orientacaoPronto.textContent = "Confira a embalagem e registre as etapas no painel antes de seguir para o cliente.";
-          faixaPronto.appendChild(orientacaoPronto);
-          cartao.appendChild(faixaPronto);
-        }
-
         // LINHA DO TEMPO DA ENTREGA: leitura visual dos status e etapas já registrados.
         // Não altera o pedido nem substitui as confirmações do entregador.
         const statusEtapa = String(pedido.status || "").toLowerCase();
         const etapaRegistrada = String(pedido.etapa_entrega || "");
         const aceiteRegistrado = String(pedido.status_aceite_entregador || "pending").toLowerCase();
-        const nomesEtapas = ["Recebido","Preparação","Pronto","Aceito","Restaurante","Em rota","No cliente","Entregue"];
+        const nomesEtapas = ["Aceito","Restaurante","Em rota","No cliente","Entregue"];
         let etapaAtual = -1;
         if (statusEtapa === "cancelled") etapaAtual = -2;
-        else if (statusEtapa === "delivered" || etapaRegistrada === "entregue") etapaAtual = 7;
-        else if (etapaRegistrada === "chegou_cliente") etapaAtual = 6;
-        else if (statusEtapa === "out_for_delivery" || etapaRegistrada === "saiu_para_entrega") etapaAtual = 5;
-        else if (etapaRegistrada === "chegou_restaurante") etapaAtual = 4;
-        else if (aceiteRegistrado === "accepted") etapaAtual = 3;
-        else if (statusEtapa === "ready") etapaAtual = 2;
-        else if (statusEtapa === "preparing") etapaAtual = 1;
-        else if (["pending","received"].includes(statusEtapa)) etapaAtual = 0;
+        else if (statusEtapa === "delivered" || etapaRegistrada === "entregue") etapaAtual = 4;
+        else if (etapaRegistrada === "chegou_cliente") etapaAtual = 3;
+        else if (statusEtapa === "out_for_delivery" || etapaRegistrada === "saiu_para_entrega") etapaAtual = 2;
+        else if (etapaRegistrada === "chegou_restaurante") etapaAtual = 1;
+        else if (aceiteRegistrado === "accepted") etapaAtual = 0;
 
         const linhaTempo = document.createElement("section");
         linhaTempo.style.cssText = "margin:13px 0 4px;padding:12px 10px;border:1px solid #e2ebe3;border-radius:12px;background:#fbfdfb;";
@@ -1055,13 +1039,6 @@
             ["pending", "received", "preparing", "ready"].includes(pedido.status) &&
             etapa === "chegou_restaurante"
           ) {
-            if (pedido.status !== "ready") {
-              const aviso = document.createElement("div");
-              aviso.className = "resposta-entrega";
-              aviso.textContent = "⚠️ O restaurante ainda não marcou o pedido como PRONTO. Confirme a saída somente depois de retirar o pedido.";
-              cartao.appendChild(aviso);
-            }
-
             const trilho = document.createElement("div");
             trilho.className = "deslize-saida";
             const preenchimento = document.createElement("div");
