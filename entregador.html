@@ -813,20 +813,19 @@
       const aceitosEmAndamento = pedidosAtuais
         .filter(p =>
           String(p.status_aceite_entregador || "").toLowerCase() === "accepted" &&
-          p.status !== "delivered" &&
-          p.status !== "cancelled"
+          !["delivered", "cancelled"].includes(String(p.status || "").toLowerCase()) &&
+          !["entregue", "delivered", "cancelled"].includes(String(p.etapa_entrega || "").toLowerCase())
         )
         .sort(ordenarMaisRecentes);
 
-      // Sem entrega aceita em andamento, mostramos as solicitações aguardando resposta.
-      // Chamados pendentes só aparecem quando o entregador está ONLINE.
-      // A atribuição feita pelo Master permanece registrada e aparece quando ele voltar.
+      // Ofertas pendentes só aparecem ONLINE e somente enquanto a entrega
+      // ainda não estiver concluída ou cancelada.
       const disponiveis = entregadorAtual && entregadorAtual.disponivel === true
         ? pedidosAtuais
             .filter(p =>
               String(p.status_aceite_entregador || "pending").toLowerCase() === "pending" &&
-              p.status !== "delivered" &&
-              p.status !== "cancelled"
+              !["delivered", "cancelled"].includes(String(p.status || "").toLowerCase()) &&
+              !["entregue", "delivered", "cancelled"].includes(String(p.etapa_entrega || "").toLowerCase())
             )
             .sort(ordenarMaisRecentes)
         : [];
