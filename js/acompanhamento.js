@@ -81,8 +81,7 @@
     pending: "Pedido recebido",
     received: "Pedido recebido",
     preparing: "Em preparação",
-    ready: "Pedido pronto",
-    out_for_delivery: "Saiu para entrega",
+    out_for_delivery: "Entregador saiu para entrega",
     delivered: "Pedido entregue",
     cancelled: "Pedido cancelado"
   };
@@ -96,8 +95,9 @@
     restaurante.textContent = pedido.restaurante || "Restaurante LIGFOOD";
     const status = document.createElement("span");
     const estado = String(pedido.status || "").toLowerCase();
+    const estadoExibido = estado === "ready" ? "preparing" : estado;
     status.className = "status";
-    status.textContent = nomesStatus[estado] || "Em atualização";
+    status.textContent = nomesStatus[estadoExibido] || "Em atualização";
     topo.append(restaurante, status);
 
     // Aviso ao cliente quando o entregador informar que chegou ao endereço.
@@ -219,18 +219,18 @@
     detalhes.appendChild(conteudo);
     cartao.appendChild(detalhes);
 
-    // A barra acompanha também quando o restaurante marca o pedido como pronto.
-    const etapas = ["received", "preparing", "ready", "out_for_delivery", "delivered"];
+    // Para o cliente, "pronto" continua aparecendo como "em preparação"
+    // até o entregador realmente sair para a entrega.
+    const etapas = ["received", "preparing", "out_for_delivery", "delivered"];
     const mensagensEtapa = {
       pending: "⏳ Aguardando confirmação do restaurante. Assim que ele aceitar, atualizaremos esta etapa.",
       received: "✅ Pedido aceito! O restaurante confirmou que recebeu seu pedido.",
       preparing: "👨‍🍳 Seu pedido está sendo preparado pelo restaurante.",
-      ready: "✅ Seu pedido está pronto! O restaurante finalizou o preparo. Estamos aguardando a próxima etapa da entrega.",
       out_for_delivery: pedido.etapa_entrega === "chegou_cliente"
         ? (String(pedido.telefone_cliente || "").replace(/\D/g, "").slice(-4).length === 4
             ? "📍 O entregador chegou ao seu endereço. Informe os quatro últimos números do seu cadastro para confirmar o recebimento. Seu código: " + String(pedido.telefone_cliente).replace(/\D/g, "").slice(-4)
             : "📍 O entregador chegou ao seu endereço. Informe os quatro últimos números do seu cadastro para confirmar o recebimento.")
-        : "🛵 Seu pedido saiu para entrega e está a caminho.",
+        : "🛵 O entregador saiu para entrega e está a caminho.",
       delivered: "🎉 Pedido entregue! Esperamos que aproveite sua refeição."
     };
 
@@ -243,7 +243,7 @@
     } else {
       const barra = document.createElement("div");
       barra.className = "etapas";
-      const posicao = etapas.indexOf(estado);
+      const posicao = etapas.indexOf(estadoExibido);
       etapas.forEach((_, i) => {
         const parte = document.createElement("i");
         if (posicao >= 0 && i <= posicao) parte.className = "ativa";
@@ -254,7 +254,7 @@
       const avisoEtapa = document.createElement("p");
       avisoEtapa.className = "mensagem-etapa";
       avisoEtapa.setAttribute("role", "status");
-      avisoEtapa.textContent = mensagensEtapa[estado] || "Estamos atualizando as informações do seu pedido.";
+      avisoEtapa.textContent = mensagensEtapa[estadoExibido] || "Estamos atualizando as informações do seu pedido.";
       cartao.appendChild(avisoEtapa);
     }
     return cartao;
