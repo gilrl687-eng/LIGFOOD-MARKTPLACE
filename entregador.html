@@ -90,7 +90,7 @@
     /* FIM — LINHA DO TEMPO RESPONSIVA */
     .pedido{background:white;border:1px solid var(--borda);border-radius:17px;padding:18px;box-shadow:0 5px 18px #183d2408;min-width:0}
     /* Antes do aceite, ocultar os dados do pedido e manter mapa e botões de decisão. */
-    .pedido.ligfood-oferta-pendente > :not(.rota-oferta):not(.oferta-mapa-acoes):not(.rota-mapa-fechar){display:none!important}
+    .pedido.ligfood-oferta-pendente > :not(.oferta-mapa-acoes){display:none!important}
     .pedido.pronto-retirada{border:2px solid #e2b34c;background:linear-gradient(180deg,#fffdf7,#fff 42%);box-shadow:0 8px 22px #b98a2518}.pedido-pronto-faixa{margin-top:12px;padding:11px 12px;border-radius:11px;background:#fff4d8;color:#76540f;font-size:12px;font-weight:850;line-height:1.5}.pedido-pronto-faixa span{display:block;font-size:10px;font-weight:650;margin-top:3px;color:#866b30}
     .pedido-cabecalho{display:flex;justify-content:space-between;align-items:center;gap:10px;padding-bottom:13px;border-bottom:1px solid #edf1ed}
     .pedido-numero{font-weight:900;color:#183d29;font-size:15px}
@@ -481,7 +481,7 @@
     .rota-oferta-aviso{font-size:10px;line-height:1.45;color:#657369;margin-top:8px}
 
     /* Ações da oferta permanecem no cartão normal do pedido. */
-    .oferta-mapa-acoes{display:flex;gap:10px;padding:12px 0;background:transparent;border-top:0;box-shadow:none}
+    .oferta-mapa-acoes{position:static!important;inset:auto!important;display:flex;gap:10px;padding:12px 0;background:transparent;border-top:0;box-shadow:none;z-index:auto!important}
     .oferta-mapa-acoes .botao-aceite{min-height:52px;font-size:14px}
 
     .botao-instalar-app{
@@ -1567,6 +1567,12 @@
       botao.textContent = "LOCALIZANDO ENTREGADOR...";
       const statusRota = painel.querySelector(".rota-oferta-status");
       const metricas = painel.querySelector(".rota-oferta-metricas");
+      metricas.replaceChildren();
+      const taxaInicial = document.createElement("div");
+      taxaInicial.className = "rota-oferta-metrica";
+      const rotuloTaxa = document.createElement("small"); rotuloTaxa.textContent = "TAXA DE ENTREGA COBRADA DO CLIENTE";
+      const valorTaxa = document.createElement("strong"); valorTaxa.textContent = formatarMoeda(pedido.taxa_entrega || 0);
+      taxaInicial.append(rotuloTaxa, valorTaxa); metricas.appendChild(taxaInicial); metricas.hidden = false;
       const mapaElemento = painel._ligfoodMapaElemento || painel.querySelector(".rota-oferta-mapa");
       const botaoAbrirMapa = painel.querySelector(".rota-mapa-abrir");
       let mapa = null;
@@ -1664,6 +1670,7 @@
         const km1 = Number(trecho1.length), km2 = Number(trecho2.length);
         const min1 = Number(trecho1.time), min2 = Number(trecho2.time);
         const kmTotal = km1 + km2, minTotal = min1 + min2;
+        const taxaPreservada = metricas.firstElementChild;
         metricas.replaceChildren();
         const adicionarMetrica = function(rotulo, valor, destaque) {
           const item = document.createElement("div");
@@ -1680,7 +1687,7 @@
         adicionarMetrica("RESTAURANTE → CLIENTE", km2.toFixed(1).replace(".", ",") + " km · " + formatarTempoRota(min2));
         adicionarMetrica("DISTÂNCIA TOTAL", kmTotal.toFixed(1).replace(".", ",") + " km");
         adicionarMetrica("TEMPO ESTIMADO TOTAL", formatarTempoRota(minTotal));
-        adicionarMetrica("TAXA DE ENTREGA COBRADA DO CLIENTE", formatarMoeda(pedido.taxa_entrega || 0), "#168a45");
+        if (taxaPreservada) metricas.appendChild(taxaPreservada); else adicionarMetrica("TAXA DE ENTREGA COBRADA DO CLIENTE", formatarMoeda(pedido.taxa_entrega || 0), "#168a45");
         const notaTaxa = document.createElement("div");
         notaTaxa.className = "rota-oferta-aviso";
         notaTaxa.textContent = "A taxa exibida é a cobrada do cliente; não representa automaticamente o valor recebido pelo entregador.";
@@ -1874,6 +1881,26 @@
         cartao.classList.toggle("ligfood-oferta-pendente", aceite === "pending");
 
         if (aceite === "pending") {
+          // Antes do aceite, mostrar apenas os botões no cartão.
+          const acoesAceite = document.createElement("div");
+          acoesAceite.className = "acoes-pedido oferta-mapa-acoes";
+          const botaoAceitar = document.createElement("button");
+          botaoAceitar.type = "button";
+          botaoAceitar.className = "botao-aceite";
+          botaoAceitar.textContent = "ACEITAR";
+          botaoAceitar.addEventListener("click", function() { responderEntregaEntregador(pedido.id, true, botaoAceitar); });
+          const botaoRecusar = document.createElement("button");
+          botaoRecusar.type = "button";
+          botaoRecusar.className = "botao-aceite recusar";
+          botaoRecusar.textContent = "REJEITAR";
+          botaoRecusar.addEventListener("click", function() { responderEntregaEntregador(pedido.id, false, botaoRecusar); });
+          acoesAceite.append(botaoAceitar, botaoRecusar);
+          cartao.appendChild(acoesAceite);
+        }        } else if (aceite === "accepted") {
+          const respostaAceite = document.createElement("div");
+          respostaAceite.className = "resposta-entrega";
+          respostaAceite.textContent = "✓ Entrega aceita por você.";
+          cartao.appendChild(respostaAceite);
           const painelRota = document.createElement("section");
           painelRota.className = "rota-oferta";
           const botaoRota = document.createElement("button");
@@ -1924,49 +1951,16 @@
             }
           });
           painelRota.append(botaoRota, statusRota, metricasRota, mapaRota, botaoAbrirMapa);
-          // Na oferta pendente, o mapa aparece antes do cabeçalho/código e do progresso.
+          // Mapa exibido somente depois do aceite.
           cartao.insertBefore(painelRota, cartao.firstChild);
           cartao.appendChild(botaoFecharMapa);
-          const acoesAceite = document.createElement("div");
-          acoesAceite.className = "acoes-pedido oferta-mapa-acoes";
-
-          const botaoAceitar = document.createElement("button");
-          botaoAceitar.type = "button";
-          botaoAceitar.className = "botao-aceite";
-          botaoAceitar.textContent = "ACEITAR";
-          botaoAceitar.addEventListener("click", function() {
-            responderEntregaEntregador(pedido.id, true, botaoAceitar);
-          });
-
-          const botaoRecusar = document.createElement("button");
-          botaoRecusar.type = "button";
-          botaoRecusar.className = "botao-aceite recusar";
-          botaoRecusar.textContent = "CANCELAR";
-          botaoRecusar.addEventListener("click", function() {
-            responderEntregaEntregador(pedido.id, false, botaoRecusar);
-          });
-
-          acoesAceite.append(botaoAceitar, botaoRecusar);
-          cartao.appendChild(acoesAceite);
 
           painelRota._ligfoodMapaElemento = mapaRota;
-
-          // Evita solicitar GPS repetidamente durante as atualizações periódicas.
-          if (rotaAutomaticaPedidoId === null) {
+          if (rotaAutomaticaPedidoId !== String(pedido.id)) {
             rotaAutomaticaPedidoId = String(pedido.id);
             rotaOfertaEmConsulta = true;
             calcularRotaOfertaEntregador(pedido, painelRota, botaoRota);
           }
-
-          const ajuda = document.createElement("p");
-          ajuda.className = "ajuda-aceite";
-          ajuda.textContent = "CANCELAR significa recusar esta entrega. O pedido do cliente não será cancelado.";
-          cartao.appendChild(ajuda);
-        } else if (aceite === "accepted") {
-          const respostaAceite = document.createElement("div");
-          respostaAceite.className = "resposta-entrega";
-          respostaAceite.textContent = "✓ Entrega aceita por você.";
-          cartao.appendChild(respostaAceite);
 
           const etapa = pedido.etapa_entrega || "aguardando_entregador";
           const acoes = document.createElement("div");
