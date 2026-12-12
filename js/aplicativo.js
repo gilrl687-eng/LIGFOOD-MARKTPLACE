@@ -2347,14 +2347,18 @@ function prepararMenuMasterLigfood() {
   const botaoPedidos = criarElementoLigfood("button", "botao-principal", "📦 Pedidos");
   const botaoRestaurantes = criarElementoLigfood("button", "botao-principal", "🏪 Restaurantes e cardápios");
   const botaoFinanceiro = criarElementoLigfood("button", "botao-principal", "💰 Financeiro");
+  const botaoFundoCentral = criarElementoLigfood("button", "botao-principal", "🏦 Fundo Central");
+  const botaoCampanhas = criarElementoLigfood("button", "botao-principal", "🎯 Campanhas");
+  const botaoIndicacoes = criarElementoLigfood("button", "botao-principal", "🤝 Indicações");
+  const botaoCarteiras = criarElementoLigfood("button", "botao-principal", "🎁 Carteiras");
   const botaoEntregadores = criarElementoLigfood("button", "botao-principal", "🛵 Entregadores");
   const botaoMapaEntregadores = criarElementoLigfood("button", "botao-principal", "📍 Mapa dos entregadores");
-  [botaoVisaoGeral, botaoPedidos, botaoRestaurantes, botaoEntregadores, botaoMapaEntregadores, botaoFinanceiro].forEach(botao => {
+  [botaoVisaoGeral, botaoPedidos, botaoRestaurantes, botaoEntregadores, botaoMapaEntregadores, botaoFinanceiro, botaoFundoCentral, botaoCampanhas, botaoIndicacoes, botaoCarteiras].forEach(botao => {
     botao.type = "button";
     botao.style.margin = "5px";
     botao.style.minHeight = "46px";
   });
-  botoes.append(botaoVisaoGeral, botaoPedidos, botaoRestaurantes, botaoEntregadores, botaoMapaEntregadores, botaoFinanceiro);
+  botoes.append(botaoVisaoGeral, botaoPedidos, botaoRestaurantes, botaoEntregadores, botaoMapaEntregadores, botaoFinanceiro, botaoFundoCentral, botaoCampanhas, botaoIndicacoes, botaoCarteiras);
   menu.append(titulo, descricao, botoes);
 
   const areaPedidos = criarElementoLigfood("div", "master-subarea");
@@ -2369,6 +2373,14 @@ function prepararMenuMasterLigfood() {
   areaVisaoGeral.id = "master-area-visao-geral";
   const areaFinanceiro = criarElementoLigfood("div", "master-subarea");
   areaFinanceiro.id = "master-area-financeiro";
+  const areaFundoCentral = criarElementoLigfood("div", "master-subarea");
+  areaFundoCentral.id = "master-area-fundo-central";
+  const areaCampanhas = criarElementoLigfood("div", "master-subarea");
+  areaCampanhas.id = "master-area-campanhas";
+  const areaIndicacoes = criarElementoLigfood("div", "master-subarea");
+  areaIndicacoes.id = "master-area-indicacoes";
+  const areaCarteiras = criarElementoLigfood("div", "master-subarea");
+  areaCarteiras.id = "master-area-carteiras";
 
   const botaoVoltarPedidos = criarElementoLigfood("button", "botao-secundario", "← Voltar ao menu");
   const botaoVoltarRestaurantes = criarElementoLigfood("button", "botao-secundario", "← Voltar ao menu");
@@ -2392,6 +2404,69 @@ function prepararMenuMasterLigfood() {
     botao.style.fontWeight = "700";
     botao.style.cursor = "pointer";
   });
+
+  // NOVOS MÓDULOS DE GESTÃO — estrutura visual e navegação, sem gravação de dados nesta etapa.
+  function prepararModuloGestao(area, tituloTexto, descricaoTexto, itens) {
+    const voltar = criarElementoLigfood("button", "botao-secundario", "← Voltar ao menu");
+    voltar.type = "button";
+    voltar.style.cssText = "display:block;width:100%;min-height:48px;margin:0 0 16px;padding:12px 16px;background:#e8f5ec;color:#126b36;border:2px solid #168a45;border-radius:10px;font-size:16px;font-weight:700;";
+    voltar.addEventListener("click", mostrarMenu);
+
+    const tituloModulo = criarElementoLigfood("h2", "", tituloTexto);
+    tituloModulo.style.cssText = "margin:8px 0;color:#126b36;";
+    const descricaoModulo = criarElementoLigfood("p", "", descricaoTexto);
+    descricaoModulo.style.cssText = "line-height:1.6;color:#58665d;";
+
+    const aviso = criarElementoLigfood("div", "");
+    aviso.style.cssText = "padding:13px 15px;margin:14px 0;border:1px solid #d8e9dc;border-radius:12px;background:#f2f8f3;color:#245c35;font-weight:700;line-height:1.5;";
+    aviso.textContent = "ESTRUTURA PREPARADA — a conexão com o banco e as operações serão ativadas na próxima etapa. Nenhum dado está sendo alterado.";
+
+    const grade = criarElementoLigfood("div", "");
+    grade.style.cssText = "display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:18px 0;";
+
+    itens.forEach(item => {
+      const cartao = criarElementoLigfood("section", "");
+      cartao.style.cssText = "min-width:0;padding:16px;border:1px solid #e0e9e2;border-radius:14px;background:#fff;box-shadow:0 4px 14px rgba(20,70,35,.06);";
+      const nome = criarElementoLigfood("h3", "", item.titulo);
+      nome.style.cssText = "margin:0 0 7px;color:#176b39;font-size:17px;";
+      const detalhe = criarElementoLigfood("p", "", item.descricao);
+      detalhe.style.cssText = "margin:0;color:#68766d;line-height:1.5;font-size:14px;";
+      const estado = criarElementoLigfood("small", "", "Aguardando integração");
+      estado.style.cssText = "display:block;margin-top:12px;color:#7a6500;font-weight:700;";
+      cartao.append(nome, detalhe, estado);
+      grade.appendChild(cartao);
+    });
+
+    area.append(voltar, tituloModulo, descricaoModulo, aviso, grade);
+  }
+
+  prepararModuloGestao(areaFundoCentral, "🏦 Fundo Central", "Controle centralizado das movimentações, com origem, destino e histórico identificados.", [
+    { titulo: "Visão do saldo", descricao: "Consulta do saldo disponível e da situação do Fundo Central." },
+    { titulo: "Entradas e saídas", descricao: "Registro organizado de cada entrada, saída e respectiva categoria." },
+    { titulo: "Origem e destino", descricao: "Identificação de onde veio cada valor e para onde foi destinado." },
+    { titulo: "Estornos e histórico", descricao: "Consulta do histórico e registro controlado de estornos." }
+  ]);
+
+  prepararModuloGestao(areaCampanhas, "🎯 Campanhas", "Crie e administre campanhas, definindo regras, período, orçamento e restaurantes participantes.", [
+    { titulo: "Criar campanha", descricao: "Nome, descrição, tipo de benefício e período de validade." },
+    { titulo: "Financiamento", descricao: "Definição da participação do LIGFOOD, do restaurante ou de ambos." },
+    { titulo: "Restaurantes participantes", descricao: "Escolha dos restaurantes beneficiados e destino do orçamento." },
+    { titulo: "Limites e acompanhamento", descricao: "Orçamento, limites, situação e acompanhamento da campanha." }
+  ]);
+
+  prepararModuloGestao(areaIndicacoes, "🤝 Indicações", "Administre links de indicação, participantes, limites de uso e recompensas.", [
+    { titulo: "Links de indicação", descricao: "Controle da quantidade de links e da validade de cada link." },
+    { titulo: "Clientes participantes", descricao: "Acompanhamento de quem indicou e de quem chegou pelo convite." },
+    { titulo: "Recompensas", descricao: "Configuração dos benefícios para indicador e novo cliente." },
+    { titulo: "Validação e prevenção", descricao: "Controle de primeiro pedido válido, duplicidade e possíveis fraudes." }
+  ]);
+
+  prepararModuloGestao(areaCarteiras, "🎁 Carteiras de benefícios", "Acompanhe créditos de benefícios dos clientes, com validade, origem e utilização.", [
+    { titulo: "Saldo de benefícios", descricao: "Consulta dos créditos disponíveis de cada cliente." },
+    { titulo: "Créditos", descricao: "Registro da origem de cada benefício concedido." },
+    { titulo: "Utilização", descricao: "Acompanhamento dos créditos utilizados em pedidos." },
+    { titulo: "Validade e histórico", descricao: "Consulta de vencimentos, estornos e movimentações." }
+  ]);
 
   const alerta = document.getElementById("area-alerta-pedidos");
   const listaPedidos = document.getElementById("listaPedidosAdmin");
@@ -2644,6 +2719,10 @@ function prepararMenuMasterLigfood() {
   painel.insertBefore(areaMapaEntregadores, areaEntregadores.nextSibling);
   painel.insertBefore(areaVisaoGeral, areaMapaEntregadores.nextSibling);
   painel.insertBefore(areaFinanceiro, areaVisaoGeral.nextSibling);
+  painel.insertBefore(areaFundoCentral, areaFinanceiro.nextSibling);
+  painel.insertBefore(areaCampanhas, areaFundoCentral.nextSibling);
+  painel.insertBefore(areaIndicacoes, areaCampanhas.nextSibling);
+  painel.insertBefore(areaCarteiras, areaIndicacoes.nextSibling);
 
   // INÍCIO — MAPA AO VIVO DOS ENTREGADORES
   const tituloMapa = criarElementoLigfood("h2", "", "📍 Entregadores em tempo real");
@@ -2910,7 +2989,7 @@ function prepararMenuMasterLigfood() {
   // FIM — MAPA AO VIVO DOS ENTREGADORES
 
   function ocultarTodasAreasMaster() {
-    [areaPedidos, areaRestaurantes, areaEntregadores, areaMapaEntregadores, areaVisaoGeral, areaFinanceiro]
+    [areaPedidos, areaRestaurantes, areaEntregadores, areaMapaEntregadores, areaVisaoGeral, areaFinanceiro, areaFundoCentral, areaCampanhas, areaIndicacoes, areaCarteiras]
       .forEach(area => area.style.display = "none");
   }
   function mostrarMenu() {
@@ -2965,6 +3044,35 @@ function prepararMenuMasterLigfood() {
     pararAtualizacaoMapaMaster();
   }
 
+  function mostrarFundoCentral() {
+    salvarSecao("fundo-central");
+    menu.style.display = "none";
+    ocultarTodasAreasMaster();
+    areaFundoCentral.style.display = "block";
+    pararAtualizacaoMapaMaster();
+  }
+  function mostrarCampanhas() {
+    salvarSecao("campanhas");
+    menu.style.display = "none";
+    ocultarTodasAreasMaster();
+    areaCampanhas.style.display = "block";
+    pararAtualizacaoMapaMaster();
+  }
+  function mostrarIndicacoes() {
+    salvarSecao("indicacoes");
+    menu.style.display = "none";
+    ocultarTodasAreasMaster();
+    areaIndicacoes.style.display = "block";
+    pararAtualizacaoMapaMaster();
+  }
+  function mostrarCarteiras() {
+    salvarSecao("carteiras");
+    menu.style.display = "none";
+    ocultarTodasAreasMaster();
+    areaCarteiras.style.display = "block";
+    pararAtualizacaoMapaMaster();
+  }
+
   botaoAtualizarMapa.addEventListener("click", atualizarMapaEntregadoresMaster);
   botaoVisaoGeral.addEventListener("click", mostrarVisaoGeral);
   botaoPedidos.addEventListener("click", mostrarPedidos);
@@ -2972,6 +3080,10 @@ function prepararMenuMasterLigfood() {
   botaoEntregadores.addEventListener("click", mostrarEntregadores);
   botaoMapaEntregadores.addEventListener("click", mostrarMapaEntregadores);
   botaoFinanceiro.addEventListener("click", mostrarFinanceiro);
+  botaoFundoCentral.addEventListener("click", mostrarFundoCentral);
+  botaoCampanhas.addEventListener("click", mostrarCampanhas);
+  botaoIndicacoes.addEventListener("click", mostrarIndicacoes);
+  botaoCarteiras.addEventListener("click", mostrarCarteiras);
   botaoVoltarVisaoGeral.addEventListener("click", mostrarMenu);
   botaoVoltarFinanceiro.addEventListener("click", mostrarMenu);
   botaoVoltarPedidos.addEventListener("click", mostrarMenu);
@@ -2990,7 +3102,15 @@ function prepararMenuMasterLigfood() {
   // Restaurar a última área utilizada após recarregar a página.
   // Se ainda não houver uma escolha salva, abrir diretamente Pedidos.
   const secaoSalva = recuperarSecao();
-  if (secaoSalva === "visao-geral") {
+  if (secaoSalva === "fundo-central") {
+    mostrarFundoCentral();
+  } else if (secaoSalva === "campanhas") {
+    mostrarCampanhas();
+  } else if (secaoSalva === "indicacoes") {
+    mostrarIndicacoes();
+  } else if (secaoSalva === "carteiras") {
+    mostrarCarteiras();
+  } else if (secaoSalva === "visao-geral") {
     mostrarVisaoGeral();
   } else if (secaoSalva === "financeiro") {
     mostrarFinanceiro();
