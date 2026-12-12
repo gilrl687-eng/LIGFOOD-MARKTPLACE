@@ -475,27 +475,9 @@
     .rota-oferta-mapa.rota-mapa-tela-cheia{position:fixed!important;inset:0!important;z-index:10000!important;width:100vw!important;height:100vh!important;height:100dvh!important;margin:0!important;border-radius:0!important;overflow:hidden!important}
     .rota-oferta-aviso{font-size:10px;line-height:1.45;color:#657369;margin-top:8px}
 
-    /* OFERTA SOBRE O MAPA — tela exclusiva para decidir a entrega */
-    .oferta-mapa-overlay{position:fixed!important;inset:0!important;z-index:20000!important;display:flex;flex-direction:column;overflow:hidden;background:transparent;isolation:isolate}
-    .oferta-mapa-overlay[hidden]{display:none!important}
-    .oferta-mapa-overlay .rota-oferta{position:relative;z-index:2;flex:1;min-height:0;overflow-y:auto;margin:0;padding:max(14px,env(safe-area-inset-top)) 12px 112px;background:transparent;border:0;border-radius:0;box-shadow:none;pointer-events:none}
-    .oferta-mapa-overlay .rota-oferta>*{pointer-events:auto}
-    .oferta-mapa-overlay>.rota-oferta-mapa{position:absolute!important;inset:0!important;z-index:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;min-height:100vh!important;min-height:100dvh!important;margin:0!important;border-radius:0!important;display:block!important;visibility:visible!important}
-    .oferta-mapa-overlay>.rota-oferta-mapa.leaflet-container{width:100vw!important;height:100vh!important;height:100dvh!important}
-    .rota-oferta-fallback{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:#edf2ed;z-index:0}
-    .rota-oferta-mapa.leaflet-container .rota-oferta-fallback{z-index:0}
-    .oferta-mapa-overlay .rota-oferta>:not(.rota-oferta-mapa){position:relative;z-index:1;background:#ffffffed;border:1px solid #dce7dc;border-radius:11px;padding:9px 11px;margin:0 0 7px;box-shadow:0 3px 12px #183d2418}
-    .oferta-mapa-overlay .rota-oferta-titulo{font-size:14px;margin:0 0 7px;color:#145b30}
-    .oferta-mapa-overlay .rota-oferta-status{font-size:11px}
-    .oferta-mapa-overlay .rota-oferta-metricas{gap:6px;margin-top:7px}
-    .oferta-mapa-overlay .rota-oferta-metrica{padding:8px;background:#fff}
-    .oferta-mapa-overlay .rota-oferta-metrica small{font-size:9px}
-    .oferta-mapa-overlay .rota-oferta-metrica strong{font-size:16px}
-    .oferta-mapa-overlay .rota-oferta-aviso{font-size:10px}
-    .oferta-mapa-overlay .rota-oferta-botao,.oferta-mapa-overlay .rota-mapa-abrir,.oferta-mapa-overlay .rota-mapa-fechar{display:none!important}
-    .oferta-mapa-acoes{position:static;z-index:auto;display:flex;gap:10px;padding:12px 0;background:transparent;border-top:0;box-shadow:none}
+    /* Ações da oferta permanecem no cartão normal do pedido. */
+    .oferta-mapa-acoes{display:flex;gap:10px;padding:12px 0;background:transparent;border-top:0;box-shadow:none}
     .oferta-mapa-acoes .botao-aceite{min-height:52px;font-size:14px}
-    @media(max-width:390px){.oferta-mapa-overlay .rota-oferta-metrica strong{font-size:14px}.oferta-mapa-overlay .rota-oferta-metrica small{font-size:8px}}
 
     .botao-instalar-app{
       border:1px solid #ffbd58;
@@ -1517,9 +1499,8 @@
         mapaElemento.hidden = false;
         mapaElemento.style.display = "block";
         mapaElemento.style.width = "100%";
-        mapaElemento.style.height = "100%";
-        if (painel._ligfoodOverlay) painel._ligfoodOverlay.hidden = false;
-        // O overlay já está anexado e visível. Inicializa o mapa imediatamente,
+        mapaElemento.style.height = "250px";
+        // O mapa fica dentro do cartão da oferta na tela normal do aplicativo.
         // sem aguardar requestAnimationFrame, que pode ficar suspenso em alguns celulares.
         statusRota.textContent = "Abrindo o mapa das ruas...";
         if (!window.L || typeof L.map !== "function") {
@@ -1643,22 +1624,18 @@
         botao.textContent = "ROTA CALCULADA";
         botao.hidden = true;
         botao.disabled = false;
-        // A tela exclusiva já está aberta; recalcula o tamanho após desenhar a rota.
-        const overlayOferta = painel._ligfoodOverlay;
-        const acoesOferta = painel._ligfoodAcoes;
-        if (!overlayOferta || !acoesOferta) throw new Error("Não foi possível localizar a tela da oferta.");
+        // Mantém o mapa na tela normal, dentro do cartão da oferta.
         mapaElemento.hidden = false;
         mapaElemento.style.display = "block";
-        overlayOferta.hidden = false;
+        mapaElemento.style.height = "250px";
         setTimeout(function() {
           mapa.invalidateSize(true);
-          mapa.fitBounds(todosPontos, { padding: [28, 28] });
+          mapa.fitBounds(todosPontos, { padding: [20, 20] });
         }, 220);
       } catch (erro) {
         // Mantém a consulta protegida contra a atualização automática que recriaria
         // o cartão e apagaria o mapa. A oferta continua disponível para decisão.
         rotaOfertaEmConsulta = true;
-        if (painel._ligfoodOverlay) painel._ligfoodOverlay.hidden = false;
         const mapaFallback = painel._ligfoodMapaFallback;
         if (mapaFallback) mapaFallback.style.display = "block";
         statusRota.textContent = "Mapa de ruas disponível. Não foi possível traçar a rota automática: " + (erro.message || String(erro));
@@ -1893,22 +1870,7 @@
           acoesAceite.append(botaoAceitar, botaoRecusar);
           cartao.appendChild(acoesAceite);
 
-          // Tela exclusiva do mapa: ao aceitar ou recusar, o fluxo fecha esta tela
-          // e retorna ao aplicativo normal do entregador.
-          const overlayOferta = document.createElement("section");
-          overlayOferta.className = "oferta-mapa-overlay";
-          overlayOferta.hidden = false;
-          overlayOferta.setAttribute("aria-label", "Nova entrega disponível no mapa");
-          painelRota._ligfoodOverlay = overlayOferta;
-          painelRota._ligfoodAcoes = acoesAceite;
           painelRota._ligfoodMapaElemento = mapaRota;
-          overlayOferta.append(mapaRota, painelRota, acoesAceite);
-          // Se o navegador estiver em modo de tela cheia real, o overlay precisa
-          // ficar dentro do elemento fullscreen; elementos anexados ao body ficam atrás dele.
-          const raizTelaAtiva = document.fullscreenElement || document.webkitFullscreenElement || document.body;
-          raizTelaAtiva.appendChild(overlayOferta);
-          document.body.dataset.ligfoodOverflowAnterior = document.body.style.overflow || "";
-          document.body.style.overflow = "hidden";
 
           // Evita solicitar GPS repetidamente durante as atualizações periódicas.
           if (rotaAutomaticaPedidoId === null) {
