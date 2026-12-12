@@ -1217,7 +1217,8 @@
       if (novosProntos.length) mostrarAvisoPedidosProntos(novosProntos);
       desenharIndicadores();
       atualizarResumoTaxas();
-      desenharPedidos();
+      // Mantém o cartão e o mapa no lugar enquanto o entregador consulta a rota.
+      if (!rotaOfertaEmConsulta) desenharPedidos();
       const pedidoAlvo = new URLSearchParams(window.location.search).get("pedido");
       if (pedidoAlvo) {
         const cartaoAlvo = document.getElementById("pedido-entrega-" + pedidoAlvo);
@@ -1372,6 +1373,9 @@
       desenharListaPedidos("lista-historico", pedidosAtuais, "Ainda não há entregas no seu histórico.");
     }
 
+    // Pausa somente o redesenho da lista enquanto o mapa da rota estiver em uso.
+    let rotaOfertaEmConsulta = false;
+
     /* ROTA DA OFERTA — consulta segura, sem aceitar/recusar nem alterar pedido */
     function normalizarEnderecoRota(valor) {
       let texto = String(valor || "").trim();
@@ -1475,6 +1479,7 @@
         botao.textContent = "ATUALIZAR ROTA";
         botao.disabled = false;
       } catch (erro) {
+        rotaOfertaEmConsulta = false;
         statusRota.textContent = erro.message || String(erro);
         botao.textContent = "TENTAR CALCULAR ROTA NOVAMENTE";
         botao.disabled = false;
@@ -1649,6 +1654,7 @@
           avisoRota.className = "rota-oferta-aviso";
           avisoRota.textContent = "Estimativa experimental: não considera trânsito ao vivo nem condições reais da via. A consulta não aceita, recusa nem altera o pedido.";
           botaoRota.addEventListener("click", function() {
+            rotaOfertaEmConsulta = true;
             if (mapaRota._leaflet_id) {
               mapaRota._leaflet_id = null;
               mapaRota.replaceChildren();
