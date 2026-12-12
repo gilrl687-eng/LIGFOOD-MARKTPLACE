@@ -1088,11 +1088,9 @@
         throw new Error("Seu cadastro de entregador está inativo. Entre em contato com o administrador.");
       }
       entregadorAtual = resposta.data;
-      // Cada abertura/atualização da página exige nova ativação explícita do som.
-      somEntregadorAtivo = false;
-      if (audioContextoEntregador && audioContextoEntregador.state === "running") {
-        try { await audioContextoEntregador.suspend(); } catch (erro) { console.warn("Não foi possível reiniciar a prontidão do áudio:", erro); }
-      }
+      // Preserva o áudio já liberado durante o login. Após recarga, o navegador
+      // recria a página e a recuperação automática será tentada na inicialização.
+      somEntregadorAtivo = !!(audioContextoEntregador && audioContextoEntregador.state === "running");
       el("nome-entregador").textContent = entregadorAtual.nome || "Entregador";
       el("perfil-nome").textContent = entregadorAtual.nome || "Não informado";
       el("perfil-email").textContent = entregadorAtual.email || "Não informado";
@@ -1946,18 +1944,48 @@
 
         mostrarMensagem("Acesso confirmado. Carregando sua área...", "");
         await carregarCadastro(data.session.user);
-        // Atualização da página não altera a disponibilidade salva no banco.
-        // O áudio exige nova ativação pelo toque do entregador; a disponibilidade permanece como estava.
-        if (entregadorAtual && entregadorAtual.disponivel === true) {
-          const estadoSom = el("estado-som-entregador");
-          if (estadoSom) estadoSom.textContent = "Você continua ONLINE. Para recuperar os alertas sonoros, toque em ATIVAR SOM.";
-          const botaoSom = el("botao-som-entregador");
-          if (botaoSom) botaoSom.style.display = "block";
-        }
+        // Tenta recuperar o áudio automaticamente após abrir/atualizar a página.
+        await tentarRecuperarSomAutomaticamenteEntregador();
       } catch (erro) {
         console.error("Falha ao iniciar painel do entregador:", erro);
         mostrarAcesso("login");
         mostrarMensagem(erro.message || "Não foi possível validar seu acesso.", "erro");
+      }
+    }
+
+    // Tenta recuperar o áudio sem exigir um toque em botão após a atualização.
+    // O navegador pode bloquear esta tentativa; nesse caso, mantém o botão de
+    // ativação como alternativa, sem fingir que o som está liberado.
+    async function tentarRecuperarSomAutomaticamenteEntregador() {
+      const estado = el("estado-som-entregador");
+      const botao = el("botao-som-entregador");
+      try {
+        const AudioContexto = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContexto) throw new Error("Este navegador não oferece suporte ao áudio.");
+        if (!audioContextoEntregador) audioContextoEntregador = new AudioContexto();
+        if (audioContextoEntregador.state !== "running") {
+          await audioContextoEntregador.resume();
+        }
+        if (audioContextoEntregador.state !== "running") {
+          throw new Error("O navegador bloqueou a recuperação automática do som.");
+        }
+        somEntregadorAtivo = true;
+        if (botao) botao.style.display = "none";
+        if (estado) estado.textContent = "Som recuperado automaticamente. Os alertas musicais estão ativos.";
+        if (pedidosComAlertaRepetidoEntregador.size > 0) iniciarAlertaRepetidoEntregador();
+        atualizarDisponibilidadeVisual();
+        return true;
+      } catch (erro) {
+        somEntregadorAtivo = false;
+        if (botao) {
+          botao.style.display = "block";
+          botao.disabled = false;
+          botao.textContent = "🔊 ATIVAR SOM";
+        }
+        if (estado) estado.textContent = "O navegador não permitiu recuperar o som sozinho. Use ATIVAR SOM para liberar o áudio.";
+        console.warn("Recuperação automática do som não liberada:", erro);
+        atualizarDisponibilidadeVisual();
+        return false;
       }
     }
 
