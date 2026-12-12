@@ -1896,7 +1896,7 @@
           botaoRecusar.addEventListener("click", function() { responderEntregaEntregador(pedido.id, false, botaoRecusar); });
           acoesAceite.append(botaoAceitar, botaoRecusar);
           cartao.appendChild(acoesAceite);
-        }        } else if (aceite === "accepted") {
+        } else if (aceite === "accepted") {
           const respostaAceite = document.createElement("div");
           respostaAceite.className = "resposta-entrega";
           respostaAceite.textContent = "✓ Entrega aceita por você.";
