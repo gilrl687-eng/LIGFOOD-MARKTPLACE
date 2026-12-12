@@ -1968,16 +1968,45 @@
           respostaAceite.textContent = "✓ Entrega aceita por você.";
           cartao.appendChild(respostaAceite);
 
-          // Abre a navegação externa até o endereço do cliente, sem alterar o mapa interno.
+          // Navega primeiro ao restaurante; após confirmar a saída, navega ao cliente.
           if (pedido.endereco_entrega) {
             const botaoNavegacao = document.createElement("button");
             botaoNavegacao.type = "button";
             botaoNavegacao.className = "botao-status";
-            botaoNavegacao.textContent = "🧭 INICIAR NAVEGAÇÃO";
-            botaoNavegacao.addEventListener("click", function() {
-              const destino = encodeURIComponent(pedido.endereco_entrega);
-              const url = "https://www.google.com/maps/dir/?api=1&destination=" + destino + "&travelmode=driving&dir_action=navigate";
-              window.open(url, "_blank");
+            const etapaNavegacao = String(pedido.etapa_entrega || "aguardando_entregador").toLowerCase();
+            const destinoCliente = pedido.status === "out_for_delivery" ||
+              ["saiu_para_entrega", "chegou_cliente"].includes(etapaNavegacao);
+            botaoNavegacao.textContent = destinoCliente
+              ? "🧭 NAVEGAR ATÉ O CLIENTE"
+              : "🧭 NAVEGAR ATÉ O RESTAURANTE";
+            botaoNavegacao.addEventListener("click", async function() {
+              if (botaoNavegacao.disabled) return;
+              botaoNavegacao.disabled = true;
+              try {
+                let enderecoDestino = pedido.endereco_entrega;
+                if (!destinoCliente) {
+                  const consultaRestaurante = await bancoEntregador.rpc("ligfood_dados_restaurante_dos_meus_pedidos");
+                  if (consultaRestaurante.error) throw consultaRestaurante.error;
+                  const listaRestaurantes = Array.isArray(consultaRestaurante.data)
+                    ? consultaRestaurante.data
+                    : [];
+                  const dadosRestaurante = listaRestaurantes.find(item =>
+                    String(item.pedido_id) === String(pedido.id)
+                  );
+                  if (!dadosRestaurante || !dadosRestaurante.restaurante_endereco) {
+                    throw new Error("Não foi possível localizar o endereço do restaurante deste pedido. Confira a consulta de endereço no Supabase.");
+                  }
+                  enderecoDestino = dadosRestaurante.restaurante_endereco;
+                }
+                const destino = encodeURIComponent(enderecoDestino);
+                const url = "https://www.google.com/maps/dir/?api=1&destination=" + destino + "&travelmode=driving&dir_action=navigate";
+                window.open(url, "_blank");
+              } catch (erro) {
+                console.error("Erro ao abrir navegação da entrega:", erro);
+                await mostrarAvisoLigfood(erro.message || "Não foi possível obter o endereço para navegação.", "erro");
+              } finally {
+                botaoNavegacao.disabled = false;
+              }
             });
             cartao.appendChild(botaoNavegacao);
           }
