@@ -597,7 +597,8 @@ function mostrarCarrinhoLigfood() {
   const pagamento = document.createElement("select");
 
   pagamento.id = "clientePagamento";
-  pagamento.required = true;
+  // A validação é feita pelo aviso visual do LIGFOOD, sem alerta nativo do navegador.
+  pagamento.required = false;
 
   [
     ["", "Escolha a forma de pagamento"],
