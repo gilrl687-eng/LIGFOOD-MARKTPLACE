@@ -189,6 +189,7 @@
     .nota-acesso{text-align:center;color:#9aa49d;font-size:11px;line-height:1.5;margin-top:20px}
     .topo-acoes{display:flex;align-items:center;gap:10px}
     .botao-sair{border:1px solid #ffffff40;background:#ffffff12;color:white;border-radius:10px;padding:9px 12px;font-size:12px;font-weight:800}
+    .saudacao-entregador{color:#fff;font-size:14px;font-weight:850;white-space:nowrap}
     @media(max-width:700px){
       .topo{padding:17px 16px}.marca-icone{width:40px;height:40px}.marca-nome{font-size:20px}.selo{font-size:10px;padding:8px 10px}
       .principal{margin:22px auto;padding:0 13px 30px}.boas-vindas{align-items:flex-start;flex-direction:column}.data-hoje{align-self:flex-start}
@@ -547,9 +548,9 @@
           <div><div class="marca-nome">LIGFOOD</div><div class="marca-sub">ÁREA DO ENTREGADOR</div></div>
         </div>
         <div class="topo-acoes">
-          <span class="selo">● PAINEL SEGURO</span>
-          <button id="instalar-app-entregador" class="botao-instalar-app" type="button" hidden>⬇ INSTALAR APP</button>
           <button id="botao-sair" class="botao-sair" type="button">Sair da conta</button>
+          <button id="instalar-app-entregador" class="botao-instalar-app" type="button" hidden>⬇ INSTALAR APP</button>
+          <div class="saudacao-entregador">Olá, <span id="nome-entregador">entregador</span>! 👋</div>
         </div>
       </div>
     </header>
@@ -557,7 +558,6 @@
     <main class="principal">
       <section class="boas-vindas">
         <div>
-          <h1>Olá, <span id="nome-entregador">entregador</span>! 👋</h1>
           <p>Seu próximo destino começa por aqui.</p>
         </div>
         <div id="data-hoje" class="data-hoje">Hoje</div>
