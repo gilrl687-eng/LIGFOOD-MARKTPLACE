@@ -547,6 +547,7 @@
         <p id="estado-push-entregador" style="margin:0 0 12px;color:#53645a;line-height:1.5">Ative os avisos para receber ofertas mesmo quando o aplicativo estiver fechado.</p>
         <button id="entregador-ativar-notificacoes" type="button" style="width:100%;border:0;border-radius:12px;padding:14px;background:#168a45;color:#fff;font-weight:800">🔔 ATIVAR AVISOS DE ENTREGA</button>
         <button id="botao-som-entregador" type="button" style="width:100%;border:0;border-radius:12px;padding:14px;margin-top:9px;background:#174b35;color:#fff;font-weight:800">🔊 ATIVAR SOM DENTRO DO APLICATIVO</button>
+        <button id="botao-voz-entregador" type="button" style="width:100%;border:0;border-radius:12px;padding:14px;margin-top:9px;background:#f0a12b;color:#253326;font-weight:900">🗣️ TESTAR VOZ DO LIGFOOD</button>
         <p id="estado-som-entregador" style="margin:9px 0 0;color:#53645a;line-height:1.5;font-size:.82rem">Ative o som com um toque. Com esta tela aberta, o LIGFOOD tocará quando um novo pedido for atribuído a você.</p>
         <p style="margin:10px 0 0;color:#718078;font-size:.82rem">Os avisos push continuam separados e podem funcionar mesmo com o aplicativo fechado.</p>
       </section>
@@ -774,6 +775,7 @@
     let idsPedidosConhecidosEntregador = null;
     let audioContextoEntregador = null;
     let somEntregadorAtivo = false;
+    let vozEntregadorAtiva = false;
     let pedidosComAlertaRepetidoEntregador = new Set();
     let fonteAlertaRepetidoEntregador = null;
     let ganhoAlertaRepetidoEntregador = null;
@@ -798,6 +800,40 @@
           el("estado-som-entregador").textContent = erro.message || "Não foi possível ativar o som neste aparelho.";
         }
       });
+      const botaoVoz = el("botao-voz-entregador");
+      if (botaoVoz && botaoVoz.dataset.configurado !== "sim") {
+        botaoVoz.dataset.configurado = "sim";
+        botaoVoz.addEventListener("click", function() {
+          if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) {
+            el("estado-som-entregador").textContent = "Este navegador não oferece suporte à voz automática. O alerta sonoro continua disponível.";
+            return;
+          }
+          vozEntregadorAtiva = true;
+          falarAlertaVozEntregador();
+          botaoVoz.textContent = "✅ VOZ DO LIGFOOD ATIVADA";
+          botaoVoz.style.background = "#168a45";
+          botaoVoz.style.color = "#fff";
+          el("estado-som-entregador").textContent = "Voz ativada! Em um novo pedido, o aplicativo falará “LIGFOOD” três vezes. A fala pode não funcionar com a tela bloqueada.";
+        });
+      }
+    }
+
+    function falarAlertaVozEntregador() {
+      if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const fala = new SpeechSynthesisUtterance("LIGFOOD. LIGFOOD. LIGFOOD.");
+        fala.lang = "pt-BR";
+        fala.rate = 0.9;
+        fala.pitch = 1;
+        fala.volume = 1;
+        const vozes = window.speechSynthesis.getVoices();
+        const vozPortugues = vozes.find(voz => voz.lang && voz.lang.toLowerCase().startsWith("pt-br"));
+        if (vozPortugues) fala.voice = vozPortugues;
+        window.speechSynthesis.speak(fala);
+      } catch (erro) {
+        console.warn("Não foi possível reproduzir a voz do LIGFOOD:", erro);
+      }
     }
 
     function tocarAlertaSomEntregador() {
@@ -890,6 +926,7 @@
         if (!idsPedidosConhecidosEntregador.has(id) && aguardandoResposta) {
           pedidosComAlertaRepetidoEntregador.add(id);
           tocarAlertaSomEntregador();
+          if (vozEntregadorAtiva) falarAlertaVozEntregador();
         }
       });
       idsPedidosConhecidosEntregador = idsAtuais;
