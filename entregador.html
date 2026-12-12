@@ -1800,8 +1800,23 @@
           if (estadoSomLogin) estadoSomLogin.textContent = "Verificando som neste aparelho...";
           await audioContextoEntregador.resume();
           somEntregadorAtivo = audioContextoEntregador.state === "running";
+          if (somEntregadorAtivo) {
+            // Pequeno toque de confirmação, iniciado no mesmo gesto do botão ENTRAR.
+            const testeOscilador = audioContextoEntregador.createOscillator();
+            const testeVolume = audioContextoEntregador.createGain();
+            const inicioTeste = audioContextoEntregador.currentTime;
+            testeOscilador.type = "sine";
+            testeOscilador.frequency.setValueAtTime(880, inicioTeste);
+            testeVolume.gain.setValueAtTime(0.0001, inicioTeste);
+            testeVolume.gain.exponentialRampToValueAtTime(0.16, inicioTeste + 0.025);
+            testeVolume.gain.exponentialRampToValueAtTime(0.0001, inicioTeste + 0.22);
+            testeOscilador.connect(testeVolume);
+            testeVolume.connect(audioContextoEntregador.destination);
+            testeOscilador.start(inicioTeste);
+            testeOscilador.stop(inicioTeste + 0.24);
+          }
           if (estadoSomLogin) estadoSomLogin.textContent = somEntregadorAtivo
-            ? "Som liberado neste aparelho. Vamos testar quando chegar um pedido."
+            ? "Som liberado. Você deverá ouvir um toque curto ao entrar."
             : "O navegador ainda não liberou o som automático.";
         }
       } catch (erro) {
