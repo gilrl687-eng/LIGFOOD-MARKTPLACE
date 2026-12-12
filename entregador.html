@@ -89,8 +89,8 @@
     @media(max-width:700px){.linha-tempo-trilho{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 6px}.linha-tempo-trilho small{font-size:10px!important}}
     /* FIM — LINHA DO TEMPO RESPONSIVA */
     .pedido{background:white;border:1px solid var(--borda);border-radius:17px;padding:18px;box-shadow:0 5px 18px #183d2408;min-width:0}
-    /* Antes do aceite, ocultar os dados do pedido e manter mapa e botões de decisão. */
-    .pedido.ligfood-oferta-pendente > :not(.rota-oferta):not(.oferta-mapa-acoes):not(.rota-mapa-fechar){display:none!important}
+    /* Antes do aceite, ocultar os dados do pedido e manter somente os botões de decisão. */
+    .pedido.ligfood-oferta-pendente > :not(.oferta-mapa-acoes){display:none!important}
     .pedido.pronto-retirada{border:2px solid #e2b34c;background:linear-gradient(180deg,#fffdf7,#fff 42%);box-shadow:0 8px 22px #b98a2518}.pedido-pronto-faixa{margin-top:12px;padding:11px 12px;border-radius:11px;background:#fff4d8;color:#76540f;font-size:12px;font-weight:850;line-height:1.5}.pedido-pronto-faixa span{display:block;font-size:10px;font-weight:650;margin-top:3px;color:#866b30}
     .pedido-cabecalho{display:flex;justify-content:space-between;align-items:center;gap:10px;padding-bottom:13px;border-bottom:1px solid #edf1ed}
     .pedido-numero{font-weight:900;color:#183d29;font-size:15px}
@@ -1725,6 +1725,68 @@
       }
     }
 
+
+    // Cria o painel de rota somente para uma entrega já aceita pelo entregador.
+    function criarPainelRotaEntregaAceita(pedido, cartao) {
+      const painelRota = document.createElement("section");
+      painelRota.className = "rota-oferta";
+      const botaoRota = document.createElement("button");
+      botaoRota.type = "button";
+      botaoRota.className = "rota-oferta-botao";
+      botaoRota.textContent = "CALCULANDO ROTA AUTOMATICAMENTE...";
+      botaoRota.hidden = true;
+      const statusRota = document.createElement("div");
+      statusRota.className = "rota-oferta-status";
+      statusRota.setAttribute("role", "status");
+      statusRota.textContent = "Preparando o mapa da entrega aceita...";
+      const metricasRota = document.createElement("div");
+      metricasRota.className = "rota-oferta-metricas";
+      metricasRota.hidden = true;
+      const mapaRota = document.createElement("div");
+      mapaRota.className = "rota-oferta-mapa";
+      mapaRota.hidden = false;
+      mapaRota.style.position = "relative";
+      mapaRota.style.inset = "auto";
+      const mapaFallback = document.createElement("iframe");
+      mapaFallback.className = "rota-oferta-fallback";
+      mapaFallback.title = "Mapa da rota da entrega";
+      mapaFallback.loading = "eager";
+      mapaFallback.referrerPolicy = "no-referrer-when-downgrade";
+      mapaFallback.src = "https://www.openstreetmap.org/export/embed.html?bbox=-46.60%2C-23.50%2C-46.45%2C-23.40&layer=mapnik";
+      mapaRota.appendChild(mapaFallback);
+      painelRota._ligfoodMapaFallback = mapaFallback;
+      const botaoAbrirMapa = document.createElement("button");
+      botaoAbrirMapa.type = "button";
+      botaoAbrirMapa.className = "rota-mapa-abrir";
+      botaoAbrirMapa.textContent = "ABRIR MAPA EM TELA CHEIA";
+      botaoAbrirMapa.hidden = true;
+      const botaoFecharMapa = document.createElement("button");
+      botaoFecharMapa.type = "button";
+      botaoFecharMapa.className = "rota-mapa-fechar";
+      botaoFecharMapa.textContent = "VOLTAR À ENTREGA";
+      botaoFecharMapa.hidden = true;
+      botaoAbrirMapa.addEventListener("click", function() {
+        if (mapaRota._ligfoodMap && mapaRota._ligfoodBounds) {
+          alternarMapaTelaCheia(mapaRota, mapaRota._ligfoodMap, mapaRota._ligfoodBounds, botaoFecharMapa, true);
+        }
+      });
+      botaoFecharMapa.addEventListener("click", function() {
+        if (mapaRota._ligfoodMap && mapaRota._ligfoodBounds) {
+          alternarMapaTelaCheia(mapaRota, mapaRota._ligfoodMap, mapaRota._ligfoodBounds, botaoFecharMapa, false);
+        }
+      });
+      painelRota.append(botaoRota, statusRota, metricasRota, mapaRota, botaoAbrirMapa);
+      cartao.insertBefore(painelRota, cartao.firstChild);
+      cartao.appendChild(botaoFecharMapa);
+      painelRota._ligfoodMapaElemento = mapaRota;
+      if (rotaAutomaticaPedidoId !== String(pedido.id)) {
+        rotaAutomaticaPedidoId = String(pedido.id);
+        rotaOfertaEmConsulta = true;
+        calcularRotaOfertaEntregador(pedido, painelRota, botaoRota);
+      }
+      return painelRota;
+    }
+
     function desenharListaPedidos(listaId, pedidosExibidos, mensagemVazia) {
       const lista = el(listaId);
       lista.replaceChildren();
@@ -1874,59 +1936,8 @@
         cartao.classList.toggle("ligfood-oferta-pendente", aceite === "pending");
 
         if (aceite === "pending") {
-          const painelRota = document.createElement("section");
-          painelRota.className = "rota-oferta";
-          const botaoRota = document.createElement("button");
-          botaoRota.type = "button";
-          botaoRota.className = "rota-oferta-botao";
-          botaoRota.textContent = "CALCULANDO ROTA AUTOMATICAMENTE...";
-          botaoRota.hidden = true;
-          const statusRota = document.createElement("div");
-          statusRota.className = "rota-oferta-status";
-          statusRota.setAttribute("role", "status");
-          statusRota.textContent = "Preparando o mapa da nova entrega...";
-          const metricasRota = document.createElement("div");
-          metricasRota.className = "rota-oferta-metricas";
-          metricasRota.hidden = true;
-          const mapaRota = document.createElement("div");
-          mapaRota.className = "rota-oferta-mapa";
-          // Mapa independente de reserva: aparece mesmo se a biblioteca Leaflet falhar.
-          mapaRota.hidden = false;
-          mapaRota.style.position = "relative";
-          mapaRota.style.inset = "auto";
-          const mapaFallback = document.createElement("iframe");
-          mapaFallback.className = "rota-oferta-fallback";
-          mapaFallback.title = "Mapa das ruas da região de Guarulhos";
-          mapaFallback.loading = "eager";
-          mapaFallback.referrerPolicy = "no-referrer-when-downgrade";
-          mapaFallback.src = "https://www.openstreetmap.org/export/embed.html?bbox=-46.60%2C-23.50%2C-46.45%2C-23.40&layer=mapnik";
-          mapaRota.appendChild(mapaFallback);
-          painelRota._ligfoodMapaFallback = mapaFallback;
-          const botaoAbrirMapa = document.createElement("button");
-          botaoAbrirMapa.type = "button";
-          botaoAbrirMapa.className = "rota-mapa-abrir";
-          botaoAbrirMapa.textContent = "ABRIR MAPA EM TELA CHEIA";
-          botaoAbrirMapa.hidden = true;
-          const botaoFecharMapa = document.createElement("button");
-          botaoFecharMapa.type = "button";
-          botaoFecharMapa.className = "rota-mapa-fechar";
-          botaoFecharMapa.textContent = "VOLTAR À ENTREGA";
-          botaoFecharMapa.hidden = true;
-          // O cálculo é automático; não exibe botão para o entregador iniciar a rota.
-          botaoAbrirMapa.addEventListener("click", function() {
-            if (mapaRota._ligfoodMap && mapaRota._ligfoodBounds) {
-              alternarMapaTelaCheia(mapaRota, mapaRota._ligfoodMap, mapaRota._ligfoodBounds, botaoFecharMapa, true);
-            }
-          });
-          botaoFecharMapa.addEventListener("click", function() {
-            if (mapaRota._ligfoodMap && mapaRota._ligfoodBounds) {
-              alternarMapaTelaCheia(mapaRota, mapaRota._ligfoodMap, mapaRota._ligfoodBounds, botaoFecharMapa, false);
-            }
-          });
-          painelRota.append(botaoRota, statusRota, metricasRota, mapaRota, botaoAbrirMapa);
-          // Na oferta pendente, o mapa aparece antes do cabeçalho/código e do progresso.
-          cartao.insertBefore(painelRota, cartao.firstChild);
-          cartao.appendChild(botaoFecharMapa);
+          // Antes do aceite, a oferta mostra somente os botões de decisão.
+          // GPS, cálculo e mapa só são iniciados depois que o entregador aceita.
           const acoesAceite = document.createElement("div");
           acoesAceite.className = "acoes-pedido oferta-mapa-acoes";
 
@@ -1949,15 +1960,6 @@
           acoesAceite.append(botaoAceitar, botaoRecusar);
           cartao.appendChild(acoesAceite);
 
-          painelRota._ligfoodMapaElemento = mapaRota;
-
-          // Evita solicitar GPS repetidamente durante as atualizações periódicas.
-          if (rotaAutomaticaPedidoId === null) {
-            rotaAutomaticaPedidoId = String(pedido.id);
-            rotaOfertaEmConsulta = true;
-            calcularRotaOfertaEntregador(pedido, painelRota, botaoRota);
-          }
-
           const ajuda = document.createElement("p");
           ajuda.className = "ajuda-aceite";
           ajuda.textContent = "CANCELAR significa recusar esta entrega. O pedido do cliente não será cancelado.";
@@ -1967,6 +1969,7 @@
           respostaAceite.className = "resposta-entrega";
           respostaAceite.textContent = "✓ Entrega aceita por você.";
           cartao.appendChild(respostaAceite);
+          criarPainelRotaEntregaAceita(pedido, cartao);
 
           const etapa = pedido.etapa_entrega || "aguardando_entregador";
           const acoes = document.createElement("div");
