@@ -774,6 +774,7 @@
     let audioContextoEntregador = null;
     let somEntregadorAtivo = false;
     let vozEntregadorAtiva = false;
+    let temporizadorVozEntregador = null;
     let pedidosComAlertaRepetidoEntregador = new Set();
     let fonteAlertaRepetidoEntregador = null;
     let ganhoAlertaRepetidoEntregador = null;
@@ -791,9 +792,14 @@
 
     function falarAlertaVozEntregador() {
       if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) return;
+      if (pedidosComAlertaRepetidoEntregador.size === 0) return;
       try {
+        if (temporizadorVozEntregador) {
+          clearTimeout(temporizadorVozEntregador);
+          temporizadorVozEntregador = null;
+        }
         window.speechSynthesis.cancel();
-        const fala = new SpeechSynthesisUtterance("LIGFOOD. LIGFOOD. LIGFOOD.");
+        const fala = new SpeechSynthesisUtterance("LIGFOOD.");
         fala.lang = "pt-BR";
         fala.rate = 0.9;
         fala.pitch = 1;
@@ -803,6 +809,14 @@
         const vozMasculina = vozesPortugues.find(voz => /mascul|male|homem|daniel|ricardo|lucas/i.test(voz.name));
         const vozPortugues = vozMasculina || vozesPortugues[0];
         if (vozPortugues) fala.voice = vozPortugues;
+        fala.onend = function() {
+          if (pedidosComAlertaRepetidoEntregador.size > 0 && vozEntregadorAtiva) {
+            temporizadorVozEntregador = setTimeout(function() {
+              temporizadorVozEntregador = null;
+              falarAlertaVozEntregador();
+            }, 650);
+          }
+        };
         window.speechSynthesis.speak(fala);
       } catch (erro) {
         console.warn("Não foi possível reproduzir a voz do LIGFOOD:", erro);
@@ -871,6 +885,13 @@
     }
 
     function pararAlertaRepetidoEntregador() {
+      if (pedidosComAlertaRepetidoEntregador.size === 0) {
+        if (temporizadorVozEntregador) {
+          clearTimeout(temporizadorVozEntregador);
+          temporizadorVozEntregador = null;
+        }
+        if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      }
       const fonte = fonteAlertaRepetidoEntregador;
       if (!fonte) return;
       try {
