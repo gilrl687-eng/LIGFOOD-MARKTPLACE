@@ -1483,7 +1483,8 @@ async function carregarRestaurantes() {
       .from("restaurantes")
       .select("*")
       .eq("ativo", true)
-      .order("nome");
+      .order("ordem_exibicao", { ascending: true })
+      .order("nome", { ascending: true });
 
     if (error) throw error;
 
@@ -4792,6 +4793,16 @@ async function editarRestauranteLigfood(restaurante) {
     true
   );
 
+  // POSIÇÃO NA VITRINE DOS CLIENTES
+  const campoOrdemExibicao = criarCampo(
+    "Posição na vitrine (1 = primeiro)",
+    String(restaurante.ordem_exibicao ?? 999999),
+    "number",
+    true
+  );
+  campoOrdemExibicao.min = "1";
+  campoOrdemExibicao.step = "1";
+
   // CATEGORIA
 
   const campoCategoria = criarCampo(
@@ -5046,6 +5057,13 @@ async function editarRestauranteLigfood(restaurante) {
       return;
     }
 
+    if (!Number.isInteger(Number(campoOrdemExibicao.value)) ||
+        Number(campoOrdemExibicao.value) < 1) {
+      mensagem.textContent = "Informe uma posição inteira a partir de 1.";
+      mensagem.style.color = "#c62828";
+      return;
+    }
+
     if (!campoNome.value.trim() ||
         !campoCategoria.value.trim() ||
         !campoEndereco.value.trim() ||
@@ -5072,6 +5090,7 @@ async function editarRestauranteLigfood(restaurante) {
 
     try {
       const dadosAtualizados = {
+        ordem_exibicao: Number(campoOrdemExibicao.value),
         nome: campoNome.value.trim(),
         categoria: campoCategoria.value.trim(),
         descricao: campoDescricao.value.trim(),
@@ -5862,7 +5881,8 @@ const posicaoRolagem = window.scrollY;
     const { data: restaurantes, error } = await banco
       .from("restaurantes")
       .select("*")
-      .order("nome");
+      .order("ordem_exibicao", { ascending: true })
+      .order("nome", { ascending: true });
 
     if (error) throw error;
 
