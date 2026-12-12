@@ -1476,7 +1476,7 @@
       botao.textContent = "LOCALIZANDO ENTREGADOR...";
       const statusRota = painel.querySelector(".rota-oferta-status");
       const metricas = painel.querySelector(".rota-oferta-metricas");
-      const mapaElemento = painel.querySelector(".rota-oferta-mapa");
+      const mapaElemento = painel._ligfoodMapaElemento || painel.querySelector(".rota-oferta-mapa");
       try {
         statusRota.textContent = "Solicitando a localização GPS do entregador. Autorize no celular...";
         const entregador = await obterLocalizacaoAtualEntregador();
@@ -1563,13 +1563,12 @@
         const overlayOferta = painel._ligfoodOverlay;
         const acoesOferta = painel._ligfoodAcoes;
         if (!overlayOferta || !acoesOferta) throw new Error("Não foi possível abrir a tela da oferta no mapa.");
-        // O mapa fica como camada independente do painel rolável, evitando que o CSS o esconda.
+        // O mapa já foi colocado no overlay antes de criar o Leaflet.
+        // Não mover o contêiner depois da inicialização: isso evita o mapa sumir
+        // quando o navegador recalcula o layout da tela.
         mapaElemento.hidden = false;
         mapaElemento.style.display = "block";
-        overlayOferta.append(mapaElemento, painel, acoesOferta);
         overlayOferta.hidden = false;
-        document.body.dataset.ligfoodOverflowAnterior = document.body.style.overflow || "";
-        document.body.style.overflow = "hidden";
         setTimeout(function() {
           mapa.invalidateSize(true);
           mapa.fitBounds(todosPontos, { padding: [28, 28] });
@@ -1803,7 +1802,14 @@
           overlayOferta.setAttribute("aria-label", "Nova entrega disponível no mapa");
           painelRota._ligfoodOverlay = overlayOferta;
           painelRota._ligfoodAcoes = acoesAceite;
+          painelRota._ligfoodMapaElemento = mapaRota;
+          // Monta a tela definitiva antes de inicializar o mapa.
+          // Assim o Leaflet nasce no tamanho e na posição em que permanecerá.
+          overlayOferta.append(mapaRota, painelRota, acoesAceite);
           document.body.appendChild(overlayOferta);
+          overlayOferta.hidden = false;
+          document.body.dataset.ligfoodOverflowAnterior = document.body.style.overflow || "";
+          document.body.style.overflow = "hidden";
 
           // Calcula automaticamente a rota e abre a oferta diretamente sobre o mapa.
           // Evita solicitar GPS repetidamente durante as atualizações periódicas.
