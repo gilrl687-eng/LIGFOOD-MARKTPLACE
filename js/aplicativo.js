@@ -4163,6 +4163,7 @@ async function liberarPedidoEntregadorMasterLigfood(pedidoId, botao) {
       .from("pedidos")
       .update({
         entregador_id: null,
+        status: statusAtual === "out_for_delivery" ? "ready" : pedidoAtual.status,
         status_aceite_entregador: "pending",
         resposta_entregador_em: null,
         etapa_entrega: "aguardando_entregador"
