@@ -20,6 +20,7 @@
     .erro{color:#a52c2c;font-size:13px;line-height:1.5}.atrib{font-size:11px;color:#758178;text-align:center;margin:18px 0}
     a{color:#176b36;font-weight:700}
     #mapa{height:340px;width:100%;border-radius:13px;border:1px solid #dce6dd;margin-top:12px;z-index:1}
+    .oferta-previa{margin-top:16px;padding:15px;border:1px solid #dce8dc;border-radius:14px;background:#f8fbf8}.oferta-topo{font-size:10px;letter-spacing:1px;font-weight:950;color:#168a45}.oferta-valor{font-size:25px;font-weight:950;color:#168a45;margin:5px 0}.oferta-detalhe{font-size:12px;color:#56665b;line-height:1.5}.oferta-botao{margin-top:12px;background:#e8f3ec;color:#176b36;border:1px solid #b9d8c1}.oferta-estado{font-size:12px;font-weight:750;color:#176b36;margin:10px 0 0}
   </style>
 </head>
 <body>
@@ -41,6 +42,7 @@
     <div class="linha"><strong>Origem localizada:</strong><div id="origemLocal" class="muted"></div></div>
     <div class="linha"><strong>Destino localizado:</strong><div id="destinoLocal" class="muted"></div></div>
     <p id="mapaLink"></p>
+    <div class="oferta-previa"><div class="oferta-topo">PRÉVIA DO CARTÃO DE OFERTA · TESTE</div><div class="oferta-valor">R$ 5,00</div><div class="oferta-detalhe">Valor demonstrativo para uma entrega individual, conforme a regra atual do LIGFOOD. A distância, o tempo e o mapa acima ajudam o entregador a avaliar a oferta antes de aceitar.</div><button id="simularAceite" class="oferta-botao" type="button">SIMULAR ACEITE</button><p id="estadoAceite" class="oferta-estado" aria-live="polite"></p></div>
     <div id="mapa" role="img" aria-label="Mapa com a rota entre restaurante e cliente"></div>
     <div class="aviso">TESTE INICIAL: o serviço público calcula uma estimativa usando perfil de carro. Não representa ainda uma rota específica para motocicleta e não considera o trânsito em tempo real. Não use este número como promessa de horário ao cliente.</div>
   </section>
@@ -60,6 +62,8 @@
   const botao = $("calcular");
   const mensagem = $("mensagem");
   const resultado = $("resultado");
+  const botaoSimularAceite = $("simularAceite");
+  botaoSimularAceite.addEventListener("click",function(){ $("estadoAceite").textContent="Simulação concluída. Nenhum pedido real foi aceito ou alterado."; botaoSimularAceite.textContent="ACEITE SIMULADO"; botaoSimularAceite.disabled=true; });
   function distanciaTexto(metros){
     const km = metros / 1000;
     return km < 10 ? km.toFixed(1).replace(".", ",") + " km" : km.toFixed(1).replace(".", ",") + " km";
