@@ -1419,14 +1419,44 @@
       return pontos;
     }
 
+    function obterLocalizacaoAtualEntregador() {
+      return new Promise(function(resolve, reject) {
+        if (!navigator.geolocation) {
+          reject(new Error("Este aparelho/navegador não oferece localização GPS."));
+          return;
+        }
+        navigator.geolocation.getCurrentPosition(
+          function(posicao) {
+            resolve({ lat: Number(posicao.coords.latitude), lon: Number(posicao.coords.longitude), precisao: Number(posicao.coords.accuracy || 0) });
+          },
+          function(erro) {
+            const mensagens = {
+              1: "Permita o acesso à localização do celular para calcular a distância desde o entregador.",
+              2: "O GPS não conseguiu determinar sua localização. Confira se a localização do celular está ligada e tente novamente.",
+              3: "O GPS demorou para responder. Tente calcular a rota novamente."
+            };
+            reject(new Error(mensagens[erro.code] || "Não foi possível obter a localização GPS do entregador."));
+          },
+          { enableHighAccuracy: true, timeout: 20000, maximumAge: 30000 }
+        );
+      });
+    }
+
+    function formatarTempoRota(segundos) {
+      const minutos = Math.max(0, Math.round(Number(segundos) / 60));
+      return minutos < 60 ? minutos + " min" : Math.floor(minutos / 60) + " h " + (minutos % 60) + " min";
+    }
+
     async function calcularRotaOfertaEntregador(pedido, painel, botao) {
       botao.disabled = true;
-      botao.textContent = "LOCALIZANDO ENDEREÇOS...";
+      botao.textContent = "LOCALIZANDO ENTREGADOR...";
       const statusRota = painel.querySelector(".rota-oferta-status");
       const metricas = painel.querySelector(".rota-oferta-metricas");
       const mapaElemento = painel.querySelector(".rota-oferta-mapa");
       try {
-        statusRota.textContent = "Confirmando os endereços desta oferta...";
+        statusRota.textContent = "Solicitando a localização GPS do entregador. Autorize no celular...";
+        const entregador = await obterLocalizacaoAtualEntregador();
+        statusRota.textContent = "Confirmando os endereços do restaurante e do cliente...";
         const consulta = await bancoEntregador.rpc("ligfood_dados_rota_oferta_entregador", { p_pedido_id: pedido.id });
         if (consulta.error) throw consulta.error;
         const dados = consulta.data;
@@ -1434,12 +1464,16 @@
           throw new Error("Não foi possível obter os dois endereços desta oferta. Confira o cadastro do restaurante e o endereço do cliente.");
         }
         statusRota.textContent = "Localizando restaurante e cliente no mapa...";
-        const origem = await localizarEnderecoRota(dados.endereco_restaurante);
+        const restaurante = await localizarEnderecoRota(dados.endereco_restaurante);
         await new Promise(resolve => setTimeout(resolve, 1100));
-        const destino = await localizarEnderecoRota(dados.endereco_cliente);
-        statusRota.textContent = "Calculando o caminho pelas ruas...";
+        const cliente = await localizarEnderecoRota(dados.endereco_cliente);
+        statusRota.textContent = "Calculando os dois trechos pelas ruas...";
         const payload = {
-          locations: [{ lat: origem.lat, lon: origem.lon }, { lat: destino.lat, lon: destino.lon }],
+          locations: [
+            { lat: entregador.lat, lon: entregador.lon },
+            { lat: restaurante.lat, lon: restaurante.lon },
+            { lat: cliente.lat, lon: cliente.lon }
+          ],
           costing: "motorcycle",
           costing_options: { motorcycle: { top_speed: 100, use_highways: 0.35, use_trails: 0 } },
           units: "kilometers",
@@ -1448,34 +1482,54 @@
         const respostaRota = await fetch("https://valhalla1.openstreetmap.de/route?json=" + encodeURIComponent(JSON.stringify(payload)), { headers: { "Accept": "application/json" } });
         if (!respostaRota.ok) throw new Error("O serviço de rotas não respondeu (" + respostaRota.status + "). Tente novamente.");
         const resultado = await respostaRota.json();
-        if (!resultado.trip || !resultado.trip.legs || !resultado.trip.legs.length) throw new Error("Não foi encontrada uma rota entre os endereços.");
-        const resumo = resultado.trip.summary;
-        const km = Number(resumo.length);
-        const minutos = Math.round(Number(resumo.time) / 60);
+        if (!resultado.trip || !resultado.trip.legs || resultado.trip.legs.length !== 2) {
+          throw new Error("Não foi possível calcular os dois trechos da entrega.");
+        }
+        const trecho1 = resultado.trip.legs[0].summary;
+        const trecho2 = resultado.trip.legs[1].summary;
+        const km1 = Number(trecho1.length), km2 = Number(trecho2.length);
+        const min1 = Number(trecho1.time), min2 = Number(trecho2.time);
+        const kmTotal = km1 + km2, minTotal = min1 + min2;
         metricas.replaceChildren();
-        const distancia = document.createElement("div");
-        distancia.className = "rota-oferta-metrica";
-        distancia.innerHTML = "<small>DISTÂNCIA PELA ROTA</small><strong></strong>";
-        distancia.querySelector("strong").textContent = km.toFixed(1).replace(".", ",") + " km";
-        const tempo = document.createElement("div");
-        tempo.className = "rota-oferta-metrica";
-        tempo.innerHTML = "<small>TEMPO ESTIMADO</small><strong></strong>";
-        tempo.querySelector("strong").textContent = minutos < 60 ? minutos + " min" : Math.floor(minutos / 60) + " h " + (minutos % 60) + " min";
-        metricas.append(distancia, tempo);
+        const adicionarMetrica = function(rotulo, valor, destaque) {
+          const item = document.createElement("div");
+          item.className = "rota-oferta-metrica";
+          const pequeno = document.createElement("small");
+          pequeno.textContent = rotulo;
+          const forte = document.createElement("strong");
+          forte.textContent = valor;
+          if (destaque) forte.style.color = destaque;
+          item.append(pequeno, forte);
+          metricas.appendChild(item);
+        };
+        adicionarMetrica("ENTREGADOR → RESTAURANTE", km1.toFixed(1).replace(".", ",") + " km · " + formatarTempoRota(min1));
+        adicionarMetrica("RESTAURANTE → CLIENTE", km2.toFixed(1).replace(".", ",") + " km · " + formatarTempoRota(min2));
+        adicionarMetrica("DISTÂNCIA TOTAL", kmTotal.toFixed(1).replace(".", ",") + " km");
+        adicionarMetrica("TEMPO ESTIMADO TOTAL", formatarTempoRota(minTotal));
+        adicionarMetrica("TAXA DE ENTREGA COBRADA DO CLIENTE", formatarMoeda(pedido.taxa_entrega || 0), "#168a45");
+        const notaTaxa = document.createElement("div");
+        notaTaxa.className = "rota-oferta-aviso";
+        notaTaxa.textContent = "A taxa exibida é a cobrada do cliente; não representa automaticamente o valor recebido pelo entregador.";
+        metricas.appendChild(notaTaxa);
         metricas.hidden = false;
         mapaElemento.hidden = false;
-        const pontos = decodificarRotaValhalla(resultado.trip.legs[0].shape);
+        const pontos1 = decodificarRotaValhalla(resultado.trip.legs[0].shape);
+        const pontos2 = decodificarRotaValhalla(resultado.trip.legs[1].shape);
         const mapa = L.map(mapaElemento);
         L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
           maxZoom: 19,
           attribution: "© OpenStreetMap contributors"
         }).addTo(mapa);
-        const linha = L.polyline(pontos, { color: "#168a45", weight: 6 }).addTo(mapa);
-        L.marker([origem.lat, origem.lon]).addTo(mapa).bindPopup("Restaurante");
-        L.marker([destino.lat, destino.lon]).addTo(mapa).bindPopup("Cliente");
-        mapa.fitBounds(linha.getBounds(), { padding: [20, 20] });
+        const linha1 = L.polyline(pontos1, { color: "#e58a19", weight: 6 }).addTo(mapa);
+        const linha2 = L.polyline(pontos2, { color: "#168a45", weight: 6 }).addTo(mapa);
+        L.marker([entregador.lat, entregador.lon]).addTo(mapa).bindPopup("Sua localização (GPS)");
+        L.marker([restaurante.lat, restaurante.lon]).addTo(mapa).bindPopup("Restaurante");
+        L.marker([cliente.lat, cliente.lon]).addTo(mapa).bindPopup("Cliente");
+        const todosPontos = linha1.getBounds().extend(linha2.getBounds());
+        mapa.fitBounds(todosPontos, { padding: [20, 20] });
         setTimeout(() => mapa.invalidateSize(), 180);
-        statusRota.textContent = "Rota calculada. Confira distância e tempo antes de decidir aceitar.";
+        const precisaoTexto = entregador.precisao ? " Precisão GPS aproximada: " + Math.round(entregador.precisao) + " m." : "";
+        statusRota.textContent = "Rota completa calculada: entregador → restaurante → cliente." + precisaoTexto;
         botao.textContent = "ATUALIZAR ROTA";
         botao.disabled = false;
       } catch (erro) {
@@ -1635,15 +1689,15 @@
           painelRota.className = "rota-oferta";
           const tituloRota = document.createElement("strong");
           tituloRota.className = "rota-oferta-titulo";
-          tituloRota.textContent = "🗺️ ROTA ATÉ O CLIENTE";
+          tituloRota.textContent = "🗺️ ROTA COMPLETA DA ENTREGA";
           const botaoRota = document.createElement("button");
           botaoRota.type = "button";
           botaoRota.className = "rota-oferta-botao";
-          botaoRota.textContent = "VER DISTÂNCIA E ROTA NO MAPA";
+          botaoRota.textContent = "VER ROTA COMPLETA E DISTÂNCIAS";
           const statusRota = document.createElement("div");
           statusRota.className = "rota-oferta-status";
           statusRota.setAttribute("role", "status");
-          statusRota.textContent = "Consulte a rota antes de decidir aceitar esta entrega.";
+          statusRota.textContent = "O GPS mostrará a rota desde sua localização até o restaurante e depois até o cliente.";
           const metricasRota = document.createElement("div");
           metricasRota.className = "rota-oferta-metricas";
           metricasRota.hidden = true;
@@ -1652,7 +1706,7 @@
           mapaRota.hidden = true;
           const avisoRota = document.createElement("div");
           avisoRota.className = "rota-oferta-aviso";
-          avisoRota.textContent = "Estimativa experimental: não considera trânsito ao vivo nem condições reais da via. A consulta não aceita, recusa nem altera o pedido.";
+          avisoRota.textContent = "Estimativa por GPS e rotas de motocicleta; não considera trânsito ao vivo. A taxa exibida é a cobrada do cliente. A consulta não aceita, recusa nem altera o pedido.";
           botaoRota.addEventListener("click", function() {
             rotaOfertaEmConsulta = true;
             if (mapaRota._leaflet_id) {
