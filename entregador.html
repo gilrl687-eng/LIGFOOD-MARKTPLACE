@@ -1912,9 +1912,6 @@
           botaoFecharMapa.className = "rota-mapa-fechar";
           botaoFecharMapa.textContent = "VOLTAR À ENTREGA";
           botaoFecharMapa.hidden = true;
-          const avisoRota = document.createElement("div");
-          avisoRota.className = "rota-oferta-aviso";
-          avisoRota.textContent = "Tempo estimado por rota de motocicleta; não considera trânsito ao vivo. A taxa exibida é a cobrada do cliente.";
           // O cálculo é automático; não exibe botão para o entregador iniciar a rota.
           botaoAbrirMapa.addEventListener("click", function() {
             if (mapaRota._ligfoodMap && mapaRota._ligfoodBounds) {
