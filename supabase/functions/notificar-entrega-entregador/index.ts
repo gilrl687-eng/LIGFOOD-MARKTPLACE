@@ -14,20 +14,21 @@ const supabase = createClient(SUPABASE_URL, SERVICE_ROLE);
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return new Response("Método não permitido", { status: 405 });
 
-  // Aceita a credencial no cabeçalho personalizado usado pelo Database Webhook
-  // ou no formato Bearer, sem remover a autenticação.
+  // A credencial pode chegar pelo cabeçalho personalizado do Webhook
+  // ou pelo padrão Authorization: Bearer. A autenticação continua obrigatória.
   const secretConfigurado = WEBHOOK_SECRET.trim();
   const secretPersonalizado = (req.headers.get("x-ligfood-entregador-secret") || "").trim();
   const autorizacao = (req.headers.get("authorization") || "").trim();
   const secretBearer = autorizacao.replace(/^Bearer\s+/i, "").trim();
-  const secretRecebido = secretPersonalizado || secretBearer;
+  const credenciaisRecebidas = [secretPersonalizado, secretBearer].filter(Boolean);
+  const autenticado = Boolean(secretConfigurado && credenciaisRecebidas.includes(secretConfigurado));
 
-  if (!secretConfigurado || !secretRecebido || secretRecebido !== secretConfigurado) {
+  if (!autenticado) {
     console.error("WEBHOOK_AUTH_DIAGNOSTIC", {
       secretConfigurado: Boolean(secretConfigurado),
       headerPersonalizadoRecebido: Boolean(secretPersonalizado),
       bearerRecebido: Boolean(secretBearer),
-      correspondem: Boolean(secretConfigurado && secretRecebido && secretRecebido === secretConfigurado)
+      credencialCorrespondente: false
     });
     return new Response("Não autorizado", { status: 401 });
   }
