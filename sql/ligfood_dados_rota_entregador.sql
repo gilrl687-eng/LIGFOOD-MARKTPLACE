@@ -35,7 +35,8 @@ begin
     'pedido_id', p.id,
     'restaurante_id', r.id,
     'restaurante', r.nome,
-    'endereco_restaurante', r.endereco
+    'endereco_restaurante', r.endereco,
+    'endereco_cliente', p.endereco_entrega
   )
     into v_dados
   from public.pedidos p
@@ -55,4 +56,4 @@ revoke all on function public.ligfood_dados_rota_oferta_entregador(bigint) from 
 grant execute on function public.ligfood_dados_rota_oferta_entregador(bigint) to authenticated;
 
 comment on function public.ligfood_dados_rota_oferta_entregador(bigint) is
-  'Retorna nome e endereço do restaurante somente para oferta pendente atribuída ao entregador autenticado.';
+  'Retorna os endereços do restaurante e do cliente somente para oferta pendente atribuída ao entregador autenticado.';
