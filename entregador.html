@@ -1526,22 +1526,33 @@
           throw new Error("O componente do mapa não carregou. Verifique a conexão e atualize a tela.");
         }
         mapa = L.map(mapaElemento, { zoomControl: true }).setView([-23.45, -46.53], 13);
-        // O Leaflet assume o mapa principal; o iframe fica como reserva visual.
+        // Mantém o mapa independente visível até uma camada de ruas confirmar
+        // que carregou tiles. Assim, uma falha do servidor principal não deixa
+        // o entregador diante de uma tela vazia.
         const mapaFallback = painel._ligfoodMapaFallback;
-        if (mapaFallback) mapaFallback.style.display = "none";
+        let mapaComRuasVisiveis = false;
+        function confirmarMapaComRuas() {
+          if (mapaComRuasVisiveis) return;
+          mapaComRuasVisiveis = true;
+          if (mapaFallback) mapaFallback.style.display = "none";
+          statusRota.textContent = "Mapa das ruas carregado. Preparando a rota...";
+        }
         let camadaAlternativaAtivada = false;
         const camadaPrincipal = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
           maxZoom: 19,
           attribution: "© OpenStreetMap contributors"
         });
+        camadaPrincipal.once("tileload", confirmarMapaComRuas);
         camadaPrincipal.on("tileerror", function() {
           if (camadaAlternativaAtivada) return;
           camadaAlternativaAtivada = true;
-          L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
+          const camadaAlternativa = L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
             subdomains: "abcd",
             maxZoom: 20,
             attribution: "© OpenStreetMap © CARTO"
-          }).addTo(mapa);
+          });
+          camadaAlternativa.once("tileload", confirmarMapaComRuas);
+          camadaAlternativa.addTo(mapa);
         });
         camadaPrincipal.addTo(mapa);
         mapaElemento._ligfoodMap = mapa;
