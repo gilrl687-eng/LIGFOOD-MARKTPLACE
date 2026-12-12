@@ -496,6 +496,7 @@
         </div>
         <button id="botao-login" class="botao-principal" type="submit">ENTRAR NA MINHA ÁREA</button>
       </form>
+      <p id="estado-som-login" role="status" aria-live="polite" style="margin:10px 0;color:#53645a;font-size:.85rem;line-height:1.4">O som será verificado ao entrar.</p>
 
       <form id="form-convite" hidden>
         <div class="campo">
@@ -784,10 +785,10 @@
       // A ativação é preparada no toque de ENTRAR, sem botão separado de som.
       vozEntregadorAtiva = true;
       const estado = el("estado-som-entregador");
-      if (somEntregadorAtivo && audioContextoEntregador) {
-        if (estado) estado.textContent = "Alertas automáticos preparados. O som repetirá enquanto houver pedido aguardando sua resposta.";
+      if (somEntregadorAtivo && audioContextoEntregador && audioContextoEntregador.state === "running") {
+        if (estado) estado.textContent = "Som liberado neste aparelho. O alerta musical repetirá enquanto houver pedido aguardando sua resposta.";
       } else if (estado) {
-        estado.textContent = "O navegador pode bloquear o som automático até um toque em ENTRAR. Se isso acontecer, vamos ajustar no teste.";
+        estado.textContent = "Som automático não liberado pelo navegador. A voz permanece disponível.";
       }
     }
 
@@ -1793,18 +1794,27 @@
     el("form-login").addEventListener("submit", async function(evento) {
       evento.preventDefault();
       if (processando) return;
-      // O toque em ENTRAR é usado para liberar o áudio no navegador.
+      // Verifica e tenta liberar o áudio ainda durante o toque do botão ENTRAR.
+      const estadoSomLogin = el("estado-som-login");
+      somEntregadorAtivo = false;
       try {
         const AudioContexto = window.AudioContext || window.webkitAudioContext;
-        if (AudioContexto) {
+        if (!AudioContexto) {
+          if (estadoSomLogin) estadoSomLogin.textContent = "Este navegador não oferece suporte ao som automático.";
+        } else {
           if (!audioContextoEntregador) audioContextoEntregador = new AudioContexto();
-          audioContextoEntregador.resume().then(function() {
-            somEntregadorAtivo = true;
-            const estado = el("estado-som-entregador");
-            if (estado) estado.textContent = "Som automático preparado. Novos pedidos serão sinalizados sem apertar outro botão.";
-          }).catch(function(erro) { console.warn("Áudio automático ainda bloqueado:", erro); });
+          if (estadoSomLogin) estadoSomLogin.textContent = "Verificando som neste aparelho...";
+          await audioContextoEntregador.resume();
+          somEntregadorAtivo = audioContextoEntregador.state === "running";
+          if (estadoSomLogin) estadoSomLogin.textContent = somEntregadorAtivo
+            ? "Som liberado neste aparelho. Vamos testar quando chegar um pedido."
+            : "O navegador ainda não liberou o som automático.";
         }
-      } catch (erro) { console.warn("Áudio automático indisponível:", erro); }
+      } catch (erro) {
+        somEntregadorAtivo = false;
+        console.warn("Áudio automático indisponível:", erro);
+        if (estadoSomLogin) estadoSomLogin.textContent = "Não foi possível liberar o som automático neste aparelho.";
+      }
       vozEntregadorAtiva = true;
       processando = true;
       const botao = el("botao-login");
