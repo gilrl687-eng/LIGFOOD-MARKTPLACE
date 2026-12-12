@@ -593,27 +593,63 @@ function mostrarCarrinhoLigfood() {
     )
   );
 
-  // FORMA DE PAGAMENTO
-  const pagamento = document.createElement("select");
-
+  // FORMA DE PAGAMENTO — OPÇÕES VISUAIS DO LIGFOOD, SEM MENU NATIVO DO NAVEGADOR.
+  const pagamento = document.createElement("input");
+  pagamento.type = "hidden";
   pagamento.id = "clientePagamento";
-  // A validação é feita pelo aviso visual do LIGFOOD, sem alerta nativo do navegador.
+  pagamento.value = valores.clientePagamento || "";
   pagamento.required = false;
 
+  const opcoesPagamento = criarElementoLigfood("div", "opcoes-pagamento-ligfood");
+  opcoesPagamento.setAttribute("role", "group");
+  opcoesPagamento.setAttribute("aria-label", "Escolha a forma de pagamento");
+  opcoesPagamento.style.cssText = "display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0;";
+
+  const botoesPagamento = [];
   [
-    ["", "Escolha a forma de pagamento"],
-    ["Pix", "Pix"],
-    ["Dinheiro", "Dinheiro"],
-    ["Cartão na entrega", "Cartão na entrega"]
+    ["Pix", "PIX", "▣"],
+    ["Dinheiro", "DINHEIRO", "R$"],
+    ["Cartão na entrega", "CARTÃO", "▤"]
   ].forEach(opcao => {
-    const item = document.createElement("option");
-    item.value = opcao[0];
-    item.textContent = opcao[1];
-    pagamento.appendChild(item);
+    const botao = criarElementoLigfood("button", "opcao-pagamento-ligfood");
+    botao.type = "button";
+    botao.style.cssText = "min-width:0;min-height:76px;padding:10px 5px;border:1px solid #cbd5ce;border-radius:12px;background:#fff;color:#245437;font-weight:700;font-size:12px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;";
+    const icone = criarElementoLigfood("span", "", opcao[2]);
+    icone.style.cssText = "font-size:20px;line-height:1;";
+    const texto = criarElementoLigfood("span", "", opcao[1]);
+    texto.style.cssText = "text-align:center;";
+    botao.append(icone, texto);
+    botao.setAttribute("aria-pressed", pagamento.value === opcao[0] ? "true" : "false");
+    botao.addEventListener("click", function() {
+      pagamento.value = opcao[0];
+      botoesPagamento.forEach(item => {
+        const selecionado = item.dataset.valor === pagamento.value;
+        item.setAttribute("aria-pressed", selecionado ? "true" : "false");
+        item.style.background = selecionado ? "#eaf6ee" : "#fff";
+        item.style.borderColor = selecionado ? "#168a45" : "#cbd5ce";
+        item.style.color = selecionado ? "#096b35" : "#245437";
+        item.style.boxShadow = selecionado ? "0 0 0 1px #168a45" : "none";
+      });
+      pagamento.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    botao.dataset.valor = opcao[0];
+    botoesPagamento.push(botao);
+    opcoesPagamento.appendChild(botao);
   });
 
-  pagamento.value = valores.clientePagamento || "";
-  formulario.appendChild(pagamento);
+  function atualizarOpcoesPagamentoLigfood() {
+    botoesPagamento.forEach(botao => {
+      const selecionado = botao.dataset.valor === pagamento.value;
+      botao.setAttribute("aria-pressed", selecionado ? "true" : "false");
+      botao.style.background = selecionado ? "#eaf6ee" : "#fff";
+      botao.style.borderColor = selecionado ? "#168a45" : "#cbd5ce";
+      botao.style.color = selecionado ? "#096b35" : "#245437";
+      botao.style.boxShadow = selecionado ? "0 0 0 1px #168a45" : "none";
+    });
+  }
+
+  formulario.append(pagamento, opcoesPagamento);
+  atualizarOpcoesPagamentoLigfood();
 
   // TROCO EM DINHEIRO: MOSTRAR SOMENTE QUANDO A FORMA DE PAGAMENTO FOR DINHEIRO.
   const areaTroco = criarElementoLigfood("div", "area-troco-ligfood");
@@ -693,7 +729,8 @@ function mostrarCarrinhoLigfood() {
   pagamento.addEventListener("change", function() {
     areaTroco.style.display = pagamento.value === "Dinheiro" ? "block" : "none";
     avisoPagamento.style.display = "none";
-    pagamento.style.borderColor = "";
+    opcoesPagamento.style.borderColor = "";
+    atualizarOpcoesPagamentoLigfood();
     atualizarTrocoLigfood();
   });
 
@@ -1124,15 +1161,22 @@ async function finalizarPedidoLigfood() {
   const avisoPagamento = document.getElementById("avisoPagamentoLigfood");
   if (!pagamento) {
     if (avisoPagamento) avisoPagamento.style.display = "block";
-    if (campoPagamento) {
-      campoPagamento.style.borderColor = "#d92d20";
-      campoPagamento.focus();
-      campoPagamento.scrollIntoView({ behavior: "smooth", block: "center" });
+    const grupoPagamento = document.querySelector(".opcoes-pagamento-ligfood");
+    if (grupoPagamento) {
+      grupoPagamento.style.border = "1px solid #d92d20";
+      grupoPagamento.style.borderRadius = "12px";
+      grupoPagamento.style.padding = "4px";
+      grupoPagamento.scrollIntoView({ behavior: "smooth", block: "center" });
+      grupoPagamento.querySelector("button")?.focus();
     }
     return;
   }
   if (avisoPagamento) avisoPagamento.style.display = "none";
-  if (campoPagamento) campoPagamento.style.borderColor = "";
+  const grupoPagamento = document.querySelector(".opcoes-pagamento-ligfood");
+  if (grupoPagamento) {
+    grupoPagamento.style.border = "";
+    grupoPagamento.style.padding = "";
+  }
 
   const precisaTroco = document.getElementById("clientePrecisaTroco")?.value === "sim";
   const campoValorRecebido = document.getElementById("clienteValorRecebido");
