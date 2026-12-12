@@ -2434,7 +2434,6 @@ function prepararMenuMasterLigfood() {
 
   // Organizador integrado aos cartões existentes: uma única lista de restaurantes.
   areaRestaurantes.appendChild(botaoVoltarRestaurantes);
-  areaRestaurantes.appendChild(prepararOrganizadorRestaurantesMaster());
   if (listaRestaurantes) areaRestaurantes.appendChild(listaRestaurantes);
 
   // FORMULÁRIO DE CADASTRO DE ENTREGADOR
