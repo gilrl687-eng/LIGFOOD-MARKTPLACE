@@ -1831,7 +1831,9 @@
           etapaTexto.style.cssText = "display:block;margin-top:7px;color:#627067;font-size:11px;font-weight:750;";
           linhaTempo.appendChild(etapaTexto);
         }
-        cartao.appendChild(linhaTempo);
+        // A barra de progresso só aparece depois que o entregador aceita a oferta.
+        // Antes do aceite, fica somente o mapa da oferta, sem sobreposição.
+        if (aceiteRegistrado === "accepted" || etapaAtual === -2) cartao.appendChild(linhaTempo);
 
         // Código de retirada igual ao exibido no painel Master.
         const codigoRetirada = document.createElement("div");
