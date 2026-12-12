@@ -2712,12 +2712,97 @@ function prepararMenuMasterLigfood() {
 
   prepararPainelIndicacoes(areaIndicacoes);
 
-  prepararModuloGestao(areaCarteiras, "🎁 Carteiras de benefícios", "Acompanhe créditos de benefícios dos clientes, com validade, origem e utilização.", [
-    { titulo: "Saldo de benefícios", descricao: "Consulta dos créditos disponíveis de cada cliente." },
-    { titulo: "Créditos", descricao: "Registro da origem de cada benefício concedido." },
-    { titulo: "Utilização", descricao: "Acompanhamento dos créditos utilizados em pedidos." },
-    { titulo: "Validade e histórico", descricao: "Consulta de vencimentos, estornos e movimentações." }
-  ]);
+  // Carteiras de benefícios — painel visual preparado para integração futura.
+  function prepararPainelCarteiras(area) {
+    const voltar = criarElementoLigfood("button", "botao-secundario", "← Voltar ao menu");
+    voltar.type = "button";
+    voltar.style.cssText = "display:block;width:100%;min-height:48px;margin:0 0 16px;padding:12px 16px;background:#e8f5ec;color:#126b36;border:2px solid #168a45;border-radius:10px;font-size:16px;font-weight:700;";
+    voltar.addEventListener("click", mostrarMenu);
+
+    const titulo = criarElementoLigfood("h2", "", "🎁 Carteiras de Benefícios");
+    titulo.style.cssText = "margin:8px 0;color:#126b36;";
+    const descricao = criarElementoLigfood("p", "", "Acompanhe os créditos de benefícios dos clientes, suas origens, validade e utilização em pedidos.");
+    descricao.style.cssText = "line-height:1.6;color:#58665d;";
+    const aviso = criarElementoLigfood("div", "");
+    aviso.style.cssText = "padding:13px 15px;margin:14px 0;border:1px solid #ead9a8;border-radius:12px;background:#fff9e8;color:#765b13;font-weight:700;line-height:1.5;";
+    aviso.textContent = "MODO DE PREPARAÇÃO — painel visual. Nenhum crédito será concedido, utilizado ou movimentado nesta etapa.";
+
+    const resumo = criarElementoLigfood("div", "");
+    resumo.style.cssText = "display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:12px;margin:16px 0;";
+    [
+      ["Clientes com carteira", "Aguardando integração"],
+      ["Créditos disponíveis", "Aguardando integração"],
+      ["Créditos utilizados", "Aguardando integração"],
+      ["Créditos a vencer", "Aguardando integração"]
+    ].forEach(item => {
+      const card = criarElementoLigfood("section", "");
+      card.style.cssText = "min-width:0;padding:16px;border:1px solid #e0e9e2;border-radius:14px;background:#fff;";
+      const nome = criarElementoLigfood("p", "", item[0]);
+      nome.style.cssText = "margin:0 0 8px;color:#68766d;font-size:13px;font-weight:700;";
+      const valor = criarElementoLigfood("strong", "", item[1]);
+      valor.style.cssText = "display:block;color:#176b39;font-size:15px;overflow-wrap:anywhere;";
+      card.append(nome, valor);
+      resumo.appendChild(card);
+    });
+
+    const tituloGestao = criarElementoLigfood("h3", "", "⚙️ Administração das carteiras");
+    tituloGestao.style.cssText = "margin:24px 0 10px;color:#176b39;";
+    const grade = criarElementoLigfood("div", "");
+    grade.style.cssText = "display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px;";
+    [
+      ["Cadastro e consulta", "Identificação do cliente e consulta da carteira vinculada à sua conta."],
+      ["Créditos concedidos", "Registro do benefício, valor ou quantidade, motivo e responsável pela concessão."],
+      ["Origem do benefício", "Rastreabilidade da campanha, indicação, ação promocional ou ajuste autorizado."],
+      ["Utilização em pedidos", "Acompanhamento do crédito aplicado, pedido relacionado e valor consumido."],
+      ["Validade dos créditos", "Controle de data de concessão, vencimento e créditos próximos do prazo final."],
+      ["Estornos e ajustes", "Registro de correções autorizadas, sempre vinculadas à movimentação original."]
+    ].forEach(item => {
+      const card = criarElementoLigfood("section", "");
+      card.style.cssText = "padding:15px;border:1px solid #e0e9e2;border-radius:13px;background:#fff;box-shadow:0 3px 12px rgba(20,70,35,.04);";
+      const nome = criarElementoLigfood("strong", "", item[0]);
+      nome.style.cssText = "display:block;margin-bottom:7px;color:#176b39;";
+      const texto = criarElementoLigfood("p", "", item[1]);
+      texto.style.cssText = "margin:0;color:#68766d;font-size:13px;line-height:1.55;";
+      card.append(nome, texto);
+      grade.appendChild(card);
+    });
+
+    const tituloRegras = criarElementoLigfood("h3", "", "🛡️ Regras e proteções");
+    tituloRegras.style.cssText = "margin:24px 0 10px;color:#176b39;";
+    const protecao = criarElementoLigfood("div", "");
+    protecao.style.cssText = "padding:15px;border:1px solid #dce8df;border-radius:13px;background:#f7fbf8;color:#526158;line-height:1.7;";
+    protecao.textContent = "• A carteira representa benefícios para compras futuras, não é conta bancária e não permite saque. • Cada crédito deve ter origem, validade e histórico identificados. • O sistema deve impedir saldo negativo e uso acima do crédito disponível. • Uma mesma movimentação não pode ser aplicada duas vezes. • Estornos devem preservar o vínculo com o lançamento original. • O Master acompanha e administra as regras, com registro das operações.";
+
+    const tituloTabela = criarElementoLigfood("h3", "", "📋 Histórico de movimentações das carteiras");
+    tituloTabela.style.cssText = "margin:24px 0 10px;color:#176b39;";
+    const tabelaArea = criarElementoLigfood("div", "");
+    tabelaArea.style.cssText = "width:100%;overflow-x:auto;border:1px solid #e0e9e2;border-radius:12px;background:#fff;";
+    const tabela = document.createElement("table");
+    tabela.style.cssText = "width:100%;min-width:760px;border-collapse:collapse;";
+    const cabecalho = document.createElement("thead");
+    const linha = document.createElement("tr");
+    ["Data", "Cliente", "Movimentação", "Origem", "Validade", "Pedido/Referência", "Situação"].forEach(texto => {
+      const th = document.createElement("th");
+      th.textContent = texto;
+      th.style.cssText = "padding:12px;text-align:left;background:#f2f8f3;color:#176b39;border-bottom:1px solid #dce8df;";
+      linha.appendChild(th);
+    });
+    cabecalho.appendChild(linha);
+    const corpo = document.createElement("tbody");
+    const vazia = document.createElement("tr");
+    const celula = document.createElement("td");
+    celula.colSpan = 7;
+    celula.textContent = "Histórico das carteiras aguardando integração com o banco de dados.";
+    celula.style.cssText = "padding:18px;text-align:center;color:#68766d;";
+    vazia.appendChild(celula);
+    corpo.appendChild(vazia);
+    tabela.append(cabecalho, corpo);
+    tabelaArea.appendChild(tabela);
+
+    area.append(voltar, titulo, descricao, aviso, resumo, tituloGestao, grade, tituloRegras, protecao, tituloTabela, tabelaArea);
+  }
+
+  prepararPainelCarteiras(areaCarteiras);
 
   const alerta = document.getElementById("area-alerta-pedidos");
   const listaPedidos = document.getElementById("listaPedidosAdmin");
