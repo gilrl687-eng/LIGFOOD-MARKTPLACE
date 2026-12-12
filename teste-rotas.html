@@ -124,17 +124,29 @@
       await new Promise(resolve=>setTimeout(resolve,1100));
       const destino = await localizar(destinoTexto);
       mensagem.textContent="Endereços encontrados. Calculando o caminho pelas ruas...";
-      const rotaUrl = "https://router.project-osrm.org/route/v1/driving/"+origem.lon+","+origem.lat+";"+destino.lon+","+destino.lat+"?overview=full&geometries=geojson&steps=false";
-      const resposta = await fetch(rotaUrl);
-      if(!resposta.ok) throw new Error("O serviço de rotas não respondeu. Tente novamente mais tarde.");
+      const pedidoRota = {
+        locations:[{lat:origem.lat,lon:origem.lon},{lat:destino.lat,lon:destino.lon}],
+        costing:"motor_scooter",
+        costing_options:{motor_scooter:{top_speed:80}},
+        units:"kilometers",
+        language:"pt-BR",
+        shape_format:"geojson",
+        directions_options:{units:"kilometers"}
+      };
+      const rotaUrl = "https://valhalla1.openstreetmap.de/route?json="+encodeURIComponent(JSON.stringify(pedidoRota));
+      const resposta = await fetch(rotaUrl,{headers:{"Accept":"application/json","X-Client-Id":"LIGFOOD-route-test"}});
+      if(!resposta.ok) throw new Error("O serviço de rota para moto não respondeu ("+resposta.status+"). Tente novamente mais tarde.");
       const dados = await resposta.json();
-      if(dados.code !== "Ok" || !dados.routes || !dados.routes.length) throw new Error("Não foi possível encontrar uma rota entre esses endereços.");
-      const rota = dados.routes[0];
+      if(!dados.trip || !dados.trip.legs || !dados.trip.legs.length) throw new Error("O serviço não encontrou uma rota para moto entre esses endereços.");
+      const resumo = dados.trip.summary;
+      const geometria = dados.trip.legs[0].shape;
+      const coordenadas = geometria && geometria.coordinates ? geometria.coordinates : null;
+      if(!coordenadas || !coordenadas.length) throw new Error("O serviço calculou a rota, mas não retornou o traçado do mapa.");
+      const rota = {distance:Number(resumo.length)*1000,duration:Number(resumo.time),geometry:{coordinates:coordenadas}};
       $("distancia").textContent=distanciaTexto(rota.distance);
       $("duracao").textContent=duracaoTexto(rota.duration);
       $("origemLocal").textContent=origem.nome;
       $("destinoLocal").textContent=destino.nome;
-      const maps="https://www.google.com/maps/dir/?api=1&origin="+encodeURIComponent(origem.lat+","+origem.lon)+"&destination="+encodeURIComponent(destino.lat+","+destino.lon);
       $("mapaLink").textContent="Mapa da rota entre restaurante e cliente:";
       resultado.style.display="block";
       if(!mapa){
