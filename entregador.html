@@ -841,14 +841,14 @@
         if (contexto.state !== "running") throw new Error("O navegador não liberou a reprodução do áudio.");
         if (!somEntregadorAtivo || pedidosComAlertaRepetidoEntregador.size === 0 || fonteAlertaRepetidoEntregador) return;
 
-        const duracao = 1.6;
+        // Assinatura sonora LIGFOOD: três notas ascendentes, pausa e repetição.
+        const duracao = 2.2;
         const buffer = contexto.createBuffer(1, Math.floor(contexto.sampleRate * duracao), contexto.sampleRate);
         const dados = buffer.getChannelData(0);
         const notas = [
-          { inicio: 0.05, frequencia: 740 },
-          { inicio: 0.28, frequencia: 1040 },
-          { inicio: 0.78, frequencia: 740 },
-          { inicio: 1.01, frequencia: 1040 }
+          { inicio: 0.05, frequencia: 660 },
+          { inicio: 0.32, frequencia: 880 },
+          { inicio: 0.59, frequencia: 1175 }
         ];
         notas.forEach(function(nota) {
           const inicioAmostra = Math.floor(nota.inicio * contexto.sampleRate);
@@ -878,7 +878,7 @@
       } catch (erro) {
         console.warn("Não foi possível iniciar o som alternativo do LIGFOOD:", erro);
         const estado = el("estado-som-entregador");
-        if (estado) estado.textContent = "O navegador não liberou o som alternativo. A voz continua disponível.";
+        if (estado) estado.textContent = "O navegador não liberou o som alternativo. Toque em ATIVAR SOM para tentar novamente.";
       } finally {
         iniciandoAlertaRepetidoEntregador = false;
       }
