@@ -13,7 +13,14 @@ const supabase = createClient(SUPABASE_URL, SERVICE_ROLE);
 
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return new Response("Método não permitido", { status: 405 });
-  if (!WEBHOOK_SECRET || req.headers.get("x-ligfood-entregador-secret") !== WEBHOOK_SECRET) {
+  const secretConfigurado = (WEBHOOK_SECRET || "").trim();
+  const secretRecebido = (req.headers.get("x-ligfood-entregador-secret") || "").trim();
+  if (!secretConfigurado || !secretRecebido || secretRecebido !== secretConfigurado) {
+    console.error("WEBHOOK_AUTH_DIAGNOSTIC", {
+      secretConfigurado: Boolean(secretConfigurado),
+      headerRecebido: Boolean(secretRecebido),
+      correspondem: Boolean(secretConfigurado && secretRecebido && secretRecebido === secretConfigurado)
+    });
     return new Response("Não autorizado", { status: 401 });
   }
 
