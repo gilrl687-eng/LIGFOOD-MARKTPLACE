@@ -663,16 +663,29 @@
 
       <section id="pagina-dia" hidden>
         <details class="painel-recolhivel">
-          <summary><span>💰 Taxas de entrega</span><small>Hoje, semana e mês</small></summary>
-          <div class="resumo-taxas" aria-label="Ganhos com taxas de entrega">
-          <article class="taxa-card"><span>HOJE</span><strong id="taxas-hoje">R$ 0,00</strong></article>
-          <article class="taxa-card"><span>ESTA SEMANA</span><strong id="taxas-semana">R$ 0,00</strong></article>
-          <article class="taxa-card"><span>ESTE MÊS</span><strong id="taxas-mes">R$ 0,00</strong></article>
+          <summary><span>👤 Meu perfil</span><small>Seus dados cadastrados</small></summary>
+          <div class="dados-perfil-entregador">
+            <p><strong>Nome:</strong> <span id="perfil-nome">—</span></p>
+            <p><strong>E-mail:</strong> <span id="perfil-email">—</span></p>
+            <p><strong>Telefone:</strong> <span id="perfil-telefone">—</span></p>
           </div>
         </details>
         <details class="painel-recolhivel">
-          <summary><span>🏁 Entregas concluídas hoje</span><small>Pedidos finalizados no dia</small></summary>
-          <div id="lista-concluidas-dia" class="lista-pedidos"></div>
+          <summary><span>📊 Relatórios de entregas</span><small>Ganhos e entregas concluídas</small></summary>
+          <div class="relatorios-entregador">
+            <details class="painel-recolhivel">
+              <summary><span>💰 Taxas de entrega</span><small>Hoje, semana e mês</small></summary>
+              <div class="resumo-taxas" aria-label="Ganhos com taxas de entrega">
+              <article class="taxa-card"><span>HOJE</span><strong id="taxas-hoje">R$ 0,00</strong></article>
+              <article class="taxa-card"><span>ESTA SEMANA</span><strong id="taxas-semana">R$ 0,00</strong></article>
+              <article class="taxa-card"><span>ESTE MÊS</span><strong id="taxas-mes">R$ 0,00</strong></article>
+              </div>
+            </details>
+            <details class="painel-recolhivel">
+              <summary><span>🏁 Entregas concluídas hoje</span><small>Pedidos finalizados no dia</small></summary>
+              <div id="lista-concluidas-dia" class="lista-pedidos"></div>
+            </details>
+          </div>
         </details>
       </section>
 
@@ -694,12 +707,6 @@
         <button id="botao-disponibilidade" class="botao-disp off" type="button">FICAR DISPONÍVEL</button>
       </section>
 
-      <!-- Campos internos mantidos para evitar interromper a atualização do cadastro pelo JavaScript. -->
-      <div hidden aria-hidden="true">
-        <span id="perfil-nome">—</span>
-        <span id="perfil-email">—</span>
-        <span id="perfil-telefone">—</span>
-      </div>
       <footer class="rodape">LIGFOOD Marketplace · Sua dedicação movimenta a cidade.</footer>
     </main>
   </div>
