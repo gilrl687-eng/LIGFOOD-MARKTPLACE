@@ -1,5 +1,5 @@
 /* LIGFOOD ENTREGADOR — Service Worker exclusivo do aplicativo */
-const CACHE_ENTREGADOR = "ligfood-entregador-shell-v1";
+const CACHE_ENTREGADOR = "ligfood-entregador-shell-v2";
 const URL_ENTREGADOR = new URL("./entregador.html", self.registration.scope).href;
 
 self.addEventListener("install", evento => {
@@ -26,7 +26,7 @@ self.addEventListener("fetch", evento => {
   const url = new URL(requisicao.url);
   if (requisicao.method !== "GET" || requisicao.mode !== "navigate" || url.href.split("?")[0] !== URL_ENTREGADOR) return;
   evento.respondWith(
-    fetch(requisicao).then(resposta => {
+    fetch(requisicao, { cache: "no-store" }).then(resposta => {
       if (resposta && resposta.ok) {
         const copia = resposta.clone();
         caches.open(CACHE_ENTREGADOR).then(cache => cache.put(URL_ENTREGADOR, copia));
