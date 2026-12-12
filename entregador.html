@@ -1367,7 +1367,7 @@
 
     function desenharPedidos() {
       // Preserva a oferta e o mapa: o polling não pode reconstruir a lista enquanto o mapa estiver aberto.
-      const mapaOfertaAberto = document.querySelector(".oferta-mapa-overlay:not([hidden])");
+      const mapaOfertaAberto = document.querySelector(".oferta-mapa-overlay");
       if (mapaOfertaAberto) return;
       const hoje = new Date();
       const ordenarMaisRecentes = (a, b) =>
