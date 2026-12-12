@@ -5255,6 +5255,7 @@ body:not(.master-aberto) .topo .menu-principal a:hover {
 }
 
 .master-subarea {
+  display: none;
   min-width: 0;
   padding: clamp(12px, 2.5vw, 20px);
   border: 1px solid #e1ebe3;
