@@ -2532,9 +2532,52 @@ function prepararMenuMasterLigfood() {
     tabelaArea.appendChild(tabela);
 
     area.append(voltar, titulo, descricao, aviso, saldo, grade, tituloRastreio, gradeRastreio, tituloHistorico, tabelaArea);
+
+    // Consulta somente leitura: não cria, altera ou exclui movimentações.
+    return async function atualizarSaldoFundoCentral() {
+      const banco = obterBancoLigfood();
+
+      if (!banco) {
+        valorSaldo.textContent = "Indisponível";
+        aviso.textContent = "Não foi possível conectar ao banco de dados.";
+        return;
+      }
+
+      aviso.textContent = "Verificando autorização e consultando o saldo...";
+      valorSaldo.textContent = "Consultando...";
+
+      try {
+        const { data: sessao, error: erroSessao } = await banco.auth.getUser();
+        const usuario = sessao && sessao.user;
+
+        if (erroSessao || !usuario || !(await verificarMasterLigfood(usuario))) {
+          valorSaldo.textContent = "Acesso não autorizado";
+          aviso.textContent = "Somente o administrador Master autorizado pode consultar este saldo.";
+          return;
+        }
+
+        const { data, error } = await banco.rpc("ligfood_consultar_saldo_fundo");
+        if (error) throw error;
+
+        const saldoNumerico = Number(data ?? 0);
+        if (!Number.isFinite(saldoNumerico)) {
+          throw new Error("O banco retornou um saldo inválido.");
+        }
+
+        valorSaldo.textContent = saldoNumerico.toLocaleString("pt-BR", {
+          style: "currency",
+          currency: "BRL"
+        });
+        aviso.textContent = "Consulta concluída. Este painel está em modo somente leitura.";
+      } catch (erro) {
+        console.error("LIGFOOD: erro ao consultar saldo do Fundo Central:", erro);
+        valorSaldo.textContent = "Indisponível";
+        aviso.textContent = "Não foi possível consultar o saldo. Nenhuma movimentação foi alterada.";
+      }
+    };
   }
 
-  prepararPainelFundoCentral(areaFundoCentral);
+  const atualizarSaldoFundoCentral = prepararPainelFundoCentral(areaFundoCentral);
 
   // Campanhas — painel visual próprio, ainda sem gravação ou consulta ao banco.
   function prepararPainelCampanhas(area) {
@@ -3386,6 +3429,7 @@ function prepararMenuMasterLigfood() {
     ocultarTodasAreasMaster();
     areaFundoCentral.style.display = "block";
     pararAtualizacaoMapaMaster();
+    atualizarSaldoFundoCentral();
   }
   function mostrarCampanhas() {
     salvarSecao("campanhas");
