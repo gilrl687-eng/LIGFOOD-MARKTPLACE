@@ -1643,12 +1643,13 @@
         botao.textContent = "ROTA CALCULADA";
         botao.hidden = true;
         botao.disabled = false;
-        // TESTE: mantém mapa, informações e ações dentro do cartão normal.
-        // Não abre tela cheia nem sobrepõe o restante do aplicativo.
+        // A tela exclusiva já está aberta; recalcula o tamanho após desenhar a rota.
+        const overlayOferta = painel._ligfoodOverlay;
         const acoesOferta = painel._ligfoodAcoes;
-        if (!acoesOferta) throw new Error("Não foi possível localizar os botões da oferta.");
+        if (!overlayOferta || !acoesOferta) throw new Error("Não foi possível localizar a tela da oferta.");
         mapaElemento.hidden = false;
         mapaElemento.style.display = "block";
+        overlayOferta.hidden = false;
         setTimeout(function() {
           mapa.invalidateSize(true);
           mapa.fitBounds(todosPontos, { padding: [28, 28] });
@@ -1892,13 +1893,20 @@
           acoesAceite.append(botaoAceitar, botaoRecusar);
           cartao.appendChild(acoesAceite);
 
-          // TESTE SEM SOBREPOSIÇÃO: o mapa e os botões permanecem no cartão.
-          // Não criamos overlay fixo nem bloqueamos a rolagem do aplicativo.
-          painelRota._ligfoodOverlay = null;
+          // Tela exclusiva do mapa: ao aceitar ou recusar, o fluxo fecha esta tela
+          // e retorna ao aplicativo normal do entregador.
+          const overlayOferta = document.createElement("section");
+          overlayOferta.className = "oferta-mapa-overlay";
+          overlayOferta.hidden = false;
+          overlayOferta.setAttribute("aria-label", "Nova entrega disponível no mapa");
+          painelRota._ligfoodOverlay = overlayOferta;
           painelRota._ligfoodAcoes = acoesAceite;
           painelRota._ligfoodMapaElemento = mapaRota;
+          overlayOferta.append(mapaRota, painelRota, acoesAceite);
+          document.body.appendChild(overlayOferta);
+          document.body.dataset.ligfoodOverflowAnterior = document.body.style.overflow || "";
+          document.body.style.overflow = "hidden";
 
-          // Calcula automaticamente a rota e abre a oferta diretamente sobre o mapa.
           // Evita solicitar GPS repetidamente durante as atualizações periódicas.
           if (rotaAutomaticaPedidoId === null) {
             rotaAutomaticaPedidoId = String(pedido.id);
