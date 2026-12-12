@@ -2621,12 +2621,96 @@ function prepararMenuMasterLigfood() {
 
   prepararPainelCampanhas(areaCampanhas);
 
-  prepararModuloGestao(areaIndicacoes, "🤝 Indicações", "Administre links de indicação, participantes, limites de uso e recompensas.", [
-    { titulo: "Links de indicação", descricao: "Controle da quantidade de links e da validade de cada link." },
-    { titulo: "Clientes participantes", descricao: "Acompanhamento de quem indicou e de quem chegou pelo convite." },
-    { titulo: "Recompensas", descricao: "Configuração dos benefícios para indicador e novo cliente." },
-    { titulo: "Validação e prevenção", descricao: "Controle de primeiro pedido válido, duplicidade e possíveis fraudes." }
-  ]);
+  // Indicações — painel visual próprio, ainda sem operações conectadas.
+  function prepararPainelIndicacoes(area) {
+    const voltar = criarElementoLigfood("button", "botao-secundario", "← Voltar ao menu");
+    voltar.type = "button";
+    voltar.style.cssText = "display:block;width:100%;min-height:48px;margin:0 0 16px;padding:12px 16px;background:#e8f5ec;color:#126b36;border:2px solid #168a45;border-radius:10px;font-size:16px;font-weight:700;";
+    voltar.addEventListener("click", mostrarMenu);
+
+    const titulo = criarElementoLigfood("h2", "", "🤝 Programa de Indicações");
+    titulo.style.cssText = "margin:8px 0;color:#126b36;";
+    const descricao = criarElementoLigfood("p", "", "Administre convites, participantes e benefícios para quem indica e para o novo cliente.");
+    descricao.style.cssText = "line-height:1.6;color:#58665d;";
+    const aviso = criarElementoLigfood("div", "");
+    aviso.style.cssText = "padding:13px 15px;margin:14px 0;border:1px solid #ead9a8;border-radius:12px;background:#fff9e8;color:#765b13;font-weight:700;line-height:1.5;";
+    aviso.textContent = "MODO DE PREPARAÇÃO — painel visual. Links ainda não são gerados e nenhuma recompensa é concedida nesta etapa.";
+
+    const resumo = criarElementoLigfood("div", "");
+    resumo.style.cssText = "display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:12px;margin:16px 0;";
+    [
+      ["Links disponíveis", "Aguardando integração"],
+      ["Indicações recebidas", "Aguardando integração"],
+      ["Recompensas", "Aguardando integração"]
+    ].forEach(item => {
+      const card = criarElementoLigfood("section", "");
+      card.style.cssText = "min-width:0;padding:16px;border:1px solid #e0e9e2;border-radius:14px;background:#fff;";
+      const nome = criarElementoLigfood("p", "", item[0]);
+      nome.style.cssText = "margin:0 0 8px;color:#68766d;font-size:13px;font-weight:700;";
+      const valor = criarElementoLigfood("strong", "", item[1]);
+      valor.style.cssText = "display:block;color:#176b39;font-size:16px;overflow-wrap:anywhere;";
+      card.append(nome, valor);
+      resumo.appendChild(card);
+    });
+
+    const tituloConfig = criarElementoLigfood("h3", "", "⚙️ Controles do programa");
+    tituloConfig.style.cssText = "margin:24px 0 10px;color:#176b39;";
+    const grade = criarElementoLigfood("div", "");
+    grade.style.cssText = "display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px;";
+    [
+      ["Quantidade de links", "O Master define quantos convites cada cliente poderá disponibilizar."],
+      ["Validade dos convites", "Período de validade e regras para utilização de cada link."],
+      ["Benefício de quem indica", "Valor ou tipo de benefício concedido ao cliente indicador."],
+      ["Benefício do novo cliente", "Vantagem de boas-vindas após cumprir as condições da campanha."],
+      ["Pedido válido", "A recompensa depende da conclusão do primeiro pedido válido do convidado."],
+      ["Aprovação e limites", "O Master acompanha as regras, limites e liberação das recompensas."]
+    ].forEach(item => {
+      const card = criarElementoLigfood("section", "");
+      card.style.cssText = "padding:15px;border:1px solid #e0e9e2;border-radius:13px;background:#fff;box-shadow:0 3px 12px rgba(20,70,35,.04);";
+      const nome = criarElementoLigfood("strong", "", item[0]);
+      nome.style.cssText = "display:block;margin-bottom:7px;color:#176b39;";
+      const texto = criarElementoLigfood("p", "", item[1]);
+      texto.style.cssText = "margin:0;color:#68766d;font-size:13px;line-height:1.55;";
+      card.append(nome, texto);
+      grade.appendChild(card);
+    });
+
+    const tituloProtecao = criarElementoLigfood("h3", "", "🛡️ Regras de proteção");
+    tituloProtecao.style.cssText = "margin:24px 0 10px;color:#176b39;";
+    const protecao = criarElementoLigfood("div", "");
+    protecao.style.cssText = "padding:15px;border:1px solid #dce8df;border-radius:13px;background:#f7fbf8;color:#526158;line-height:1.7;";
+    protecao.textContent = "• Não recompensar pedidos cancelados ou não concluídos. • Bloquear autorreferência e tentativas de duplicidade. • Verificar vínculos entre contas e padrões suspeitos. • Impedir liberação repetida da mesma recompensa. • Manter histórico da indicação, validação e benefício.";
+    
+    const tituloTabela = criarElementoLigfood("h3", "", "📋 Acompanhamento das indicações");
+    tituloTabela.style.cssText = "margin:24px 0 10px;color:#176b39;";
+    const tabelaArea = criarElementoLigfood("div", "");
+    tabelaArea.style.cssText = "width:100%;overflow-x:auto;border:1px solid #e0e9e2;border-radius:12px;background:#fff;";
+    const tabela = document.createElement("table");
+    tabela.style.cssText = "width:100%;min-width:700px;border-collapse:collapse;";
+    const cabecalho = document.createElement("thead");
+    const linha = document.createElement("tr");
+    ["Indicador", "Novo cliente", "Data", "Pedido válido", "Benefícios", "Situação"].forEach(texto => {
+      const th = document.createElement("th");
+      th.textContent = texto;
+      th.style.cssText = "padding:12px;text-align:left;background:#f2f8f3;color:#176b39;border-bottom:1px solid #dce8df;";
+      linha.appendChild(th);
+    });
+    cabecalho.appendChild(linha);
+    const corpo = document.createElement("tbody");
+    const vazia = document.createElement("tr");
+    const celula = document.createElement("td");
+    celula.colSpan = 6;
+    celula.textContent = "Indicações e recompensas aguardando integração com o banco de dados.";
+    celula.style.cssText = "padding:18px;text-align:center;color:#68766d;";
+    vazia.appendChild(celula);
+    corpo.appendChild(vazia);
+    tabela.append(cabecalho, corpo);
+    tabelaArea.appendChild(tabela);
+
+    area.append(voltar, titulo, descricao, aviso, resumo, tituloConfig, grade, tituloProtecao, protecao, tituloTabela, tabelaArea);
+  }
+
+  prepararPainelIndicacoes(areaIndicacoes);
 
   prepararModuloGestao(areaCarteiras, "🎁 Carteiras de benefícios", "Acompanhe créditos de benefícios dos clientes, com validade, origem e utilização.", [
     { titulo: "Saldo de benefícios", descricao: "Consulta dos créditos disponíveis de cada cliente." },
