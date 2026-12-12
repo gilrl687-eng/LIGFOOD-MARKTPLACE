@@ -479,6 +479,18 @@
       });
     });
 
+    document.getElementById("cliente-conta-voltar-inicio")
+      ?.addEventListener("click", () => {
+        ocultarAcessoClienteLigfood();
+        document.getElementById("inicio")?.scrollIntoView({
+          behavior: "smooth",
+          block: "start"
+        });
+        if (window.history?.replaceState) {
+          window.history.replaceState(null, "", window.location.pathname + window.location.search);
+        }
+      });
+
     const banco = obterBancoClientesLigfood();
     if (!banco) return;
 
