@@ -459,6 +459,18 @@
     /* FIM — IDENTIDADE VISUAL PROFISSIONAL */
 
 
+    /* ROTA DA OFERTA — mapa real, somente consulta antes do aceite */
+    .rota-oferta{margin:13px 0;padding:13px;border:1px solid #cfe3d3;border-radius:14px;background:#f7fbf7}
+    .rota-oferta-titulo{display:block;color:#145b30;font-size:12px;font-weight:950;margin-bottom:8px}
+    .rota-oferta-botao{width:100%;border:0;border-radius:11px;padding:13px;background:#e5f4e9;color:#126333;font-size:12px;font-weight:950}
+    .rota-oferta-status{font-size:12px;line-height:1.45;color:#52675a;margin-top:9px}
+    .rota-oferta-metricas{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+    .rota-oferta-metrica{background:#fff;border:1px solid #e1ebe2;border-radius:10px;padding:10px}
+    .rota-oferta-metrica small{display:block;color:#68786e;font-size:10px;font-weight:800}
+    .rota-oferta-metrica strong{display:block;color:#168a45;font-size:19px;margin-top:4px}
+    .rota-oferta-mapa{height:250px;margin-top:11px;border-radius:12px;overflow:hidden;background:#e8efe8}
+    .rota-oferta-aviso{font-size:10px;line-height:1.45;color:#657369;margin-top:8px}
+
     .botao-instalar-app{
       border:1px solid #ffbd58;
       background:linear-gradient(120deg,#ffb52e,#f47700);
@@ -473,6 +485,7 @@
     }
 
   </style>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 </head>
 <body>
   <!-- =====================================================
@@ -654,6 +667,7 @@
   <!-- FIM — PAINEL PRINCIPAL DO ENTREGADOR -->
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
     /* =====================================================
        BLOCO 1 — CONEXÃO SEGURA DO ENTREGADOR
@@ -1358,6 +1372,115 @@
       desenharListaPedidos("lista-historico", pedidosAtuais, "Ainda não há entregas no seu histórico.");
     }
 
+    /* ROTA DA OFERTA — consulta segura, sem aceitar/recusar nem alterar pedido */
+    function normalizarEnderecoRota(valor) {
+      let texto = String(valor || "").trim();
+      texto = texto.replace(/^Rua:\\s*/i, "");
+      texto = texto.replace(/\\s*\\|\\s*N[ºo°.]?\\s*/i, ", ");
+      texto = texto.replace(/\\s*\\|\\s*Bairro:\\s*/i, ", ");
+      texto = texto.replace(/\\bBairro:\\s*/i, ", ");
+      texto = texto.replace(/\\s+/g, " ").replace(/,\\s*,/g, ",").trim();
+      if (!/Guarulhos/i.test(texto)) texto += ", Guarulhos, São Paulo, Brasil";
+      else if (!/São Paulo/i.test(texto)) texto += ", São Paulo, Brasil";
+      return texto;
+    }
+
+    async function localizarEnderecoRota(valor) {
+      const busca = normalizarEnderecoRota(valor);
+      const url = "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=br&q=" + encodeURIComponent(busca);
+      const resposta = await fetch(url, { headers: { "Accept": "application/json", "Accept-Language": "pt-BR" } });
+      if (!resposta.ok) throw new Error("O serviço de localização está temporariamente indisponível.");
+      const resultados = await resposta.json();
+      if (!resultados.length) throw new Error("Não foi possível localizar: " + busca);
+      return { lat: Number(resultados[0].lat), lon: Number(resultados[0].lon) };
+    }
+
+    function decodificarRotaValhalla(shape) {
+      let indice = 0, latitude = 0, longitude = 0;
+      const pontos = [];
+      function proximo() {
+        let resultado = 0, deslocamento = 0, valor;
+        do {
+          valor = shape.charCodeAt(indice++) - 63;
+          resultado |= (valor & 31) << deslocamento;
+          deslocamento += 5;
+        } while (valor >= 32);
+        return resultado & 1 ? ~(resultado >> 1) : (resultado >> 1);
+      }
+      while (indice < shape.length) {
+        latitude += proximo();
+        longitude += proximo();
+        pontos.push([latitude / 1e6, longitude / 1e6]);
+      }
+      return pontos;
+    }
+
+    async function calcularRotaOfertaEntregador(pedido, painel, botao) {
+      botao.disabled = true;
+      botao.textContent = "LOCALIZANDO ENDEREÇOS...";
+      const statusRota = painel.querySelector(".rota-oferta-status");
+      const metricas = painel.querySelector(".rota-oferta-metricas");
+      const mapaElemento = painel.querySelector(".rota-oferta-mapa");
+      try {
+        statusRota.textContent = "Confirmando os endereços desta oferta...";
+        const consulta = await bancoEntregador.rpc("ligfood_dados_rota_oferta_entregador", { p_pedido_id: pedido.id });
+        if (consulta.error) throw consulta.error;
+        const dados = consulta.data;
+        if (!dados || !dados.endereco_restaurante || !dados.endereco_cliente) {
+          throw new Error("Não foi possível obter os dois endereços desta oferta. Confira o cadastro do restaurante e o endereço do cliente.");
+        }
+        statusRota.textContent = "Localizando restaurante e cliente no mapa...";
+        const origem = await localizarEnderecoRota(dados.endereco_restaurante);
+        await new Promise(resolve => setTimeout(resolve, 1100));
+        const destino = await localizarEnderecoRota(dados.endereco_cliente);
+        statusRota.textContent = "Calculando o caminho pelas ruas...";
+        const payload = {
+          locations: [{ lat: origem.lat, lon: origem.lon }, { lat: destino.lat, lon: destino.lon }],
+          costing: "motorcycle",
+          costing_options: { motorcycle: { top_speed: 100, use_highways: 0.35, use_trails: 0 } },
+          units: "kilometers",
+          language: "pt-BR"
+        };
+        const respostaRota = await fetch("https://valhalla1.openstreetmap.de/route?json=" + encodeURIComponent(JSON.stringify(payload)), { headers: { "Accept": "application/json" } });
+        if (!respostaRota.ok) throw new Error("O serviço de rotas não respondeu (" + respostaRota.status + "). Tente novamente.");
+        const resultado = await respostaRota.json();
+        if (!resultado.trip || !resultado.trip.legs || !resultado.trip.legs.length) throw new Error("Não foi encontrada uma rota entre os endereços.");
+        const resumo = resultado.trip.summary;
+        const km = Number(resumo.length);
+        const minutos = Math.round(Number(resumo.time) / 60);
+        metricas.replaceChildren();
+        const distancia = document.createElement("div");
+        distancia.className = "rota-oferta-metrica";
+        distancia.innerHTML = "<small>DISTÂNCIA PELA ROTA</small><strong></strong>";
+        distancia.querySelector("strong").textContent = km.toFixed(1).replace(".", ",") + " km";
+        const tempo = document.createElement("div");
+        tempo.className = "rota-oferta-metrica";
+        tempo.innerHTML = "<small>TEMPO ESTIMADO</small><strong></strong>";
+        tempo.querySelector("strong").textContent = minutos < 60 ? minutos + " min" : Math.floor(minutos / 60) + " h " + (minutos % 60) + " min";
+        metricas.append(distancia, tempo);
+        metricas.hidden = false;
+        mapaElemento.hidden = false;
+        const pontos = decodificarRotaValhalla(resultado.trip.legs[0].shape);
+        const mapa = L.map(mapaElemento);
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          maxZoom: 19,
+          attribution: "© OpenStreetMap contributors"
+        }).addTo(mapa);
+        const linha = L.polyline(pontos, { color: "#168a45", weight: 6 }).addTo(mapa);
+        L.marker([origem.lat, origem.lon]).addTo(mapa).bindPopup("Restaurante");
+        L.marker([destino.lat, destino.lon]).addTo(mapa).bindPopup("Cliente");
+        mapa.fitBounds(linha.getBounds(), { padding: [20, 20] });
+        setTimeout(() => mapa.invalidateSize(), 180);
+        statusRota.textContent = "Rota calculada. Confira distância e tempo antes de decidir aceitar.";
+        botao.textContent = "ATUALIZAR ROTA";
+        botao.disabled = false;
+      } catch (erro) {
+        statusRota.textContent = erro.message || String(erro);
+        botao.textContent = "TENTAR CALCULAR ROTA NOVAMENTE";
+        botao.disabled = false;
+      }
+    }
+
     function desenharListaPedidos(listaId, pedidosExibidos, mensagemVazia) {
       const lista = el(listaId);
       lista.replaceChildren();
@@ -1503,6 +1626,38 @@
         const aceite = pedido.status_aceite_entregador || "pending";
 
         if (aceite === "pending") {
+          const painelRota = document.createElement("section");
+          painelRota.className = "rota-oferta";
+          const tituloRota = document.createElement("strong");
+          tituloRota.className = "rota-oferta-titulo";
+          tituloRota.textContent = "🗺️ ROTA ATÉ O CLIENTE";
+          const botaoRota = document.createElement("button");
+          botaoRota.type = "button";
+          botaoRota.className = "rota-oferta-botao";
+          botaoRota.textContent = "VER DISTÂNCIA E ROTA NO MAPA";
+          const statusRota = document.createElement("div");
+          statusRota.className = "rota-oferta-status";
+          statusRota.setAttribute("role", "status");
+          statusRota.textContent = "Consulte a rota antes de decidir aceitar esta entrega.";
+          const metricasRota = document.createElement("div");
+          metricasRota.className = "rota-oferta-metricas";
+          metricasRota.hidden = true;
+          const mapaRota = document.createElement("div");
+          mapaRota.className = "rota-oferta-mapa";
+          mapaRota.hidden = true;
+          const avisoRota = document.createElement("div");
+          avisoRota.className = "rota-oferta-aviso";
+          avisoRota.textContent = "Estimativa experimental: não considera trânsito ao vivo nem condições reais da via. A consulta não aceita, recusa nem altera o pedido.";
+          botaoRota.addEventListener("click", function() {
+            if (mapaRota._leaflet_id) {
+              mapaRota._leaflet_id = null;
+              mapaRota.replaceChildren();
+            }
+            calcularRotaOfertaEntregador(pedido, painelRota, botaoRota);
+          });
+          painelRota.append(tituloRota, botaoRota, statusRota, metricasRota, mapaRota, avisoRota);
+          cartao.appendChild(painelRota);
+
           const acoesAceite = document.createElement("div");
           acoesAceite.className = "acoes-pedido";
 
