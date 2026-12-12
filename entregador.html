@@ -469,6 +469,10 @@
     .rota-oferta-metrica small{display:block;color:#68786e;font-size:10px;font-weight:800}
     .rota-oferta-metrica strong{display:block;color:#168a45;font-size:19px;margin-top:4px}
     .rota-oferta-mapa{height:250px;margin-top:11px;border-radius:12px;overflow:hidden;background:#e8efe8}
+    .rota-mapa-abrir,.rota-mapa-fechar{border:0;border-radius:11px;padding:12px 14px;font-size:12px;font-weight:950}
+    .rota-mapa-abrir{display:block;width:100%;margin-top:10px;background:#174b35;color:#fff}
+    .rota-mapa-fechar{position:fixed;z-index:10002;top:max(14px,env(safe-area-inset-top));right:14px;background:#fff;color:#174b35;box-shadow:0 3px 15px #0004}
+    .rota-oferta-mapa.rota-mapa-tela-cheia{position:fixed!important;inset:0!important;z-index:10000!important;width:100vw!important;height:100vh!important;height:100dvh!important;margin:0!important;border-radius:0!important;overflow:hidden!important}
     .rota-oferta-aviso{font-size:10px;line-height:1.45;color:#657369;margin-top:8px}
 
     .botao-instalar-app{
@@ -1427,6 +1431,24 @@
       return minutos < 60 ? minutos + " min" : Math.floor(minutos / 60) + " h " + (minutos % 60) + " min";
     }
 
+    function alternarMapaTelaCheia(mapaElemento, mapa, bounds, botaoFechar, abrir) {
+      if (abrir) {
+        mapaElemento.classList.add("rota-mapa-tela-cheia");
+        document.body.dataset.ligfoodOverflowAnterior = document.body.style.overflow || "";
+        document.body.style.overflow = "hidden";
+        botaoFechar.hidden = false;
+      } else {
+        mapaElemento.classList.remove("rota-mapa-tela-cheia");
+        document.body.style.overflow = document.body.dataset.ligfoodOverflowAnterior || "";
+        delete document.body.dataset.ligfoodOverflowAnterior;
+        botaoFechar.hidden = true;
+      }
+      setTimeout(function() {
+        mapa.invalidateSize();
+        mapa.fitBounds(bounds, { padding: abrir ? [34, 34] : [20, 20] });
+      }, 180);
+    }
+
     async function calcularRotaOfertaEntregador(pedido, painel, botao) {
       botao.disabled = true;
       botao.textContent = "LOCALIZANDO ENTREGADOR...";
@@ -1506,6 +1528,9 @@
         L.marker([restaurante.lat, restaurante.lon]).addTo(mapa).bindPopup("Restaurante");
         L.marker([cliente.lat, cliente.lon]).addTo(mapa).bindPopup("Cliente");
         const todosPontos = linha1.getBounds().extend(linha2.getBounds());
+        mapaRota._ligfoodMap = mapa;
+        mapaRota._ligfoodBounds = todosPontos;
+        botaoAbrirMapa.hidden = false;
         mapa.fitBounds(todosPontos, { padding: [20, 20] });
         setTimeout(() => mapa.invalidateSize(), 180);
         const precisaoTexto = entregador.precisao ? " Precisão GPS aproximada: " + Math.round(entregador.precisao) + " m." : "";
@@ -1684,6 +1709,16 @@
           const mapaRota = document.createElement("div");
           mapaRota.className = "rota-oferta-mapa";
           mapaRota.hidden = true;
+          const botaoAbrirMapa = document.createElement("button");
+          botaoAbrirMapa.type = "button";
+          botaoAbrirMapa.className = "rota-mapa-abrir";
+          botaoAbrirMapa.textContent = "ABRIR MAPA EM TELA CHEIA";
+          botaoAbrirMapa.hidden = true;
+          const botaoFecharMapa = document.createElement("button");
+          botaoFecharMapa.type = "button";
+          botaoFecharMapa.className = "rota-mapa-fechar";
+          botaoFecharMapa.textContent = "VOLTAR À ENTREGA";
+          botaoFecharMapa.hidden = true;
           const avisoRota = document.createElement("div");
           avisoRota.className = "rota-oferta-aviso";
           avisoRota.textContent = "Estimativa por GPS e rotas de motocicleta; não considera trânsito ao vivo. A taxa exibida é a cobrada do cliente. A consulta não aceita, recusa nem altera o pedido.";
@@ -1695,8 +1730,19 @@
             }
             calcularRotaOfertaEntregador(pedido, painelRota, botaoRota);
           });
-          painelRota.append(tituloRota, botaoRota, statusRota, metricasRota, mapaRota, avisoRota);
+          botaoAbrirMapa.addEventListener("click", function() {
+            if (mapaRota._ligfoodMap && mapaRota._ligfoodBounds) {
+              alternarMapaTelaCheia(mapaRota, mapaRota._ligfoodMap, mapaRota._ligfoodBounds, botaoFecharMapa, true);
+            }
+          });
+          botaoFecharMapa.addEventListener("click", function() {
+            if (mapaRota._ligfoodMap && mapaRota._ligfoodBounds) {
+              alternarMapaTelaCheia(mapaRota, mapaRota._ligfoodMap, mapaRota._ligfoodBounds, botaoFecharMapa, false);
+            }
+          });
+          painelRota.append(tituloRota, botaoRota, statusRota, metricasRota, mapaRota, botaoAbrirMapa, avisoRota);
           cartao.appendChild(painelRota);
+          cartao.appendChild(botaoFecharMapa);
           // Calcula automaticamente a rota da primeira oferta pendente exibida.
           // Evita solicitar GPS repetidamente durante as atualizações periódicas.
           if (rotaAutomaticaPedidoId === null) {
