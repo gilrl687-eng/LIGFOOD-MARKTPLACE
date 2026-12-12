@@ -4569,12 +4569,18 @@ function prepararDiasRestauranteLigfood() {
     area.appendChild(label);
   });
 
-  const horario = document.getElementById("restaurante-abertura");
+  const destinoDias = document.getElementById("dias-container-ligfood");
 
-  if (horario && horario.parentElement) {
-    horario.parentElement.insertAdjacentElement("afterend", area);
+  if (destinoDias) {
+    destinoDias.appendChild(area);
   } else {
-    formulario.appendChild(area);
+    const horario = document.getElementById("restaurante-abertura");
+
+    if (horario && horario.parentElement) {
+      horario.parentElement.insertAdjacentElement("afterend", area);
+    } else {
+      formulario.appendChild(area);
+    }
   }
 }
 
