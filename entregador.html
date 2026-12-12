@@ -1877,9 +1877,6 @@
         if (aceite === "pending") {
           const painelRota = document.createElement("section");
           painelRota.className = "rota-oferta";
-          const tituloRota = document.createElement("strong");
-          tituloRota.className = "rota-oferta-titulo";
-          tituloRota.textContent = "LIGFOOD – NOVA ENTREGA DISPONÍVEL!";
           const botaoRota = document.createElement("button");
           botaoRota.type = "button";
           botaoRota.className = "rota-oferta-botao";
@@ -1930,7 +1927,7 @@
               alternarMapaTelaCheia(mapaRota, mapaRota._ligfoodMap, mapaRota._ligfoodBounds, botaoFecharMapa, false);
             }
           });
-          painelRota.append(tituloRota, botaoRota, statusRota, metricasRota, mapaRota, botaoAbrirMapa, avisoRota);
+          painelRota.append(botaoRota, statusRota, metricasRota, mapaRota, botaoAbrirMapa, avisoRota);
           // Na oferta pendente, o mapa aparece antes do cabeçalho/código e do progresso.
           cartao.insertBefore(painelRota, cartao.firstChild);
           cartao.appendChild(botaoFecharMapa);
