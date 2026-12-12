@@ -792,6 +792,7 @@
           await audioContextoEntregador.resume();
           if (audioContextoEntregador.state !== "running") throw new Error("O navegador ainda não liberou o áudio.");
           somEntregadorAtivo = true;
+          botao.disabled = false;
           botao.style.display = "none";
           botao.textContent = "✅ SOM ATIVADO";
           botao.style.background = "#075329";
@@ -1117,7 +1118,14 @@
         : "Ative sua disponibilidade quando estiver pronto para receber entregas.";
       el("botao-disponibilidade").textContent = disponivel ? "FICAR INDISPONÍVEL" : "FICAR DISPONÍVEL";
       const botaoSom = el("botao-som-entregador");
-      if (botaoSom) botaoSom.style.display = somEntregadorAtivo ? "none" : "block";
+      if (botaoSom) {
+        botaoSom.style.display = somEntregadorAtivo ? "none" : "block";
+        if (!somEntregadorAtivo) {
+          botaoSom.disabled = false;
+          botaoSom.textContent = "🔊 ATIVAR SOM";
+          botaoSom.style.background = "#168a45";
+        }
+      }
       el("botao-disponibilidade").classList.toggle("off", !disponivel);
       const indicador = el("indicador-disponibilidade");
       indicador.classList.toggle("online", !!disponivel);
