@@ -81,6 +81,28 @@ function normalizarCategoriaLigfood(texto) {
     .toLowerCase();
 }
 
+async function buscarTaxaEntregaBairroLigfood(restauranteId, bairro) {
+  const nomeBairro = normalizarCategoriaLigfood(bairro);
+  if (!restauranteId || !nomeBairro) return null;
+
+  const banco = obterBancoLigfood();
+  if (!banco) throw new Error("Conexão com o sistema indisponível.");
+
+  const { data, error } = await banco
+    .from("ligfood_taxas_entrega_bairro")
+    .select("bairro,taxa")
+    .eq("restaurante_id", restauranteId)
+    .eq("ativo", true);
+
+  if (error) throw error;
+
+  const registro = (data || []).find(item =>
+    normalizarCategoriaLigfood(item.bairro) === nomeBairro
+  );
+
+  return registro ? Number(registro.taxa) : null;
+}
+
 function escaparHTMLLigfood(valor) {
   return String(valor ?? "").replace(/[&<>"']/g, caractere => ({
     "&": "&amp;",
@@ -709,6 +731,8 @@ function mostrarCarrinhoLigfood() {
   avisoTroco.setAttribute("role", "alert");
   avisoTroco.style.cssText = "display:none;margin:8px 0 0;color:#b42318;font-size:13px;";
 
+  let taxaEntregaLigfood = null;
+
   function atualizarTrocoLigfood() {
     const mostrarValor = precisaTroco.value === "sim";
     campoValorRecebido.style.display = mostrarValor ? "block" : "none";
@@ -717,7 +741,7 @@ function mostrarCarrinhoLigfood() {
     if (!mostrarValor) return;
 
     const recebido = Number(campoValorRecebido.value);
-    const totalPedidoTroco = subtotal + Number(FRETE_LIGFOOD || 0);
+    const totalPedidoTroco = subtotal + Number(taxaEntregaLigfood || 0);
     if (!campoValorRecebido.value || !Number.isFinite(recebido)) return;
 
     if (recebido < totalPedidoTroco) {
@@ -766,7 +790,10 @@ function mostrarCarrinhoLigfood() {
   // CARREGAR O PERFIL E SIMPLIFICAR A ENTREGA QUANDO OS DADOS JÁ ESTIVEREM COMPLETOS.
   if (typeof window.preencherCheckoutClienteLigfood === "function") {
     window.preencherCheckoutClienteLigfood()
-      .then(() => atualizarVisualizacaoDadosEntregaLigfood(formulario))
+      .then(() => {
+        atualizarVisualizacaoDadosEntregaLigfood(formulario);
+        document.getElementById("clienteBairro")?.dispatchEvent(new Event("change", { bubbles: true }));
+      })
       .catch(erro => console.error("LIGFOOD: erro ao preparar dados da entrega:", erro));
   }
 
@@ -776,34 +803,75 @@ function mostrarCarrinhoLigfood() {
     "resumo-carrinho"
   );
 
-  const frete = Number(FRETE_LIGFOOD || 0);
-  const total = subtotal + frete;
-
-  resumo.appendChild(criarElementoLigfood(
-    "h3",
-    "",
-    "Resumo do pedido"
-  ));
-
-  resumo.append(
-    criarElementoLigfood(
-      "p",
-      "linha-subtotal-carrinho",
-      "Subtotal: " + dinheiroLigfood(subtotal)
-    ),
-    criarElementoLigfood(
-      "p",
-      "linha-frete-carrinho",
-      "Entrega: " + dinheiroLigfood(frete)
-    ),
-    criarElementoLigfood(
-      "strong",
-      "total-geral-carrinho",
-      "TOTAL: " + dinheiroLigfood(total)
-    )
-  );
-
+  resumo.appendChild(criarElementoLigfood("h3", "", "Resumo do pedido"));
+  const linhaSubtotal = criarElementoLigfood("p", "linha-subtotal-carrinho",
+    "Subtotal: " + dinheiroLigfood(subtotal));
+  const linhaFrete = criarElementoLigfood("p", "linha-frete-carrinho",
+    "Entrega: informe seu bairro");
+  const linhaTotal = criarElementoLigfood("strong", "total-geral-carrinho",
+    "TOTAL: aguardando bairro");
+  resumo.append(linhaSubtotal, linhaFrete, linhaTotal);
   painel.appendChild(resumo);
+
+  const avisoTaxaBairro = criarElementoLigfood("p", "aviso-taxa-bairro-ligfood",
+    "Informe ou confirme seu bairro para calcular a entrega.");
+  avisoTaxaBairro.setAttribute("role", "status");
+  avisoTaxaBairro.style.cssText = "margin:8px 0;color:#8a4b08;font-size:13px;font-weight:600;";
+  resumo.appendChild(avisoTaxaBairro);
+
+  async function atualizarTaxaBairroLigfood() {
+    const campo = document.getElementById("clienteBairro");
+    const bairroAtual = campo?.value.trim() || "";
+    const restauranteIdAtual = window.carrinhoLigfood[0]?.restaurante_id;
+
+    taxaEntregaLigfood = null;
+    linhaFrete.textContent = "Entrega: calculando...";
+    linhaTotal.textContent = "TOTAL: calculando...";
+    avisoTaxaBairro.style.color = "#8a4b08";
+    avisoTaxaBairro.textContent = "Consultando a taxa para seu bairro...";
+    atualizarTrocoLigfood();
+
+    if (!bairroAtual) {
+      linhaFrete.textContent = "Entrega: informe seu bairro";
+      linhaTotal.textContent = "TOTAL: aguardando bairro";
+      avisoTaxaBairro.textContent = "Informe seu bairro para consultar a taxa de entrega.";
+      return;
+    }
+
+    try {
+      const taxa = await buscarTaxaEntregaBairroLigfood(restauranteIdAtual, bairroAtual);
+      if (document.getElementById("clienteBairro")?.value.trim() !== bairroAtual) return;
+
+      if (taxa === null || !Number.isFinite(taxa) || taxa < 0) {
+        linhaFrete.textContent = "Entrega: indisponível";
+        linhaTotal.textContent = "TOTAL: não calculado";
+        avisoTaxaBairro.style.color = "#b42318";
+        avisoTaxaBairro.textContent = "Este restaurante ainda não atende ao bairro informado.";
+        atualizarTrocoLigfood();
+        return;
+      }
+
+      taxaEntregaLigfood = taxa;
+      linhaFrete.textContent = "Entrega: " + dinheiroLigfood(taxa);
+      linhaTotal.textContent = "TOTAL: " + dinheiroLigfood(subtotal + taxa);
+      avisoTaxaBairro.style.color = "#168a45";
+      avisoTaxaBairro.textContent = "✓ Entrega disponível para " + bairroAtual + ".";
+      atualizarTrocoLigfood();
+    } catch (erroTaxa) {
+      console.error("LIGFOOD: erro ao consultar taxa do bairro:", erroTaxa);
+      linhaFrete.textContent = "Entrega: não foi possível consultar";
+      linhaTotal.textContent = "TOTAL: aguardando consulta";
+      avisoTaxaBairro.style.color = "#b42318";
+      avisoTaxaBairro.textContent = "Não foi possível consultar a taxa. Verifique a conexão e tente novamente.";
+      atualizarTrocoLigfood();
+    }
+  }
+
+  document.getElementById("clienteBairro")?.addEventListener("change", atualizarTaxaBairroLigfood);
+  document.getElementById("clienteBairro")?.addEventListener("blur", atualizarTaxaBairroLigfood);
+  if (document.getElementById("clienteBairro")?.value.trim()) {
+    atualizarTaxaBairroLigfood();
+  }
 
   // BOTÃO FINALIZAR
   const finalizar = criarElementoLigfood(
@@ -1170,6 +1238,22 @@ async function finalizarPedidoLigfood() {
   const rua = campoRua?.value.trim() || "";
   const numero = campoNumero?.value.trim() || "";
   const bairro = campoBairro?.value.trim() || "";
+  const restauranteIdParaTaxa = window.carrinhoLigfood[0]?.restaurante_id;
+  let taxaEntregaConfirmada = null;
+  if (bairro) {
+    try {
+      taxaEntregaConfirmada = await buscarTaxaEntregaBairroLigfood(restauranteIdParaTaxa, bairro);
+    } catch (erroConsultaTaxa) {
+      console.error("LIGFOOD: falha ao consultar taxa para finalizar:", erroConsultaTaxa);
+      alert("Não foi possível confirmar a taxa de entrega. Verifique sua conexão e tente novamente.");
+      return;
+    }
+    if (taxaEntregaConfirmada === null || !Number.isFinite(taxaEntregaConfirmada) || taxaEntregaConfirmada < 0) {
+      alert("Este restaurante ainda não atende ao bairro informado. Confira o bairro ou escolha outro restaurante.");
+      campoBairro?.focus();
+      return;
+    }
+  }
   const complemento = document.getElementById("clienteComplemento")?.value.trim() || "";
   const pagamento = campoPagamento?.value || "";
   const observacoesDigitadas = document.getElementById("clienteObservacoes")?.value.trim() || "";
@@ -1200,7 +1284,7 @@ async function finalizarPedidoLigfood() {
   const totalParaTroco = window.carrinhoLigfood.reduce(
     (soma, produto) => soma + Number(produto.preco || 0) * Number(produto.quantidade || 0),
     0
-  ) + Number(FRETE_LIGFOOD || 0);
+  ) + Number(taxaEntregaConfirmada || 0);
   const avisoTroco = document.getElementById("avisoTrocoLigfood");
 
   if (pagamento === "Dinheiro" && precisaTroco &&
@@ -1635,11 +1719,11 @@ async function carregarRestaurantes() {
       ));
 
 
-      // TAXA DE ENTREGA — VALOR DEMONSTRATIVO
+      // A TAXA REAL É CALCULADA PELO BAIRRO INFORMADO NO CARRINHO.
       conteudo.appendChild(criarElementoLigfood(
         "p",
         "taxa-entrega-restaurante",
-        "🚴 Entrega: R$ 5,00"
+        "🚴 Entrega: calculada pelo bairro"
       ));
        
       // TEMPO DE ENTREGA — VALOR DEMONSTRATIVO
