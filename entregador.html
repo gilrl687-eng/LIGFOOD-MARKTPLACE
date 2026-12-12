@@ -1433,6 +1433,7 @@
       // Mostramos apenas uma entrega ativa para evitar confusão no painel.
       const aceitosEmAndamento = pedidosAtuais
         .filter(p =>
+          String(p.entregador_id) === String(entregadorAtual.id) &&
           String(p.status_aceite_entregador || "").toLowerCase() === "accepted" &&
           !["delivered", "cancelled"].includes(String(p.status || "").toLowerCase()) &&
           !["entregue", "delivered", "cancelled"].includes(String(p.etapa_entrega || "").toLowerCase())
@@ -1444,7 +1445,8 @@
       const disponiveis = entregadorAtual && entregadorAtual.disponivel === true
         ? pedidosAtuais
             .filter(p =>
-              String(p.status_aceite_entregador || "pending").toLowerCase() === "pending" &&
+              String(p.entregador_id) === String(entregadorAtual.id) &&
+              String(p.status_aceite_entregador || "").toLowerCase() === "pending" &&
               !["delivered", "cancelled"].includes(String(p.status || "").toLowerCase()) &&
               !["entregue", "delivered", "cancelled"].includes(String(p.etapa_entrega || "").toLowerCase())
             )
