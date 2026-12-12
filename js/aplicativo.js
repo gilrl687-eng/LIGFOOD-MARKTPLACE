@@ -326,6 +326,8 @@ function mostrarCarrinhoLigfood() {
     "clienteBairro",
     "clienteComplemento",
     "clientePagamento",
+    "clientePrecisaTroco",
+    "clienteValorRecebido",
     "clienteObservacoes"
   ];
 
@@ -611,6 +613,91 @@ function mostrarCarrinhoLigfood() {
 
   pagamento.value = valores.clientePagamento || "";
   formulario.appendChild(pagamento);
+
+  // TROCO EM DINHEIRO: MOSTRAR SOMENTE QUANDO A FORMA DE PAGAMENTO FOR DINHEIRO.
+  const areaTroco = criarElementoLigfood("div", "area-troco-ligfood");
+  areaTroco.style.cssText = "display:none;margin:12px 0;padding:14px;border:1px solid #dcebe0;border-radius:12px;background:#f7fbf8;";
+  areaTroco.id = "areaTrocoLigfood";
+
+  const perguntaTroco = criarElementoLigfood("label", "", "Precisa de troco?");
+  perguntaTroco.style.cssText = "display:block;margin-bottom:8px;font-weight:700;color:#174d2b;";
+  perguntaTroco.htmlFor = "clientePrecisaTroco";
+
+  const precisaTroco = document.createElement("select");
+  precisaTroco.id = "clientePrecisaTroco";
+  precisaTroco.style.cssText = "width:100%;padding:12px;border:1px solid #cbd5ce;border-radius:9px;background:#fff;";
+  [
+    ["nao", "Não, tenho o valor certo"],
+    ["sim", "Sim, preciso de troco"]
+  ].forEach(opcao => {
+    const item = document.createElement("option");
+    item.value = opcao[0];
+    item.textContent = opcao[1];
+    precisaTroco.appendChild(item);
+  });
+  precisaTroco.value = valores.clientePrecisaTroco || "nao";
+
+  const campoValorRecebido = document.createElement("input");
+  campoValorRecebido.id = "clienteValorRecebido";
+  campoValorRecebido.type = "number";
+  campoValorRecebido.inputMode = "decimal";
+  campoValorRecebido.min = "0.01";
+  campoValorRecebido.step = "0.01";
+  campoValorRecebido.placeholder = "Ex.: 50,00";
+  campoValorRecebido.value = valores.clienteValorRecebido || "";
+  campoValorRecebido.style.cssText = "display:none;width:100%;box-sizing:border-box;margin-top:10px;padding:12px;border:1px solid #cbd5ce;border-radius:9px;background:#fff;";
+
+  const resultadoTroco = criarElementoLigfood("p", "resultado-troco-ligfood", "");
+  resultadoTroco.id = "resultadoTrocoLigfood";
+  resultadoTroco.style.cssText = "display:none;margin:10px 0 0;color:#168a45;font-weight:700;";
+
+  const avisoTroco = criarElementoLigfood("p", "aviso-troco-ligfood", "");
+  avisoTroco.id = "avisoTrocoLigfood";
+  avisoTroco.setAttribute("role", "alert");
+  avisoTroco.style.cssText = "display:none;margin:8px 0 0;color:#b42318;font-size:13px;";
+
+  function atualizarTrocoLigfood() {
+    const mostrarValor = precisaTroco.value === "sim";
+    campoValorRecebido.style.display = mostrarValor ? "block" : "none";
+    resultadoTroco.style.display = "none";
+    avisoTroco.style.display = "none";
+    if (!mostrarValor) return;
+
+    const recebido = Number(campoValorRecebido.value);
+    const totalPedidoTroco = subtotal + Number(FRETE_LIGFOOD || 0);
+    if (!campoValorRecebido.value || !Number.isFinite(recebido)) return;
+
+    if (recebido < totalPedidoTroco) {
+      avisoTroco.textContent = "O valor informado precisa ser igual ou maior que " + dinheiroLigfood(totalPedidoTroco) + ".";
+      avisoTroco.style.display = "block";
+      return;
+    }
+
+    resultadoTroco.textContent = "Troco para o cliente: " + dinheiroLigfood(recebido - totalPedidoTroco);
+    resultadoTroco.style.display = "block";
+  }
+
+  precisaTroco.addEventListener("change", atualizarTrocoLigfood);
+  campoValorRecebido.addEventListener("input", atualizarTrocoLigfood);
+  areaTroco.append(perguntaTroco, precisaTroco, campoValorRecebido, resultadoTroco, avisoTroco);
+  formulario.appendChild(areaTroco);
+
+  const avisoPagamento = criarElementoLigfood("p", "aviso-pagamento-ligfood", "");
+  avisoPagamento.id = "avisoPagamentoLigfood";
+  avisoPagamento.setAttribute("role", "alert");
+  avisoPagamento.style.cssText = "display:none;margin:8px 0 0;padding:10px 12px;border-radius:9px;background:#fff4e5;color:#9a4d00;font-size:13px;font-weight:600;";
+  avisoPagamento.textContent = "Escolha Pix, Dinheiro ou Cartão na entrega para continuar.";
+  formulario.appendChild(avisoPagamento);
+
+  pagamento.addEventListener("change", function() {
+    areaTroco.style.display = pagamento.value === "Dinheiro" ? "block" : "none";
+    avisoPagamento.style.display = "none";
+    pagamento.style.borderColor = "";
+    atualizarTrocoLigfood();
+  });
+
+  areaTroco.style.display = pagamento.value === "Dinheiro" ? "block" : "none";
+  atualizarTrocoLigfood();
 
   // OBSERVAÇÕES
   const observacoes = document.createElement("textarea");
@@ -964,7 +1051,51 @@ async function finalizarPedidoLigfood() {
   const bairro = campoBairro?.value.trim() || "";
   const complemento = document.getElementById("clienteComplemento")?.value.trim() || "";
   const pagamento = campoPagamento?.value || "";
-  const observacoes = document.getElementById("clienteObservacoes")?.value.trim() || "";
+  const observacoesDigitadas = document.getElementById("clienteObservacoes")?.value.trim() || "";
+
+  const avisoPagamento = document.getElementById("avisoPagamentoLigfood");
+  if (!pagamento) {
+    if (avisoPagamento) avisoPagamento.style.display = "block";
+    if (campoPagamento) {
+      campoPagamento.style.borderColor = "#d92d20";
+      campoPagamento.focus();
+      campoPagamento.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+    return;
+  }
+  if (avisoPagamento) avisoPagamento.style.display = "none";
+  if (campoPagamento) campoPagamento.style.borderColor = "";
+
+  const precisaTroco = document.getElementById("clientePrecisaTroco")?.value === "sim";
+  const campoValorRecebido = document.getElementById("clienteValorRecebido");
+  const valorRecebido = Number(campoValorRecebido?.value || 0);
+  const totalParaTroco = window.carrinhoLigfood.reduce(
+    (soma, produto) => soma + Number(produto.preco || 0) * Number(produto.quantidade || 0),
+    0
+  ) + Number(FRETE_LIGFOOD || 0);
+  const avisoTroco = document.getElementById("avisoTrocoLigfood");
+
+  if (pagamento === "Dinheiro" && precisaTroco &&
+      (!campoValorRecebido?.value || !Number.isFinite(valorRecebido) || valorRecebido < totalParaTroco)) {
+    if (avisoTroco) {
+      avisoTroco.textContent = "Informe um valor igual ou maior que " + dinheiroLigfood(totalParaTroco) + " para calcular o troco.";
+      avisoTroco.style.display = "block";
+    }
+    campoValorRecebido?.focus();
+    campoValorRecebido?.scrollIntoView({ behavior: "smooth", block: "center" });
+    return;
+  }
+
+  const valorTrocoCalculado = pagamento === "Dinheiro" && precisaTroco
+    ? valorRecebido - totalParaTroco
+    : 0;
+  const observacoes = [
+    observacoesDigitadas,
+    pagamento === "Dinheiro" && precisaTroco
+      ? "Troco: cliente pagará com " + dinheiroLigfood(valorRecebido) +
+        "; troco calculado: " + dinheiroLigfood(valorTrocoCalculado)
+      : ""
+  ].filter(Boolean).join(" | ");
 
   const camposFaltando = [];
   if (!nome) camposFaltando.push("nome completo");
@@ -972,7 +1103,6 @@ async function finalizarPedidoLigfood() {
   if (!rua) camposFaltando.push("rua ou avenida");
   if (!numero) camposFaltando.push("número");
   if (!bairro) camposFaltando.push("bairro");
-  if (!pagamento) camposFaltando.push("forma de pagamento");
 
   if (camposFaltando.length > 0) {
     alert(
