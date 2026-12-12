@@ -730,16 +730,36 @@ textarea {
 }
 
 /* A sessão Master é uma área administrativa separada da experiência do cliente. */
+body.master-login-aberto .topo,
+body.master-login-aberto #conta-cliente,
+body.master-login-aberto #inicio,
+body.master-login-aberto #rodape,
+body.master-login-aberto #acompanhamento-pedidos-ligfood,
 body.master-aberto .topo,
 body.master-aberto #conta-cliente,
 body.master-aberto #inicio,
 body.master-aberto #rodape,
-body.master-aberto #acompanhamento-pedidos-ligfood {
+body.master-aberto #acompanhamento-pedidos-ligfood,
+body.master-login-aberto #barraCarrinhoLigfood,
+body.master-login-aberto #carrinhoLigfood,
+body.master-aberto #barraCarrinhoLigfood,
+body.master-aberto #carrinhoLigfood {
+    display: none !important;
+}
+
+html.ligfood-master-verificando .topo,
+html.ligfood-master-verificando #conta-cliente,
+html.ligfood-master-verificando #inicio,
+html.ligfood-master-verificando #rodape,
+html.ligfood-master-verificando #acompanhamento-pedidos-ligfood,
+html.ligfood-master-verificando #barraCarrinhoLigfood,
+html.ligfood-master-verificando #carrinhoLigfood {
     display: none !important;
 }
 
 body.master-login-aberto .area-master,
-body.master-aberto .area-master {
+body.master-aberto .area-master,
+html.ligfood-master-verificando .area-master {
     display: block !important;
 }
 
