@@ -2469,7 +2469,7 @@ function prepararMenuMasterLigfood() {
     valorSaldoFundoCentral.style.cssText = "font-size:clamp(22px,5vw,30px);font-weight:800;line-height:1.25;overflow-wrap:anywhere;";
     const detalheSaldo = criarElementoLigfood("p", "", "O saldo será calculado a partir do histórico validado de entradas, saídas e estornos.");
     detalheSaldo.style.cssText = "margin:10px 0 0;font-size:13px;line-height:1.5;opacity:.92;";
-    saldo.append(rotuloSaldo, valorSaldo, detalheSaldo);
+    saldo.append(rotuloSaldo, valorSaldoFundoCentral, detalheSaldo);
 
     const grade = criarElementoLigfood("div", "");
     grade.style.cssText = "display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px;margin:16px 0;";
