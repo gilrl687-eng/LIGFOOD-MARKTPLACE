@@ -546,9 +546,7 @@
         <h2 style="margin:0 0 8px;color:#174b35;font-size:1.12rem">🔔 Alertas de novas entregas</h2>
         <p id="estado-push-entregador" style="margin:0 0 12px;color:#53645a;line-height:1.5">Ative os avisos para receber ofertas mesmo quando o aplicativo estiver fechado.</p>
         <button id="entregador-ativar-notificacoes" type="button" style="width:100%;border:0;border-radius:12px;padding:14px;background:#168a45;color:#fff;font-weight:800">🔔 ATIVAR AVISOS DE ENTREGA</button>
-        <button id="botao-som-entregador" type="button" style="width:100%;border:0;border-radius:12px;padding:14px;margin-top:9px;background:#174b35;color:#fff;font-weight:800">🔊 ATIVAR SOM DENTRO DO APLICATIVO</button>
-        <button id="botao-voz-entregador" type="button" style="width:100%;border:0;border-radius:12px;padding:14px;margin-top:9px;background:#f0a12b;color:#253326;font-weight:900">🗣️ TESTAR VOZ DO LIGFOOD</button>
-        <p id="estado-som-entregador" style="margin:9px 0 0;color:#53645a;line-height:1.5;font-size:.82rem">Ative o som com um toque. Com esta tela aberta, o LIGFOOD tocará quando um novo pedido for atribuído a você.</p>
+        <p id="estado-som-entregador" style="margin:9px 0 0;color:#53645a;line-height:1.5;font-size:.82rem">O som e o anúncio por voz são preparados automaticamente quando você entra na sua conta. Ao chegar um pedido, o alerta começa sozinho e para quando você responde.</p>
         <p style="margin:10px 0 0;color:#718078;font-size:.82rem">Os avisos push continuam separados e podem funcionar mesmo com o aplicativo fechado.</p>
       </section>
 
@@ -781,40 +779,13 @@
     let ganhoAlertaRepetidoEntregador = null;
 
     function prepararSomEntregador() {
-      const botao = el("botao-som-entregador");
-      if (!botao || botao.dataset.configurado === "sim") return;
-      botao.dataset.configurado = "sim";
-      botao.addEventListener("click", async function() {
-        try {
-          const AudioContexto = window.AudioContext || window.webkitAudioContext;
-          if (!AudioContexto) throw new Error("Este navegador não oferece suporte ao som interno.");
-          if (!audioContextoEntregador) audioContextoEntregador = new AudioContexto();
-          await audioContextoEntregador.resume();
-          somEntregadorAtivo = true;
-          tocarAlertaSomEntregador();
-          botao.textContent = "✅ SOM DO APLICATIVO ATIVADO";
-          botao.style.background = "#168a45";
-          el("estado-som-entregador").textContent = "Som ativado! Deixe esta tela aberta e o volume do celular ligado para ouvir quando um novo pedido for atribuído.";
-        } catch (erro) {
-          console.error("Não foi possível ativar o som interno:", erro);
-          el("estado-som-entregador").textContent = erro.message || "Não foi possível ativar o som neste aparelho.";
-        }
-      });
-      const botaoVoz = el("botao-voz-entregador");
-      if (botaoVoz && botaoVoz.dataset.configurado !== "sim") {
-        botaoVoz.dataset.configurado = "sim";
-        botaoVoz.addEventListener("click", function() {
-          if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) {
-            el("estado-som-entregador").textContent = "Este navegador não oferece suporte à voz automática. O alerta sonoro continua disponível.";
-            return;
-          }
-          vozEntregadorAtiva = true;
-          falarAlertaVozEntregador();
-          botaoVoz.textContent = "✅ VOZ DO LIGFOOD ATIVADA";
-          botaoVoz.style.background = "#168a45";
-          botaoVoz.style.color = "#fff";
-          el("estado-som-entregador").textContent = "Voz ativada! Em um novo pedido, o aplicativo falará “LIGFOOD” três vezes. A fala pode não funcionar com a tela bloqueada.";
-        });
+      // A ativação é preparada no toque de ENTRAR, sem botão separado de som.
+      vozEntregadorAtiva = true;
+      const estado = el("estado-som-entregador");
+      if (somEntregadorAtivo && audioContextoEntregador) {
+        if (estado) estado.textContent = "Alertas automáticos preparados. O som repetirá enquanto houver pedido aguardando sua resposta.";
+      } else if (estado) {
+        estado.textContent = "O navegador pode bloquear o som automático até um toque em ENTRAR. Se isso acontecer, vamos ajustar no teste.";
       }
     }
 
@@ -1787,6 +1758,19 @@
     el("form-login").addEventListener("submit", async function(evento) {
       evento.preventDefault();
       if (processando) return;
+      // O toque em ENTRAR é usado para liberar o áudio no navegador.
+      try {
+        const AudioContexto = window.AudioContext || window.webkitAudioContext;
+        if (AudioContexto) {
+          if (!audioContextoEntregador) audioContextoEntregador = new AudioContexto();
+          audioContextoEntregador.resume().then(function() {
+            somEntregadorAtivo = true;
+            const estado = el("estado-som-entregador");
+            if (estado) estado.textContent = "Som automático preparado. Novos pedidos serão sinalizados sem apertar outro botão.";
+          }).catch(function(erro) { console.warn("Áudio automático ainda bloqueado:", erro); });
+        }
+      } catch (erro) { console.warn("Áudio automático indisponível:", erro); }
+      vozEntregadorAtiva = true;
       processando = true;
       const botao = el("botao-login");
       botao.disabled = true;
