@@ -543,7 +543,10 @@
       </section>
 
 
-      <p id="estado-som-entregador" style="margin:9px 0 0;color:#53645a;line-height:1.5;font-size:.82rem">O alerta musical toca repetidamente quando chega uma nova entrega e para quando você aceita ou recusa.</p>
+      <section style="margin:12px 0;padding:14px;background:#fff;border:1px solid #dce9df;border-radius:14px">
+        <button id="botao-som-entregador" type="button" style="width:100%;border:0;border-radius:12px;padding:14px;background:#168a45;color:#fff;font-weight:800">🔊 ATIVAR SOM</button>
+        <p id="estado-som-entregador" style="margin:9px 0 0;color:#53645a;line-height:1.5;font-size:.82rem">Toque uma vez para liberar o som neste aparelho. Depois, os alertas tocarão automaticamente nos novos pedidos.</p>
+      </section>
 
       <details class="painel-recolhivel">
         <summary><span>📊 Meu desempenho</span><small>Resumo das suas entregas</small></summary>
@@ -774,12 +777,36 @@
     let ganhoAlertaRepetidoEntregador = null;
 
     function prepararSomEntregador() {
-      // A ativação é preparada no toque de ENTRAR, sem botão separado de som.
+      const botao = el("botao-som-entregador");
       const estado = el("estado-som-entregador");
+      if (!botao || botao.dataset.configurado === "sim") return;
+      botao.dataset.configurado = "sim";
+      botao.addEventListener("click", async function() {
+        botao.disabled = true;
+        botao.textContent = "LIBERANDO SOM...";
+        try {
+          const AudioContexto = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContexto) throw new Error("Este navegador não oferece suporte ao áudio.");
+          if (!audioContextoEntregador) audioContextoEntregador = new AudioContexto();
+          await audioContextoEntregador.resume();
+          if (audioContextoEntregador.state !== "running") throw new Error("O navegador ainda não liberou o áudio.");
+          somEntregadorAtivo = true;
+          botao.textContent = "✅ SOM ATIVADO";
+          botao.style.background = "#075329";
+          if (estado) estado.textContent = "Som liberado! Este toque foi o único necessário. Os próximos pedidos terão alerta musical repetitivo.";
+          tocarAlertaSomEntregador();
+          if (pedidosComAlertaRepetidoEntregador.size > 0) iniciarAlertaRepetidoEntregador();
+        } catch (erro) {
+          somEntregadorAtivo = false;
+          botao.disabled = false;
+          botao.textContent = "🔊 TENTAR ATIVAR SOM";
+          if (estado) estado.textContent = erro.message || "Não foi possível liberar o som neste aparelho.";
+        }
+      });
       if (somEntregadorAtivo && audioContextoEntregador && audioContextoEntregador.state === "running") {
-        if (estado) estado.textContent = "Som liberado neste aparelho. O alerta musical repetirá enquanto houver pedido aguardando sua resposta.";
-      } else if (estado) {
-        estado.textContent = "Som automático não liberado pelo navegador. A voz permanece disponível.";
+        botao.textContent = "✅ SOM ATIVADO";
+        botao.style.background = "#075329";
+        if (estado) estado.textContent = "Som liberado. Os novos pedidos terão alerta musical repetitivo.";
       }
     }
 
