@@ -475,6 +475,24 @@
     .rota-oferta-mapa.rota-mapa-tela-cheia{position:fixed!important;inset:0!important;z-index:10000!important;width:100vw!important;height:100vh!important;height:100dvh!important;margin:0!important;border-radius:0!important;overflow:hidden!important}
     .rota-oferta-aviso{font-size:10px;line-height:1.45;color:#657369;margin-top:8px}
 
+    /* OFERTA SOBRE O MAPA — tela exclusiva para decidir a entrega */
+    .oferta-mapa-overlay{position:fixed;inset:0;z-index:9998;display:flex;flex-direction:column;overflow:hidden;background:#e8efe8}
+    .oferta-mapa-overlay[hidden]{display:none!important}
+    .oferta-mapa-overlay .rota-oferta{position:relative;z-index:1;flex:1;min-height:0;overflow-y:auto;margin:0;padding:max(14px,env(safe-area-inset-top)) 12px 112px;background:transparent;border:0;border-radius:0;box-shadow:none}
+    .oferta-mapa-overlay .rota-oferta-mapa{position:fixed!important;inset:0!important;z-index:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;margin:0!important;border-radius:0!important;display:block!important}
+    .oferta-mapa-overlay .rota-oferta>:not(.rota-oferta-mapa){position:relative;z-index:1;background:#ffffffed;border:1px solid #dce7dc;border-radius:11px;padding:9px 11px;margin:0 0 7px;box-shadow:0 3px 12px #183d2418}
+    .oferta-mapa-overlay .rota-oferta-titulo{font-size:14px;margin:0 0 7px;color:#145b30}
+    .oferta-mapa-overlay .rota-oferta-status{font-size:11px}
+    .oferta-mapa-overlay .rota-oferta-metricas{gap:6px;margin-top:7px}
+    .oferta-mapa-overlay .rota-oferta-metrica{padding:8px;background:#fff}
+    .oferta-mapa-overlay .rota-oferta-metrica small{font-size:9px}
+    .oferta-mapa-overlay .rota-oferta-metrica strong{font-size:16px}
+    .oferta-mapa-overlay .rota-oferta-aviso{font-size:10px}
+    .oferta-mapa-overlay .rota-oferta-botao,.oferta-mapa-overlay .rota-mapa-abrir,.oferta-mapa-overlay .rota-mapa-fechar{display:none!important}
+    .oferta-mapa-acoes{position:fixed;z-index:2;left:0;right:0;bottom:0;display:flex;gap:10px;padding:12px 14px max(14px,env(safe-area-inset-bottom));background:#ffffffed;border-top:1px solid #dce7dc;box-shadow:0 -5px 18px #183d2420}
+    .oferta-mapa-acoes .botao-aceite{min-height:52px;font-size:14px}
+    @media(max-width:390px){.oferta-mapa-overlay .rota-oferta-metrica strong{font-size:14px}.oferta-mapa-overlay .rota-oferta-metrica small{font-size:8px}}
+
     .botao-instalar-app{
       border:1px solid #ffbd58;
       background:linear-gradient(120deg,#ffb52e,#f47700);
@@ -1530,15 +1548,28 @@
         const todosPontos = linha1.getBounds().extend(linha2.getBounds());
         mapaRota._ligfoodMap = mapa;
         mapaRota._ligfoodBounds = todosPontos;
-        botaoAbrirMapa.hidden = false;
+        botaoAbrirMapa.hidden = true;
         mapa.fitBounds(todosPontos, { padding: [20, 20] });
-        setTimeout(() => mapa.invalidateSize(), 180);
         const precisaoTexto = entregador.precisao ? " Precisão GPS aproximada: " + Math.round(entregador.precisao) + " m." : "";
         statusRota.textContent = "Rota completa calculada: entregador → restaurante → cliente." + precisaoTexto;
-        botao.textContent = "ATUALIZAR ROTA";
+        botao.textContent = "ROTA CALCULADA";
+        botao.hidden = true;
         botao.disabled = false;
+        // A oferta passa a ocupar a tela inteira: mapa ao fundo, métricas e decisões por cima.
+        const overlayOferta = painel._ligfoodOverlay;
+        const acoesOferta = painel._ligfoodAcoes;
+        if (!overlayOferta || !acoesOferta) throw new Error("Não foi possível abrir a tela da oferta no mapa.");
+        overlayOferta.append(painel, acoesOferta);
+        overlayOferta.hidden = false;
+        document.body.dataset.ligfoodOverflowAnterior = document.body.style.overflow || "";
+        document.body.style.overflow = "hidden";
+        setTimeout(function() {
+          mapa.invalidateSize();
+          mapa.fitBounds(todosPontos, { padding: [28, 28] });
+        }, 220);
       } catch (erro) {
         rotaOfertaEmConsulta = false;
+        if (painel._ligfoodOverlay) painel._ligfoodOverlay.remove();
         statusRota.textContent = erro.message || String(erro);
         botao.textContent = "TENTAR CALCULAR ROTA NOVAMENTE";
         botao.disabled = false;
@@ -1743,16 +1774,8 @@
           painelRota.append(tituloRota, botaoRota, statusRota, metricasRota, mapaRota, botaoAbrirMapa, avisoRota);
           cartao.appendChild(painelRota);
           cartao.appendChild(botaoFecharMapa);
-          // Calcula automaticamente a rota da primeira oferta pendente exibida.
-          // Evita solicitar GPS repetidamente durante as atualizações periódicas.
-          if (rotaAutomaticaPedidoId === null) {
-            rotaAutomaticaPedidoId = String(pedido.id);
-            rotaOfertaEmConsulta = true;
-            calcularRotaOfertaEntregador(pedido, painelRota, botaoRota);
-          }
-
           const acoesAceite = document.createElement("div");
-          acoesAceite.className = "acoes-pedido";
+          acoesAceite.className = "acoes-pedido oferta-mapa-acoes";
 
           const botaoAceitar = document.createElement("button");
           botaoAceitar.type = "button";
@@ -1772,6 +1795,22 @@
 
           acoesAceite.append(botaoAceitar, botaoRecusar);
           cartao.appendChild(acoesAceite);
+
+          const overlayOferta = document.createElement("section");
+          overlayOferta.className = "oferta-mapa-overlay";
+          overlayOferta.hidden = true;
+          overlayOferta.setAttribute("aria-label", "Nova entrega disponível no mapa");
+          painelRota._ligfoodOverlay = overlayOferta;
+          painelRota._ligfoodAcoes = acoesAceite;
+          document.body.appendChild(overlayOferta);
+
+          // Calcula automaticamente a rota e abre a oferta diretamente sobre o mapa.
+          // Evita solicitar GPS repetidamente durante as atualizações periódicas.
+          if (rotaAutomaticaPedidoId === null) {
+            rotaAutomaticaPedidoId = String(pedido.id);
+            rotaOfertaEmConsulta = true;
+            calcularRotaOfertaEntregador(pedido, painelRota, botaoRota);
+          }
 
           const ajuda = document.createElement("p");
           ajuda.className = "ajuda-aceite";
@@ -1892,6 +1931,16 @@
       });
     }
 
+    // Fecha a tela exclusiva do mapa depois que o banco confirmar a decisão.
+    function fecharOfertaMapaEntregador() {
+      const overlay = document.querySelector(".oferta-mapa-overlay");
+      if (overlay) overlay.remove();
+      document.body.style.overflow = document.body.dataset.ligfoodOverflowAnterior || "";
+      delete document.body.dataset.ligfoodOverflowAnterior;
+      rotaOfertaEmConsulta = false;
+      rotaAutomaticaPedidoId = null;
+    }
+
     // INÍCIO — ACEITAR OU RECUSAR UMA ENTREGA
     async function responderEntregaEntregador(pedidoId, aceitar, botao) {
       if (!entregadorAtual || botao.disabled) return;
@@ -1938,6 +1987,7 @@
           throw new Error("O banco não confirmou sua resposta. Atualize a lista e tente novamente.");
         }
 
+        fecharOfertaMapaEntregador();
         await carregarPedidos();
       } catch (erro) {
         console.error("Erro ao responder à entrega:", erro);
