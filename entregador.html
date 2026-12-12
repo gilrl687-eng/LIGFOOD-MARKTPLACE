@@ -828,7 +828,9 @@
         fala.pitch = 1;
         fala.volume = 1;
         const vozes = window.speechSynthesis.getVoices();
-        const vozPortugues = vozes.find(voz => voz.lang && voz.lang.toLowerCase().startsWith("pt-br"));
+        const vozesPortugues = vozes.filter(voz => voz.lang && voz.lang.toLowerCase().startsWith("pt-br"));
+        const vozMasculina = vozesPortugues.find(voz => /mascul|male|homem|daniel|ricardo|lucas/i.test(voz.name));
+        const vozPortugues = vozMasculina || vozesPortugues[0];
         if (vozPortugues) fala.voice = vozPortugues;
         window.speechSynthesis.speak(fala);
       } catch (erro) {
