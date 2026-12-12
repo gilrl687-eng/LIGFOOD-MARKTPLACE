@@ -1933,8 +1933,7 @@
 
     // Fecha a tela exclusiva do mapa depois que o banco confirmar a decisão.
     function fecharOfertaMapaEntregador() {
-      const overlay = document.querySelector(".oferta-mapa-overlay");
-      if (overlay) overlay.remove();
+      document.querySelectorAll(".oferta-mapa-overlay").forEach(function(overlay) { overlay.remove(); });
       document.body.style.overflow = document.body.dataset.ligfoodOverflowAnterior || "";
       delete document.body.dataset.ligfoodOverflowAnterior;
       rotaOfertaEmConsulta = false;
