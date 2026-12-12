@@ -774,6 +774,9 @@
     let idsPedidosConhecidosEntregador = null;
     let audioContextoEntregador = null;
     let somEntregadorAtivo = false;
+    let pedidosComAlertaRepetidoEntregador = new Set();
+    let fonteAlertaRepetidoEntregador = null;
+    let ganhoAlertaRepetidoEntregador = null;
 
     function prepararSomEntregador() {
       const botao = el("botao-som-entregador");
@@ -817,15 +820,93 @@
       });
     }
 
+    // Alerta exclusivo: sequência de quatro notas repetida até aceitar ou recusar.
+    function iniciarAlertaRepetidoEntregador() {
+      if (!somEntregadorAtivo || !audioContextoEntregador || fonteAlertaRepetidoEntregador) return;
+      const contexto = audioContextoEntregador;
+      if (contexto.state === "suspended") contexto.resume();
+      const duracao = 1.6;
+      const buffer = contexto.createBuffer(1, Math.floor(contexto.sampleRate * duracao), contexto.sampleRate);
+      const dados = buffer.getChannelData(0);
+      const notas = [
+        { inicio: 0.05, frequencia: 740 },
+        { inicio: 0.28, frequencia: 1040 },
+        { inicio: 0.78, frequencia: 740 },
+        { inicio: 1.01, frequencia: 1040 }
+      ];
+      notas.forEach(function(nota) {
+        const inicioAmostra = Math.floor(nota.inicio * contexto.sampleRate);
+        const totalAmostras = Math.floor(0.17 * contexto.sampleRate);
+        for (let i = 0; i < totalAmostras && inicioAmostra + i < dados.length; i++) {
+          const progresso = i / totalAmostras;
+          const envelope = Math.min(1, i / (contexto.sampleRate * 0.018), (1 - progresso) / 0.22);
+          dados[inicioAmostra + i] += Math.sin(2 * Math.PI * nota.frequencia * i / contexto.sampleRate) * 0.34 * Math.max(0, envelope);
+        }
+      });
+      const fonte = contexto.createBufferSource();
+      const ganho = contexto.createGain();
+      fonte.buffer = buffer;
+      fonte.loop = true;
+      ganho.gain.value = 0.8;
+      fonte.connect(ganho);
+      ganho.connect(contexto.destination);
+      fonte.onended = function() {
+        if (fonteAlertaRepetidoEntregador === fonte) {
+          fonteAlertaRepetidoEntregador = null;
+          ganhoAlertaRepetidoEntregador = null;
+        }
+      };
+      fonteAlertaRepetidoEntregador = fonte;
+      ganhoAlertaRepetidoEntregador = ganho;
+      fonte.start();
+    }
+
+    function pararAlertaRepetidoEntregador() {
+      const fonte = fonteAlertaRepetidoEntregador;
+      if (!fonte) return;
+      try {
+        if (ganhoAlertaRepetidoEntregador && audioContextoEntregador) {
+          ganhoAlertaRepetidoEntregador.gain.setTargetAtTime(0.0001, audioContextoEntregador.currentTime, 0.025);
+        }
+        fonte.stop(audioContextoEntregador ? audioContextoEntregador.currentTime + 0.08 : 0);
+      } catch (erro) {
+        console.warn("Não foi possível encerrar o alerta repetido:", erro);
+      }
+      fonteAlertaRepetidoEntregador = null;
+      ganhoAlertaRepetidoEntregador = null;
+    }
+
     function identificarNovosPedidosAtribuidos(pedidos) {
-      const idsAtuais = new Set((pedidos || []).map(pedido => String(pedido.id)));
+      const lista = pedidos || [];
+      const idsAtuais = new Set(lista.map(pedido => String(pedido.id)));
       if (idsPedidosConhecidosEntregador === null) {
         idsPedidosConhecidosEntregador = idsAtuais;
         return;
       }
-      const existemNovos = Array.from(idsAtuais).some(id => !idsPedidosConhecidosEntregador.has(id));
+
+      lista.forEach(function(pedido) {
+        const id = String(pedido.id);
+        const aguardandoResposta = (pedido.status_aceite_entregador || "pending") === "pending";
+        if (!idsPedidosConhecidosEntregador.has(id) && aguardandoResposta) {
+          pedidosComAlertaRepetidoEntregador.add(id);
+          tocarAlertaSomEntregador();
+        }
+      });
       idsPedidosConhecidosEntregador = idsAtuais;
-      if (existemNovos) tocarAlertaSomEntregador();
+
+      // O alerta só termina quando todos os pedidos que o dispararam forem respondidos.
+      pedidosComAlertaRepetidoEntregador.forEach(function(id) {
+        const pedido = lista.find(item => String(item.id) === id);
+        if (!pedido || (pedido.status_aceite_entregador || "pending") !== "pending") {
+          pedidosComAlertaRepetidoEntregador.delete(id);
+        }
+      });
+
+      if (pedidosComAlertaRepetidoEntregador.size > 0) {
+        iniciarAlertaRepetidoEntregador();
+      } else {
+        pararAlertaRepetidoEntregador();
+      }
     }
 
     function mostrarMensagem(texto, tipo) {
