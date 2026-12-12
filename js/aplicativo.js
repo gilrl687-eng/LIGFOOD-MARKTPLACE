@@ -2349,16 +2349,17 @@ function prepararMenuMasterLigfood() {
   const botaoFinanceiro = criarElementoLigfood("button", "botao-principal", "💰 Financeiro");
   const botaoFundoCentral = criarElementoLigfood("button", "botao-principal", "🏦 Fundo Central");
   const botaoCampanhas = criarElementoLigfood("button", "botao-principal", "🎯 Campanhas");
+  const botaoTaxasBairro = criarElementoLigfood("button", "botao-principal", "🛵 Taxas por bairro");
   const botaoIndicacoes = criarElementoLigfood("button", "botao-principal", "🤝 Indicações");
   const botaoCarteiras = criarElementoLigfood("button", "botao-principal", "🎁 Carteiras");
   const botaoEntregadores = criarElementoLigfood("button", "botao-principal", "🛵 Entregadores");
   const botaoMapaEntregadores = criarElementoLigfood("button", "botao-principal", "📍 Mapa dos entregadores");
-  [botaoVisaoGeral, botaoPedidos, botaoRestaurantes, botaoEntregadores, botaoMapaEntregadores, botaoFinanceiro, botaoFundoCentral, botaoCampanhas, botaoIndicacoes, botaoCarteiras].forEach(botao => {
+  [botaoVisaoGeral, botaoPedidos, botaoRestaurantes, botaoEntregadores, botaoMapaEntregadores, botaoFinanceiro, botaoFundoCentral, botaoCampanhas, botaoTaxasBairro, botaoIndicacoes, botaoCarteiras].forEach(botao => {
     botao.type = "button";
     botao.style.margin = "5px";
     botao.style.minHeight = "46px";
   });
-  botoes.append(botaoVisaoGeral, botaoPedidos, botaoRestaurantes, botaoEntregadores, botaoMapaEntregadores, botaoFinanceiro, botaoFundoCentral, botaoCampanhas, botaoIndicacoes, botaoCarteiras);
+  botoes.append(botaoVisaoGeral, botaoPedidos, botaoRestaurantes, botaoEntregadores, botaoMapaEntregadores, botaoFinanceiro, botaoFundoCentral, botaoCampanhas, botaoTaxasBairro, botaoIndicacoes, botaoCarteiras);
   menu.append(titulo, descricao, botoes);
 
   const areaPedidos = criarElementoLigfood("div", "master-subarea");
@@ -2377,6 +2378,8 @@ function prepararMenuMasterLigfood() {
   areaFundoCentral.id = "master-area-fundo-central";
   const areaCampanhas = criarElementoLigfood("div", "master-subarea");
   areaCampanhas.id = "master-area-campanhas";
+  const areaTaxasBairro = criarElementoLigfood("div", "master-subarea");
+  areaTaxasBairro.id = "master-area-taxas-bairro";
   const areaIndicacoes = criarElementoLigfood("div", "master-subarea");
   areaIndicacoes.id = "master-area-indicacoes";
   const areaCarteiras = criarElementoLigfood("div", "master-subarea");
@@ -2731,6 +2734,194 @@ function prepararMenuMasterLigfood() {
   }
 
   prepararPainelCampanhas(areaCampanhas);
+
+  // Taxas de entrega por bairro — cadastro operacional do Master.
+  function prepararPainelTaxasBairro(area) {
+    const voltar = criarElementoLigfood("button", "botao-secundario", "← Voltar ao menu");
+    voltar.type = "button";
+    voltar.style.cssText = "display:block;width:100%;min-height:48px;margin:0 0 16px;padding:12px 16px;background:#e8f5ec;color:#126b36;border:2px solid #168a45;border-radius:10px;font-size:16px;font-weight:700;";
+    voltar.addEventListener("click", mostrarMenu);
+
+    const titulo = criarElementoLigfood("h2", "", "🛵 Taxas de entrega por bairro");
+    titulo.style.cssText = "margin:8px 0;color:#126b36;";
+    const descricao = criarElementoLigfood("p", "", "Defina quanto será cobrado do cliente para cada bairro atendido por cada restaurante.");
+    descricao.style.cssText = "line-height:1.6;color:#58665d;";
+    const aviso = criarElementoLigfood("div", "");
+    aviso.style.cssText = "padding:13px 15px;margin:14px 0;border:1px solid #cfe5d5;border-radius:12px;background:#f0f8f2;color:#245c36;line-height:1.5;";
+    aviso.textContent = "Nesta etapa, somente o Master administra as taxas. A cobrança do pedido ainda será conectada depois à regra salva aqui; esta tela não altera o cálculo atual do checkout.";
+
+    const formulario = criarElementoLigfood("form", "");
+    formulario.style.cssText = "display:grid;gap:12px;padding:16px;border:1px solid #dce8df;border-radius:14px;background:#fff;";
+    const rotuloRestaurante = criarElementoLigfood("label", "", "Restaurante");
+    rotuloRestaurante.style.fontWeight = "700";
+    const restaurante = criarElementoLigfood("select", "");
+    restaurante.required = true;
+    restaurante.style.cssText = "width:100%;min-height:46px;padding:10px;border:1px solid #cbd8ce;border-radius:9px;font-size:16px;background:#fff;";
+    const rotuloBairro = criarElementoLigfood("label", "", "Bairro");
+    rotuloBairro.style.fontWeight = "700";
+    const bairro = criarElementoLigfood("input", "");
+    bairro.type = "text";
+    bairro.required = true;
+    bairro.maxLength = 120;
+    bairro.placeholder = "Ex.: Jardim das Flores";
+    bairro.style.cssText = "width:100%;min-height:46px;box-sizing:border-box;padding:10px;border:1px solid #cbd8ce;border-radius:9px;font-size:16px;";
+    const rotuloTaxa = criarElementoLigfood("label", "", "Taxa de entrega (R$)");
+    rotuloTaxa.style.fontWeight = "700";
+    const taxa = criarElementoLigfood("input", "");
+    taxa.type = "number";
+    taxa.min = "0";
+    taxa.step = "0.01";
+    taxa.required = true;
+    taxa.placeholder = "Ex.: 5,00";
+    taxa.style.cssText = "width:100%;min-height:46px;box-sizing:border-box;padding:10px;border:1px solid #cbd8ce;border-radius:9px;font-size:16px;";
+    const botaoSalvar = criarElementoLigfood("button", "botao-principal", "Salvar taxa do bairro");
+    botaoSalvar.type = "submit";
+    botaoSalvar.style.cssText = "min-height:48px;font-size:16px;";
+    const mensagem = criarElementoLigfood("p", "");
+    mensagem.setAttribute("role", "status");
+    mensagem.style.cssText = "margin:0;line-height:1.5;font-weight:700;";
+    formulario.append(rotuloRestaurante, restaurante, rotuloBairro, bairro, rotuloTaxa, taxa, botaoSalvar, mensagem);
+
+    const tituloLista = criarElementoLigfood("h3", "", "Taxas cadastradas");
+    tituloLista.style.cssText = "margin:22px 0 10px;color:#126b36;";
+    const lista = criarElementoLigfood("div", "");
+    lista.style.cssText = "display:grid;gap:10px;";
+
+    let restaurantesCarregados = [];
+    let taxaEmEdicao = null;
+
+    async function carregarRestaurantes() {
+      const banco = obterBancoLigfood();
+      if (!banco) throw new Error("Conexão com o banco não encontrada.");
+      const { data, error } = await banco.from("restaurantes").select("id,nome,ativo").order("nome");
+      if (error) throw error;
+      restaurantesCarregados = data || [];
+      restaurante.innerHTML = '<option value="">Selecione um restaurante</option>';
+      restaurantesCarregados.forEach(item => {
+        const opcao = document.createElement("option");
+        opcao.value = String(item.id);
+        opcao.textContent = item.nome + (item.ativo ? "" : " (inativo)");
+        restaurante.appendChild(opcao);
+      });
+    }
+
+    async function carregarTaxas() {
+      const banco = obterBancoLigfood();
+      if (!banco) return;
+      lista.innerHTML = "";
+      const carregando = criarElementoLigfood("p", "", "Carregando taxas...");
+      lista.appendChild(carregando);
+      const { data, error } = await banco
+        .from("ligfood_taxas_entrega_bairro")
+        .select("id,restaurante_id,bairro,taxa,ativo")
+        .order("bairro", { ascending: true });
+      if (error) throw error;
+      lista.innerHTML = "";
+      if (!data || !data.length) {
+        lista.appendChild(criarElementoLigfood("p", "", "Nenhuma taxa cadastrada ainda."));
+        return;
+      }
+      data.forEach(item => {
+        const nomeRestaurante = restaurantesCarregados.find(r => String(r.id) === String(item.restaurante_id))?.nome || "Restaurante";
+        const cartao = criarElementoLigfood("section", "");
+        cartao.style.cssText = "padding:13px;border:1px solid #dce8df;border-radius:12px;background:#fff;display:grid;gap:8px;";
+        const resumo = criarElementoLigfood("strong", "", nomeRestaurante + " — " + item.bairro);
+        resumo.style.color = "#245c36";
+        const valor = criarElementoLigfood("span", "", dinheiroLigfood(item.taxa) + (item.ativo ? " • Ativa" : " • Inativa"));
+        const acoes = criarElementoLigfood("div", "");
+        acoes.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;";
+        const editar = criarElementoLigfood("button", "botao-secundario", "Editar");
+        editar.type = "button";
+        editar.addEventListener("click", () => {
+          taxaEmEdicao = item.id;
+          restaurante.value = String(item.restaurante_id);
+          bairro.value = item.bairro;
+          taxa.value = Number(item.taxa).toFixed(2);
+          botaoSalvar.textContent = "Atualizar taxa";
+          mensagem.textContent = "Editando: " + nomeRestaurante + " — " + item.bairro;
+          formulario.scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+        const alternar = criarElementoLigfood("button", "botao-secundario", item.ativo ? "Desativar" : "Ativar");
+        alternar.type = "button";
+        alternar.addEventListener("click", async () => {
+          alternar.disabled = true;
+          const { error: erroAtualizar } = await banco.from("ligfood_taxas_entrega_bairro").update({ ativo: !item.ativo }).eq("id", item.id);
+          if (erroAtualizar) {
+            mensagem.textContent = "Não foi possível alterar o status: " + erroAtualizar.message;
+            alternar.disabled = false;
+            return;
+          }
+          await carregarTaxas();
+        });
+        acoes.append(editar, alternar);
+        cartao.append(resumo, valor, acoes);
+        lista.appendChild(cartao);
+      });
+    }
+
+    formulario.addEventListener("submit", async evento => {
+      evento.preventDefault();
+      const banco = obterBancoLigfood();
+      const restauranteId = Number(restaurante.value);
+      const nomeBairro = bairro.value.trim();
+      const valorTaxa = Number(taxa.value);
+      if (!restauranteId || nomeBairro.length < 2 || !Number.isFinite(valorTaxa) || valorTaxa < 0) {
+        mensagem.textContent = "Confira restaurante, bairro e valor da taxa.";
+        mensagem.style.color = "#b42318";
+        return;
+      }
+      botaoSalvar.disabled = true;
+      mensagem.style.color = "#245c36";
+      mensagem.textContent = "Salvando...";
+      const dados = { restaurante_id: restauranteId, bairro: nomeBairro, taxa: valorTaxa, ativo: true };
+      let resultado;
+      if (taxaEmEdicao) {
+        resultado = await banco.from("ligfood_taxas_entrega_bairro").update(dados).eq("id", taxaEmEdicao);
+      } else {
+        const { data: existentes, error: erroBusca } = await banco
+          .from("ligfood_taxas_entrega_bairro")
+          .select("id,bairro")
+          .eq("restaurante_id", restauranteId);
+        if (erroBusca) {
+          resultado = { error: erroBusca };
+        } else {
+          const existente = (existentes || []).find(item =>
+            normalizarCategoriaLigfood(item.bairro) === normalizarCategoriaLigfood(nomeBairro)
+          );
+          resultado = existente
+            ? await banco.from("ligfood_taxas_entrega_bairro").update(dados).eq("id", existente.id)
+            : await banco.from("ligfood_taxas_entrega_bairro").insert(dados);
+        }
+      }
+      if (resultado.error) {
+        mensagem.textContent = "Erro ao salvar: " + resultado.error.message;
+        mensagem.style.color = "#b42318";
+      } else {
+        mensagem.textContent = "Taxa salva com sucesso.";
+        mensagem.style.color = "#168a45";
+        taxaEmEdicao = null;
+        bairro.value = "";
+        taxa.value = "";
+        botaoSalvar.textContent = "Salvar taxa do bairro";
+        await carregarTaxas();
+      }
+      botaoSalvar.disabled = false;
+    });
+
+    area.append(voltar, titulo, descricao, aviso, formulario, tituloLista, lista);
+    (async () => {
+      try {
+        await carregarRestaurantes();
+        await carregarTaxas();
+      } catch (erro) {
+        mensagem.textContent = "Não foi possível carregar os dados: " + erro.message;
+        mensagem.style.color = "#b42318";
+        lista.innerHTML = "";
+      }
+    })();
+  }
+
+  prepararPainelTaxasBairro(areaTaxasBairro);
 
   // Indicações — painel visual próprio, ainda sem operações conectadas.
   function prepararPainelIndicacoes(area) {
@@ -3168,7 +3359,8 @@ function prepararMenuMasterLigfood() {
   painel.insertBefore(areaFinanceiro, areaVisaoGeral.nextSibling);
   painel.insertBefore(areaFundoCentral, areaFinanceiro.nextSibling);
   painel.insertBefore(areaCampanhas, areaFundoCentral.nextSibling);
-  painel.insertBefore(areaIndicacoes, areaCampanhas.nextSibling);
+  painel.insertBefore(areaTaxasBairro, areaCampanhas.nextSibling);
+  painel.insertBefore(areaIndicacoes, areaTaxasBairro.nextSibling);
   painel.insertBefore(areaCarteiras, areaIndicacoes.nextSibling);
 
   // INÍCIO — MAPA AO VIVO DOS ENTREGADORES
@@ -3436,7 +3628,7 @@ function prepararMenuMasterLigfood() {
   // FIM — MAPA AO VIVO DOS ENTREGADORES
 
   function ocultarTodasAreasMaster() {
-    [areaPedidos, areaRestaurantes, areaEntregadores, areaMapaEntregadores, areaVisaoGeral, areaFinanceiro, areaFundoCentral, areaCampanhas, areaIndicacoes, areaCarteiras]
+    [areaPedidos, areaRestaurantes, areaEntregadores, areaMapaEntregadores, areaVisaoGeral, areaFinanceiro, areaFundoCentral, areaCampanhas, areaTaxasBairro, areaIndicacoes, areaCarteiras]
       .forEach(area => area.style.display = "none");
   }
   function mostrarMenu() {
@@ -3506,6 +3698,13 @@ function prepararMenuMasterLigfood() {
     areaCampanhas.style.display = "block";
     pararAtualizacaoMapaMaster();
   }
+  function mostrarTaxasBairro() {
+    salvarSecao("taxas-bairro");
+    menu.style.display = "none";
+    ocultarTodasAreasMaster();
+    areaTaxasBairro.style.display = "block";
+    pararAtualizacaoMapaMaster();
+  }
   function mostrarIndicacoes() {
     salvarSecao("indicacoes");
     menu.style.display = "none";
@@ -3530,6 +3729,7 @@ function prepararMenuMasterLigfood() {
   botaoFinanceiro.addEventListener("click", mostrarFinanceiro);
   botaoFundoCentral.addEventListener("click", mostrarFundoCentral);
   botaoCampanhas.addEventListener("click", mostrarCampanhas);
+  botaoTaxasBairro.addEventListener("click", mostrarTaxasBairro);
   botaoIndicacoes.addEventListener("click", mostrarIndicacoes);
   botaoCarteiras.addEventListener("click", mostrarCarteiras);
   botaoVoltarVisaoGeral.addEventListener("click", mostrarMenu);
@@ -3554,6 +3754,8 @@ function prepararMenuMasterLigfood() {
     mostrarFundoCentral();
   } else if (secaoSalva === "campanhas") {
     mostrarCampanhas();
+  } else if (secaoSalva === "taxas-bairro") {
+    mostrarTaxasBairro();
   } else if (secaoSalva === "indicacoes") {
     mostrarIndicacoes();
   } else if (secaoSalva === "carteiras") {
