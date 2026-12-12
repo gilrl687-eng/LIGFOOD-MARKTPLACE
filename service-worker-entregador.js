@@ -1,5 +1,5 @@
 /* LIGFOOD ENTREGADOR — Service Worker exclusivo do aplicativo */
-const CACHE_ENTREGADOR = "ligfood-entregador-shell-v1";
+const CACHE_ENTREGADOR = "ligfood-entregador-shell-v2";
 const URL_ENTREGADOR = new URL("./entregador.html", self.registration.scope).href;
 
 self.addEventListener("install", evento => {
