@@ -480,7 +480,8 @@
     .oferta-mapa-overlay[hidden]{display:none!important}
     .oferta-mapa-overlay .rota-oferta{position:relative;z-index:2;flex:1;min-height:0;overflow-y:auto;margin:0;padding:max(14px,env(safe-area-inset-top)) 12px 112px;background:transparent;border:0;border-radius:0;box-shadow:none;pointer-events:none}
     .oferta-mapa-overlay .rota-oferta>*{pointer-events:auto}
-    .oferta-mapa-overlay>.rota-oferta-mapa{position:absolute!important;inset:0!important;z-index:0!important;width:100%!important;height:100%!important;min-height:100vh!important;min-height:100dvh!important;margin:0!important;border-radius:0!important;display:block!important;visibility:visible!important}
+    .oferta-mapa-overlay>.rota-oferta-mapa{position:absolute!important;inset:0!important;z-index:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;min-height:100vh!important;min-height:100dvh!important;margin:0!important;border-radius:0!important;display:block!important;visibility:visible!important}
+    .oferta-mapa-overlay>.rota-oferta-mapa.leaflet-container{width:100vw!important;height:100vh!important;height:100dvh!important}
     .oferta-mapa-overlay .rota-oferta>:not(.rota-oferta-mapa){position:relative;z-index:1;background:#ffffffed;border:1px solid #dce7dc;border-radius:11px;padding:9px 11px;margin:0 0 7px;box-shadow:0 3px 12px #183d2418}
     .oferta-mapa-overlay .rota-oferta-titulo{font-size:14px;margin:0 0 7px;color:#145b30}
     .oferta-mapa-overlay .rota-oferta-status{font-size:11px}
@@ -1487,8 +1488,9 @@
         mapaElemento.style.width = "100%";
         mapaElemento.style.height = "100%";
         if (painel._ligfoodOverlay) painel._ligfoodOverlay.hidden = false;
-        // Espera o navegador pintar a camada de tela cheia antes de criar o Leaflet.
-        await new Promise(resolve => requestAnimationFrame(resolve));
+        // O overlay já está anexado e visível. Inicializa o mapa imediatamente,
+        // sem aguardar requestAnimationFrame, que pode ficar suspenso em alguns celulares.
+        statusRota.textContent = "Abrindo o mapa das ruas...";
         if (!window.L || typeof L.map !== "function") {
           throw new Error("O componente do mapa não carregou. Verifique a conexão e atualize a tela.");
         }
