@@ -847,9 +847,76 @@ async function atualizarVisualizacaoDadosEntregaLigfood(formulario) {
 
 // DEPOIS DO LOGIN, VOLTAR DIRETAMENTE À FINALIZAÇÃO.
 // O CLIENTE NÃO PRECISA PROCURAR O BOTÃO NOVAMENTE.
+function mostrarBoasVindasCarrinhoVazioLigfood() {
+  const anterior = document.getElementById("boasVindasCarrinhoVazioLigfood");
+  if (anterior) anterior.remove();
+
+  const aviso = document.createElement("div");
+  aviso.id = "boasVindasCarrinhoVazioLigfood";
+  aviso.setAttribute("role", "status");
+  aviso.setAttribute("aria-live", "polite");
+  Object.assign(aviso.style, {
+    position: "fixed",
+    top: "18px",
+    left: "50%",
+    transform: "translateX(-50%)",
+    width: "calc(100% - 32px)",
+    maxWidth: "420px",
+    boxSizing: "border-box",
+    padding: "18px 20px",
+    background: "#ffffff",
+    color: "#173b27",
+    border: "1px solid #dceee2",
+    borderLeft: "5px solid #168a45",
+    borderRadius: "16px",
+    boxShadow: "0 8px 28px rgba(0,0,0,0.16)",
+    zIndex: "99999",
+    fontFamily: "inherit"
+  });
+
+  const titulo = document.createElement("div");
+  titulo.textContent = "Que bom ter você por aqui! 🧡";
+  Object.assign(titulo.style, {
+    fontSize: "16px",
+    fontWeight: "700",
+    marginBottom: "6px"
+  });
+
+  const mensagem = document.createElement("div");
+  mensagem.textContent = "Explore nossos restaurantes e escolha seus favoritos. Seu próximo pedido começa aqui!";
+  Object.assign(mensagem.style, {
+    fontSize: "14px",
+    lineHeight: "1.5",
+    color: "#52665a"
+  });
+
+  const fechar = document.createElement("button");
+  fechar.type = "button";
+  fechar.textContent = "Entendi";
+  Object.assign(fechar.style, {
+    display: "block",
+    marginTop: "12px",
+    marginLeft: "auto",
+    border: "0",
+    borderRadius: "20px",
+    padding: "8px 16px",
+    background: "#168a45",
+    color: "#ffffff",
+    fontWeight: "600",
+    cursor: "pointer"
+  });
+  fechar.addEventListener("click", () => aviso.remove());
+
+  aviso.append(titulo, mensagem, fechar);
+  document.body.appendChild(aviso);
+  window.setTimeout(() => aviso.remove(), 7000);
+}
+
+// DEPOIS DO LOGIN, VOLTAR DIRETAMENTE À FINALIZAÇÃO.
+// O CLIENTE NÃO PRECISA PROCURAR O BOTÃO NOVAMENTE.
 async function continuarCheckoutLigfood() {
   if (!window.carrinhoLigfood || !window.carrinhoLigfood.length) {
-    alert("Seu carrinho está vazio. Escolha os produtos novamente.");
+    mostrarBoasVindasCarrinhoVazioLigfood();
     return;
   }
 
