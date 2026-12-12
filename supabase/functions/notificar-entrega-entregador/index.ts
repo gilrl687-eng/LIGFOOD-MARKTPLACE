@@ -8,17 +8,25 @@ const SERVICE_ROLE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const VAPID_PUBLIC_KEY = Deno.env.get("VAPID_PUBLIC_KEY")!;
 const VAPID_PRIVATE_KEY = Deno.env.get("VAPID_PRIVATE_KEY")!;
 const VAPID_SUBJECT = Deno.env.get("VAPID_SUBJECT") || "mailto:suporte@ligfood.com.br";
-const WEBHOOK_SECRET = Deno.env.get("LIGFOOD_ENTREGADOR_WEBHOOK_SECRET")!;
+const WEBHOOK_SECRET = Deno.env.get("LIGFOOD_ENTREGADOR_WEBHOOK_SECRET") || "";
 const supabase = createClient(SUPABASE_URL, SERVICE_ROLE);
 
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return new Response("Método não permitido", { status: 405 });
-  const secretConfigurado = (WEBHOOK_SECRET || "").trim();
-  const secretRecebido = (req.headers.get("x-ligfood-entregador-secret") || "").trim();
+
+  // Aceita a credencial no cabeçalho personalizado usado pelo Database Webhook
+  // ou no formato Bearer, sem remover a autenticação.
+  const secretConfigurado = WEBHOOK_SECRET.trim();
+  const secretPersonalizado = (req.headers.get("x-ligfood-entregador-secret") || "").trim();
+  const autorizacao = (req.headers.get("authorization") || "").trim();
+  const secretBearer = autorizacao.replace(/^Bearer\s+/i, "").trim();
+  const secretRecebido = secretPersonalizado || secretBearer;
+
   if (!secretConfigurado || !secretRecebido || secretRecebido !== secretConfigurado) {
     console.error("WEBHOOK_AUTH_DIAGNOSTIC", {
       secretConfigurado: Boolean(secretConfigurado),
-      headerRecebido: Boolean(secretRecebido),
+      headerPersonalizadoRecebido: Boolean(secretPersonalizado),
+      bearerRecebido: Boolean(secretBearer),
       correspondem: Boolean(secretConfigurado && secretRecebido && secretRecebido === secretConfigurado)
     });
     return new Response("Não autorizado", { status: 401 });
