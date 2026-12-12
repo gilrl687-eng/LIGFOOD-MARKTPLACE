@@ -2166,6 +2166,18 @@
     el("form-login").addEventListener("submit", async function(evento) {
       evento.preventDefault();
       if (processando) return;
+      // Guarda e-mail e senha imediatamente, antes de qualquer espera de áudio
+      // que possa tirar o foco dos campos em alguns celulares.
+      const emailLogin = el("login-email").value.trim();
+      const senhaLogin = el("login-senha").value;
+      if (!emailLogin || !senhaLogin) {
+        mostrarMensagem("Informe seu e-mail e sua senha para continuar.", "erro");
+        return;
+      }
+      processando = true;
+      const botao = el("botao-login");
+      botao.disabled = true;
+      botao.textContent = "ENTRANDO...";
       // Verifica e tenta liberar o áudio ainda durante o toque do botão ENTRAR.
       const estadoSomLogin = el("estado-som-login");
       somEntregadorAtivo = false;
@@ -2202,15 +2214,11 @@
         console.warn("Áudio automático indisponível:", erro);
         if (estadoSomLogin) estadoSomLogin.textContent = "Não foi possível liberar o som automático neste aparelho.";
       }
-      processando = true;
-      const botao = el("botao-login");
-      botao.disabled = true;
-      botao.textContent = "ENTRANDO...";
       mostrarMensagem("Validando seus dados...", "");
       try {
         const { error } = await bancoEntregador.auth.signInWithPassword({
-          email: el("login-email").value.trim(),
-          password: el("login-senha").value
+          email: emailLogin,
+          password: senhaLogin
         });
         if (error) throw error;
         const { data } = await bancoEntregador.auth.getSession();
