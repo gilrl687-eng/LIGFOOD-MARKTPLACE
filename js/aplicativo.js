@@ -15,6 +15,22 @@
 window.carrinhoLigfood = window.carrinhoLigfood || [];
 window.carrinhoAbertoLigfood = false;
 
+// INDICADOR APENAS VISUAL: nunca concede acesso ao Master.
+// A autorização real continua sendo confirmada no Supabase.
+function atualizarIndicadorVisualMasterLigfood(ativo) {
+  try {
+    if (ativo) {
+      localStorage.setItem("ligfood-master-ui", "1");
+    } else {
+      localStorage.removeItem("ligfood-master-ui");
+    }
+  } catch (erro) {
+    console.warn("LIGFOOD: não foi possível atualizar o indicador visual Master.", erro);
+  }
+
+  document.documentElement.classList.remove("ligfood-master-verificando");
+}
+
 const FRETE_LIGFOOD = 5.00;
 const EMAIL_MASTER_LIGFOOD = "gilrl218@gmail.com";
 const INTERVALO_PEDIDOS_LIGFOOD = 5000;
@@ -2134,6 +2150,12 @@ function mostrarPainelMasterLigfood(autorizado) {
 
   document.body.classList.toggle("master-aberto", autorizado);
 
+  if (autorizado) {
+    atualizarIndicadorVisualMasterLigfood(true);
+  } else {
+    atualizarBarraCarrinhoLigfood();
+  }
+
   // Não abrir a tela de login Master automaticamente.
   // O login só é exibido pelo link "Área Master" do menu.
   if (autorizado) {
@@ -2157,7 +2179,11 @@ function mostrarPainelMasterLigfood(autorizado) {
 
 async function restaurarSessaoMasterLigfood() {
   const banco = obterBancoLigfood();
-  if (!banco) return;
+  if (!banco) {
+    atualizarIndicadorVisualMasterLigfood(false);
+    mostrarPainelMasterLigfood(false);
+    return;
+  }
 
   try {
     const { data, error } = await banco.auth.getSession();
@@ -2179,10 +2205,12 @@ async function restaurarSessaoMasterLigfood() {
         });
       });
     } else {
+      atualizarIndicadorVisualMasterLigfood(false);
       mostrarPainelMasterLigfood(false);
     }
   } catch (erro) {
     console.error("Erro ao restaurar sessão Master:", erro);
+    atualizarIndicadorVisualMasterLigfood(false);
     mostrarPainelMasterLigfood(false);
   }
 }
@@ -2216,7 +2244,7 @@ function iniciarLoginMasterLigfood() {
       const autorizado = await verificarMasterLigfood(data.user);
 
       if (!autorizado) {
-        await banco.auth.signOut();
+        await banco.auth.signOut({ scope: "local" });
         mostrarPainelMasterLigfood(false);
         document.body.classList.add("master-login-aberto");
         informarMasterLigfood(
@@ -2245,6 +2273,15 @@ function iniciarLoginMasterLigfood() {
   document.getElementById("master-senha")?.addEventListener("keydown", evento => {
     if (evento.key === "Enter") botao.click();
   });
+
+  banco.auth.onAuthStateChange((evento, sessao) => {
+    if (evento === "SIGNED_OUT" || (!sessao && evento === "TOKEN_REFRESHED")) {
+      atualizarIndicadorVisualMasterLigfood(false);
+      if (document.body.classList.contains("master-aberto")) {
+        mostrarPainelMasterLigfood(false);
+      }
+    }
+  });
 }
 
 async function sairMasterLigfood() {
@@ -2254,13 +2291,14 @@ async function sairMasterLigfood() {
   pararAtualizacaoPedidosLigfood();
 
   if (banco) {
-    const { error } = await banco.auth.signOut();
+    const { error } = await banco.auth.signOut({ scope: "local" });
 
     if (error) {
       console.error("Erro ao sair:", error);
     }
   }
 
+  atualizarIndicadorVisualMasterLigfood(false);
   mostrarPainelMasterLigfood(false);
   document.body.classList.remove("master-login-aberto");
   // Voltar diretamente à página principal, sem abrir a sessão do cliente.
