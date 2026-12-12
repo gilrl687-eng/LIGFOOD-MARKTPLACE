@@ -561,30 +561,16 @@
         <p id="estado-som-entregador" style="margin:9px 0 0;color:#53645a;line-height:1.5;font-size:.82rem">Toque uma vez para liberar o som neste aparelho. Depois, os alertas tocarão automaticamente nos novos pedidos.</p>
       </section>
 
-      <details class="painel-recolhivel">
-        <summary><span>📊 Meu desempenho</span><small>Resumo das suas entregas</small></summary>
-        <section class="grade-indicadores" aria-label="Resumo das entregas">
-        <article class="indicador">
-          <div class="indicador-topo"><span>Pedidos atribuídos</span><span class="indicador-icone">📦</span></div>
-          <div id="total-pedidos" class="indicador-numero">0</div>
-          <div class="indicador-legenda">Na sua lista de entregas</div>
-        </article>
-        <article class="indicador">
-          <div class="indicador-topo"><span>Entregues hoje</span><span class="indicador-icone">🏁</span></div>
-          <div id="entregues-hoje" class="indicador-numero">0</div>
-          <div class="indicador-legenda">Concluídos no dia de hoje</div>
-        </article>
-        <article class="indicador">
-          <div class="indicador-topo"><span>Em andamento</span><span class="indicador-icone">🛣️</span></div>
-          <div id="em-andamento" class="indicador-numero">0</div>
-          <div class="indicador-legenda">Aguardando conclusão</div>
-        </article>
-        </section>
-      </details>
+      <!-- Elementos internos mantidos para atualização dos indicadores pelo JavaScript, sem exibição na tela. -->
+      <div hidden aria-hidden="true">
+        <span id="total-pedidos">0</span>
+        <span id="entregues-hoje">0</span>
+        <span id="em-andamento">0</span>
+      </div>
 
 <nav class="navegacao-entregas" aria-label="Visualização das entregas">
         <button id="aba-atual" class="aba-entregas ativa" type="button">🛵 EM ANDAMENTO</button>
-        <button id="aba-dia" class="aba-entregas" type="button">📍 ENTREGAS DO DIA</button>
+        <button id="aba-dia" class="aba-entregas" type="button">👤 MEUS DADOS</button>
         <button id="aba-historico" class="aba-entregas" type="button">📚 TODAS</button>
       </nav>
 
@@ -632,14 +618,12 @@
         <button id="botao-disponibilidade" class="botao-disp off" type="button">FICAR DISPONÍVEL</button>
       </section>
 
-      <details class="painel-recolhivel painel-meus-dados">
-        <summary><span>👤 Meus dados</span><small>Informações do seu cadastro</small></summary>
-        <div class="dados-entregador">
-          <p><strong>Nome:</strong> <span id="perfil-nome">—</span></p>
-          <p><strong>E-mail:</strong> <span id="perfil-email">—</span></p>
-          <p><strong>Telefone:</strong> <span id="perfil-telefone">—</span></p>
-        </div>
-      </details>
+      <!-- Campos internos mantidos para evitar interromper a atualização do cadastro pelo JavaScript. -->
+      <div hidden aria-hidden="true">
+        <span id="perfil-nome">—</span>
+        <span id="perfil-email">—</span>
+        <span id="perfil-telefone">—</span>
+      </div>
       <footer class="rodape">LIGFOOD Marketplace · Sua dedicação movimenta a cidade.</footer>
     </main>
   </div>
