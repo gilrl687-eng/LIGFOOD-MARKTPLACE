@@ -20,7 +20,8 @@ Deno.serve(async (req: Request) => {
   const secretPersonalizado = (req.headers.get("x-ligfood-entregador-secret") || "").trim();
   const autorizacao = (req.headers.get("authorization") || "").trim();
   const secretBearer = autorizacao.replace(/^Bearer\s+/i, "").trim();
-  const credenciaisRecebidas = [secretPersonalizado, secretBearer].filter(Boolean);
+  const secretUrl = (new URL(req.url).searchParams.get("x-ligfood-entregador-secret") || "").trim();
+  const credenciaisRecebidas = [secretPersonalizado, secretBearer, secretUrl].filter(Boolean);
   const autenticado = Boolean(secretConfigurado && credenciaisRecebidas.includes(secretConfigurado));
 
   if (!autenticado) {
@@ -28,6 +29,7 @@ Deno.serve(async (req: Request) => {
       secretConfigurado: Boolean(secretConfigurado),
       headerPersonalizadoRecebido: Boolean(secretPersonalizado),
       bearerRecebido: Boolean(secretBearer),
+      parametroUrlRecebido: Boolean(secretUrl),
       credencialCorrespondente: false
     });
     return new Response("Não autorizado", { status: 401 });
