@@ -2878,7 +2878,20 @@ function prepararMenuMasterLigfood() {
       if (taxaEmEdicao) {
         resultado = await banco.from("ligfood_taxas_entrega_bairro").update(dados).eq("id", taxaEmEdicao);
       } else {
-        resultado = await banco.from("ligfood_taxas_entrega_bairro").upsert(dados, { onConflict: "restaurante_id,bairro" });
+        const { data: existentes, error: erroBusca } = await banco
+          .from("ligfood_taxas_entrega_bairro")
+          .select("id,bairro")
+          .eq("restaurante_id", restauranteId);
+        if (erroBusca) {
+          resultado = { error: erroBusca };
+        } else {
+          const existente = (existentes || []).find(item =>
+            normalizarCategoriaLigfood(item.bairro) === normalizarCategoriaLigfood(nomeBairro)
+          );
+          resultado = existente
+            ? await banco.from("ligfood_taxas_entrega_bairro").update(dados).eq("id", existente.id)
+            : await banco.from("ligfood_taxas_entrega_bairro").insert(dados);
+        }
       }
       if (resultado.error) {
         mensagem.textContent = "Erro ao salvar: " + resultado.error.message;
