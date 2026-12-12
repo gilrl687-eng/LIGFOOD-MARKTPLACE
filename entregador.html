@@ -1968,6 +1968,20 @@
           respostaAceite.textContent = "✓ Entrega aceita por você.";
           cartao.appendChild(respostaAceite);
 
+          // Abre a navegação externa até o endereço do cliente, sem alterar o mapa interno.
+          if (pedido.endereco_entrega) {
+            const botaoNavegacao = document.createElement("button");
+            botaoNavegacao.type = "button";
+            botaoNavegacao.className = "botao-status";
+            botaoNavegacao.textContent = "🧭 INICIAR NAVEGAÇÃO";
+            botaoNavegacao.addEventListener("click", function() {
+              const destino = encodeURIComponent(pedido.endereco_entrega);
+              const url = "https://www.google.com/maps/dir/?api=1&destination=" + destino + "&travelmode=driving&dir_action=navigate";
+              window.open(url, "_blank");
+            });
+            cartao.appendChild(botaoNavegacao);
+          }
+
           const etapa = pedido.etapa_entrega || "aguardando_entregador";
           const acoes = document.createElement("div");
           acoes.className = "acoes-pedido";
