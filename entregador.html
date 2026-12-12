@@ -418,6 +418,8 @@
     .principal > #pagina-historico{order:7}
     .principal > .painel-meus-dados{order:8}
     .principal > .rodape{order:9}
+    /* Durante uma oferta pendente, a disponibilidade fica abaixo do pedido e do mapa. */
+    .principal.ligfood-oferta-aberta > .painel-disponibilidade{order:5;margin:16px 0 17px;}
     .painel-recolhivel{
       border-radius:16px;
       border-color:#dce8df;
@@ -1450,6 +1452,9 @@
       const pedidoEmAcao = aceitosEmAndamento.length
         ? [aceitosEmAndamento[0]]
         : disponiveis;
+      // Só desloca a disponibilidade para baixo enquanto existe oferta aguardando aceite.
+      const principalEntregador = document.querySelector(".principal");
+      if (principalEntregador) principalEntregador.classList.toggle("ligfood-oferta-aberta", !aceitosEmAndamento.length && disponiveis.length > 0);
 
       const concluidosHoje = pedidosAtuais
         .filter(p => p.status === "delivered" && p.criado_em && mesmaData(new Date(p.criado_em), hoje))
@@ -1569,7 +1574,9 @@
         mapaElemento.hidden = false;
         mapaElemento.style.display = "block";
         mapaElemento.style.width = "100%";
-        mapaElemento.style.height = "250px";
+        mapaElemento.style.height = "38vh";
+        mapaElemento.style.minHeight = "280px";
+        mapaElemento.style.maxHeight = "380px";
         // O mapa fica dentro do cartão da oferta na tela normal do aplicativo.
         // sem aguardar requestAnimationFrame, que pode ficar suspenso em alguns celulares.
         statusRota.textContent = "Abrindo o mapa das ruas...";
@@ -1697,7 +1704,9 @@
         // Mantém o mapa na tela normal, dentro do cartão da oferta.
         mapaElemento.hidden = false;
         mapaElemento.style.display = "block";
-        mapaElemento.style.height = "250px";
+        mapaElemento.style.height = "38vh";
+        mapaElemento.style.minHeight = "280px";
+        mapaElemento.style.maxHeight = "380px";
         setTimeout(function() {
           mapa.invalidateSize(true);
           mapa.fitBounds(todosPontos, { padding: [20, 20] });
@@ -1916,7 +1925,8 @@
             }
           });
           painelRota.append(tituloRota, botaoRota, statusRota, metricasRota, mapaRota, botaoAbrirMapa, avisoRota);
-          cartao.appendChild(painelRota);
+          // Na oferta pendente, o mapa aparece antes do cabeçalho/código e do progresso.
+          cartao.insertBefore(painelRota, cartao.firstChild);
           cartao.appendChild(botaoFecharMapa);
           const acoesAceite = document.createElement("div");
           acoesAceite.className = "acoes-pedido oferta-mapa-acoes";
