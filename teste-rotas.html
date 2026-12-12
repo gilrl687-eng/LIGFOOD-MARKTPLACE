@@ -47,14 +47,14 @@
     <p id="mapaLink"></p>
     <div class="oferta-previa"><div class="oferta-topo">PRÉVIA DO CARTÃO DE OFERTA · TESTE</div><div class="oferta-valor">R$ 5,00</div><div class="oferta-detalhe">Valor demonstrativo para uma entrega individual, conforme a regra atual do LIGFOOD. A distância, o tempo e o mapa acima ajudam o entregador a avaliar a oferta antes de aceitar.</div><button id="simularAceite" class="oferta-botao" type="button">SIMULAR ACEITE</button><p id="estadoAceite" class="oferta-estado" aria-live="polite"></p></div>
     <div id="mapa" role="img" aria-label="Mapa com a rota entre restaurante e cliente"></div>
-    <div class="aviso">TESTE INICIAL: o serviço público calcula uma estimativa usando perfil de carro. Não representa ainda uma rota específica para motocicleta e não considera o trânsito em tempo real. Não use este número como promessa de horário ao cliente.</div>
+    <div class="aviso">TESTE EXPERIMENTAL: o cálculo usa o perfil motorcycle do Valhalla com dados do OpenStreetMap. Esse perfil ainda é beta e a estimativa não considera trânsito em tempo real, condições da via ou velocidade real do entregador. Não use o tempo como promessa ao cliente.</div>
   </section>
   <section class="card">
     <strong>O que estamos verificando</strong>
     <p class="muted">1. Se os dois endereços são encontrados no mapa.<br>2. Se a rota pelas ruas é calculada.<br>3. Se a distância e o tempo aparecem corretamente.</p>
     <p class="muted">Este teste não altera pedidos, disponibilidade, alertas sonoros ou a tela oficial do entregador.</p>
   </section>
-  <p class="atrib">Mapa e dados cartográficos © OpenStreetMap contributors · Roteamento OSRM</p>
+  <p class="atrib">Mapa e dados cartográficos © OpenStreetMap contributors · Rotas Valhalla (perfil motorcycle experimental)</p>
 </main>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script>
@@ -126,8 +126,8 @@
       mensagem.textContent="Endereços encontrados. Calculando o caminho pelas ruas...";
       const pedidoRota = {
         locations:[{lat:origem.lat,lon:origem.lon},{lat:destino.lat,lon:destino.lon}],
-        costing:"motor_scooter",
-        costing_options:{motor_scooter:{top_speed:80}},
+        costing:"motorcycle",
+        costing_options:{motorcycle:{top_speed:100,use_highways:0.35,use_trails:0}},
         units:"kilometers",
         language:"pt-BR",
         directions_options:{units:"kilometers"}
