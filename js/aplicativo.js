@@ -2434,6 +2434,10 @@ function prepararMenuMasterLigfood() {
 
   // Botão para retornar à central principal do Master.
   areaRestaurantes.appendChild(botaoVoltarRestaurantes);
+  // ORGANIZADOR DE POSIÇÃO DA VITRINE — somente no painel Master.
+  const organizadorRestaurantes = prepararOrganizadorRestaurantesMaster();
+  areaRestaurantes.appendChild(organizadorRestaurantes);
+
   if (listaRestaurantes) areaRestaurantes.appendChild(listaRestaurantes);
 
   // FORMULÁRIO DE CADASTRO DE ENTREGADOR
@@ -2933,6 +2937,7 @@ function prepararMenuMasterLigfood() {
     ocultarTodasAreasMaster();
     areaRestaurantes.style.display = "block";
     pararAtualizacaoMapaMaster();
+    carregarOrganizadorRestaurantesMaster();
     carregarRestaurantesAdminLigfood();
   }
   function mostrarEntregadores() {
@@ -5903,6 +5908,162 @@ async function excluirProdutoLigfood(id) {
    VERSÃO COM CARTÕES EXPANSÍVEIS
    INÍCIO
    ========================================================= */
+
+/* =========================================================
+   LIGFOOD — ORGANIZADOR DE POSIÇÃO DOS RESTAURANTES (MASTER)
+   ========================================================= */
+
+function prepararOrganizadorRestaurantesMaster() {
+  const secao = document.createElement("section");
+  secao.id = "organizador-restaurantes-master";
+  secao.style.cssText = "margin:18px 0;padding:16px;border:1px solid #cfe5d5;border-radius:14px;background:#f7fbf8;";
+
+  const titulo = document.createElement("h3");
+  titulo.textContent = "📋 ORGANIZAR RESTAURANTES";
+  titulo.style.cssText = "margin:0 0 6px;color:#126b36;";
+
+  const explicacao = document.createElement("p");
+  explicacao.textContent = "Veja todos os restaurantes na ordem atual. Escolha a nova posição e o LIGFOOD ajustará automaticamente os demais, sem posições repetidas.";
+  explicacao.style.cssText = "margin:0 0 14px;line-height:1.5;color:#475467;";
+
+  const busca = document.createElement("input");
+  busca.type = "search";
+  busca.id = "busca-organizador-restaurantes-master";
+  busca.placeholder = "🔎 Buscar restaurante pelo nome";
+  busca.setAttribute("aria-label", "Buscar restaurante pelo nome");
+  busca.style.cssText = "box-sizing:border-box;width:100%;min-height:46px;padding:11px 12px;margin:0 0 12px;border:1px solid #cbd5ce;border-radius:10px;background:#fff;font-size:16px;";
+
+  const aviso = document.createElement("p");
+  aviso.id = "aviso-organizador-restaurantes-master";
+  aviso.setAttribute("role", "status");
+  aviso.setAttribute("aria-live", "polite");
+  aviso.style.cssText = "margin:8px 0;color:#126b36;font-weight:600;";
+
+  const lista = document.createElement("div");
+  lista.id = "lista-organizador-restaurantes-master";
+
+  secao.append(titulo, explicacao, busca, aviso, lista);
+  busca.addEventListener("input", () => {
+    const termo = normalizarCategoriaLigfood(busca.value);
+    lista.querySelectorAll("[data-organizador-nome]").forEach(item => {
+      item.hidden = !normalizarCategoriaLigfood(item.dataset.organizadorNome).includes(termo);
+    });
+  });
+
+  return secao;
+}
+
+async function carregarOrganizadorRestaurantesMaster() {
+  const banco = obterBancoLigfood();
+  const lista = document.getElementById("lista-organizador-restaurantes-master");
+  const aviso = document.getElementById("aviso-organizador-restaurantes-master");
+  if (!banco || !lista || !aviso) return;
+
+  aviso.textContent = "Carregando a ordem dos restaurantes...";
+  aviso.style.color = "#126b36";
+  lista.replaceChildren();
+
+  try {
+    const { data: restaurantes, error } = await banco
+      .from("restaurantes")
+      .select("id,nome,ordem_exibicao,ativo")
+      .order("ordem_exibicao", { ascending: true, nullsFirst: false })
+      .order("nome", { ascending: true })
+      .order("id", { ascending: true });
+
+    if (error) throw error;
+
+    if (!restaurantes || restaurantes.length === 0) {
+      aviso.textContent = "Ainda não há restaurantes cadastrados.";
+      return;
+    }
+
+    aviso.textContent = restaurantes.length + " restaurante(s). A posição 1 aparece primeiro na vitrine.";
+    restaurantes.forEach((restaurante, indice) => {
+      const linha = document.createElement("article");
+      linha.dataset.organizadorNome = restaurante.nome || "";
+      linha.style.cssText = "display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px;margin:9px 0;border:1px solid #e1e9e3;border-radius:11px;background:#fff;";
+
+      const informacoes = document.createElement("div");
+      informacoes.style.cssText = "min-width:0;";
+
+      const nome = document.createElement("strong");
+      nome.textContent = (indice + 1) + ". " + (restaurante.nome || "Restaurante sem nome");
+      nome.style.cssText = "display:block;overflow-wrap:anywhere;color:#174d2b;";
+
+      const situacao = document.createElement("small");
+      situacao.textContent = restaurante.ativo ? "Ativo" : "Inativo";
+      situacao.style.cssText = "display:block;margin-top:4px;color:" + (restaurante.ativo ? "#168a45" : "#8a6d3b") + ";";
+
+      informacoes.append(nome, situacao);
+
+      const controles = document.createElement("div");
+      controles.style.cssText = "display:flex;gap:6px;align-items:center;";
+
+      const campo = document.createElement("input");
+      campo.type = "number";
+      campo.min = "1";
+      campo.max = String(restaurantes.length);
+      campo.step = "1";
+      campo.inputMode = "numeric";
+      campo.value = String(indice + 1);
+      campo.setAttribute("aria-label", "Nova posição para " + (restaurante.nome || "restaurante"));
+      campo.style.cssText = "box-sizing:border-box;width:62px;min-height:42px;padding:7px;border:1px solid #cbd5ce;border-radius:8px;text-align:center;font-size:16px;";
+
+      const botao = document.createElement("button");
+      botao.type = "button";
+      botao.textContent = "Mover";
+      botao.style.cssText = "min-height:42px;padding:8px 11px;border:0;border-radius:8px;background:#168a45;color:#fff;font-weight:700;";
+
+      botao.addEventListener("click", async () => {
+        const posicao = Number(campo.value);
+        if (!Number.isInteger(posicao) || posicao < 1 || posicao > restaurantes.length) {
+          aviso.textContent = "Informe uma posição entre 1 e " + restaurantes.length + ".";
+          aviso.style.color = "#b42318";
+          campo.focus();
+          return;
+        }
+
+        botao.disabled = true;
+        campo.disabled = true;
+        botao.textContent = "Salvando...";
+        aviso.textContent = "Reorganizando a vitrine...";
+        aviso.style.color = "#126b36";
+
+        try {
+          const { error: erroMover } = await banco.rpc("ligfood_mover_restaurante", {
+            p_restaurante_id: restaurante.id,
+            p_nova_posicao: posicao
+          });
+          if (erroMover) throw erroMover;
+
+          aviso.textContent = "Ordem atualizada! Atualizando a lista...";
+          aviso.style.color = "#168a45";
+          await carregarOrganizadorRestaurantesMaster();
+          await carregarRestaurantesAdminLigfood();
+        } catch (erro) {
+          console.error("Erro ao reorganizar restaurantes:", erro);
+          aviso.textContent = erro.message || "Não foi possível alterar a ordem. Tente novamente.";
+          aviso.style.color = "#b42318";
+          botao.disabled = false;
+          campo.disabled = false;
+          botao.textContent = "Mover";
+        }
+      });
+
+      controles.append(campo, botao);
+      linha.append(informacoes, controles);
+      lista.appendChild(linha);
+    });
+  } catch (erro) {
+    console.error("Erro ao carregar organizador de restaurantes:", erro);
+    aviso.textContent = erro.message || "Não foi possível carregar os restaurantes.";
+    aviso.style.color = "#b42318";
+  }
+}
+
+/* FIM — ORGANIZADOR DE POSIÇÃO DOS RESTAURANTES */
+
 
 async function carregarRestaurantesAdminLigfood() {
   const banco = obterBancoLigfood();
