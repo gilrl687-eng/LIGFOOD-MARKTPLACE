@@ -743,6 +743,7 @@
     function prepararPushEntregador() {
       const botao = el("entregador-ativar-notificacoes");
       if (!botao || botao.dataset.configurado === "sim") return;
+      botao.style.display = somEntregadorAtivo ? "none" : "block";
       botao.dataset.configurado = "sim";
       botao.addEventListener("click", ativarPushEntregador);
       if (Notification.permission === "denied") {
@@ -791,6 +792,7 @@
           await audioContextoEntregador.resume();
           if (audioContextoEntregador.state !== "running") throw new Error("O navegador ainda não liberou o áudio.");
           somEntregadorAtivo = true;
+          botao.style.display = "none";
           botao.textContent = "✅ SOM ATIVADO";
           botao.style.background = "#075329";
           if (estado) estado.textContent = "Som liberado! Este toque foi o único necessário. Os próximos pedidos terão alerta musical repetitivo.";
@@ -804,6 +806,7 @@
         }
       });
       if (somEntregadorAtivo && audioContextoEntregador && audioContextoEntregador.state === "running") {
+        botao.style.display = "none";
         botao.textContent = "✅ SOM ATIVADO";
         botao.style.background = "#075329";
         if (estado) estado.textContent = "Som liberado. Os novos pedidos terão alerta musical repetitivo.";
@@ -1084,6 +1087,11 @@
         throw new Error("Seu cadastro de entregador está inativo. Entre em contato com o administrador.");
       }
       entregadorAtual = resposta.data;
+      // Cada abertura/atualização da página exige nova ativação explícita do som.
+      somEntregadorAtivo = false;
+      if (audioContextoEntregador && audioContextoEntregador.state === "running") {
+        try { await audioContextoEntregador.suspend(); } catch (erro) { console.warn("Não foi possível reiniciar a prontidão do áudio:", erro); }
+      }
       el("nome-entregador").textContent = entregadorAtual.nome || "Entregador";
       el("perfil-nome").textContent = entregadorAtual.nome || "Não informado";
       el("perfil-email").textContent = entregadorAtual.email || "Não informado";
@@ -1108,6 +1116,8 @@
         ? "Seu perfil está marcado como disponível para receber entregas."
         : "Ative sua disponibilidade quando estiver pronto para receber entregas.";
       el("botao-disponibilidade").textContent = disponivel ? "FICAR INDISPONÍVEL" : "FICAR DISPONÍVEL";
+      const botaoSom = el("botao-som-entregador");
+      if (botaoSom) botaoSom.style.display = somEntregadorAtivo ? "none" : "block";
       el("botao-disponibilidade").classList.toggle("off", !disponivel);
       const indicador = el("indicador-disponibilidade");
       indicador.classList.toggle("online", !!disponivel);
@@ -1117,6 +1127,12 @@
     el("botao-disponibilidade").addEventListener("click", async function() {
       if (!entregadorAtual || processando) return;
       const novaDisponibilidade = entregadorAtual.disponivel !== true;
+      if (novaDisponibilidade && (!somEntregadorAtivo || !audioContextoEntregador || audioContextoEntregador.state !== "running")) {
+        await mostrarAvisoLigfood("Antes de ficar disponível, toque em ATIVAR SOM e aguarde a confirmação.", "aviso");
+        const botaoSom = el("botao-som-entregador");
+        if (botaoSom) botaoSom.style.display = "block";
+        return;
+      }
 
       // Uma oferta pendente ou entrega aceita mantém o entregador ONLINE.
       // Ele só pode ficar OFFLINE depois de responder e concluir a entrega.
@@ -1139,6 +1155,12 @@
         if (error) throw error;
         if (data !== true) throw new Error("O banco não confirmou a alteração.");
         entregadorAtual.disponivel = novaDisponibilidade;
+        if (!novaDisponibilidade) {
+          somEntregadorAtivo = false;
+          if (audioContextoEntregador && audioContextoEntregador.state === "running") {
+            try { await audioContextoEntregador.suspend(); } catch (erro) { console.warn("Não foi possível pausar o áudio:", erro); }
+          }
+        }
         atualizarDisponibilidadeVisual();
       } catch (erro) {
         console.error("Erro ao alterar disponibilidade:", erro);
@@ -1916,6 +1938,23 @@
 
         mostrarMensagem("Acesso confirmado. Carregando sua área...", "");
         await carregarCadastro(data.session.user);
+        // Após recarregar, volta para OFFLINE se não houver oferta/entrega em andamento.
+        if (entregadorAtual && entregadorAtual.disponivel === true) {
+          const temAtendimentoEmAndamento = (pedidosAtuais || []).some(p =>
+            ["pending", "accepted"].includes(String(p.status_aceite_entregador || "").toLowerCase()) &&
+            !["delivered", "cancelled"].includes(String(p.status || "").toLowerCase()) &&
+            !["entregue", "delivered", "cancelled"].includes(String(p.etapa_entrega || "").toLowerCase())
+          );
+          if (!temAtendimentoEmAndamento) {
+            const { data: offlineConfirmado, error: erroOffline } = await bancoEntregador.rpc("alterar_disponibilidade_entregador", { p_disponivel: false });
+            if (erroOffline || offlineConfirmado !== true) throw (erroOffline || new Error("Não foi possível colocar o entregador OFFLINE após atualizar a página."));
+            entregadorAtual.disponivel = false;
+            atualizarDisponibilidadeVisual();
+          } else {
+            const estadoSom = el("estado-som-entregador");
+            if (estadoSom) estadoSom.textContent = "Há uma entrega em andamento. Ative o som novamente para acompanhar os alertas.";
+          }
+        }
       } catch (erro) {
         console.error("Falha ao iniciar painel do entregador:", erro);
         mostrarAcesso("login");
