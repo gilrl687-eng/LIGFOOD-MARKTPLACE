@@ -1698,8 +1698,7 @@
         mapaElemento._ligfoodBounds = todosPontos;
         if (botaoAbrirMapa) botaoAbrirMapa.hidden = true;
         mapa.fitBounds(todosPontos, { padding: [20, 20] });
-        const precisaoTexto = entregador.precisao ? " Precisão GPS aproximada: " + Math.round(entregador.precisao) + " m." : "";
-        statusRota.textContent = "Rota completa calculada: entregador → restaurante → cliente." + precisaoTexto;
+        statusRota.textContent = "";
         botao.textContent = "ROTA CALCULADA";
         botao.hidden = true;
         botao.disabled = false;
