@@ -481,7 +481,7 @@
     .rota-oferta-aviso{font-size:10px;line-height:1.45;color:#657369;margin-top:8px}
 
     /* Ações da oferta permanecem no cartão normal do pedido. */
-    .oferta-mapa-acoes{display:flex;gap:10px;padding:12px 0;background:transparent;border-top:0;box-shadow:none}
+    .oferta-mapa-acoes{position:static!important;inset:auto!important;display:flex;gap:10px;padding:12px 0;background:transparent;border-top:0;box-shadow:none;z-index:auto!important}
     .oferta-mapa-acoes .botao-aceite{min-height:52px;font-size:14px}
 
     .botao-instalar-app{
@@ -1444,7 +1444,8 @@
       const disponiveis = entregadorAtual && entregadorAtual.disponivel === true
         ? pedidosAtuais
             .filter(p =>
-              String(p.status_aceite_entregador || "pending").toLowerCase() === "pending" &&
+              String(p.entregador_id) === String(entregadorAtual.id) &&
+              String(p.status_aceite_entregador || "").toLowerCase() === "pending" &&
               !["delivered", "cancelled"].includes(String(p.status || "").toLowerCase()) &&
               !["entregue", "delivered", "cancelled"].includes(String(p.etapa_entrega || "").toLowerCase())
             )
@@ -1953,7 +1954,7 @@
           const botaoRecusar = document.createElement("button");
           botaoRecusar.type = "button";
           botaoRecusar.className = "botao-aceite recusar";
-          botaoRecusar.textContent = "CANCELAR";
+          botaoRecusar.textContent = "REJEITAR";
           botaoRecusar.addEventListener("click", function() {
             responderEntregaEntregador(pedido.id, false, botaoRecusar);
           });
@@ -1963,7 +1964,7 @@
 
           const ajuda = document.createElement("p");
           ajuda.className = "ajuda-aceite";
-          ajuda.textContent = "CANCELAR significa recusar esta entrega. O pedido do cliente não será cancelado.";
+          ajuda.textContent = "REJEITAR significa recusar esta oferta. O pedido do cliente não será cancelado.";
           cartao.appendChild(ajuda);
         } else if (aceite === "accepted") {
           const respostaAceite = document.createElement("div");
