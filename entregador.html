@@ -674,6 +674,35 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
+    // Proteção de inicialização: impede o formulário de recarregar a página
+    // silenciosamente caso algum erro interrompa o JavaScript antes do login.
+    let loginEntregadorConfigurado = false;
+    const formularioLoginInicial = document.getElementById("form-login");
+    const mensagemLoginInicial = document.getElementById("mensagem-acesso");
+    if (formularioLoginInicial) {
+      formularioLoginInicial.addEventListener("submit", function(evento) {
+        if (!loginEntregadorConfigurado) {
+          evento.preventDefault();
+          if (mensagemLoginInicial) {
+            mensagemLoginInicial.textContent = "O aplicativo ainda não conseguiu iniciar. Atualize a página; se persistir, informe esta mensagem ao suporte.";
+            mensagemLoginInicial.className = "mensagem erro";
+          }
+        }
+      }, true);
+    }
+    window.addEventListener("error", function(evento) {
+      if (mensagemLoginInicial && !loginEntregadorConfigurado) {
+        mensagemLoginInicial.textContent = "Falha ao iniciar o aplicativo: " + (evento.message || "erro de carregamento");
+        mensagemLoginInicial.className = "mensagem erro";
+      }
+    });
+    window.addEventListener("unhandledrejection", function(evento) {
+      if (mensagemLoginInicial && !loginEntregadorConfigurado) {
+        const motivo = evento.reason && evento.reason.message ? evento.reason.message : "falha ao carregar um componente";
+        mensagemLoginInicial.textContent = "Falha ao iniciar o aplicativo: " + motivo;
+        mensagemLoginInicial.className = "mensagem erro";
+      }
+    });
     /* =====================================================
        BLOCO 1 — CONEXÃO SEGURA DO ENTREGADOR
        INÍCIO
@@ -2162,6 +2191,7 @@
        BLOCO 5 — LOGIN, CONVITE E SAÍDA
        INÍCIO
        ===================================================== */
+    loginEntregadorConfigurado = true;
     el("form-login").addEventListener("submit", async function(evento) {
       evento.preventDefault();
       if (processando) return;
