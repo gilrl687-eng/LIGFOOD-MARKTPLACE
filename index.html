@@ -794,13 +794,40 @@
            INÍCIO
            ============================================ -->
 
+  <style>
+    /* Organização visual do cadastro de restaurantes no Master */
+    #cadastroRestauranteMaster .ligfood-cadastro-secao {
+      margin: 12px 0;
+      border: 1px solid #dce8df;
+      border-radius: 12px;
+      background: #fff;
+      overflow: hidden;
+    }
+    #cadastroRestauranteMaster .ligfood-cadastro-secao summary {
+      padding: 15px;
+      color: #096b35;
+      background: #f2f8f3;
+      font-weight: 700;
+      cursor: pointer;
+      list-style-position: inside;
+    }
+    #cadastroRestauranteMaster .ligfood-cadastro-conteudo {
+      padding: 12px;
+    }
+    #cadastroRestauranteMaster .ligfood-cadastro-conteudo > h3 {
+      display: none;
+    }
+  </style>
+
       <section id="cadastroRestauranteMaster">
 
         <h3>🍽️ Cadastrar restaurante</h3>
 
         <form id="form-restaurante">
 
-          <h3>🏪 Dados do restaurante</h3>
+          <details class="ligfood-cadastro-secao" open>
+            <summary>🏪 Dados do restaurante</summary>
+            <div class="ligfood-cadastro-conteudo">
 
           <label for="restaurante-nome">Nome do restaurante</label>
           <input
@@ -824,9 +851,12 @@
             placeholder="Conte um pouco sobre o restaurante"
           ></textarea>
 
-          <hr>
+            </div>
+          </details>
 
-          <h3>📍 Endereço do restaurante</h3>
+          <details class="ligfood-cadastro-secao">
+            <summary>📍 Endereço do restaurante</summary>
+            <div class="ligfood-cadastro-conteudo">
 
           <label for="restaurante-cep">CEP</label>
           <input
@@ -893,9 +923,12 @@
             required
           >
 
-          <hr>
+            </div>
+          </details>
 
-          <h3>🕒 Funcionamento</h3>
+          <details class="ligfood-cadastro-secao">
+            <summary>🕒 Horários e dias de funcionamento</summary>
+            <div class="ligfood-cadastro-conteudo">
 
           <label for="restaurante-abertura">Horário de abertura</label>
           <input
@@ -911,11 +944,13 @@
             required
           >
 
-          <!-- Os dias de funcionamento são inseridos pelo JavaScript. -->
+          <div id="dias-container-ligfood"></div>
+            </div>
+          </details>
 
-          <hr>
-
-          <h3>🖼️ Imagens do restaurante</h3>
+          <details class="ligfood-cadastro-secao">
+            <summary>🖼️ Imagens do restaurante</summary>
+            <div class="ligfood-cadastro-conteudo">
 
           <label for="restaurante-logo">
             🏪 Logotipo do restaurante
@@ -932,6 +967,9 @@
             type="file"
             accept="image/jpeg,image/png,image/webp"
           >
+
+            </div>
+          </details>
 
           <button type="submit">
             Cadastrar restaurante
