@@ -1917,17 +1917,27 @@
           botaoVoltarAplicativo.textContent = "← VOLTAR AO APLICATIVO";
           botaoVoltarAplicativo.setAttribute("aria-label", "Voltar ao aplicativo do entregador");
           botaoVoltarAplicativo.style.cssText = "position:fixed;z-index:10;top:max(12px,env(safe-area-inset-top));left:12px;min-height:44px;padding:0 15px;border:0;border-radius:12px;background:#ffffffed;color:#145b30;font-size:13px;font-weight:800;box-shadow:0 3px 14px #183d2440;";
+          const botaoReabrirMapa = document.createElement("button");
+          botaoReabrirMapa.type = "button";
+          botaoReabrirMapa.textContent = "VER OFERTA NO MAPA";
+          botaoReabrirMapa.className = "botao-status";
+          botaoReabrirMapa.addEventListener("click", function() {
+            overlayOferta.hidden = false;
+            document.body.dataset.ligfoodOverflowAnterior = document.body.style.overflow || "";
+            document.body.style.overflow = "hidden";
+            setTimeout(function() {
+              if (mapaRota._ligfoodMap) mapaRota._ligfoodMap.invalidateSize(true);
+            }, 180);
+          });
           botaoVoltarAplicativo.addEventListener("click", function() {
-            painelRota.appendChild(mapaRota);
-            cartao.append(painelRota, acoesAceite);
-            overlayOferta.remove();
+            // Oculta a tela do mapa sem mover o contêiner Leaflet nem perder a oferta.
+            overlayOferta.hidden = true;
             document.body.style.overflow = document.body.dataset.ligfoodOverflowAnterior || "";
             delete document.body.dataset.ligfoodOverflowAnterior;
             rotaOfertaEmConsulta = false;
-            // Não reabre automaticamente a mesma oferta quando a lista atualizar.
-            rotaAutomaticaPedidoId = String(pedido.id);
           });
           overlayOferta.appendChild(botaoVoltarAplicativo);
+          cartao.appendChild(botaoReabrirMapa);
 
           // Calcula automaticamente a rota e abre a oferta diretamente sobre o mapa.
           // Evita solicitar GPS repetidamente durante as atualizações periódicas.
