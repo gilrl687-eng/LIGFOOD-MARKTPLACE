@@ -777,6 +777,7 @@
     let temporizadorVozEntregador = null;
     let pedidosComAlertaRepetidoEntregador = new Set();
     let fonteAlertaRepetidoEntregador = null;
+    let iniciandoAlertaRepetidoEntregador = false;
     let ganhoAlertaRepetidoEntregador = null;
 
     function prepararSomEntregador() {
@@ -844,44 +845,57 @@
     }
 
     // Alerta exclusivo: sequência de quatro notas repetida até aceitar ou recusar.
-    function iniciarAlertaRepetidoEntregador() {
-      if (!somEntregadorAtivo || !audioContextoEntregador || fonteAlertaRepetidoEntregador) return;
+    async function iniciarAlertaRepetidoEntregador() {
+      if (!somEntregadorAtivo || !audioContextoEntregador || fonteAlertaRepetidoEntregador || iniciandoAlertaRepetidoEntregador || pedidosComAlertaRepetidoEntregador.size === 0) return;
+      iniciandoAlertaRepetidoEntregador = true;
       const contexto = audioContextoEntregador;
-      if (contexto.state === "suspended") contexto.resume();
-      const duracao = 1.6;
-      const buffer = contexto.createBuffer(1, Math.floor(contexto.sampleRate * duracao), contexto.sampleRate);
-      const dados = buffer.getChannelData(0);
-      const notas = [
-        { inicio: 0.05, frequencia: 740 },
-        { inicio: 0.28, frequencia: 1040 },
-        { inicio: 0.78, frequencia: 740 },
-        { inicio: 1.01, frequencia: 1040 }
-      ];
-      notas.forEach(function(nota) {
-        const inicioAmostra = Math.floor(nota.inicio * contexto.sampleRate);
-        const totalAmostras = Math.floor(0.17 * contexto.sampleRate);
-        for (let i = 0; i < totalAmostras && inicioAmostra + i < dados.length; i++) {
-          const progresso = i / totalAmostras;
-          const envelope = Math.min(1, i / (contexto.sampleRate * 0.018), (1 - progresso) / 0.22);
-          dados[inicioAmostra + i] += Math.sin(2 * Math.PI * nota.frequencia * i / contexto.sampleRate) * 0.34 * Math.max(0, envelope);
-        }
-      });
-      const fonte = contexto.createBufferSource();
-      const ganho = contexto.createGain();
-      fonte.buffer = buffer;
-      fonte.loop = true;
-      ganho.gain.value = 0.8;
-      fonte.connect(ganho);
-      ganho.connect(contexto.destination);
-      fonte.onended = function() {
-        if (fonteAlertaRepetidoEntregador === fonte) {
-          fonteAlertaRepetidoEntregador = null;
-          ganhoAlertaRepetidoEntregador = null;
-        }
-      };
-      fonteAlertaRepetidoEntregador = fonte;
-      ganhoAlertaRepetidoEntregador = ganho;
-      fonte.start();
+      try {
+        // Aguarda o Android/navegador liberar o áudio antes de iniciar o toque.
+        if (contexto.state !== "running") await contexto.resume();
+        if (contexto.state !== "running") throw new Error("O navegador não liberou a reprodução do áudio.");
+        if (!somEntregadorAtivo || pedidosComAlertaRepetidoEntregador.size === 0 || fonteAlertaRepetidoEntregador) return;
+
+        const duracao = 1.6;
+        const buffer = contexto.createBuffer(1, Math.floor(contexto.sampleRate * duracao), contexto.sampleRate);
+        const dados = buffer.getChannelData(0);
+        const notas = [
+          { inicio: 0.05, frequencia: 740 },
+          { inicio: 0.28, frequencia: 1040 },
+          { inicio: 0.78, frequencia: 740 },
+          { inicio: 1.01, frequencia: 1040 }
+        ];
+        notas.forEach(function(nota) {
+          const inicioAmostra = Math.floor(nota.inicio * contexto.sampleRate);
+          const totalAmostras = Math.floor(0.17 * contexto.sampleRate);
+          for (let i = 0; i < totalAmostras && inicioAmostra + i < dados.length; i++) {
+            const progresso = i / totalAmostras;
+            const envelope = Math.min(1, i / (contexto.sampleRate * 0.018), (1 - progresso) / 0.22);
+            dados[inicioAmostra + i] += Math.sin(2 * Math.PI * nota.frequencia * i / contexto.sampleRate) * 0.34 * Math.max(0, envelope);
+          }
+        });
+        const fonte = contexto.createBufferSource();
+        const ganho = contexto.createGain();
+        fonte.buffer = buffer;
+        fonte.loop = true;
+        ganho.gain.value = 0.8;
+        fonte.connect(ganho);
+        ganho.connect(contexto.destination);
+        fonte.onended = function() {
+          if (fonteAlertaRepetidoEntregador === fonte) {
+            fonteAlertaRepetidoEntregador = null;
+            ganhoAlertaRepetidoEntregador = null;
+          }
+        };
+        fonteAlertaRepetidoEntregador = fonte;
+        ganhoAlertaRepetidoEntregador = ganho;
+        fonte.start();
+      } catch (erro) {
+        console.warn("Não foi possível iniciar o som alternativo do LIGFOOD:", erro);
+        const estado = el("estado-som-entregador");
+        if (estado) estado.textContent = "O navegador não liberou o som alternativo. A voz continua disponível.";
+      } finally {
+        iniciandoAlertaRepetidoEntregador = false;
+      }
     }
 
     function pararAlertaRepetidoEntregador() {
