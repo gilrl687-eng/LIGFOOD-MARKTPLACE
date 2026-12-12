@@ -28,13 +28,10 @@
 <main>
   <section class="card">
     <h1>Teste de distância e tempo</h1>
-    <p class="intro">Vamos testar se o sistema consegue calcular uma rota pelas ruas entre o restaurante e o cliente. Esta página é separada da área normal do entregador.</p>
-    <label for="restauranteSelecionado">Escolher restaurante cadastrado</label>
-    <select id="restauranteSelecionado" style="width:100%;padding:14px;border:1px solid #d6e2d8;border-radius:11px;font:inherit;background:#fff"><option value="">Carregando restaurantes cadastrados...</option></select>
-    <p id="estadoRestaurantes" class="muted" role="status">Buscando endereços cadastrados no LIGFOOD...</p>
-    <label for="origem">Endereço do restaurante (preenchido automaticamente ou manual)</label>
-    <input id="origem" autocomplete="street-address" placeholder="Selecione um restaurante ou informe o endereço manualmente">
-    <label for="destino">Endereço do cliente</label>
+    <p class="intro">Informe somente dois endereços: origem (restaurante) e destino (cliente). Esta página de teste é separada da área normal do entregador.</p>
+    <label for="origem">1. Endereço de origem (restaurante)</label>
+    <input id="origem" autocomplete="street-address" placeholder="Rua, número, bairro e cidade">
+    <label for="destino">2. Endereço de destino (cliente)</label>
     <input id="destino" autocomplete="street-address" placeholder="Ex.: Rua, número, bairro, Guarulhos - SP">
     <button id="calcular" type="button">CALCULAR DISTÂNCIA E TEMPO</button>
     <p id="mensagem" class="muted" role="status" aria-live="polite"></p>
@@ -64,33 +61,6 @@
   let camadaRota = null;
   const botao = $("calcular");
   const mensagem = $("mensagem");
-  const seletorRestaurante = $("restauranteSelecionado");
-  const estadoRestaurantes = $("estadoRestaurantes");
-  async function carregarRestaurantesCadastrados(){
-    try{
-      if(!window.bancoLigfood) throw new Error("A conexão com o cadastro não iniciou.");
-      const {data,error}=await window.bancoLigfood.from("restaurantes").select("id,nome,endereco").eq("ativo",true).order("nome");
-      if(error) throw error;
-      seletorRestaurante.innerHTML='<option value="">Escolha um restaurante...</option>';
-      (data||[]).forEach(function(r){
-        const opcao=document.createElement("option");
-        opcao.value=String(r.id);
-        opcao.textContent=r.nome+(r.endereco?" — "+r.endereco:" — endereço não cadastrado");
-        opcao.dataset.endereco=r.endereco||"";
-        seletorRestaurante.appendChild(opcao);
-      });
-      estadoRestaurantes.textContent=(data||[]).length?"Restaurantes ativos carregados do cadastro LIGFOOD.":"Nenhum restaurante ativo foi encontrado; use o endereço manual abaixo.";
-    }catch(erro){
-      seletorRestaurante.innerHTML='<option value="">Não foi possível carregar — use endereço manual</option>';
-      estadoRestaurantes.textContent="Não foi possível consultar os restaurantes ("+(erro.message||"acesso indisponível")+"). O teste manual continua disponível.";
-    }
-  }
-  seletorRestaurante.addEventListener("change",function(){
-    const opcao=seletorRestaurante.options[seletorRestaurante.selectedIndex];
-    if(opcao && opcao.dataset.endereco) $("origem").value=opcao.dataset.endereco;
-    else if(opcao && opcao.value) $("origem").value="";
-  });
-  carregarRestaurantesCadastrados();
   const resultado = $("resultado");
   const botaoSimularAceite = $("simularAceite");
   botaoSimularAceite.addEventListener("click",function(){ $("estadoAceite").textContent="Simulação concluída. Nenhum pedido real foi aceito ou alterado."; botaoSimularAceite.textContent="ACEITE SIMULADO"; botaoSimularAceite.disabled=true; });
