@@ -2434,10 +2434,6 @@ function prepararMenuMasterLigfood() {
 
   // Botão para retornar à central principal do Master.
   areaRestaurantes.appendChild(botaoVoltarRestaurantes);
-  // ORGANIZADOR DE POSIÇÃO DA VITRINE — somente no painel Master.
-  const organizadorRestaurantes = prepararOrganizadorRestaurantesMaster();
-  areaRestaurantes.appendChild(organizadorRestaurantes);
-
   if (listaRestaurantes) areaRestaurantes.appendChild(listaRestaurantes);
 
   // FORMULÁRIO DE CADASTRO DE ENTREGADOR
@@ -2937,7 +2933,6 @@ function prepararMenuMasterLigfood() {
     ocultarTodasAreasMaster();
     areaRestaurantes.style.display = "block";
     pararAtualizacaoMapaMaster();
-    carregarOrganizadorRestaurantesMaster();
     carregarRestaurantesAdminLigfood();
   }
   function mostrarEntregadores() {
