@@ -546,7 +546,9 @@
         <h2 style="margin:0 0 8px;color:#174b35;font-size:1.12rem">🔔 Alertas de novas entregas</h2>
         <p id="estado-push-entregador" style="margin:0 0 12px;color:#53645a;line-height:1.5">Ative os avisos para receber ofertas mesmo quando o aplicativo estiver fechado.</p>
         <button id="entregador-ativar-notificacoes" type="button" style="width:100%;border:0;border-radius:12px;padding:14px;background:#168a45;color:#fff;font-weight:800">🔔 ATIVAR AVISOS DE ENTREGA</button>
-        <p style="margin:10px 0 0;color:#718078;font-size:.82rem">O Android controla o som da notificação. Para receber avisos, mantenha a internet ativa e permita notificações para o LIGFOOD.</p>
+        <button id="botao-som-entregador" type="button" style="width:100%;border:0;border-radius:12px;padding:14px;margin-top:9px;background:#174b35;color:#fff;font-weight:800">🔊 ATIVAR SOM DENTRO DO APLICATIVO</button>
+        <p id="estado-som-entregador" style="margin:9px 0 0;color:#53645a;line-height:1.5;font-size:.82rem">Ative o som com um toque. Com esta tela aberta, o LIGFOOD tocará quando um novo pedido for atribuído a você.</p>
+        <p style="margin:10px 0 0;color:#718078;font-size:.82rem">Os avisos push continuam separados e podem funcionar mesmo com o aplicativo fechado.</p>
       </section>
 
       <details class="painel-recolhivel">
@@ -769,6 +771,62 @@
     let primeiraCargaPedidos = true;
     let temporizadorPedidos = null;
     let processando = false;
+    let idsPedidosConhecidosEntregador = null;
+    let audioContextoEntregador = null;
+    let somEntregadorAtivo = false;
+
+    function prepararSomEntregador() {
+      const botao = el("botao-som-entregador");
+      if (!botao || botao.dataset.configurado === "sim") return;
+      botao.dataset.configurado = "sim";
+      botao.addEventListener("click", async function() {
+        try {
+          const AudioContexto = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContexto) throw new Error("Este navegador não oferece suporte ao som interno.");
+          if (!audioContextoEntregador) audioContextoEntregador = new AudioContexto();
+          await audioContextoEntregador.resume();
+          somEntregadorAtivo = true;
+          tocarAlertaSomEntregador();
+          botao.textContent = "✅ SOM DO APLICATIVO ATIVADO";
+          botao.style.background = "#168a45";
+          el("estado-som-entregador").textContent = "Som ativado! Deixe esta tela aberta e o volume do celular ligado para ouvir quando um novo pedido for atribuído.";
+        } catch (erro) {
+          console.error("Não foi possível ativar o som interno:", erro);
+          el("estado-som-entregador").textContent = erro.message || "Não foi possível ativar o som neste aparelho.";
+        }
+      });
+    }
+
+    function tocarAlertaSomEntregador() {
+      if (!somEntregadorAtivo || !audioContextoEntregador) return;
+      const contexto = audioContextoEntregador;
+      if (contexto.state === "suspended") contexto.resume();
+      [0, 0.38, 0.76].forEach(function(atraso) {
+        const inicio = contexto.currentTime + atraso;
+        const oscilador = contexto.createOscillator();
+        const volume = contexto.createGain();
+        oscilador.type = "sine";
+        oscilador.frequency.setValueAtTime(880, inicio);
+        volume.gain.setValueAtTime(0.0001, inicio);
+        volume.gain.exponentialRampToValueAtTime(0.22, inicio + 0.025);
+        volume.gain.exponentialRampToValueAtTime(0.0001, inicio + 0.22);
+        oscilador.connect(volume);
+        volume.connect(contexto.destination);
+        oscilador.start(inicio);
+        oscilador.stop(inicio + 0.24);
+      });
+    }
+
+    function identificarNovosPedidosAtribuidos(pedidos) {
+      const idsAtuais = new Set((pedidos || []).map(pedido => String(pedido.id)));
+      if (idsPedidosConhecidosEntregador === null) {
+        idsPedidosConhecidosEntregador = idsAtuais;
+        return;
+      }
+      const existemNovos = Array.from(idsAtuais).some(id => !idsPedidosConhecidosEntregador.has(id));
+      idsPedidosConhecidosEntregador = idsAtuais;
+      if (existemNovos) tocarAlertaSomEntregador();
+    }
 
     function mostrarMensagem(texto, tipo) {
       const campo = el("mensagem-acesso");
@@ -927,6 +985,7 @@
       atualizarDisponibilidadeVisual();
       mostrarPainel();
       prepararPushEntregador();
+      prepararSomEntregador();
       await carregarPedidos();
       iniciarAtualizacaoAutomatica();
     }
@@ -1004,6 +1063,7 @@
         return;
       }
 
+      identificarNovosPedidosAtribuidos(resposta.data || []);
       const novosProntos = identificarPedidosQueFicaramProntos(resposta.data || []);
       pedidosAtuais = resposta.data || [];
       if (novosProntos.length) mostrarAvisoPedidosProntos(novosProntos);
