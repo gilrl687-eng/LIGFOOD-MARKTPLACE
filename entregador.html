@@ -493,7 +493,7 @@
     .oferta-mapa-overlay .rota-oferta-metrica strong{font-size:16px}
     .oferta-mapa-overlay .rota-oferta-aviso{font-size:10px}
     .oferta-mapa-overlay .rota-oferta-botao,.oferta-mapa-overlay .rota-mapa-abrir,.oferta-mapa-overlay .rota-mapa-fechar{display:none!important}
-    .oferta-mapa-acoes{position:fixed;z-index:3;left:0;right:0;bottom:0;display:flex;gap:10px;padding:12px 14px max(14px,env(safe-area-inset-bottom));background:#ffffffed;border-top:1px solid #dce7dc;box-shadow:0 -5px 18px #183d2420}
+    .oferta-mapa-acoes{position:static;z-index:auto;display:flex;gap:10px;padding:12px 0;background:transparent;border-top:0;box-shadow:none}
     .oferta-mapa-acoes .botao-aceite{min-height:52px;font-size:14px}
     @media(max-width:390px){.oferta-mapa-overlay .rota-oferta-metrica strong{font-size:14px}.oferta-mapa-overlay .rota-oferta-metrica small{font-size:8px}}
 
@@ -1643,16 +1643,12 @@
         botao.textContent = "ROTA CALCULADA";
         botao.hidden = true;
         botao.disabled = false;
-        // A oferta passa a ocupar a tela inteira: mapa ao fundo, métricas e decisões por cima.
-        const overlayOferta = painel._ligfoodOverlay;
+        // TESTE: mantém mapa, informações e ações dentro do cartão normal.
+        // Não abre tela cheia nem sobrepõe o restante do aplicativo.
         const acoesOferta = painel._ligfoodAcoes;
-        if (!overlayOferta || !acoesOferta) throw new Error("Não foi possível abrir a tela da oferta no mapa.");
-        // O mapa já foi colocado no overlay antes de criar o Leaflet.
-        // Não mover o contêiner depois da inicialização: isso evita o mapa sumir
-        // quando o navegador recalcula o layout da tela.
+        if (!acoesOferta) throw new Error("Não foi possível localizar os botões da oferta.");
         mapaElemento.hidden = false;
         mapaElemento.style.display = "block";
-        overlayOferta.hidden = false;
         setTimeout(function() {
           mapa.invalidateSize(true);
           mapa.fitBounds(todosPontos, { padding: [28, 28] });
@@ -1896,48 +1892,11 @@
           acoesAceite.append(botaoAceitar, botaoRecusar);
           cartao.appendChild(acoesAceite);
 
-          const overlayOferta = document.createElement("section");
-          overlayOferta.className = "oferta-mapa-overlay";
-          overlayOferta.hidden = true;
-          overlayOferta.setAttribute("aria-label", "Nova entrega disponível no mapa");
-          painelRota._ligfoodOverlay = overlayOferta;
+          // TESTE SEM SOBREPOSIÇÃO: o mapa e os botões permanecem no cartão.
+          // Não criamos overlay fixo nem bloqueamos a rolagem do aplicativo.
+          painelRota._ligfoodOverlay = null;
           painelRota._ligfoodAcoes = acoesAceite;
           painelRota._ligfoodMapaElemento = mapaRota;
-          // Monta a tela definitiva antes de inicializar o mapa.
-          // Assim o Leaflet nasce no tamanho e na posição em que permanecerá.
-          overlayOferta.append(mapaRota, painelRota, acoesAceite);
-          document.body.appendChild(overlayOferta);
-          overlayOferta.hidden = false;
-          document.body.dataset.ligfoodOverflowAnterior = document.body.style.overflow || "";
-          document.body.style.overflow = "hidden";
-
-          // Botão para sair da tela do mapa sem aceitar ou recusar a oferta.
-          const botaoVoltarAplicativo = document.createElement("button");
-          botaoVoltarAplicativo.type = "button";
-          botaoVoltarAplicativo.textContent = "← VOLTAR AO APLICATIVO";
-          botaoVoltarAplicativo.setAttribute("aria-label", "Voltar ao aplicativo do entregador");
-          botaoVoltarAplicativo.style.cssText = "position:fixed;z-index:10;top:max(12px,env(safe-area-inset-top));left:12px;min-height:44px;padding:0 15px;border:0;border-radius:12px;background:#ffffffed;color:#145b30;font-size:13px;font-weight:800;box-shadow:0 3px 14px #183d2440;";
-          const botaoReabrirMapa = document.createElement("button");
-          botaoReabrirMapa.type = "button";
-          botaoReabrirMapa.textContent = "VER OFERTA NO MAPA";
-          botaoReabrirMapa.className = "botao-status";
-          botaoReabrirMapa.addEventListener("click", function() {
-            overlayOferta.hidden = false;
-            document.body.dataset.ligfoodOverflowAnterior = document.body.style.overflow || "";
-            document.body.style.overflow = "hidden";
-            setTimeout(function() {
-              if (mapaRota._ligfoodMap) mapaRota._ligfoodMap.invalidateSize(true);
-            }, 180);
-          });
-          botaoVoltarAplicativo.addEventListener("click", function() {
-            // Oculta a tela do mapa sem mover o contêiner Leaflet nem perder a oferta.
-            overlayOferta.hidden = true;
-            document.body.style.overflow = document.body.dataset.ligfoodOverflowAnterior || "";
-            delete document.body.dataset.ligfoodOverflowAnterior;
-            rotaOfertaEmConsulta = false;
-          });
-          overlayOferta.appendChild(botaoVoltarAplicativo);
-          cartao.appendChild(botaoReabrirMapa);
 
           // Calcula automaticamente a rota e abre a oferta diretamente sobre o mapa.
           // Evita solicitar GPS repetidamente durante as atualizações periódicas.
