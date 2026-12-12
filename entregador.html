@@ -1903,7 +1903,10 @@
           painelRota._ligfoodAcoes = acoesAceite;
           painelRota._ligfoodMapaElemento = mapaRota;
           overlayOferta.append(mapaRota, painelRota, acoesAceite);
-          document.body.appendChild(overlayOferta);
+          // Se o navegador estiver em modo de tela cheia real, o overlay precisa
+          // ficar dentro do elemento fullscreen; elementos anexados ao body ficam atrás dele.
+          const raizTelaAtiva = document.fullscreenElement || document.webkitFullscreenElement || document.body;
+          raizTelaAtiva.appendChild(overlayOferta);
           document.body.dataset.ligfoodOverflowAnterior = document.body.style.overflow || "";
           document.body.style.overflow = "hidden";
 
