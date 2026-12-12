@@ -2536,12 +2536,90 @@ function prepararMenuMasterLigfood() {
 
   prepararPainelFundoCentral(areaFundoCentral);
 
-  prepararModuloGestao(areaCampanhas, "🎯 Campanhas", "Crie e administre campanhas, definindo regras, período, orçamento e restaurantes participantes.", [
-    { titulo: "Criar campanha", descricao: "Nome, descrição, tipo de benefício e período de validade." },
-    { titulo: "Financiamento", descricao: "Definição da participação do LIGFOOD, do restaurante ou de ambos." },
-    { titulo: "Restaurantes participantes", descricao: "Escolha dos restaurantes beneficiados e destino do orçamento." },
-    { titulo: "Limites e acompanhamento", descricao: "Orçamento, limites, situação e acompanhamento da campanha." }
-  ]);
+  // Campanhas — painel visual próprio, ainda sem gravação ou consulta ao banco.
+  function prepararPainelCampanhas(area) {
+    const voltar = criarElementoLigfood("button", "botao-secundario", "← Voltar ao menu");
+    voltar.type = "button";
+    voltar.style.cssText = "display:block;width:100%;min-height:48px;margin:0 0 16px;padding:12px 16px;background:#e8f5ec;color:#126b36;border:2px solid #168a45;border-radius:10px;font-size:16px;font-weight:700;";
+    voltar.addEventListener("click", mostrarMenu);
+
+    const titulo = criarElementoLigfood("h2", "", "🎯 Gestão de Campanhas");
+    titulo.style.cssText = "margin:8px 0;color:#126b36;";
+    const descricao = criarElementoLigfood("p", "", "Planejamento e controle das campanhas do LIGFOOD, com regras, orçamento, financiamento e restaurantes participantes.");
+    descricao.style.cssText = "line-height:1.6;color:#58665d;";
+    const aviso = criarElementoLigfood("div", "");
+    aviso.style.cssText = "padding:13px 15px;margin:14px 0;border:1px solid #ead9a8;border-radius:12px;background:#fff9e8;color:#765b13;font-weight:700;line-height:1.5;";
+    aviso.textContent = "MODO DE PREPARAÇÃO — esta tela é visual. Campanhas ainda não são criadas, ativadas ou cobradas por aqui.";
+
+    const resumo = criarElementoLigfood("div", "");
+    resumo.style.cssText = "display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:12px;margin:16px 0;";
+    [
+      ["Campanhas cadastradas", "Aguardando integração"],
+      ["Campanhas ativas", "Aguardando integração"],
+      ["Orçamento reservado", "Aguardando integração"]
+    ].forEach(item => {
+      const card = criarElementoLigfood("section", "");
+      card.style.cssText = "min-width:0;padding:16px;border:1px solid #e0e9e2;border-radius:14px;background:#fff;";
+      const nome = criarElementoLigfood("p", "", item[0]);
+      nome.style.cssText = "margin:0 0 8px;color:#68766d;font-size:13px;font-weight:700;";
+      const valor = criarElementoLigfood("strong", "", item[1]);
+      valor.style.cssText = "display:block;color:#176b39;font-size:17px;overflow-wrap:anywhere;";
+      card.append(nome, valor);
+      resumo.appendChild(card);
+    });
+
+    const tituloFluxo = criarElementoLigfood("h3", "", "🧭 Organização de uma campanha");
+    tituloFluxo.style.cssText = "margin:24px 0 10px;color:#176b39;";
+    const grade = criarElementoLigfood("div", "");
+    grade.style.cssText = "display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px;";
+    [
+      ["1. Identificação", "Nome, descrição e objetivo da campanha."],
+      ["2. Benefício", "Percentual, valor fixo ou entrega grátis, com regras claras."],
+      ["3. Financiamento", "Definição da parte custeada pelo LIGFOOD e/ou pelo restaurante."],
+      ["4. Restaurantes", "Seleção dos participantes e orçamento destinado a cada um."],
+      ["5. Limites", "Orçamento total, pedido mínimo, desconto máximo e limites de uso."],
+      ["6. Período e situação", "Data de início, encerramento e controle de rascunho, ativa, pausada ou encerrada."]
+    ].forEach(item => {
+      const card = criarElementoLigfood("section", "");
+      card.style.cssText = "padding:15px;border:1px solid #e0e9e2;border-radius:13px;background:#fff;box-shadow:0 3px 12px rgba(20,70,35,.04);";
+      const nome = criarElementoLigfood("strong", "", item[0]);
+      nome.style.cssText = "display:block;margin-bottom:7px;color:#176b39;";
+      const texto = criarElementoLigfood("p", "", item[1]);
+      texto.style.cssText = "margin:0;color:#68766d;font-size:13px;line-height:1.55;";
+      card.append(nome, texto);
+      grade.appendChild(card);
+    });
+
+    const tituloTabela = criarElementoLigfood("h3", "", "📋 Campanhas e orçamentos");
+    tituloTabela.style.cssText = "margin:24px 0 10px;color:#176b39;";
+    const tabelaArea = criarElementoLigfood("div", "");
+    tabelaArea.style.cssText = "width:100%;overflow-x:auto;border:1px solid #e0e9e2;border-radius:12px;background:#fff;";
+    const tabela = document.createElement("table");
+    tabela.style.cssText = "width:100%;min-width:720px;border-collapse:collapse;";
+    const cabecalho = document.createElement("thead");
+    const linha = document.createElement("tr");
+    ["Campanha", "Benefício", "Financiamento", "Restaurantes", "Orçamento", "Situação"].forEach(texto => {
+      const th = document.createElement("th");
+      th.textContent = texto;
+      th.style.cssText = "padding:12px;text-align:left;background:#f2f8f3;color:#176b39;border-bottom:1px solid #dce8df;";
+      linha.appendChild(th);
+    });
+    cabecalho.appendChild(linha);
+    const corpo = document.createElement("tbody");
+    const vazia = document.createElement("tr");
+    const celula = document.createElement("td");
+    celula.colSpan = 6;
+    celula.textContent = "Lista de campanhas aguardando integração com o banco de dados.";
+    celula.style.cssText = "padding:18px;text-align:center;color:#68766d;";
+    vazia.appendChild(celula);
+    corpo.appendChild(vazia);
+    tabela.append(cabecalho, corpo);
+    tabelaArea.appendChild(tabela);
+
+    area.append(voltar, titulo, descricao, aviso, resumo, tituloFluxo, grade, tituloTabela, tabelaArea);
+  }
+
+  prepararPainelCampanhas(areaCampanhas);
 
   prepararModuloGestao(areaIndicacoes, "🤝 Indicações", "Administre links de indicação, participantes, limites de uso e recompensas.", [
     { titulo: "Links de indicação", descricao: "Controle da quantidade de links e da validade de cada link." },
