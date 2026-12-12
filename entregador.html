@@ -1946,22 +1946,13 @@
 
         mostrarMensagem("Acesso confirmado. Carregando sua área...", "");
         await carregarCadastro(data.session.user);
-        // Após recarregar, volta para OFFLINE se não houver oferta/entrega em andamento.
+        // Atualização da página não altera a disponibilidade salva no banco.
+        // O áudio exige nova ativação pelo toque do entregador; a disponibilidade permanece como estava.
         if (entregadorAtual && entregadorAtual.disponivel === true) {
-          const temAtendimentoEmAndamento = (pedidosAtuais || []).some(p =>
-            ["pending", "accepted"].includes(String(p.status_aceite_entregador || "").toLowerCase()) &&
-            !["delivered", "cancelled"].includes(String(p.status || "").toLowerCase()) &&
-            !["entregue", "delivered", "cancelled"].includes(String(p.etapa_entrega || "").toLowerCase())
-          );
-          if (!temAtendimentoEmAndamento) {
-            const { data: offlineConfirmado, error: erroOffline } = await bancoEntregador.rpc("alterar_disponibilidade_entregador", { p_disponivel: false });
-            if (erroOffline || offlineConfirmado !== true) throw (erroOffline || new Error("Não foi possível colocar o entregador OFFLINE após atualizar a página."));
-            entregadorAtual.disponivel = false;
-            atualizarDisponibilidadeVisual();
-          } else {
-            const estadoSom = el("estado-som-entregador");
-            if (estadoSom) estadoSom.textContent = "Há uma entrega em andamento. Ative o som novamente para acompanhar os alertas.";
-          }
+          const estadoSom = el("estado-som-entregador");
+          if (estadoSom) estadoSom.textContent = "Você continua ONLINE. Para recuperar os alertas sonoros, toque em ATIVAR SOM.";
+          const botaoSom = el("botao-som-entregador");
+          if (botaoSom) botaoSom.style.display = "block";
         }
       } catch (erro) {
         console.error("Falha ao iniciar painel do entregador:", erro);
