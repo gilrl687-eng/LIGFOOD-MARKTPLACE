@@ -479,7 +479,7 @@
     .oferta-mapa-overlay{position:fixed;inset:0;z-index:9998;display:flex;flex-direction:column;overflow:hidden;background:#e8efe8}
     .oferta-mapa-overlay[hidden]{display:none!important}
     .oferta-mapa-overlay .rota-oferta{position:relative;z-index:1;flex:1;min-height:0;overflow-y:auto;margin:0;padding:max(14px,env(safe-area-inset-top)) 12px 112px;background:transparent;border:0;border-radius:0;box-shadow:none}
-    .oferta-mapa-overlay .rota-oferta-mapa{position:fixed!important;inset:0!important;z-index:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;margin:0!important;border-radius:0!important;display:block!important}
+    .oferta-mapa-overlay>.rota-oferta-mapa{position:absolute!important;inset:0!important;z-index:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;margin:0!important;border-radius:0!important;display:block!important}
     .oferta-mapa-overlay .rota-oferta>:not(.rota-oferta-mapa){position:relative;z-index:1;background:#ffffffed;border:1px solid #dce7dc;border-radius:11px;padding:9px 11px;margin:0 0 7px;box-shadow:0 3px 12px #183d2418}
     .oferta-mapa-overlay .rota-oferta-titulo{font-size:14px;margin:0 0 7px;color:#145b30}
     .oferta-mapa-overlay .rota-oferta-status{font-size:11px}
@@ -1559,7 +1559,8 @@
         const overlayOferta = painel._ligfoodOverlay;
         const acoesOferta = painel._ligfoodAcoes;
         if (!overlayOferta || !acoesOferta) throw new Error("Não foi possível abrir a tela da oferta no mapa.");
-        overlayOferta.append(painel, acoesOferta);
+        // O mapa fica como camada independente do painel rolável, evitando que o CSS o esconda.
+        overlayOferta.append(mapaElemento, painel, acoesOferta);
         overlayOferta.hidden = false;
         document.body.dataset.ligfoodOverflowAnterior = document.body.style.overflow || "";
         document.body.style.overflow = "hidden";
