@@ -1480,19 +1480,22 @@
       const botaoAbrirMapa = painel.querySelector(".rota-mapa-abrir");
       let mapa = null;
       try {
-        statusRota.textContent = "Obtendo a localização do entregador...";
-        const entregador = await obterLocalizacaoAtualEntregador();
-        // Mostra as ruas imediatamente; o cálculo da rota continua em seguida.
+        // Inicializa o mapa ANTES de esperar o GPS: as ruas aparecem mesmo
+        // se o aparelho demorar para fornecer a localização.
         mapaElemento.hidden = false;
         mapaElemento.style.display = "block";
-        mapa = L.map(mapaElemento).setView([entregador.lat, entregador.lon], 14);
+        if (painel._ligfoodOverlay) painel._ligfoodOverlay.hidden = false;
+        mapa = L.map(mapaElemento).setView([-23.45, -46.53], 13);
         L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
           maxZoom: 19,
           attribution: "© OpenStreetMap contributors"
         }).addTo(mapa);
-        L.marker([entregador.lat, entregador.lon]).addTo(mapa).bindPopup("Sua localização (GPS)");
         mapaElemento._ligfoodMap = mapa;
-        if (painel._ligfoodOverlay) painel._ligfoodOverlay.hidden = false;
+        setTimeout(function() { mapa.invalidateSize(true); }, 250);
+        statusRota.textContent = "Mapa aberto. Localizando o entregador pelo GPS...";
+        const entregador = await obterLocalizacaoAtualEntregador();
+        mapa.setView([entregador.lat, entregador.lon], 14);
+        L.marker([entregador.lat, entregador.lon]).addTo(mapa).bindPopup("Sua localização (GPS)");
         setTimeout(function() { mapa.invalidateSize(true); }, 180);
         statusRota.textContent = "Confirmando os endereços do restaurante e do cliente...";
         const consulta = await bancoEntregador.rpc("ligfood_dados_rota_oferta_entregador", { p_pedido_id: pedido.id });
@@ -1582,13 +1585,14 @@
           mapa.fitBounds(todosPontos, { padding: [28, 28] });
         }, 220);
       } catch (erro) {
-        rotaOfertaEmConsulta = false;
-        // Não fecha a oferta: mantém o mapa e permite aceitar ou recusar mesmo se a rota falhar.
+        // Mantém a consulta protegida contra a atualização automática que recriaria
+        // o cartão e apagaria o mapa. A oferta continua disponível para decisão.
+        rotaOfertaEmConsulta = true;
         if (painel._ligfoodOverlay) painel._ligfoodOverlay.hidden = false;
-        statusRota.textContent = "Mapa aberto. Não foi possível concluir o trajeto: " + (erro.message || String(erro));
+        statusRota.textContent = "O mapa continua aberto. Não foi possível concluir a rota: " + (erro.message || String(erro));
         botao.textContent = "ROTA INDISPONÍVEL";
         botao.disabled = false;
-        if (mapa) setTimeout(function() { mapa.invalidateSize(true); }, 180);
+        if (mapa) setTimeout(function() { mapa.invalidateSize(true); }, 250);
       }
     }
 
