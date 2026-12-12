@@ -17,8 +17,18 @@
 
   <title>LIGFOOD Marketplace | Delivery de Restaurantes Perto de Você</title>
 
+  <!-- Se a última sessão confirmada foi Master, ocultar a vitrine enquanto o Supabase revalida.
+       Este indicador não autoriza acesso; a validação real ocorre no aplicativo. -->
+  <script>
+    try {
+      if (localStorage.getItem("ligfood-master-ui") === "1") {
+        document.documentElement.classList.add("ligfood-master-verificando");
+      }
+    } catch (erro) {}
+  </script>
+
   <!-- Aparência do aplicativo -->
-  <link rel="stylesheet" href="css/estilos.css?v=58">
+  <link rel="stylesheet" href="css/estilos.css?v=59">
      <meta name="google-site-verification" content="0NKGomoXk_2qIu1sFsDrPTunNMrPadmuNRM1kfB2WhQ" />
 </head>
 
@@ -1104,7 +1114,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
-  <script src="js/supabase.js?v=2"></script>
+  <script src="js/supabase.js?v=3"></script>
 
 
   <!-- ============================================
@@ -1112,7 +1122,7 @@
        ============================================ -->
 
   <script src="js/clientes.js?v=15"></script>
-  <script src="js/aplicativo.js?v=60"></script>
+  <script src="js/aplicativo.js?v=61"></script>
 
 </body>
 </html>
