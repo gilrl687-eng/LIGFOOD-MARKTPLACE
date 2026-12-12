@@ -29,7 +29,7 @@
     .boas-vindas{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;margin-bottom:22px}
     .boas-vindas h1{font-size:clamp(24px,4vw,32px);margin:0 0 6px;color:#19372a}
     .boas-vindas p{margin:0;color:var(--suave)}
-    .data-hoje{font-size:12px;color:#718078;background:white;border:1px solid var(--borda);padding:10px 13px;border-radius:12px;white-space:nowrap}
+    .data-hoje{display:block;margin-top:5px;font-size:10px;color:#c8ddd0;background:transparent;border:0;padding:0;border-radius:0;white-space:normal}
     .grade-indicadores{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:22px}
     .indicador{background:white;border:1px solid var(--borda);border-radius:17px;padding:18px;box-shadow:0 5px 18px #183d2408}
     .indicador-topo{display:flex;align-items:center;justify-content:space-between;color:var(--suave);font-size:12px;font-weight:700}
@@ -545,7 +545,7 @@
       <div class="topo-linha">
         <div class="marca">
           <div class="marca-icone">🛵</div>
-          <div><div class="marca-nome">LIGFOOD</div><div class="marca-sub">ÁREA DO ENTREGADOR</div></div>
+          <div><div class="marca-nome">LIGFOOD</div><div class="marca-sub">ÁREA DO ENTREGADOR</div><div id="data-hoje" class="data-hoje">Hoje</div></div>
         </div>
         <div class="topo-acoes">
           <button id="botao-sair" class="botao-sair" type="button">Sair da conta</button>
@@ -556,14 +556,6 @@
     </header>
 
     <main class="principal">
-      <section class="boas-vindas">
-        <div>
-          <p>Seu próximo destino começa por aqui.</p>
-        </div>
-        <div id="data-hoje" class="data-hoje">Hoje</div>
-      </section>
-
-
       <section style="margin:12px 0;padding:14px;background:#fff;border:1px solid #dce9df;border-radius:14px">
         <button id="botao-som-entregador" type="button" style="width:100%;border:0;border-radius:12px;padding:14px;background:#168a45;color:#fff;font-weight:800">🔊 ATIVAR SOM</button>
         <p id="estado-som-entregador" style="margin:9px 0 0;color:#53645a;line-height:1.5;font-size:.82rem">Toque uma vez para liberar o som neste aparelho. Depois, os alertas tocarão automaticamente nos novos pedidos.</p>
@@ -1293,7 +1285,7 @@
       el("total-pedidos").textContent = String(pedidosAtuais.length);
       el("entregues-hoje").textContent = String(entreguesHoje);
       el("em-andamento").textContent = String(andamento);
-      el("data-hoje").textContent = hoje.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long" });
+      el("data-hoje").textContent = hoje.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long" }) + " • " + hoje.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
     }
 
     function criarLinha(icone, texto) {
