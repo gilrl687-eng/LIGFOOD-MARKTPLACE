@@ -89,6 +89,8 @@
     @media(max-width:700px){.linha-tempo-trilho{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 6px}.linha-tempo-trilho small{font-size:10px!important}}
     /* FIM — LINHA DO TEMPO RESPONSIVA */
     .pedido{background:white;border:1px solid var(--borda);border-radius:17px;padding:18px;box-shadow:0 5px 18px #183d2408;min-width:0}
+    /* Antes do aceite, ocultar os dados do pedido e manter mapa e botões de decisão. */
+    .pedido.ligfood-oferta-pendente > :not(.rota-oferta):not(.oferta-mapa-acoes):not(.rota-mapa-fechar){display:none!important}
     .pedido.pronto-retirada{border:2px solid #e2b34c;background:linear-gradient(180deg,#fffdf7,#fff 42%);box-shadow:0 8px 22px #b98a2518}.pedido-pronto-faixa{margin-top:12px;padding:11px 12px;border-radius:11px;background:#fff4d8;color:#76540f;font-size:12px;font-weight:850;line-height:1.5}.pedido-pronto-faixa span{display:block;font-size:10px;font-weight:650;margin-top:3px;color:#866b30}
     .pedido-cabecalho{display:flex;justify-content:space-between;align-items:center;gap:10px;padding-bottom:13px;border-bottom:1px solid #edf1ed}
     .pedido-numero{font-weight:900;color:#183d29;font-size:15px}
@@ -1869,6 +1871,8 @@
 
         // INÍCIO — RESPOSTA DO ENTREGADOR À SOLICITAÇÃO
         const aceite = pedido.status_aceite_entregador || "pending";
+        // Enquanto aguarda aceite, deixa visíveis somente o mapa e os botões de decisão.
+        cartao.classList.toggle("ligfood-oferta-pendente", aceite === "pending");
 
         if (aceite === "pending") {
           const painelRota = document.createElement("section");
