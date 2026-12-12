@@ -1519,7 +1519,6 @@
         setTimeout(function() { mapa.invalidateSize(true); }, 350);
         statusRota.textContent = "Mapa aberto. Localizando o entregador pelo GPS...";
         const entregador = await obterLocalizacaoAtualEntregador();
-        const mapaFallback = painel._ligfoodMapaFallback;
         if (mapaFallback) {
           const margem = 0.025;
           const bbox = [
