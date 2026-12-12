@@ -2440,12 +2440,101 @@ function prepararMenuMasterLigfood() {
     area.append(voltar, tituloModulo, descricaoModulo, aviso, grade);
   }
 
-  prepararModuloGestao(areaFundoCentral, "🏦 Fundo Central", "Controle centralizado das movimentações, com origem, destino e histórico identificados.", [
-    { titulo: "Visão do saldo", descricao: "Consulta do saldo disponível e da situação do Fundo Central." },
-    { titulo: "Entradas e saídas", descricao: "Registro organizado de cada entrada, saída e respectiva categoria." },
-    { titulo: "Origem e destino", descricao: "Identificação de onde veio cada valor e para onde foi destinado." },
-    { titulo: "Estornos e histórico", descricao: "Consulta do histórico e registro controlado de estornos." }
-  ]);
+  // Fundo Central — painel visual próprio. Nesta etapa, não consulta nem grava dados.
+  function prepararPainelFundoCentral(area) {
+    const voltar = criarElementoLigfood("button", "botao-secundario", "← Voltar ao menu");
+    voltar.type = "button";
+    voltar.style.cssText = "display:block;width:100%;min-height:48px;margin:0 0 16px;padding:12px 16px;background:#e8f5ec;color:#126b36;border:2px solid #168a45;border-radius:10px;font-size:16px;font-weight:700;";
+    voltar.addEventListener("click", mostrarMenu);
+
+    const titulo = criarElementoLigfood("h2", "", "🏦 Fundo Central LIGFOOD");
+    titulo.style.cssText = "margin:8px 0;color:#126b36;";
+    const descricao = criarElementoLigfood("p", "", "Visão administrativa das movimentações, com rastreabilidade da origem ao destino.");
+    descricao.style.cssText = "line-height:1.6;color:#58665d;";
+
+    const aviso = criarElementoLigfood("div", "");
+    aviso.style.cssText = "padding:13px 15px;margin:14px 0;border:1px solid #ead9a8;border-radius:12px;background:#fff9e8;color:#765b13;font-weight:700;line-height:1.5;";
+    aviso.textContent = "MODO DE PREPARAÇÃO — os dados ainda não estão conectados. Nenhum saldo ou movimentação está sendo apresentado como real.";
+
+    const saldo = criarElementoLigfood("section", "");
+    saldo.style.cssText = "padding:20px;margin:16px 0;border-radius:16px;background:linear-gradient(135deg,#126b36,#168a45);color:#fff;box-shadow:0 6px 18px rgba(18,107,54,.14);";
+    const rotuloSaldo = criarElementoLigfood("p", "", "SALDO DISPONÍVEL");
+    rotuloSaldo.style.cssText = "margin:0 0 8px;font-size:13px;font-weight:700;letter-spacing:1px;opacity:.9;";
+    const valorSaldo = criarElementoLigfood("div", "", "Aguardando conexão");
+    valorSaldo.style.cssText = "font-size:clamp(22px,5vw,30px);font-weight:800;line-height:1.25;overflow-wrap:anywhere;";
+    const detalheSaldo = criarElementoLigfood("p", "", "O saldo será calculado a partir do histórico validado de entradas, saídas e estornos.");
+    detalheSaldo.style.cssText = "margin:10px 0 0;font-size:13px;line-height:1.5;opacity:.92;";
+    saldo.append(rotuloSaldo, valorSaldo, detalheSaldo);
+
+    const grade = criarElementoLigfood("div", "");
+    grade.style.cssText = "display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px;margin:16px 0;";
+    [
+      ["Entradas", "Aguardando conexão", "Valores recebidos pelo Fundo Central."],
+      ["Saídas", "Aguardando conexão", "Valores destinados a campanhas e benefícios."],
+      ["Estornos", "Aguardando conexão", "Correções registradas sem apagar o histórico."]
+    ].forEach(item => {
+      const cartao = criarElementoLigfood("section", "");
+      cartao.style.cssText = "min-width:0;padding:16px;border:1px solid #e0e9e2;border-radius:14px;background:#fff;box-shadow:0 3px 12px rgba(20,70,35,.05);";
+      const nome = criarElementoLigfood("h3", "", item[0]);
+      nome.style.cssText = "margin:0 0 8px;color:#176b39;font-size:16px;";
+      const valor = criarElementoLigfood("strong", "", item[1]);
+      valor.style.cssText = "display:block;font-size:17px;color:#37483c;overflow-wrap:anywhere;";
+      const texto = criarElementoLigfood("p", "", item[2]);
+      texto.style.cssText = "margin:8px 0 0;color:#68766d;font-size:13px;line-height:1.5;";
+      cartao.append(nome, valor, texto);
+      grade.appendChild(cartao);
+    });
+
+    const tituloRastreio = criarElementoLigfood("h3", "", "🔎 Rastreabilidade das movimentações");
+    tituloRastreio.style.cssText = "margin:24px 0 10px;color:#176b39;";
+    const gradeRastreio = criarElementoLigfood("div", "");
+    gradeRastreio.style.cssText = "display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px;";
+    [
+      ["Origem", "Identifica de onde veio o valor."],
+      ["Destino", "Identifica quem ou qual campanha recebeu o recurso."],
+      ["Referência", "Vincula a movimentação ao pedido ou operação correspondente."],
+      ["Histórico", "Mantém consulta cronológica e registro de estornos."]
+    ].forEach(item => {
+      const cartao = criarElementoLigfood("section", "");
+      cartao.style.cssText = "padding:14px;border:1px solid #e0e9e2;border-radius:12px;background:#f8fbf8;";
+      const nome = criarElementoLigfood("strong", "", item[0]);
+      nome.style.cssText = "display:block;margin-bottom:6px;color:#176b39;";
+      const texto = criarElementoLigfood("p", "", item[1]);
+      texto.style.cssText = "margin:0;color:#68766d;font-size:13px;line-height:1.5;";
+      cartao.append(nome, texto);
+      gradeRastreio.appendChild(cartao);
+    });
+
+    const tituloHistorico = criarElementoLigfood("h3", "", "📋 Histórico de movimentações");
+    tituloHistorico.style.cssText = "margin:24px 0 10px;color:#176b39;";
+    const tabelaArea = criarElementoLigfood("div", "");
+    tabelaArea.style.cssText = "width:100%;overflow-x:auto;border:1px solid #e0e9e2;border-radius:12px;background:#fff;";
+    const tabela = document.createElement("table");
+    tabela.style.cssText = "width:100%;min-width:680px;border-collapse:collapse;";
+    const cabecalho = document.createElement("thead");
+    const linhaCabecalho = document.createElement("tr");
+    ["Data", "Tipo", "Categoria", "Origem", "Destino", "Valor"].forEach(texto => {
+      const th = document.createElement("th");
+      th.textContent = texto;
+      th.style.cssText = "padding:12px;text-align:left;background:#f2f8f3;color:#176b39;border-bottom:1px solid #dce8df;";
+      linhaCabecalho.appendChild(th);
+    });
+    cabecalho.appendChild(linhaCabecalho);
+    const corpo = document.createElement("tbody");
+    const linhaVazia = document.createElement("tr");
+    const celulaVazia = document.createElement("td");
+    celulaVazia.colSpan = 6;
+    celulaVazia.textContent = "Histórico aguardando integração com o banco de dados.";
+    celulaVazia.style.cssText = "padding:18px;text-align:center;color:#68766d;";
+    linhaVazia.appendChild(celulaVazia);
+    corpo.appendChild(linhaVazia);
+    tabela.append(cabecalho, corpo);
+    tabelaArea.appendChild(tabela);
+
+    area.append(voltar, titulo, descricao, aviso, saldo, grade, tituloRastreio, gradeRastreio, tituloHistorico, tabelaArea);
+  }
+
+  prepararPainelFundoCentral(areaFundoCentral);
 
   prepararModuloGestao(areaCampanhas, "🎯 Campanhas", "Crie e administre campanhas, definindo regras, período, orçamento e restaurantes participantes.", [
     { titulo: "Criar campanha", descricao: "Nome, descrição, tipo de benefício e período de validade." },
