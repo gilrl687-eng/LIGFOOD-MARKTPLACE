@@ -543,6 +543,32 @@
       .painel-disponibilidade .botao-disp{width:auto}
     }
 
+  
+    /* AJUSTE FINO — evitar sobreposição do botão de disponibilidade */
+    .painel-disponibilidade .disp-esquerda{
+      flex:1 1 auto;
+      gap:6px;
+    }
+    .painel-disponibilidade .disp-icone{
+      width:30px;
+      height:30px;
+      flex-basis:30px;
+    }
+    .painel-disponibilidade .disp-titulo{
+      font-size:10px;
+    }
+    .painel-disponibilidade .botao-disp{
+      padding:6px 7px;
+      min-height:32px;
+      font-size:9px;
+      letter-spacing:-.2px;
+    }
+    @media(max-width:700px){
+      .painel-disponibilidade{gap:6px;padding:10px}
+      .painel-disponibilidade .disp-esquerda{gap:5px}
+      .painel-disponibilidade .botao-disp{padding:6px 7px}
+    }
+
   </style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
 </head>
