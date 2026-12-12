@@ -1477,9 +1477,23 @@
       const statusRota = painel.querySelector(".rota-oferta-status");
       const metricas = painel.querySelector(".rota-oferta-metricas");
       const mapaElemento = painel._ligfoodMapaElemento || painel.querySelector(".rota-oferta-mapa");
+      const botaoAbrirMapa = painel.querySelector(".rota-mapa-abrir");
+      let mapa = null;
       try {
-        statusRota.textContent = "Solicitando a localização GPS do entregador. Autorize no celular...";
+        statusRota.textContent = "Obtendo a localização do entregador...";
         const entregador = await obterLocalizacaoAtualEntregador();
+        // Mostra as ruas imediatamente; o cálculo da rota continua em seguida.
+        mapaElemento.hidden = false;
+        mapaElemento.style.display = "block";
+        mapa = L.map(mapaElemento).setView([entregador.lat, entregador.lon], 14);
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          maxZoom: 19,
+          attribution: "© OpenStreetMap contributors"
+        }).addTo(mapa);
+        L.marker([entregador.lat, entregador.lon]).addTo(mapa).bindPopup("Sua localização (GPS)");
+        mapaElemento._ligfoodMap = mapa;
+        if (painel._ligfoodOverlay) painel._ligfoodOverlay.hidden = false;
+        setTimeout(function() { mapa.invalidateSize(true); }, 180);
         statusRota.textContent = "Confirmando os endereços do restaurante e do cliente...";
         const consulta = await bancoEntregador.rpc("ligfood_dados_rota_oferta_entregador", { p_pedido_id: pedido.id });
         if (consulta.error) throw consulta.error;
@@ -1539,20 +1553,14 @@
         mapaElemento.hidden = false;
         const pontos1 = decodificarRotaValhalla(resultado.trip.legs[0].shape);
         const pontos2 = decodificarRotaValhalla(resultado.trip.legs[1].shape);
-        const mapa = L.map(mapaElemento);
-        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-          maxZoom: 19,
-          attribution: "© OpenStreetMap contributors"
-        }).addTo(mapa);
         const linha1 = L.polyline(pontos1, { color: "#e58a19", weight: 6 }).addTo(mapa);
         const linha2 = L.polyline(pontos2, { color: "#168a45", weight: 6 }).addTo(mapa);
-        L.marker([entregador.lat, entregador.lon]).addTo(mapa).bindPopup("Sua localização (GPS)");
         L.marker([restaurante.lat, restaurante.lon]).addTo(mapa).bindPopup("Restaurante");
         L.marker([cliente.lat, cliente.lon]).addTo(mapa).bindPopup("Cliente");
         const todosPontos = linha1.getBounds().extend(linha2.getBounds());
-        mapaRota._ligfoodMap = mapa;
-        mapaRota._ligfoodBounds = todosPontos;
-        botaoAbrirMapa.hidden = true;
+        mapaElemento._ligfoodMap = mapa;
+        mapaElemento._ligfoodBounds = todosPontos;
+        if (botaoAbrirMapa) botaoAbrirMapa.hidden = true;
         mapa.fitBounds(todosPontos, { padding: [20, 20] });
         const precisaoTexto = entregador.precisao ? " Precisão GPS aproximada: " + Math.round(entregador.precisao) + " m." : "";
         statusRota.textContent = "Rota completa calculada: entregador → restaurante → cliente." + precisaoTexto;
@@ -1575,10 +1583,12 @@
         }, 220);
       } catch (erro) {
         rotaOfertaEmConsulta = false;
-        if (painel._ligfoodOverlay) painel._ligfoodOverlay.remove();
-        statusRota.textContent = erro.message || String(erro);
-        botao.textContent = "TENTAR CALCULAR ROTA NOVAMENTE";
+        // Não fecha a oferta: mantém o mapa e permite aceitar ou recusar mesmo se a rota falhar.
+        if (painel._ligfoodOverlay) painel._ligfoodOverlay.hidden = false;
+        statusRota.textContent = "Mapa aberto. Não foi possível concluir o trajeto: " + (erro.message || String(erro));
+        botao.textContent = "ROTA INDISPONÍVEL";
         botao.disabled = false;
+        if (mapa) setTimeout(function() { mapa.invalidateSize(true); }, 180);
       }
     }
 
