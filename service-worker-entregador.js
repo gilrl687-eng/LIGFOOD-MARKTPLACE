@@ -48,7 +48,7 @@ self.addEventListener("push", evento => {
   try { dados = evento.data ? evento.data.json() : {}; }
   catch (_) { dados = { body: evento.data ? evento.data.text() : "Uma nova entrega está disponível." }; }
   const pedidoId = dados.pedido_id || "";
-  evento.waitUntil(self.registration.showNotification(dados.title || "🛵 Nova entrega no LIGFOOD", {
+  const opcoes = {
     body: dados.body || "Uma nova entrega foi atribuída a você. Toque para abrir.",
     tag: dados.tag || ("ligfood-entrega-" + pedidoId),
     renotify: true,
@@ -56,7 +56,22 @@ self.addEventListener("push", evento => {
     icon: "./icons/ligfood-entregador.svg",
     badge: "./icons/ligfood-entregador.svg",
     data: { url: dados.url || (new URL("./entregador.html" + (pedidoId ? "?pedido=" + encodeURIComponent(pedidoId) : ""), self.registration.scope)).href }
-  })));
+  };
+
+  evento.waitUntil((async () => {
+    try {
+      await self.registration.showNotification(dados.title || "🛵 Nova entrega no LIGFOOD", opcoes);
+    } catch (erro) {
+      // Diagnóstico temporário: confirma que o Push chegou mesmo se a notificação normal falhar.
+      await self.registration.showNotification("LIGFOOD — Push recebido", {
+        body: "O celular recebeu o Push, mas falhou ao exibir o alerta normal: " + String(erro?.message || erro),
+        tag: "ligfood-diagnostico-push",
+        renotify: true,
+        requireInteraction: true,
+        data: opcoes.data
+      });
+    }
+  })());
 });
 
 self.addEventListener("notificationclick", evento => {
