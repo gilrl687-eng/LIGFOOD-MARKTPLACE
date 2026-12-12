@@ -6105,11 +6105,16 @@ async function carregarOrganizadorRestaurantesMaster() {
 /* FIM — ORGANIZADOR DE POSIÇÃO DOS RESTAURANTES */
 
 
+let versaoCarregamentoRestaurantesAdminLigfood = 0;
+
 async function carregarRestaurantesAdminLigfood() {
   const banco = obterBancoLigfood();
   const lista = document.getElementById("listaRestaurantesAdmin");
 
   if (!banco || !lista) return;
+
+  // Impede que consultas simultâneas desenhem os mesmos restaurantes duas vezes.
+  const minhaVersao = ++versaoCarregamentoRestaurantesAdminLigfood;
 
    // PRESERVAR RESTAURANTES ABERTOS E POSIÇÃO DA TELA
 const restaurantesExpandidos = new Set(
@@ -6130,6 +6135,9 @@ const posicaoRolagem = window.scrollY;
       .order("nome", { ascending: true });
 
     if (error) throw error;
+
+    // Se uma consulta mais recente começou, esta resposta antiga não pode renderizar.
+    if (minhaVersao !== versaoCarregamentoRestaurantesAdminLigfood) return;
 
     lista.innerHTML = "";
 
@@ -6164,6 +6172,9 @@ const posicaoRolagem = window.scrollY;
       if (erroProdutos) {
         console.error("Erro ao buscar produtos:", erroProdutos);
       }
+
+      // Não continuar montando cartões de uma chamada que ficou ultrapassada.
+      if (minhaVersao !== versaoCarregamentoRestaurantesAdminLigfood) return;
 
       const produtosLista = produtos || [];
 
