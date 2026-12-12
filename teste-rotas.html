@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#075b2d">
+  <title>LIGFOOD — Teste de rotas</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;background:#f2f5f2;color:#203128;font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+    header{background:linear-gradient(135deg,#102d22,#174b35);color:#fff;padding:22px 18px}
+    header div,main{max-width:650px;margin:auto}header strong{font-size:22px;letter-spacing:1px}header p{margin:5px 0 0;color:#d4e7da;font-size:13px}
+    main{padding:22px 14px 40px}.card{background:#fff;border:1px solid #e1e9e2;border-radius:18px;padding:19px;margin-bottom:14px;box-shadow:0 5px 18px #183d2408}
+    h1{font-size:22px;margin:0 0 7px;color:#173b29}p{line-height:1.5}.intro{margin:0;color:#65736a;font-size:13px}
+    label{display:block;font-size:12px;font-weight:800;margin:16px 0 7px;color:#405047}
+    input{width:100%;padding:14px;border:1px solid #d6e2d8;border-radius:11px;font:inherit;font-size:15px}
+    button{width:100%;border:0;border-radius:11px;background:linear-gradient(120deg,#168a45,#116c37);color:#fff;padding:15px;font-size:14px;font-weight:900;margin-top:17px}
+    button:disabled{opacity:.6}.resultado{display:none}.numero{font-size:30px;font-weight:950;color:#168a45;margin:5px 0}.linha{border-top:1px solid #edf1ed;padding:12px 0}.muted{font-size:12px;color:#647269}
+    .aviso{background:#fff6df;border:1px solid #f0dfb6;color:#70551b;border-radius:12px;padding:12px;font-size:12px;line-height:1.5}
+    .erro{color:#a52c2c;font-size:13px;line-height:1.5}.atrib{font-size:11px;color:#758178;text-align:center;margin:18px 0}
+    a{color:#176b36;font-weight:700}
+  </style>
+</head>
+<body>
+<header><div><strong>LIGFOOD</strong><p>Área de testes — cálculo de rotas</p></div></header>
+<main>
+  <section class="card">
+    <h1>Teste de distância e tempo</h1>
+    <p class="intro">Vamos testar se o sistema consegue calcular uma rota pelas ruas entre o restaurante e o cliente. Esta página é separada da área normal do entregador.</p>
+    <label for="origem">Endereço do restaurante</label>
+    <input id="origem" autocomplete="street-address" placeholder="Ex.: Rua, número, bairro, Guarulhos - SP">
+    <label for="destino">Endereço do cliente</label>
+    <input id="destino" autocomplete="street-address" placeholder="Ex.: Rua, número, bairro, Guarulhos - SP">
+    <button id="calcular" type="button">CALCULAR DISTÂNCIA E TEMPO</button>
+    <p id="mensagem" class="muted" role="status" aria-live="polite"></p>
+  </section>
+  <section id="resultado" class="card resultado" aria-live="polite">
+    <div class="muted">DISTÂNCIA PELA ROTA</div><div id="distancia" class="numero">—</div>
+    <div class="linha"><strong>Tempo estimado:</strong> <span id="duracao">—</span></div>
+    <div class="linha"><strong>Origem localizada:</strong><div id="origemLocal" class="muted"></div></div>
+    <div class="linha"><strong>Destino localizado:</strong><div id="destinoLocal" class="muted"></div></div>
+    <p id="mapaLink"></p>
+    <div class="aviso">TESTE INICIAL: o serviço público calcula uma estimativa usando perfil de carro. Não representa ainda uma rota específica para motocicleta e não considera o trânsito em tempo real. Não use este número como promessa de horário ao cliente.</div>
+  </section>
+  <section class="card">
+    <strong>O que estamos verificando</strong>
+    <p class="muted">1. Se os dois endereços são encontrados no mapa.<br>2. Se a rota pelas ruas é calculada.<br>3. Se a distância e o tempo aparecem corretamente.</p>
+    <p class="muted">Este teste não altera pedidos, disponibilidade, alertas sonoros ou a tela oficial do entregador.</p>
+  </section>
+  <p class="atrib">Mapa e dados cartográficos © OpenStreetMap contributors · Roteamento OSRM</p>
+</main>
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const botao = $("calcular");
+  const mensagem = $("mensagem");
+  const resultado = $("resultado");
+  function distanciaTexto(metros){
+    const km = metros / 1000;
+    return km < 10 ? km.toFixed(1).replace(".", ",") + " km" : km.toFixed(1).replace(".", ",") + " km";
+  }
+  function duracaoTexto(segundos){
+    const minutos = Math.round(segundos / 60);
+    if(minutos < 60) return minutos + " min";
+    const h = Math.floor(minutos / 60), m = minutos % 60;
+    return h + " h" + (m ? " " + m + " min" : "");
+  }
+  async function localizar(endereco){
+    const url = "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=br&q=" + encodeURIComponent(endereco);
+    const resposta = await fetch(url, {headers:{"Accept":"application/json","Accept-Language":"pt-BR"}});
+    if(!resposta.ok) throw new Error("O serviço de mapas não respondeu ao localizar o endereço.");
+    const dados = await resposta.json();
+    if(!dados.length) throw new Error("Não encontrei este endereço. Confira rua, número, bairro e cidade.");
+    return {lat:Number(dados[0].lat),lon:Number(dados[0].lon),nome:dados[0].display_name};
+  }
+  botao.addEventListener("click", async function(){
+    const origemTexto = $("origem").value.trim();
+    const destinoTexto = $("destino").value.trim();
+    resultado.style.display = "none";
+    if(!origemTexto || !destinoTexto){mensagem.textContent="Informe o endereço do restaurante e o endereço do cliente.";mensagem.className="erro";return;}
+    botao.disabled = true;botao.textContent="LOCALIZANDO ENDEREÇOS...";mensagem.className="muted";mensagem.textContent="Localizando o restaurante no mapa...";
+    try{
+      const origem = await localizar(origemTexto);
+      mensagem.textContent="Restaurante localizado. Agora localizando o cliente...";
+      await new Promise(resolve=>setTimeout(resolve,1100));
+      const destino = await localizar(destinoTexto);
+      mensagem.textContent="Endereços encontrados. Calculando o caminho pelas ruas...";
+      const rotaUrl = "https://router.project-osrm.org/route/v1/driving/"+origem.lon+","+origem.lat+";"+destino.lon+","+destino.lat+"?overview=false&steps=false";
+      const resposta = await fetch(rotaUrl);
+      if(!resposta.ok) throw new Error("O serviço de rotas não respondeu. Tente novamente mais tarde.");
+      const dados = await resposta.json();
+      if(dados.code !== "Ok" || !dados.routes || !dados.routes.length) throw new Error("Não foi possível encontrar uma rota entre esses endereços.");
+      const rota = dados.routes[0];
+      $("distancia").textContent=distanciaTexto(rota.distance);
+      $("duracao").textContent=duracaoTexto(rota.duration);
+      $("origemLocal").textContent=origem.nome;
+      $("destinoLocal").textContent=destino.nome;
+      const maps="https://www.google.com/maps/dir/?api=1&origin="+encodeURIComponent(origem.lat+","+origem.lon)+"&destination="+encodeURIComponent(destino.lat+","+destino.lon);
+      $("mapaLink").innerHTML='<a href="'+maps+'" target="_blank" rel="noopener">Abrir estes pontos no Google Maps</a>';
+      resultado.style.display="block";mensagem.textContent="Rota calculada. Confira os resultados abaixo.";mensagem.className="muted";
+    }catch(erro){mensagem.textContent=erro.message||"Não foi possível calcular a rota.";mensagem.className="erro";}
+    finally{botao.disabled=false;botao.textContent="CALCULAR DISTÂNCIA E TEMPO";}
+  });
+})();
+</script>
+</body>
+</html>
