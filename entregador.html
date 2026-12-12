@@ -543,7 +543,7 @@
       </section>
 
 
-      <p id="estado-som-entregador" style="margin:9px 0 0;color:#53645a;line-height:1.5;font-size:.82rem">O som e o anúncio por voz são preparados automaticamente quando você entra na sua conta. Ao chegar um pedido, o alerta começa sozinho e para quando você responde.</p>
+      <p id="estado-som-entregador" style="margin:9px 0 0;color:#53645a;line-height:1.5;font-size:.82rem">O alerta musical toca repetidamente quando chega uma nova entrega e para quando você aceita ou recusa.</p>
 
       <details class="painel-recolhivel">
         <summary><span>📊 Meu desempenho</span><small>Resumo das suas entregas</small></summary>
@@ -768,8 +768,6 @@
     let idsPedidosConhecidosEntregador = null;
     let audioContextoEntregador = null;
     let somEntregadorAtivo = false;
-    let vozEntregadorAtiva = false;
-    let temporizadorVozEntregador = null;
     let pedidosComAlertaRepetidoEntregador = new Set();
     let fonteAlertaRepetidoEntregador = null;
     let iniciandoAlertaRepetidoEntregador = false;
@@ -777,45 +775,11 @@
 
     function prepararSomEntregador() {
       // A ativação é preparada no toque de ENTRAR, sem botão separado de som.
-      vozEntregadorAtiva = true;
       const estado = el("estado-som-entregador");
       if (somEntregadorAtivo && audioContextoEntregador && audioContextoEntregador.state === "running") {
         if (estado) estado.textContent = "Som liberado neste aparelho. O alerta musical repetirá enquanto houver pedido aguardando sua resposta.";
       } else if (estado) {
         estado.textContent = "Som automático não liberado pelo navegador. A voz permanece disponível.";
-      }
-    }
-
-    function falarAlertaVozEntregador() {
-      if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) return;
-      if (pedidosComAlertaRepetidoEntregador.size === 0) return;
-      try {
-        if (temporizadorVozEntregador) {
-          clearTimeout(temporizadorVozEntregador);
-          temporizadorVozEntregador = null;
-        }
-        window.speechSynthesis.cancel();
-        const fala = new SpeechSynthesisUtterance("LIGFOOD.");
-        fala.lang = "pt-BR";
-        fala.rate = 0.9;
-        fala.pitch = 1;
-        fala.volume = 1;
-        const vozes = window.speechSynthesis.getVoices();
-        const vozesPortugues = vozes.filter(voz => voz.lang && voz.lang.toLowerCase().startsWith("pt-br"));
-        const vozMasculina = vozesPortugues.find(voz => /mascul|male|homem|daniel|ricardo|lucas/i.test(voz.name));
-        const vozPortugues = vozMasculina || vozesPortugues[0];
-        if (vozPortugues) fala.voice = vozPortugues;
-        fala.onend = function() {
-          if (pedidosComAlertaRepetidoEntregador.size > 0 && vozEntregadorAtiva) {
-            temporizadorVozEntregador = setTimeout(function() {
-              temporizadorVozEntregador = null;
-              falarAlertaVozEntregador();
-            }, 650);
-          }
-        };
-        window.speechSynthesis.speak(fala);
-      } catch (erro) {
-        console.warn("Não foi possível reproduzir a voz do LIGFOOD:", erro);
       }
     }
 
@@ -895,11 +859,6 @@
 
     function pararAlertaRepetidoEntregador() {
       if (pedidosComAlertaRepetidoEntregador.size === 0) {
-        if (temporizadorVozEntregador) {
-          clearTimeout(temporizadorVozEntregador);
-          temporizadorVozEntregador = null;
-        }
-        if ("speechSynthesis" in window) window.speechSynthesis.cancel();
       }
       const fonte = fonteAlertaRepetidoEntregador;
       if (!fonte) return;
@@ -929,7 +888,6 @@
         if (!idsPedidosConhecidosEntregador.has(id) && aguardandoResposta) {
           pedidosComAlertaRepetidoEntregador.add(id);
           tocarAlertaSomEntregador();
-          if (vozEntregadorAtiva) falarAlertaVozEntregador();
         }
       });
       idsPedidosConhecidosEntregador = idsAtuais;
@@ -1824,7 +1782,6 @@
         console.warn("Áudio automático indisponível:", erro);
         if (estadoSomLogin) estadoSomLogin.textContent = "Não foi possível liberar o som automático neste aparelho.";
       }
-      vozEntregadorAtiva = true;
       processando = true;
       const botao = el("botao-login");
       botao.disabled = true;
