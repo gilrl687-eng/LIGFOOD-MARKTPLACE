@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#075b2d">
   <title>LIGFOOD — Teste de rotas</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
   <style>
     *{box-sizing:border-box}body{margin:0;background:#f2f5f2;color:#203128;font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
     header{background:linear-gradient(135deg,#102d22,#174b35);color:#fff;padding:22px 18px}
@@ -18,6 +19,7 @@
     .aviso{background:#fff6df;border:1px solid #f0dfb6;color:#70551b;border-radius:12px;padding:12px;font-size:12px;line-height:1.5}
     .erro{color:#a52c2c;font-size:13px;line-height:1.5}.atrib{font-size:11px;color:#758178;text-align:center;margin:18px 0}
     a{color:#176b36;font-weight:700}
+    #mapa{height:340px;width:100%;border-radius:13px;border:1px solid #dce6dd;margin-top:12px;z-index:1}
   </style>
 </head>
 <body>
@@ -39,6 +41,7 @@
     <div class="linha"><strong>Origem localizada:</strong><div id="origemLocal" class="muted"></div></div>
     <div class="linha"><strong>Destino localizado:</strong><div id="destinoLocal" class="muted"></div></div>
     <p id="mapaLink"></p>
+    <div id="mapa" role="img" aria-label="Mapa com a rota entre restaurante e cliente"></div>
     <div class="aviso">TESTE INICIAL: o serviço público calcula uma estimativa usando perfil de carro. Não representa ainda uma rota específica para motocicleta e não considera o trânsito em tempo real. Não use este número como promessa de horário ao cliente.</div>
   </section>
   <section class="card">
@@ -48,9 +51,12 @@
   </section>
   <p class="atrib">Mapa e dados cartográficos © OpenStreetMap contributors · Roteamento OSRM</p>
 </main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script>
 (function(){
   const $ = id => document.getElementById(id);
+  let mapa = null;
+  let camadaRota = null;
   const botao = $("calcular");
   const mensagem = $("mensagem");
   const resultado = $("resultado");
@@ -84,7 +90,7 @@
       await new Promise(resolve=>setTimeout(resolve,1100));
       const destino = await localizar(destinoTexto);
       mensagem.textContent="Endereços encontrados. Calculando o caminho pelas ruas...";
-      const rotaUrl = "https://router.project-osrm.org/route/v1/driving/"+origem.lon+","+origem.lat+";"+destino.lon+","+destino.lat+"?overview=false&steps=false";
+      const rotaUrl = "https://router.project-osrm.org/route/v1/driving/"+origem.lon+","+origem.lat+";"+destino.lon+","+destino.lat+"?overview=full&geometries=geojson&steps=false";
       const resposta = await fetch(rotaUrl);
       if(!resposta.ok) throw new Error("O serviço de rotas não respondeu. Tente novamente mais tarde.");
       const dados = await resposta.json();
@@ -95,8 +101,27 @@
       $("origemLocal").textContent=origem.nome;
       $("destinoLocal").textContent=destino.nome;
       const maps="https://www.google.com/maps/dir/?api=1&origin="+encodeURIComponent(origem.lat+","+origem.lon)+"&destination="+encodeURIComponent(destino.lat+","+destino.lon);
-      $("mapaLink").innerHTML='<a href="'+maps+'" target="_blank" rel="noopener">Abrir estes pontos no Google Maps</a>';
-      resultado.style.display="block";mensagem.textContent="Rota calculada. Confira os resultados abaixo.";mensagem.className="muted";
+      $("mapaLink").textContent="Mapa da rota entre restaurante e cliente:";
+      resultado.style.display="block";
+      if(!mapa){
+        mapa = L.map("mapa");
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{
+          maxZoom:19,
+          attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
+        }).addTo(mapa);
+      }
+      if(camadaRota) mapa.removeLayer(camadaRota);
+      camadaRota = L.featureGroup();
+      const pontos = rota.geometry.coordinates.map(p=>[p[1],p[0]]);
+      L.polyline(pontos,{color:"#168a45",weight:6,opacity:0.85}).addTo(camadaRota);
+      L.circleMarker([origem.lat,origem.lon],{radius:9,color:"#fff",weight:3,fillColor:"#168a45",fillOpacity:1})
+        .bindPopup("<strong>Restaurante</strong>").addTo(camadaRota);
+      L.circleMarker([destino.lat,destino.lon],{radius:9,color:"#fff",weight:3,fillColor:"#e87518",fillOpacity:1})
+        .bindPopup("<strong>Cliente</strong>").addTo(camadaRota);
+      camadaRota.addTo(mapa);
+      mapa.fitBounds(camadaRota.getBounds(),{padding:[25,25]});
+      setTimeout(()=>mapa.invalidateSize(),150);
+      mensagem.textContent="Rota calculada. Confira o mapa, a distância e o tempo abaixo.";mensagem.className="muted";
     }catch(erro){mensagem.textContent=erro.message||"Não foi possível calcular a rota.";mensagem.className="erro";}
     finally{botao.disabled=false;botao.textContent="CALCULAR DISTÂNCIA E TEMPO";}
   });
