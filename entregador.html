@@ -563,11 +563,21 @@
       font-size:9px;
       letter-spacing:-.2px;
     }
+    /* AJUSTE — somente bolinha de status e botão maior */
+    .painel-disponibilidade{justify-content:space-between;gap:12px}
+    .painel-disponibilidade .disp-esquerda{flex:0 0 auto;gap:0}
+    .painel-disponibilidade .disp-esquerda > div:not(.disp-icone){display:none!important}
+    .painel-disponibilidade .botao-disp{
+      min-width:165px;
+      min-height:42px;
+      padding:10px 16px;
+      font-size:10px;
+      letter-spacing:0;
+      white-space:nowrap;
+    }
     @media(max-width:700px){
-      .painel-disponibilidade{gap:6px;padding:10px}
-      .painel-disponibilidade .disp-esquerda{gap:5px}
-      .painel-disponibilidade .botao-disp{padding:6px 12px 6px 6px}
-      .principal > .painel-disponibilidade .botao-disp{width:auto!important;max-width:100%}
+      .painel-disponibilidade{gap:10px;padding:10px}
+      .painel-disponibilidade .botao-disp{min-width:165px;width:auto!important;max-width:100%;padding:10px 14px}
     }
 
   </style>
