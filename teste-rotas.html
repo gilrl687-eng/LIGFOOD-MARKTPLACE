@@ -130,7 +130,6 @@
         costing_options:{motor_scooter:{top_speed:80}},
         units:"kilometers",
         language:"pt-BR",
-        shape_format:"geojson",
         directions_options:{units:"kilometers"}
       };
       const rotaUrl = "https://valhalla1.openstreetmap.de/route?json="+encodeURIComponent(JSON.stringify(pedidoRota));
@@ -139,9 +138,19 @@
       const dados = await resposta.json();
       if(!dados.trip || !dados.trip.legs || !dados.trip.legs.length) throw new Error("O serviço não encontrou uma rota para moto entre esses endereços.");
       const resumo = dados.trip.summary;
-      const geometria = dados.trip.legs[0].shape;
-      const coordenadas = geometria && geometria.coordinates ? geometria.coordinates : null;
-      if(!coordenadas || !coordenadas.length) throw new Error("O serviço calculou a rota, mas não retornou o traçado do mapa.");
+      const formaCodificada = dados.trip.legs[0].shape;
+      if(typeof formaCodificada!=="string" || !formaCodificada.length) throw new Error("O serviço calculou a rota, mas não retornou o traçado do mapa.");
+      function decodificarPolyline6(codificada){
+        let indice=0,lat=0,lon=0,pontos=[];
+        function proximo(){
+          let resultado=0,deslocamento=0,b;
+          do{if(indice>=codificada.length)throw new Error("Traçado da rota incompleto.");b=codificada.charCodeAt(indice++)-63;resultado|=(b&31)<<deslocamento;deslocamento+=5;}while(b>=32);
+          return (resultado&1)?~(resultado>>1):(resultado>>1);
+        }
+        while(indice<codificada.length){lat+=proximo();lon+=proximo();pontos.push([lon/1e6,lat/1e6]);}
+        return pontos;
+      }
+      const coordenadas=decodificarPolyline6(formaCodificada);
       const rota = {distance:Number(resumo.length)*1000,duration:Number(resumo.time),geometry:{coordinates:coordenadas}};
       $("distancia").textContent=distanciaTexto(rota.distance);
       $("duracao").textContent=duracaoTexto(rota.duration);
