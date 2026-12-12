@@ -1375,11 +1375,11 @@
     /* ROTA DA OFERTA — consulta segura, sem aceitar/recusar nem alterar pedido */
     function normalizarEnderecoRota(valor) {
       let texto = String(valor || "").trim();
-      texto = texto.replace(/^Rua:\\s*/i, "");
-      texto = texto.replace(/\\s*\\|\\s*N[ºo°.]?\\s*/i, ", ");
-      texto = texto.replace(/\\s*\\|\\s*Bairro:\\s*/i, ", ");
-      texto = texto.replace(/\\bBairro:\\s*/i, ", ");
-      texto = texto.replace(/\\s+/g, " ").replace(/,\\s*,/g, ",").trim();
+      texto = texto.replace(/^Rua:\s*/i, "");
+      texto = texto.replace(/\s*\|\s*N[ºo°.]?\s*/i, ", ");
+      texto = texto.replace(/\s*\|\s*Bairro:\s*/i, ", ");
+      texto = texto.replace(/\bBairro:\s*/i, ", ");
+      texto = texto.replace(/\s+/g, " ").replace(/,\s*,/g, ",").trim();
       if (!/Guarulhos/i.test(texto)) texto += ", Guarulhos, São Paulo, Brasil";
       else if (!/São Paulo/i.test(texto)) texto += ", São Paulo, Brasil";
       return texto;
