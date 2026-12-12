@@ -1734,10 +1734,11 @@
           botaoRota.type = "button";
           botaoRota.className = "rota-oferta-botao";
           botaoRota.textContent = "CALCULANDO ROTA AUTOMATICAMENTE...";
+          botaoRota.hidden = true;
           const statusRota = document.createElement("div");
           statusRota.className = "rota-oferta-status";
           statusRota.setAttribute("role", "status");
-          statusRota.textContent = "O GPS mostrará a rota desde sua localização até o restaurante e depois até o cliente.";
+          statusRota.textContent = "Preparando o mapa da nova entrega...";
           const metricasRota = document.createElement("div");
           metricasRota.className = "rota-oferta-metricas";
           metricasRota.hidden = true;
@@ -1756,15 +1757,8 @@
           botaoFecharMapa.hidden = true;
           const avisoRota = document.createElement("div");
           avisoRota.className = "rota-oferta-aviso";
-          avisoRota.textContent = "Estimativa por GPS e rotas de motocicleta; não considera trânsito ao vivo. A taxa exibida é a cobrada do cliente. A consulta não aceita, recusa nem altera o pedido.";
-          botaoRota.addEventListener("click", function() {
-            rotaOfertaEmConsulta = true;
-            if (mapaRota._leaflet_id) {
-              mapaRota._leaflet_id = null;
-              mapaRota.replaceChildren();
-            }
-            calcularRotaOfertaEntregador(pedido, painelRota, botaoRota);
-          });
+          avisoRota.textContent = "Tempo estimado por rota de motocicleta; não considera trânsito ao vivo. A taxa exibida é a cobrada do cliente.";
+          // O cálculo é automático; não exibe botão para o entregador iniciar a rota.
           botaoAbrirMapa.addEventListener("click", function() {
             if (mapaRota._ligfoodMap && mapaRota._ligfoodBounds) {
               alternarMapaTelaCheia(mapaRota, mapaRota._ligfoodMap, mapaRota._ligfoodBounds, botaoFecharMapa, true);
