@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#075b2d">
+<title>LIGFOOD — Teste seguro de rota</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:22px;background:#f2f5f2;color:#203128;font-family:Arial,sans-serif}.card{max-width:560px;margin:28px auto;background:#fff;padding:22px;border-radius:18px;box-shadow:0 8px 25px #173b2912}h1{font-size:22px;color:#075b2d}p{line-height:1.5;color:#53645a}.item{padding:14px;margin:12px 0;background:#f5f8f5;border:1px solid #dce8df;border-radius:12px}.ok{color:#087b39;font-weight:bold}.erro{color:#a52c2c;font-weight:bold}.muted{font-size:12px;color:#718078}button{padding:13px 17px;border:0;border-radius:10px;background:#087b39;color:white;font-weight:bold}
+</style>
+</head>
+<body>
+<main class="card">
+<h1>Teste de acesso ao endereço do restaurante</h1>
+<p>Esta página apenas consulta ofertas pendentes atribuídas à sua conta e testa a função segura do banco. Não aceita, recusa nem altera pedidos.</p>
+<div id="resultado">Verificando sua sessão...</div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(async function(){
+ const saida=document.getElementById("resultado");
+ const supabase=window.supabase.createClient(
+  "https://qhqueokgdvcsasnkasma.supabase.co",
+  "sb_publishable_uGmrlDRP7Ls6fuhobe0NZQ_os7NWSE2",
+  {auth:{storageKey:"ligfood-entregador-auth",persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}
+ );
+ try{
+  const {data:{session},error:sessionError}=await supabase.auth.getSession();
+  if(sessionError) throw sessionError;
+  if(!session){saida.innerHTML='<p class="erro">Não encontrei uma sessão ativa do entregador neste navegador.</p><p>Abra primeiro a tela oficial do entregador, entre na sua conta e depois volte a este teste.</p>';return;}
+  const {data:cadastro,error:cadastroError}=await supabase.from("entregadores").select("id").eq("auth_user_id",session.user.id).eq("ativo",true).maybeSingle();
+  if(cadastroError) throw cadastroError;
+  if(!cadastro){saida.innerHTML='<p class="erro">Não encontrei um cadastro ativo de entregador para esta conta.</p>';return;}
+  const {data:pedidos,error:pedidosError}=await supabase.from("pedidos").select("id,status,status_aceite_entregador").eq("entregador_id",cadastro.id).eq("status_aceite_entregador","pending").limit(10);
+  if(pedidosError) throw pedidosError;
+  if(!pedidos || !pedidos.length){saida.innerHTML='<p class="ok">Sessão e cadastro confirmados.</p><p>Não há oferta pendente atribuída a esta conta neste momento. A função está instalada; para validar o endereço, precisamos de um pedido de teste atribuído a este entregador.</p>';return;}
+  saida.innerHTML='<p class="ok">Sessão e cadastro confirmados. Testando '+pedidos.length+' oferta(s)...</p>';
+  for(const pedido of pedidos){
+   const bloco=document.createElement("div");bloco.className="item";bloco.textContent="Pedido #"+pedido.id+": consultando...";saida.appendChild(bloco);
+   const {data,error}=await supabase.rpc("ligfood_dados_rota_oferta_entregador",{p_pedido_id:pedido.id});
+   if(error){bloco.innerHTML='<span class="erro">Pedido #'+pedido.id+': erro na consulta.</span><p class="muted"></p>';bloco.querySelector("p").textContent=error.message;continue;}
+   if(!data){bloco.innerHTML='<span class="erro">Pedido #'+pedido.id+': nenhum dado retornado.</span><p class="muted">Confira se o pedido ainda está pendente e atribuído a este entregador.</p>';continue;}
+   bloco.innerHTML='<span class="ok">Pedido #'+pedido.id+': endereço recebido!</span><p><strong>'+String(data.restaurante||"Restaurante")+'</strong><br>'+String(data.endereco_restaurante||"Endereço não preenchido")+'</p>';
+  }
+ }catch(e){saida.innerHTML='<p class="erro">Não foi possível concluir o teste.</p><p class="muted"></p>';saida.querySelector(".muted").textContent=e.message||String(e);}
+})();
+</script>
+</body>
+</html>
