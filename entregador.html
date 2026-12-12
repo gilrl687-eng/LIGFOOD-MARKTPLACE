@@ -493,6 +493,56 @@
       .botao-instalar-app{padding:10px 11px;font-size:11px}
     }
 
+  
+    /* AJUSTE — disponibilidade compacta, sem frase auxiliar */
+    .painel-disponibilidade{
+      justify-content:flex-start;
+      align-items:center;
+      gap:12px;
+    }
+    .painel-disponibilidade .disp-esquerda{
+      align-items:center;
+      gap:9px;
+      min-width:0;
+    }
+    .painel-disponibilidade .disp-icone{
+      width:34px;
+      height:34px;
+      flex:0 0 34px;
+      border-radius:11px;
+    }
+    .painel-disponibilidade .disp-status-dot{
+      width:14px;
+      height:14px;
+      border-width:2px;
+    }
+    .painel-disponibilidade .disp-texto{display:none}
+    .painel-disponibilidade .disp-titulo{
+      font-size:12px;
+      line-height:1.2;
+      white-space:nowrap;
+    }
+    .painel-disponibilidade .botao-disp{
+      width:auto;
+      min-width:0;
+      min-height:36px;
+      flex:0 0 auto;
+      padding:8px 11px;
+      border-radius:10px;
+      font-size:10px;
+      white-space:nowrap;
+    }
+    @media(max-width:700px){
+      .painel-disponibilidade{
+        flex-direction:row;
+        align-items:center;
+        padding:12px;
+        gap:9px;
+      }
+      .painel-disponibilidade .disp-esquerda{gap:7px}
+      .painel-disponibilidade .botao-disp{width:auto}
+    }
+
   </style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
 </head>
