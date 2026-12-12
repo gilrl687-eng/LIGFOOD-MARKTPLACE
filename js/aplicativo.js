@@ -2440,7 +2440,12 @@ function prepararMenuMasterLigfood() {
     area.append(voltar, tituloModulo, descricaoModulo, aviso, grade);
   }
 
-  // Fundo Central — painel visual próprio. Nesta etapa, não consulta nem grava dados.
+  // Fundo Central — painel visual aprovado, com consulta somente de leitura.
+  let valorSaldoFundoCentral;
+  let avisoFundoCentral;
+  let corpoHistoricoFundoCentral;
+  let carregandoFundoCentral = false;
+
   function prepararPainelFundoCentral(area) {
     const voltar = criarElementoLigfood("button", "botao-secundario", "← Voltar ao menu");
     voltar.type = "button";
@@ -2452,16 +2457,16 @@ function prepararMenuMasterLigfood() {
     const descricao = criarElementoLigfood("p", "", "Visão administrativa das movimentações, com rastreabilidade da origem ao destino.");
     descricao.style.cssText = "line-height:1.6;color:#58665d;";
 
-    const aviso = criarElementoLigfood("div", "");
-    aviso.style.cssText = "padding:13px 15px;margin:14px 0;border:1px solid #ead9a8;border-radius:12px;background:#fff9e8;color:#765b13;font-weight:700;line-height:1.5;";
-    aviso.textContent = "MODO DE PREPARAÇÃO — os dados ainda não estão conectados. Nenhum saldo ou movimentação está sendo apresentado como real.";
+    avisoFundoCentral = criarElementoLigfood("div", "");
+    avisoFundoCentral.style.cssText = "padding:13px 15px;margin:14px 0;border:1px solid #d8e9dc;border-radius:12px;background:#f2f8f3;color:#245c35;font-weight:700;line-height:1.5;";
+    avisoFundoCentral.textContent = "Conexão somente de leitura. Nenhuma movimentação será criada, alterada ou apagada por esta tela.";
 
     const saldo = criarElementoLigfood("section", "");
     saldo.style.cssText = "padding:20px;margin:16px 0;border-radius:16px;background:linear-gradient(135deg,#126b36,#168a45);color:#fff;box-shadow:0 6px 18px rgba(18,107,54,.14);";
     const rotuloSaldo = criarElementoLigfood("p", "", "SALDO DISPONÍVEL");
     rotuloSaldo.style.cssText = "margin:0 0 8px;font-size:13px;font-weight:700;letter-spacing:1px;opacity:.9;";
-    const valorSaldo = criarElementoLigfood("div", "", "Aguardando conexão");
-    valorSaldo.style.cssText = "font-size:clamp(22px,5vw,30px);font-weight:800;line-height:1.25;overflow-wrap:anywhere;";
+    valorSaldoFundoCentral = criarElementoLigfood("div", "", "Carregando saldo...");
+    valorSaldoFundoCentral.style.cssText = "font-size:clamp(22px,5vw,30px);font-weight:800;line-height:1.25;overflow-wrap:anywhere;";
     const detalheSaldo = criarElementoLigfood("p", "", "O saldo será calculado a partir do histórico validado de entradas, saídas e estornos.");
     detalheSaldo.style.cssText = "margin:10px 0 0;font-size:13px;line-height:1.5;opacity:.92;";
     saldo.append(rotuloSaldo, valorSaldo, detalheSaldo);
@@ -2520,21 +2525,88 @@ function prepararMenuMasterLigfood() {
       linhaCabecalho.appendChild(th);
     });
     cabecalho.appendChild(linhaCabecalho);
-    const corpo = document.createElement("tbody");
+    corpoHistoricoFundoCentral = document.createElement("tbody");
     const linhaVazia = document.createElement("tr");
     const celulaVazia = document.createElement("td");
     celulaVazia.colSpan = 6;
     celulaVazia.textContent = "Histórico aguardando integração com o banco de dados.";
     celulaVazia.style.cssText = "padding:18px;text-align:center;color:#68766d;";
     linhaVazia.appendChild(celulaVazia);
-    corpo.appendChild(linhaVazia);
-    tabela.append(cabecalho, corpo);
+    corpoHistoricoFundoCentral.appendChild(linhaVazia);
+    tabela.append(cabecalho, corpoHistoricoFundoCentral);
     tabelaArea.appendChild(tabela);
 
     area.append(voltar, titulo, descricao, aviso, saldo, grade, tituloRastreio, gradeRastreio, tituloHistorico, tabelaArea);
   }
 
   prepararPainelFundoCentral(areaFundoCentral);
+
+  async function carregarFundoCentral() {
+    if (carregandoFundoCentral) return;
+    carregandoFundoCentral = true;
+    const banco = obterBancoLigfood();
+
+    try {
+      if (!banco) throw new Error("Conexão com o banco indisponível.");
+
+      const { data: sessaoUsuario, error: erroUsuario } = await banco.auth.getUser();
+      if (erroUsuario || !sessaoUsuario?.user || !(await verificarMasterLigfood(sessaoUsuario.user))) {
+        throw new Error("Acesso não autorizado. Entre novamente na Área Master.");
+      }
+
+      avisoFundoCentral.textContent = "Consultando saldo e histórico. Modo somente leitura.";
+      const { data: saldo, error: erroSaldo } = await banco.rpc("ligfood_consultar_saldo_fundo");
+      if (erroSaldo) throw erroSaldo;
+
+      const valorNumerico = Number(saldo ?? 0);
+      if (!Number.isFinite(valorNumerico)) throw new Error("A consulta retornou um saldo inválido.");
+      valorSaldoFundoCentral.textContent = valorNumerico.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+      const { data: movimentacoes, error: erroHistorico } = await banco
+        .from("ligfood_movimentacoes_fundo")
+        .select("criado_em,tipo,categoria,origem_tipo,origem_id,destino_tipo,destino_id,valor")
+        .order("criado_em", { ascending: false })
+        .limit(100);
+      if (erroHistorico) throw erroHistorico;
+
+      corpoHistoricoFundoCentral.replaceChildren();
+      if (!movimentacoes || movimentacoes.length === 0) {
+        const linha = document.createElement("tr");
+        const celula = document.createElement("td");
+        celula.colSpan = 6;
+        celula.textContent = "Nenhuma movimentação registrada até o momento.";
+        celula.style.cssText = "padding:18px;text-align:center;color:#68766d;";
+        linha.appendChild(celula);
+        corpoHistoricoFundoCentral.appendChild(linha);
+      } else {
+        movimentacoes.forEach(item => {
+          const linha = document.createElement("tr");
+          const origem = [item.origem_tipo, item.origem_id ? `#${item.origem_id}` : ""].filter(Boolean).join(" ");
+          const destino = [item.destino_tipo, item.destino_id ? `#${item.destino_id}` : ""].filter(Boolean).join(" ");
+          const dataFormatada = item.criado_em ? new Date(item.criado_em).toLocaleString("pt-BR") : "—";
+          const valorFormatado = Number(item.valor ?? 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+          [dataFormatada, item.tipo || "—", item.categoria || "—", origem || "—", destino || "—", valorFormatado].forEach((valor, indice) => {
+            const celula = document.createElement("td");
+            celula.textContent = String(valor);
+            celula.style.cssText = "padding:12px;border-bottom:1px solid #edf2ee;color:#37483c;";
+            linha.appendChild(celula);
+          });
+          corpoHistoricoFundoCentral.appendChild(linha);
+        });
+      }
+
+      avisoFundoCentral.textContent = "Dados consultados com sucesso. Esta tela está em modo somente leitura; nenhuma movimentação foi alterada.";
+    } catch (erro) {
+      console.error("Erro ao consultar Fundo Central:", erro);
+      valorSaldoFundoCentral.textContent = "Não foi possível consultar";
+      avisoFundoCentral.textContent = erro.message || "Falha ao consultar os dados do Fundo Central.";
+      avisoFundoCentral.style.background = "#fff1f0";
+      avisoFundoCentral.style.borderColor = "#e7b8b4";
+      avisoFundoCentral.style.color = "#8a2d26";
+    } finally {
+      carregandoFundoCentral = false;
+    }
+  }
 
   // Campanhas — painel visual próprio, ainda sem gravação ou consulta ao banco.
   function prepararPainelCampanhas(area) {
@@ -3386,6 +3458,7 @@ function prepararMenuMasterLigfood() {
     ocultarTodasAreasMaster();
     areaFundoCentral.style.display = "block";
     pararAtualizacaoMapaMaster();
+    carregarFundoCentral();
   }
   function mostrarCampanhas() {
     salvarSecao("campanhas");
