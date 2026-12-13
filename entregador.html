@@ -1489,7 +1489,7 @@
     async function localizarEnderecoRota(valor) {
       const busca = normalizarEnderecoRota(valor);
       const partes = busca.split(",").map(function(parte) { return parte.trim(); }).filter(Boolean);
-      const numero = partes.length > 1 && /^\\d+[A-Za-z]?$/.test(partes[1]) ? partes[1] : "";
+      const numero = partes.length > 1 && /^\d+[A-Za-z]?$/.test(partes[1]) ? partes[1] : "";
       const rua = partes[0] || busca;
       const bairro = numero ? partes[2] : partes[1];
       const cidade = partes.slice(numero ? 3 : 2).join(", ") || "Guarulhos, São Paulo, Brasil";
