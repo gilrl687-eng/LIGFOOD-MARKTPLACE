@@ -792,16 +792,50 @@ function mostrarCarrinhoLigfood() {
   const campoBairroTexto = document.getElementById("clienteBairro");
   const campoBairroSelect = document.createElement("select");
   campoBairroSelect.id = "clienteBairro";
-  campoBairroSelect.required = true;
-  campoBairroSelect.setAttribute("aria-label", "Selecione seu bairro de entrega");
-  campoBairroSelect.style.cssText = campoBairroTexto?.getAttribute("style") ||
-    "width:100%;min-height:46px;padding:10px;border:1px solid #cbd8ce;border-radius:9px;font-size:16px;background:#fff;";
+  campoBairroSelect.required = false;
+  campoBairroSelect.setAttribute("aria-label", "Bairro de entrega selecionado");
+  campoBairroSelect.style.cssText = "position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;";
   const valorBairroAnterior = campoBairroTexto?.value?.trim() || "";
   const opcaoInicialBairro = document.createElement("option");
   opcaoInicialBairro.value = "";
   opcaoInicialBairro.textContent = "Selecione seu bairro";
   campoBairroSelect.appendChild(opcaoInicialBairro);
-  campoBairroTexto?.replaceWith(campoBairroSelect);
+
+  // Seletor visual próprio do LIGFOOD: substitui a caixa nativa cinza do Android.
+  const seletorBairro = criarElementoLigfood("div", "seletor-bairro-ligfood");
+  seletorBairro.style.cssText = "position:relative;width:100%;margin:0 0 12px;";
+  const botaoBairro = criarElementoLigfood("button", "botao-seletor-bairro-ligfood");
+  botaoBairro.type = "button";
+  botaoBairro.setAttribute("aria-haspopup", "listbox");
+  botaoBairro.setAttribute("aria-expanded", "false");
+  botaoBairro.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:54px;padding:0 16px;border:1.5px solid #cfe2d3;border-radius:14px;background:linear-gradient(135deg,#ffffff,#f5fbf6);color:#315440;font:600 15px inherit;text-align:left;box-shadow:0 4px 13px rgba(20,70,35,.07);cursor:pointer;";
+  const textoBotaoBairro = criarElementoLigfood("span", "", "📍  Selecione seu bairro");
+  const setaBotaoBairro = criarElementoLigfood("span", "", "⌄");
+  setaBotaoBairro.style.cssText = "color:#168a45;font-size:23px;font-weight:800;line-height:1;";
+  botaoBairro.append(textoBotaoBairro, setaBotaoBairro);
+
+  const listaBairros = criarElementoLigfood("div", "lista-bairros-ligfood");
+  listaBairros.hidden = true;
+  listaBairros.setAttribute("role", "listbox");
+  listaBairros.setAttribute("aria-label", "Bairros disponíveis para entrega");
+  listaBairros.style.cssText = "position:absolute;z-index:10020;top:calc(100% + 7px);left:0;right:0;max-height:220px;overflow-y:auto;padding:7px;border:1px solid #d9e9dd;border-radius:14px;background:#fff;box-shadow:0 12px 28px rgba(20,70,35,.16);";
+
+  function atualizarSeletorVisualBairroLigfood() {
+    const selecionado = campoBairroSelect.value;
+    textoBotaoBairro.textContent = selecionado ? "📍  " + selecionado : "📍  Selecione seu bairro";
+    botaoBairro.style.borderColor = selecionado ? "#168a45" : "#cfe2d3";
+    botaoBairro.style.color = selecionado ? "#075329" : "#315440";
+    botaoBairro.setAttribute("aria-expanded", listaBairros.hidden ? "false" : "true");
+  }
+
+  botaoBairro.addEventListener("click", function() {
+    if (botaoBairro.disabled) return;
+    listaBairros.hidden = !listaBairros.hidden;
+    atualizarSeletorVisualBairroLigfood();
+  });
+
+  seletorBairro.append(campoBairroSelect, botaoBairro, listaBairros);
+  campoBairroTexto?.replaceWith(seletorBairro);
 
   async function carregarBairrosCheckoutLigfood() {
     const restauranteId = window.carrinhoLigfood?.[0]?.restaurante_id;
@@ -833,6 +867,18 @@ function mostrarCarrinhoLigfood() {
       opcao.value = nome;
       opcao.textContent = nome;
       campoBairroSelect.appendChild(opcao);
+
+      const itemBairro = criarElementoLigfood("button", "opcao-bairro-ligfood", nome);
+      itemBairro.type = "button";
+      itemBairro.setAttribute("role", "option");
+      itemBairro.style.cssText = "display:block;width:100%;min-height:45px;padding:11px 12px;border:0;border-radius:9px;background:#fff;color:#244b32;font:600 14px inherit;text-align:left;cursor:pointer;";
+      itemBairro.addEventListener("click", function() {
+        campoBairroSelect.value = nome;
+        campoBairroSelect.dispatchEvent(new Event("change", { bubbles: true }));
+        listaBairros.hidden = true;
+        atualizarSeletorVisualBairroLigfood();
+      });
+      listaBairros.appendChild(itemBairro);
     });
 
     if (valorBairroAnterior) {
@@ -840,7 +886,10 @@ function mostrarCarrinhoLigfood() {
       const bairroCorrespondente = bairrosUnicos.get(chaveAnterior);
       if (bairroCorrespondente) campoBairroSelect.value = bairroCorrespondente;
     }
+    atualizarSeletorVisualBairroLigfood();
   }
+
+  campoBairroSelect.addEventListener("change", atualizarSeletorVisualBairroLigfood);
 
   // Carregar os bairros antes de preencher/ocultar os dados salvos do cliente.
   (async function prepararCheckoutComBairros() {
@@ -854,6 +903,9 @@ function mostrarCarrinhoLigfood() {
     } catch (erro) {
       console.error("LIGFOOD: erro ao preparar bairros e dados da entrega:", erro);
       opcaoInicialBairro.textContent = "Não foi possível carregar os bairros. Tente novamente.";
+      textoBotaoBairro.textContent = "Não foi possível carregar os bairros";
+      botaoBairro.disabled = true;
+      botaoBairro.style.opacity = ".6";
       campoBairroSelect.disabled = true;
     }
   })();
