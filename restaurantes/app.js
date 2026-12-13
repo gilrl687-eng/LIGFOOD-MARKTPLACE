@@ -77,10 +77,29 @@ async function loadProducts(){
  const {data,error}=await db.from("produtos").select("id,nome,categoria,descricao,preco_app,preco,imagem_url,ativo").eq("restaurante_id",restaurantId).order("nome").limit(100);
  if(error){$("productsList").innerHTML='<p class="muted">Não foi possível carregar o cardápio.</p>';return;}
  const products=data||[];$("statProducts").textContent=products.filter(p=>p.ativo).length;
- $("productsList").innerHTML=products.length?products.map(p=>'<article class="product-item" data-product-card="'+esc(p.id)+'">'+(p.imagem_url?'<img class="product-photo" src="'+esc(p.imagem_url)+'" alt="Foto de '+esc(p.nome)+'" loading="lazy">':"")+'<div class="order-top"><span>'+esc(p.nome)+'</span><span class="order-total">'+money(p.preco_app??p.preco)+'</span></div><p>'+esc(p.categoria||"Sem categoria")+' · '+(p.ativo?"Disponível":"Indisponível")+'</p>'+(p.descricao?'<p>'+esc(p.descricao)+'</p>':"")+'<button type="button" class="btn btn-light product-edit" data-edit-product="'+esc(p.id)+'">Editar produto</button><form class="product-edit-form hidden" data-product-edit-form="'+esc(p.id)+'"><label>Nome<input name="nome" required maxlength="120" value="'+esc(p.nome)+'"></label><label>Categoria<input name="categoria" required maxlength="80" value="'+esc(p.categoria||"")+'"></label><label>Descrição<textarea name="descricao" rows="3" maxlength="1000">'+esc(p.descricao||"")+'</textarea></label><label>Preço físico (R$)<input name="preco" type="number" min="0.01" step="0.01" required inputmode="decimal" value="'+esc(p.preco??"")+'"></label><p class="muted">O preço do aplicativo será recalculado automaticamente.</p><div class="order-actions"><button class="btn btn-primary" type="submit">Salvar alterações</button><button class="btn btn-light product-edit-cancel" type="button">Cancelar</button></div><p class="message" role="status"></p></form></article>').join(""):'<p class="muted">Nenhum produto cadastrado ainda.</p>';
+ $("productsList").innerHTML=products.length?products.map(p=>'<article class="product-item" data-product-card="'+esc(p.id)+'">'+(p.imagem_url?'<img class="product-photo" src="'+esc(p.imagem_url)+'" alt="Foto de '+esc(p.nome)+'" loading="lazy">':"")+'<div class="order-top"><span>'+esc(p.nome)+'</span><span class="order-total">'+money(p.preco_app??p.preco)+'</span></div><p>'+esc(p.categoria||"Sem categoria")+' · '+(p.ativo?"Disponível":"Indisponível")+'</p>'+(p.descricao?'<p>'+esc(p.descricao)+'</p>':"")+'<div class="order-actions"><button type="button" class="btn btn-light product-availability" data-toggle-product="'+esc(p.id)+'" data-next-active="'+(p.ativo?"false":"true")+'">'+(p.ativo?"Marcar indisponível":"Reativar produto")+'</button><button type="button" class="btn btn-light product-edit" data-edit-product="'+esc(p.id)+'">Editar produto</button></div><form class="product-edit-form hidden" data-product-edit-form="'+esc(p.id)+'"><label>Nome<input name="nome" required maxlength="120" value="'+esc(p.nome)+'"></label><label>Categoria<input name="categoria" required maxlength="80" value="'+esc(p.categoria||"")+'"></label><label>Descrição<textarea name="descricao" rows="3" maxlength="1000">'+esc(p.descricao||"")+'</textarea></label><label>Preço físico (R$)<input name="preco" type="number" min="0.01" step="0.01" required inputmode="decimal" value="'+esc(p.preco??"")+'"></label><p class="muted">O preço do aplicativo será recalculado automaticamente.</p><div class="order-actions"><button class="btn btn-primary" type="submit">Salvar alterações</button><button class="btn btn-light product-edit-cancel" type="button">Cancelar</button></div><p class="message" role="status"></p></form></article>').join(""):'<p class="muted">Nenhum produto cadastrado ainda.</p>';
 }
 const productsList=$("productsList");
-productsList.addEventListener("click",e=>{
+productsList.addEventListener("click",async e=>{
+ const availability=e.target.closest("[data-toggle-product]");
+ if(availability){
+  const productId=availability.dataset.toggleProduct;
+  const nextActive=availability.dataset.nextActive==="true";
+  availability.disabled=true;
+  availability.textContent="Atualizando…";
+  try{
+   const {data:updated,error}=await db.from("produtos").update({ativo:nextActive}).eq("id",productId).eq("restaurante_id",restaurantId).select("id").maybeSingle();
+   if(error)throw error;
+   if(!updated)throw new Error("Produto não foi alterado. Verifique o acesso da loja.");
+   await loadProducts();
+   msg("productMessage",nextActive?"Produto reativado e disponível!":"Produto marcado como indisponível.");
+  }catch(error){
+   availability.disabled=false;
+   availability.textContent=nextActive?"Reativar produto":"Marcar indisponível";
+   alert("Não foi possível alterar a disponibilidade: "+(error.message||"erro inesperado"));
+  }
+  return;
+ }
  const edit=e.target.closest("[data-edit-product]");
  if(edit){
   const card=edit.closest("[data-product-card]");
