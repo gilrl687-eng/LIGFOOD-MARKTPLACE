@@ -650,6 +650,9 @@
       <section style="margin:12px 0;padding:14px;background:#fff;border:1px solid #dce9df;border-radius:14px">
         <button id="botao-som-entregador" type="button" style="width:100%;border:0;border-radius:12px;padding:14px;background:#168a45;color:#fff;font-weight:800">🔊 ATIVAR SOM</button>
         <p id="estado-som-entregador" style="margin:9px 0 0;color:#53645a;line-height:1.5;font-size:.82rem">Toque uma vez para liberar o som neste aparelho. Depois, os alertas tocarão automaticamente nos novos pedidos.</p>
+        <div style="height:1px;background:#e4ece6;margin:14px 0"></div>
+        <button id="entregador-ativar-notificacoes" type="button" style="width:100%;border:0;border-radius:12px;padding:14px;background:#1769aa;color:#fff;font-weight:800">🔔 ATIVAR NOTIFICAÇÕES</button>
+        <p id="estado-push-entregador" style="margin:9px 0 0;color:#53645a;line-height:1.5;font-size:.82rem">Ative para receber avisos de novas entregas mesmo quando não estiver com esta página aberta.</p>
       </section>
 
       <!-- Elementos internos mantidos para atualização dos indicadores pelo JavaScript, sem exibição na tela. -->
@@ -847,7 +850,7 @@
     function prepararPushEntregador() {
       const botao = el("entregador-ativar-notificacoes");
       if (!botao || botao.dataset.configurado === "sim") return;
-      botao.style.display = somEntregadorAtivo ? "none" : "block";
+      botao.style.display = "block";
       botao.dataset.configurado = "sim";
       botao.addEventListener("click", ativarPushEntregador);
       if (Notification.permission === "denied") {
