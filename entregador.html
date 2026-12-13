@@ -1725,7 +1725,10 @@
           notaPrecisao.style.borderLeft = "4px solid #e3a52e";
           notaPrecisao.style.padding = "9px 11px";
           notaPrecisao.style.background = "#fff8e6";
-          notaPrecisao.textContent = "ATENÇÃO: distância e tempo são estimativas aproximadas, pois o mapa não confirmou o número exato do endereço. Confirme o local com o cliente antes de seguir.";
+          const partesPrecisao = [];
+          if (restaurante.precisao !== "exata") partesPrecisao.push("restaurante");
+          if (cliente.precisao !== "exata") partesPrecisao.push("cliente");
+          notaPrecisao.textContent = "ATENÇÃO: o mapa não confirmou o número exato do endereço de " + partesPrecisao.join(" e ") + ". Distância e tempo são estimativas aproximadas. Confirme o local antes de seguir.";
           metricas.appendChild(notaPrecisao);
         }
         metricas.hidden = false;
