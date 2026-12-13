@@ -1973,7 +1973,7 @@ async function carregarRestaurantes() {
           produtoCard.appendChild(criarElementoLigfood(
             "strong",
             "cartao-preco",
-            dinheiroLigfood(produto.preco)
+            dinheiroLigfood(produto.preco_app)
           ));
 
           const adicionar = criarElementoLigfood(
