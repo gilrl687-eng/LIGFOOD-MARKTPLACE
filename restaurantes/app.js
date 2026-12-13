@@ -48,7 +48,7 @@ async function routeUser(){
   const {data:shop,error}=await db.from("restaurantes").select("id,nome,endereco,telefone,ativo").eq("id",restaurantId).maybeSingle();
   if(error||!shop){showView("authView");msg("authMessage","Não foi possível carregar os dados da loja.",true);return;}
   $("shopName").textContent=shop.nome;$("shopAddress").textContent=shop.endereco||"";
-  showView("dashboardView");await Promise.all([loadOrders(),loadProducts()]);subscribeOrders();return;
+  showView("dashboardView");await Promise.all([loadOrders(),loadCategories(),loadProducts()]);subscribeOrders();return;
  }
  const {data:request,error}=await db.from("ligfood_restaurante_solicitacoes_pwa").select("*").eq("user_id",currentUser.id).order("criado_em",{ascending:false}).limit(1).maybeSingle();
  if(error){showView("authView");msg("authMessage","Acesso não localizado. Tente novamente. "+error.message,true);return;}
@@ -73,8 +73,62 @@ async function loadOrders(){
   return '<article class="order-item"><div class="order-top"><span>Pedido #'+esc(o.id)+' · '+esc(o.nome_cliente)+'</span><span class="order-status">'+esc(statusLabel(o.status))+'</span></div><p>'+items+'</p><p>'+esc(o.endereco_entrega||"Endereço não informado")+'</p><div class="order-top"><span class="order-total">'+money(o.total)+'</span><small>'+new Date(o.criado_em).toLocaleString("pt-BR")+'</small></div><div class="order-actions">'+action+cancel+'</div></article>';
  }).join(""):'<p class="muted">Nenhum pedido encontrado para esta loja.</p>';
 }
+
+let categoriesCache=[];
+async function loadCategories(){
+ const {data,error}=await db.from("ligfood_categorias").select("id,nome,ordem,ativo").eq("restaurante_id",restaurantId).order("ordem").order("nome");
+ if(error){$("categoriesList").innerHTML='<p class="muted">Não foi possível carregar categorias.</p>';msg("categoryMessage","Erro ao carregar categorias: "+error.message,true);return;}
+ categoriesCache=data||[];
+ $("categoriesList").innerHTML=categoriesCache.length?categoriesCache.map((c,i)=>'<article class="category-row"><div class="category-info"><strong>'+esc(c.nome)+'</strong><span class="category-state '+(c.ativo?'category-state-on':'category-state-off')+'">'+(c.ativo?'Ativa':'Inativa')+'</span></div><div class="category-actions"><button type="button" class="btn btn-light" data-category-rename="'+esc(c.id)+'">Renomear</button><button type="button" class="btn btn-light" data-category-toggle="'+esc(c.id)+'" data-active="'+(c.ativo?'true':'false')+'">'+(c.ativo?'Desativar':'Ativar')+'</button><button type="button" class="btn btn-light" data-category-move="'+esc(c.id)+'" data-direction="-1" '+(i===0?'disabled':'')+'>↑</button><button type="button" class="btn btn-light" data-category-move="'+esc(c.id)+'" data-direction="1" '+(i===categoriesCache.length-1?'disabled':'')+'>↓</button></div></article>').join(""):'<p class="muted">Nenhuma categoria criada ainda. Crie a primeira acima.</p>';
+}
+async function ensureCategory(nome){
+ const clean=String(nome||"").trim();if(!clean)throw new Error("Informe uma categoria.");
+ const found=categoriesCache.find(c=>c.nome.trim().toLocaleLowerCase("pt-BR")===clean.toLocaleLowerCase("pt-BR"));
+ if(found){if(!found.ativo)throw new Error("Essa categoria está desativada. Ative-a antes de cadastrar produtos.");return found;}
+ const ordem=categoriesCache.length?Math.max(...categoriesCache.map(c=>Number(c.ordem)||0))+1:0;
+ const {data,error}=await db.from("ligfood_categorias").insert({restaurante_id:restaurantId,nome:clean,ordem,ativo:true}).select("id,nome,ordem,ativo").single();
+ if(error)throw error;categoriesCache.push(data);return data;
+}
+$("categoryForm").addEventListener("submit",async e=>{
+ e.preventDefault();const form=e.currentTarget,name=form.elements.nome.value.trim(),button=form.querySelector("button[type=submit]");
+ if(!name){msg("categoryMessage","Informe o nome da categoria.",true);return;}
+ if(categoriesCache.some(c=>c.nome.trim().toLocaleLowerCase("pt-BR")===name.toLocaleLowerCase("pt-BR"))){msg("categoryMessage","Essa categoria já existe nesta loja.",true);return;}
+ button.disabled=true;button.textContent="Criando…";
+ try{await ensureCategory(name);form.reset();await loadCategories();msg("categoryMessage","Categoria criada com sucesso!");}
+ catch(error){msg("categoryMessage","Não foi possível criar: "+(error.message||"erro inesperado"),true);}
+ finally{button.disabled=false;button.textContent="Criar categoria";}
+});
+$("categoriesList").addEventListener("click",async e=>{
+ const rename=e.target.closest("[data-category-rename]"),toggle=e.target.closest("[data-category-toggle]"),move=e.target.closest("[data-category-move]");
+ if(rename){
+  const c=categoriesCache.find(x=>String(x.id)===rename.dataset.categoryRename);if(!c)return;
+  const value=prompt("Novo nome da categoria:",c.nome);if(value===null)return;const nome=value.trim();
+  if(!nome){alert("O nome não pode ficar vazio.");return;}
+  if(categoriesCache.some(x=>String(x.id)!==String(c.id)&&x.nome.trim().toLocaleLowerCase("pt-BR")===nome.toLocaleLowerCase("pt-BR"))){alert("Essa categoria já existe nesta loja.");return;}
+  rename.disabled=true;const {error}=await db.from("ligfood_categorias").update({nome}).eq("id",c.id).eq("restaurante_id",restaurantId);
+  if(error){alert("Não foi possível renomear: "+error.message);rename.disabled=false;return;}
+  const {error:pe}=await db.from("produtos").update({categoria:nome}).eq("categoria_id",c.id).eq("restaurante_id",restaurantId);
+  await Promise.all([loadCategories(),loadProducts()]);msg("categoryMessage",pe?"Categoria renomeada, mas alguns textos de produtos não foram atualizados.":"Categoria renomeada com sucesso.",!!pe);return;
+ }
+ if(toggle){
+  const id=toggle.dataset.categoryToggle,active=toggle.dataset.active==="true";toggle.disabled=true;
+  const {error}=await db.from("ligfood_categorias").update({ativo:!active}).eq("id",id).eq("restaurante_id",restaurantId);
+  if(error){alert("Não foi possível alterar a categoria: "+error.message);toggle.disabled=false;return;}
+  await loadCategories();msg("categoryMessage",active?"Categoria desativada. Produtos preservados.":"Categoria ativada.");return;
+ }
+ if(move){
+  const index=categoriesCache.findIndex(c=>String(c.id)===move.dataset.categoryMove),target=categoriesCache[index+Number(move.dataset.direction)];if(index<0||!target)return;
+  const current=categoriesCache[index];
+  const {error}=await db.from("ligfood_categorias").update({ordem:target.ordem}).eq("id",current.id).eq("restaurante_id",restaurantId);
+  if(error){alert("Não foi possível organizar: "+error.message);return;}
+  const {error:swap}=await db.from("ligfood_categorias").update({ordem:current.ordem}).eq("id",target.id).eq("restaurante_id",restaurantId);
+  if(swap){alert("A ordem foi atualizada parcialmente: "+swap.message);await loadCategories();return;}
+  await loadCategories();
+ }
+});
+
 async function loadProducts(){
- const {data,error}=await db.from("produtos").select("id,nome,categoria,descricao,preco_app,preco,imagem_url,ativo").eq("restaurante_id",restaurantId).order("nome").limit(100);
+ const {data,error}=await db.from("produtos").select("id,nome,categoria,categoria_id,descricao,preco_app,preco,imagem_url,ativo").eq("restaurante_id",restaurantId).order("nome").limit(100);
  if(error){$("productsList").innerHTML='<p class="muted">Não foi possível carregar o cardápio.</p>';return;}
  const products=data||[];$("statProducts").textContent=products.filter(p=>p.ativo).length;$("statUnavailable").textContent=products.filter(p=>!p.ativo).length;
  $("productsList").innerHTML=products.length?products.map(p=>'<article class="product-item" data-product-card="'+esc(p.id)+'">'+(p.imagem_url?'<img class="product-photo" src="'+esc(p.imagem_url)+'" alt="Foto de '+esc(p.nome)+'" loading="lazy">':"")+'<div class="order-top"><span>'+esc(p.nome)+'</span><span class="order-total">'+money(p.preco_app??p.preco)+'</span></div><p>'+esc(p.categoria||"Sem categoria")+' · '+'<span class="product-status '+(p.ativo?"product-status-available":"product-status-unavailable")+'">'+(p.ativo?"Disponível":"Indisponível")+'</span>'+'</p>'+(p.descricao?'<p>'+esc(p.descricao)+'</p>':"")+'<div class="order-actions"><button type="button" class="btn product-availability" style="'+(p.ativo?"background-color:#168a45;color:#ffffff;border:1px solid #116b3b":"background-color:#c62828;color:#ffffff;border:1px solid #a51f1f")+'" data-toggle-product="'+esc(p.id)+'" data-next-active="'+(p.ativo?"false":"true")+'">'+(p.ativo?"Marcar indisponível":"Reativar produto")+'</button><button type="button" class="btn btn-light product-edit" data-edit-product="'+esc(p.id)+'">Editar produto</button></div><form class="product-edit-form hidden" data-product-edit-form="'+esc(p.id)+'"><label>Nome<input name="nome" required maxlength="120" value="'+esc(p.nome)+'"></label><label>Categoria<input name="categoria" required maxlength="80" value="'+esc(p.categoria||"")+'"></label><label>Descrição<textarea name="descricao" rows="3" maxlength="1000">'+esc(p.descricao||"")+'</textarea></label><label>Preço físico (R$)<input name="preco" type="number" min="0.01" step="0.01" required inputmode="decimal" value="'+esc(p.preco??"")+'"></label><p class="muted">O preço do aplicativo será recalculado automaticamente.</p><div class="order-actions"><button class="btn btn-primary" type="submit">Salvar alterações</button><button class="btn btn-light product-edit-cancel" type="button">Cancelar</button></div><p class="message" role="status"></p></form></article>').join(""):'<p class="muted">Nenhum produto cadastrado ainda.</p>';
@@ -124,7 +178,7 @@ productsList.addEventListener("submit",async e=>{
  if(!name||!categoriaProduto||!Number.isFinite(price)||price<=0){status.textContent="Informe nome, categoria e preço físico válido.";status.style.color="#b42318";return;}
  button.disabled=true;button.textContent="Salvando…";status.textContent="Salvando alterações…";status.style.color="#116b3b";
  try{
-  const {data:updated,error}=await db.from("produtos").update({nome:name,categoria:categoriaProduto,descricao:String(data.get("descricao")||"").trim(),preco:price}).eq("id",productId).eq("restaurante_id",restaurantId).select("id").maybeSingle();
+  const categoriaRegistro=await ensureCategory(categoriaProduto);\n  const {data:updated,error}=await db.from("produtos").update({nome:name,categoria:categoriaProduto,categoria_id:categoriaRegistro.id,descricao:String(data.get("descricao")||"").trim(),preco:price}).eq("id",productId).eq("restaurante_id",restaurantId).select("id").maybeSingle();
   if(error)throw error;
   if(!updated)throw new Error("Produto não foi alterado. Verifique o acesso da loja.");
   await loadProducts();
@@ -165,7 +219,7 @@ if(productForm) productForm.addEventListener("submit",async e=>{
    if(upload.error)throw upload.error;
    imageUrl=db.storage.from("ligfood-produtos-parceiros").getPublicUrl(imagePath).data.publicUrl;
   }
-  const {error}=await db.from("produtos").insert({restaurante_id:restaurantId,nome:name,categoria:category,descricao:String(f.get("descricao")||"").trim(),preco:price,imagem_url:imageUrl,ativo:true});
+  const {error}=await db.from("produtos").insert({restaurante_id:restaurantId,nome:name,categoria:category,categoria_id:categoriaRegistro.id,descricao:String(f.get("descricao")||"").trim(),preco:price,imagem_url:imageUrl,ativo:true});
   if(error)throw error;
   form.reset();msg("productMessage","Produto cadastrado! O preço do aplicativo foi calculado automaticamente.");
   await loadProducts();
