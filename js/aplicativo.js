@@ -631,6 +631,28 @@ function mostrarCarrinhoLigfood() {
     )
   );
 
+  // CUPOM OPCIONAL — O BANCO VALIDA O CÓDIGO E CALCULA O DESCONTO.
+  const campoCupom = criarCampo(
+    "clienteCupom",
+    "Cupom de desconto (opcional)",
+    "text",
+    false
+  );
+  campoCupom.maxLength = 40;
+  campoCupom.autocomplete = "off";
+  campoCupom.autocapitalize = "characters";
+  campoCupom.spellcheck = false;
+  campoCupom.style.textTransform = "uppercase";
+  formulario.appendChild(campoCupom);
+
+  const avisoCupom = criarElementoLigfood(
+    "p",
+    "aviso-cupom-ligfood",
+    "O cupom será conferido no sistema ao finalizar. O desconto só será aplicado se a campanha e o orçamento estiverem válidos."
+  );
+  avisoCupom.style.cssText = "margin:4px 0 12px;color:#52665a;font-size:12px;line-height:1.45;";
+  formulario.appendChild(avisoCupom);
+
   // FORMA DE PAGAMENTO — OPÇÕES VISUAIS DO LIGFOOD, SEM MENU NATIVO DO NAVEGADOR.
   const pagamento = document.createElement("input");
   pagamento.type = "hidden";
@@ -1513,6 +1535,7 @@ async function finalizarPedidoLigfood() {
     telefone_cliente: telefone,
     endereco_entrega: endereco,
     itens: itens,
+    cupom_codigo: document.getElementById("clienteCupom")?.value.trim() || null,
     subtotal: 0,
     taxa_entrega: 0,
     desconto: 0,
@@ -1548,9 +1571,10 @@ async function finalizarPedidoLigfood() {
 
     // OFERECER O ACOMPANHAMENTO IMEDIATAMENTE APÓS O ENVIO.
     // A página usa a mesma sessão autenticada do cliente.
-    const acompanharAgora = confirm(
-      "Pedido enviado com sucesso!\n\nDeseja acompanhar seu pedido agora?"
-    );
+    const mensagemSucesso = pedido.cupom_codigo
+      ? "Pedido enviado com sucesso!\\n\\nCupom validado: o desconto foi calculado e registrado no pedido.\\n\\nDeseja acompanhar seu pedido agora?"
+      : "Pedido enviado com sucesso!\\n\\nDeseja acompanhar seu pedido agora?";
+    const acompanharAgora = confirm(mensagemSucesso);
     if (acompanharAgora) {
       window.location.href = "acompanhar.html?v=3";
     }
@@ -1565,9 +1589,14 @@ async function finalizarPedidoLigfood() {
   } catch (erro) {
     console.error("Erro ao enviar pedido:", erro);
 
-    alert(
-      "Não foi possível enviar o pedido. Verifique sua conexão e tente novamente."
-    );
+    const mensagemErro = String(erro?.message || "");
+    if (mensagemErro.startsWith("CUPOM:")) {
+      alert(mensagemErro.replace(/^CUPOM:\\s*/, ""));
+    } else {
+      alert(
+        "Não foi possível enviar o pedido. Verifique sua conexão e tente novamente."
+      );
+    }
 
     // LIBERAR BOTÃO PARA NOVA TENTATIVA
     if (botao) {
