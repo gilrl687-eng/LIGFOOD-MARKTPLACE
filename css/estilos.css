@@ -7204,3 +7204,10 @@ body:not(.master-aberto) #listaRestaurantes .tempo-entrega-restaurante {
     grid-row: 4;
   }
 }
+
+
+/* CORREÇÃO — nome e situação ao lado do logotipo no cartão */
+body:not(.master-aberto) #listaRestaurantes .cartao-restaurante > .cartao-conteudo {
+  display: grid !important;
+  align-items: center;
+}
