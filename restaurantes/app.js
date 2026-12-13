@@ -70,12 +70,14 @@ $("ordersList").addEventListener("click",e=>{
  if(action.classList.contains("order-action"))updateOrder(action.dataset.order,action.dataset.status);
  if(action.classList.contains("order-cancel")&&confirm("Deseja realmente cancelar este pedido?"))updateOrder(action.dataset.order,"cancelled");
 });
-$("productForm").addEventListener("submit",async e=>{
+const productForm=$("productForm");
+if(productForm) productForm.addEventListener("submit",async e=>{
  e.preventDefault();const f=new FormData(e.currentTarget);const button=e.currentTarget.querySelector("button");button.disabled=true;
  const {error}=await db.from("produtos").insert({restaurante_id:restaurantId,nome:f.get("nome").trim(),categoria:f.get("categoria").trim(),descricao:f.get("descricao").trim(),preco:Number(f.get("preco")),ativo:true});
  button.disabled=false;if(error){alert("Não foi possível cadastrar o produto: "+error.message);return;}e.currentTarget.reset();await loadProducts();alert("Produto cadastrado. O preço do aplicativo é calculado automaticamente.");
 });
-\nfunction subscribeOrders(){if(realtimeChannel)db.removeChannel(realtimeChannel);realtimeChannel=db.channel("restaurante-pwa-pedidos-"+restaurantId).on("postgres_changes",{event:"*",schema:"public",table:"pedidos",filter:"restaurante_id=eq."+restaurantId},()=>loadOrders()).subscribe();}
+
+function subscribeOrders(){if(realtimeChannel)db.removeChannel(realtimeChannel);realtimeChannel=db.channel("restaurante-pwa-pedidos-"+restaurantId).on("postgres_changes",{event:"*",schema:"public",table:"pedidos",filter:"restaurante_id=eq."+restaurantId},()=>loadOrders()).subscribe();}
 async function logout(){if(realtimeChannel)await db.removeChannel(realtimeChannel);await db.auth.signOut();currentUser=null;restaurantId=null;showView("authView");}
 ["logoutApplication","logoutPending","logoutDashboard"].forEach(id=>$(id).addEventListener("click",logout));
 $("refreshStatus").addEventListener("click",routeUser);$("refreshOrders").addEventListener("click",loadOrders);
