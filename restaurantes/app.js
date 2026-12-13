@@ -76,11 +76,42 @@ async function loadOrders(){
 }
 
 let categoriesCache=[];
+const categoryPicker=$("categoryPicker"),categoryPickerTrigger=$("categoryPickerTrigger"),categoryPickerValue=$("categoryPickerValue"),categoryPickerOptions=$("categoryPickerOptions"),categoryPickerInput=$("productCategory");
+function closeCategoryPicker(){if(!categoryPicker)return;categoryPickerOptions.classList.add("hidden");categoryPickerTrigger.setAttribute("aria-expanded","false");}
+function openCategoryPicker(focusFirst=false){if(!categoryPicker||categoryPickerTrigger.disabled)return;categoryPickerOptions.classList.remove("hidden");categoryPickerTrigger.setAttribute("aria-expanded","true");if(focusFirst){const first=categoryPickerOptions.querySelector('[role="option"]');if(first)first.focus();}}
+function renderCategoryPicker(){
+ if(!categoryPicker)return;
+ const active=categoriesCache.filter(c=>c.ativo);
+ const selected=active.find(c=>String(c.id)===String(categoryPickerInput.value));
+ categoryPickerValue.textContent=selected?selected.nome:(active.length?"Selecione a categoria":"Cadastre uma categoria acima");
+ categoryPickerTrigger.disabled=active.length===0;
+ categoryPickerOptions.innerHTML=active.map(c=>'<button type="button" class="category-picker-option" role="option" aria-selected="'+(selected&&String(selected.id)===String(c.id)?"true":"false")+'" data-category-option="'+esc(c.id)+'">'+esc(c.nome)+'</button>').join("");
+ if(!active.length)closeCategoryPicker();
+}
+if(categoryPickerTrigger){
+ categoryPickerTrigger.addEventListener("click",()=>{if(categoryPickerTrigger.getAttribute("aria-expanded")==="true")closeCategoryPicker();else openCategoryPicker();});
+ categoryPickerOptions.addEventListener("click",event=>{
+  const option=event.target.closest("[data-category-option]");if(!option)return;
+  const selected=categoriesCache.find(c=>c.ativo&&String(c.id)===option.dataset.categoryOption);if(!selected)return;
+  categoryPickerInput.value=String(selected.id);renderCategoryPicker();closeCategoryPicker();categoryPickerTrigger.focus();
+ });
+ categoryPickerTrigger.addEventListener("keydown",event=>{if(event.key==="ArrowDown"){event.preventDefault();openCategoryPicker(true);}});
+ categoryPickerOptions.addEventListener("keydown",event=>{
+  const options=[...categoryPickerOptions.querySelectorAll('[role="option"]')],index=options.indexOf(document.activeElement);
+  if(event.key==="Escape"){event.preventDefault();closeCategoryPicker();categoryPickerTrigger.focus();}
+  else if(event.key==="ArrowDown"&&options.length){event.preventDefault();options[(index+1)%options.length].focus();}
+  else if(event.key==="ArrowUp"&&options.length){event.preventDefault();options[(index-1+options.length)%options.length].focus();}
+  else if(event.key==="Tab")closeCategoryPicker();
+ });
+ document.addEventListener("click",event=>{if(!categoryPicker.contains(event.target))closeCategoryPicker();});
+ const productFormElement=$("productForm");
+ if(productFormElement)productFormElement.addEventListener("reset",()=>{categoryPickerInput.value="";closeCategoryPicker();setTimeout(renderCategoryPicker,0);});
+}
 async function loadCategories(){
  const {data,error}=await db.from("ligfood_categorias").select("id,nome,ordem,ativo").eq("restaurante_id",restaurantId).order("ordem").order("nome");
  if(error){$("categoriesList").innerHTML='<p class="muted">Não foi possível carregar categorias.</p>';msg("categoryMessage","Erro ao carregar categorias: "+error.message,true);return;}
  categoriesCache=data||[];
- const categorySelect=$("productCategory");if(categorySelect){const activeCategories=categoriesCache.filter(c=>c.ativo);categorySelect.innerHTML='<option value="">'+(activeCategories.length?"Selecione uma categoria":"Cadastre uma categoria acima")+"</option>"+activeCategories.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.nome)+"</option>").join("");categorySelect.disabled=activeCategories.length===0;}
+ renderCategoryPicker();
  $("categoriesList").innerHTML=categoriesCache.length?categoriesCache.map((c,i)=>'<article class="category-row"><div class="category-info"><strong>'+esc(c.nome)+'</strong><span class="category-state '+(c.ativo?'category-state-on':'category-state-off')+'">'+(c.ativo?'Ativa':'Inativa')+'</span></div><div class="category-actions"><button type="button" class="btn btn-light" data-category-rename="'+esc(c.id)+'">Renomear</button><button type="button" class="btn btn-light" data-category-toggle="'+esc(c.id)+'" data-active="'+(c.ativo?'true':'false')+'">'+(c.ativo?'Desativar':'Ativar')+'</button><button type="button" class="btn btn-light" data-category-move="'+esc(c.id)+'" data-direction="-1" '+(i===0?'disabled':'')+'>↑</button><button type="button" class="btn btn-light" data-category-move="'+esc(c.id)+'" data-direction="1" '+(i===categoriesCache.length-1?'disabled':'')+'>↓</button></div></article>').join(""):'<p class="muted">Nenhuma categoria criada ainda. Crie a primeira acima.</p>';
 }
 async function ensureCategory(nome){
