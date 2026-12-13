@@ -787,15 +787,76 @@ function mostrarCarrinhoLigfood() {
   formulario.appendChild(observacoes);
   painel.appendChild(formulario);
 
-  // CARREGAR O PERFIL E SIMPLIFICAR A ENTREGA QUANDO OS DADOS JÁ ESTIVEREM COMPLETOS.
-  if (typeof window.preencherCheckoutClienteLigfood === "function") {
-    window.preencherCheckoutClienteLigfood()
-      .then(() => {
-        atualizarVisualizacaoDadosEntregaLigfood(formulario);
-        document.getElementById("clienteBairro")?.dispatchEvent(new Event("change", { bubbles: true }));
-      })
-      .catch(erro => console.error("LIGFOOD: erro ao preparar dados da entrega:", erro));
+  // BAIRRO: seleção obrigatória entre os bairros ativos cadastrados pelo Master
+  // para o restaurante que está no carrinho. Não aceitar texto livre.
+  const campoBairroTexto = document.getElementById("clienteBairro");
+  const campoBairroSelect = document.createElement("select");
+  campoBairroSelect.id = "clienteBairro";
+  campoBairroSelect.required = true;
+  campoBairroSelect.setAttribute("aria-label", "Selecione seu bairro de entrega");
+  campoBairroSelect.style.cssText = campoBairroTexto?.getAttribute("style") ||
+    "width:100%;min-height:46px;padding:10px;border:1px solid #cbd8ce;border-radius:9px;font-size:16px;background:#fff;";
+  const valorBairroAnterior = campoBairroTexto?.value?.trim() || "";
+  const opcaoInicialBairro = document.createElement("option");
+  opcaoInicialBairro.value = "";
+  opcaoInicialBairro.textContent = "Selecione seu bairro";
+  campoBairroSelect.appendChild(opcaoInicialBairro);
+  campoBairroTexto?.replaceWith(campoBairroSelect);
+
+  async function carregarBairrosCheckoutLigfood() {
+    const restauranteId = window.carrinhoLigfood?.[0]?.restaurante_id;
+    if (!restauranteId) throw new Error("Não foi possível identificar o restaurante para consultar os bairros.");
+    const banco = obterBancoLigfood();
+    if (!banco) throw new Error("Conexão com o sistema indisponível.");
+    const { data, error } = await banco
+      .from("ligfood_taxas_entrega_bairro")
+      .select("bairro")
+      .eq("restaurante_id", restauranteId)
+      .eq("ativo", true)
+      .order("bairro", { ascending: true });
+    if (error) throw error;
+
+    const bairrosUnicos = new Map();
+    (data || []).forEach(item => {
+      const nome = String(item.bairro || "").trim();
+      const chave = normalizarCategoriaLigfood(nome);
+      if (nome && chave && !bairrosUnicos.has(chave)) bairrosUnicos.set(chave, nome);
+    });
+
+    if (!bairrosUnicos.size) {
+      opcaoInicialBairro.textContent = "Nenhum bairro disponível para este restaurante";
+      return;
+    }
+
+    bairrosUnicos.forEach(nome => {
+      const opcao = document.createElement("option");
+      opcao.value = nome;
+      opcao.textContent = nome;
+      campoBairroSelect.appendChild(opcao);
+    });
+
+    if (valorBairroAnterior) {
+      const chaveAnterior = normalizarCategoriaLigfood(valorBairroAnterior);
+      const bairroCorrespondente = bairrosUnicos.get(chaveAnterior);
+      if (bairroCorrespondente) campoBairroSelect.value = bairroCorrespondente;
+    }
   }
+
+  // Carregar os bairros antes de preencher/ocultar os dados salvos do cliente.
+  (async function prepararCheckoutComBairros() {
+    try {
+      await carregarBairrosCheckoutLigfood();
+      if (typeof window.preencherCheckoutClienteLigfood === "function") {
+        await window.preencherCheckoutClienteLigfood();
+      }
+      atualizarVisualizacaoDadosEntregaLigfood(formulario);
+      campoBairroSelect.dispatchEvent(new Event("change", { bubbles: true }));
+    } catch (erro) {
+      console.error("LIGFOOD: erro ao preparar bairros e dados da entrega:", erro);
+      opcaoInicialBairro.textContent = "Não foi possível carregar os bairros. Tente novamente.";
+      campoBairroSelect.disabled = true;
+    }
+  })();
 
   // RESUMO FINANCEIRO
   const resumo = criarElementoLigfood(
