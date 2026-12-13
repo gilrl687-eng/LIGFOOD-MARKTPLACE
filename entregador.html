@@ -1488,12 +1488,43 @@
 
     async function localizarEnderecoRota(valor) {
       const busca = normalizarEnderecoRota(valor);
-      const url = "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=br&q=" + encodeURIComponent(busca);
-      const resposta = await fetch(url, { headers: { "Accept": "application/json", "Accept-Language": "pt-BR" } });
-      if (!resposta.ok) throw new Error("O serviço de localização está temporariamente indisponível.");
-      const resultados = await resposta.json();
-      if (!resultados.length) throw new Error("Não foi possível localizar: " + busca);
-      return { lat: Number(resultados[0].lat), lon: Number(resultados[0].lon) };
+      const partes = busca.split(",").map(function(parte) { return parte.trim(); }).filter(Boolean);
+      const numero = partes.length > 1 && /^\\d+[A-Za-z]?$/.test(partes[1]) ? partes[1] : "";
+      const rua = partes[0] || busca;
+      const bairro = numero ? partes[2] : partes[1];
+      const cidade = partes.slice(numero ? 3 : 2).join(", ") || "Guarulhos, São Paulo, Brasil";
+      const tentativas = [busca];
+      if (numero && bairro) tentativas.push(rua + ", " + bairro + ", " + cidade);
+      if (bairro) tentativas.push(rua + ", " + cidade);
+      // Remove consultas repetidas sem alterar o endereço original do pedido.
+      const consultas = tentativas.filter(function(item, indice) { return tentativas.indexOf(item) === indice; });
+      let ultimoErro = null;
+      for (let indice = 0; indice < consultas.length; indice++) {
+        if (indice > 0) await new Promise(function(resolve) { setTimeout(resolve, 1100); });
+        const consulta = consultas[indice];
+        const url = "https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=1&countrycodes=br&q=" + encodeURIComponent(consulta);
+        try {
+          const resposta = await fetch(url, { headers: { "Accept": "application/json", "Accept-Language": "pt-BR" } });
+          if (!resposta.ok) throw new Error("O serviço de localização está temporariamente indisponível.");
+          const resultados = await resposta.json();
+          if (!resultados.length) continue;
+          const resultado = resultados[0];
+          const endereco = resultado.address || {};
+          const numeroEncontrado = String(endereco.house_number || "").trim();
+          const precisaoExata = Boolean(numero && numeroEncontrado && numeroEncontrado.toLowerCase() === numero.toLowerCase());
+          return {
+            lat: Number(resultado.lat),
+            lon: Number(resultado.lon),
+            precisao: precisaoExata ? "exata" : "aproximada",
+            descricao: resultado.display_name || consulta
+          };
+        } catch (erro) {
+          ultimoErro = erro;
+          if (indice === 0 && consultas.length === 1) throw erro;
+        }
+      }
+      if (ultimoErro && consultas.length === 1) throw ultimoErro;
+      throw new Error("Não foi possível localizar esse endereço nem encontrar uma referência aproximada na rua. Confira o bairro e tente novamente.");
     }
 
     function decodificarRotaValhalla(shape) {
@@ -1641,7 +1672,10 @@
         const restaurante = await localizarEnderecoRota(dados.endereco_restaurante);
         await new Promise(resolve => setTimeout(resolve, 1100));
         const cliente = await localizarEnderecoRota(dados.endereco_cliente);
-        statusRota.textContent = "Calculando os dois trechos pelas ruas...";
+        const rotaAproximada = restaurante.precisao !== "exata" || cliente.precisao !== "exata";
+        statusRota.textContent = rotaAproximada
+          ? "Endereço localizado por referência aproximada. Calculando estimativa; confirme o ponto com o cliente."
+          : "Calculando os dois trechos pelas ruas...";
         const payload = {
           locations: [
             { lat: entregador.lat, lon: entregador.lon },
@@ -1685,6 +1719,15 @@
         notaTaxa.className = "rota-oferta-aviso";
         notaTaxa.textContent = "A taxa exibida é a cobrada do cliente; não representa automaticamente o valor recebido pelo entregador.";
         metricas.appendChild(notaTaxa);
+        if (rotaAproximada) {
+          const notaPrecisao = document.createElement("div");
+          notaPrecisao.className = "rota-oferta-aviso";
+          notaPrecisao.style.borderLeft = "4px solid #e3a52e";
+          notaPrecisao.style.padding = "9px 11px";
+          notaPrecisao.style.background = "#fff8e6";
+          notaPrecisao.textContent = "ATENÇÃO: distância e tempo são estimativas aproximadas, pois o mapa não confirmou o número exato do endereço. Confirme o local com o cliente antes de seguir.";
+          metricas.appendChild(notaPrecisao);
+        }
         metricas.hidden = false;
         mapaElemento.hidden = false;
         const pontos1 = decodificarRotaValhalla(resultado.trip.legs[0].shape);
@@ -1698,8 +1741,10 @@
         mapaElemento._ligfoodBounds = todosPontos;
         if (botaoAbrirMapa) botaoAbrirMapa.hidden = true;
         mapa.fitBounds(todosPontos, { padding: [20, 20] });
-        statusRota.textContent = "";
-        botao.textContent = "ROTA CALCULADA";
+        statusRota.textContent = rotaAproximada
+          ? "Rota aproximada calculada. Confirme o endereço com o cliente."
+          : "";
+        botao.textContent = rotaAproximada ? "ROTA APROXIMADA" : "ROTA CALCULADA";
         botao.hidden = true;
         botao.disabled = false;
         // Mantém o mapa na tela normal, dentro do cartão da oferta.
