@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#116b3b">
+<meta name="description" content="Painel LIGFOOD para restaurantes parceiros: pedidos, cardápio e gestão da loja.">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icons/ligfood-restaurantes.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./styles.css">
+<title>LIGFOOD Restaurantes</title>
+</head>
+<body>
+<header class="topbar"><a class="brand" href="./"><span class="brand-mark">L</span><span>LIGFOOD <small>RESTAURANTES</small></span></a><button id="installBtn" class="btn btn-light hidden">Instalar aplicativo</button></header>
+<main class="shell">
+<section id="authView" class="auth-layout">
+<div class="welcome"><span class="eyebrow">PORTAL DO PARCEIRO</span><h1>Sua loja.<br><em>Seus pedidos.</em><br>Seu negócio.</h1><p>Uma central simples e profissional para acompanhar sua operação no LIGFOOD.</p><div class="feature-pills"><span>Pedidos em tempo real</span><span>Cardápio organizado</span><span>Acesso protegido</span></div></div>
+<div class="panel auth-panel">
+<div class="tabs"><button class="tab active" data-tab="login">Entrar</button><button class="tab" data-tab="signup">Criar acesso</button></div>
+<form id="loginForm"><h2>Bem-vindo de volta</h2><label>E-mail<input name="email" type="email" autocomplete="username" required placeholder="voce@sualoja.com.br"></label><label>Senha<input name="password" type="password" autocomplete="current-password" required placeholder="Sua senha"></label><button class="btn btn-primary full" type="submit">Entrar no painel</button></form>
+<form id="signupForm" class="hidden"><h2>Comece por aqui</h2><p class="muted">Crie seu acesso para solicitar a entrada da sua loja no LIGFOOD.</p><label>Seu e-mail<input name="email" type="email" autocomplete="email" required></label><label>Crie uma senha<input name="password" type="password" minlength="8" autocomplete="new-password" required placeholder="Mínimo de 8 caracteres"></label><button class="btn btn-primary full" type="submit">Criar minha conta</button></form>
+<p id="authMessage" class="message" role="status"></p><p class="privacy-note">A aprovação da loja é feita pela equipe LIGFOOD. Criar uma conta não publica sua loja automaticamente.</p>
+</div></section>
+<section id="applicationView" class="panel form-panel hidden"><div class="section-head"><div><span class="eyebrow">CADASTRO DO PARCEIRO</span><h1>Apresente sua loja</h1><p class="muted">Preencha os dados. Nossa equipe analisará sua solicitação.</p></div><button id="logoutApplication" class="btn btn-light">Sair</button></div>
+<form id="applicationForm" class="form-grid">
+<label>Nome do restaurante<input name="nome_restaurante" required maxlength="120"></label><label>Nome do responsável<input name="nome_responsavel" required maxlength="120"></label><label>Telefone / WhatsApp<input name="telefone" type="tel" required></label><label>Categoria<select name="categoria" required><option value="">Selecione</option><option>Lanches</option><option>Pizzaria</option><option>Marmitex</option><option>Padaria</option><option>Doces e sobremesas</option><option>Mercado</option><option>Comida brasileira</option><option>Outro</option></select></label>
+<label class="wide">Endereço completo<input name="endereco" required placeholder="Rua, número e bairro"></label><label>Cidade<input name="cidade" value="Guarulhos" required></label><label>Estado<input name="uf" value="SP" maxlength="2" required></label><label>CEP<input name="cep" inputmode="numeric"></label><label class="wide">Conte um pouco sobre a loja<textarea name="descricao" rows="3"></textarea></label>
+<div class="wide"><button class="btn btn-primary" type="submit">Enviar para análise</button></div></form><p id="applicationMessage" class="message" role="status"></p></section>
+<section id="pendingView" class="panel state-panel hidden"><div class="state-icon">◷</div><span class="eyebrow">SOLICITAÇÃO RECEBIDA</span><h1>Estamos conhecendo sua loja.</h1><p id="pendingText">Sua solicitação está aguardando análise da equipe LIGFOOD.</p><button id="refreshStatus" class="btn btn-primary">Atualizar situação</button><button id="logoutPending" class="btn btn-light">Sair</button></section>
+<section id="dashboardView" class="hidden">
+<div class="dashboard-heading"><div><span class="eyebrow">CENTRAL DO PARCEIRO</span><h1 id="shopName">Minha loja</h1><p id="shopAddress" class="muted"></p></div><div class="heading-actions"><span class="live"><i></i> Conectado</span><button id="logoutDashboard" class="btn btn-light">Sair</button></div></div>
+<div class="stats"><article class="stat-card"><span>Pedidos recebidos</span><strong id="statOrders">0</strong><small>Histórico disponível</small></article><article class="stat-card"><span>Em andamento</span><strong id="statOpen">0</strong><small>Pedidos não finalizados</small></article><article class="stat-card"><span>Produtos ativos</span><strong id="statProducts">0</strong><small>Itens no cardápio</small></article></div>
+<div class="dashboard-grid"><section class="panel"><div class="section-head"><div><span class="eyebrow">ACOMPANHAMENTO</span><h2>Pedidos recentes</h2></div><button id="refreshOrders" class="btn btn-light">Atualizar</button></div><div id="ordersList" class="orders-list"><p class="muted">Carregando pedidos…</p></div></section>
+<section class="panel"><div class="section-head"><div><span class="eyebrow">CARDÁPIO</span><h2>Seus produtos</h2></div></div><div id="productsList" class="products-list"><p class="muted">Carregando produtos…</p></div><p class="notice">A edição do cardápio será liberada na próxima etapa, depois da validação dos preços e das regras de cadastro já utilizadas pelo LIGFOOD.</p></section></div>
+</section>
+<footer>© LIGFOOD Marketplace · Portal independente para restaurantes</footer>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="./app.js"></script>
+</body></html>
