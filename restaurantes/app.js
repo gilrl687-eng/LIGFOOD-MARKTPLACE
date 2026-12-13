@@ -112,7 +112,7 @@ if(productForm) productForm.addEventListener("submit",async e=>{
    if(upload.error)throw upload.error;
    imageUrl=db.storage.from("ligfood-produtos-parceiros").getPublicUrl(imagePath).data.publicUrl;
   }
-  const {error}=await db.from("produtos").insert({restaurante_id:restaurantId,nome,categoria,descricao:String(f.get("descricao")||"").trim(),preco:price,imagem_url:imageUrl,ativo:true});
+  const {error}=await db.from("produtos").insert({restaurante_id:restaurantId,nome:name,categoria:category,descricao:String(f.get("descricao")||"").trim(),preco:price,imagem_url:imageUrl,ativo:true});
   if(error)throw error;
   form.reset();msg("productMessage","Produto cadastrado! O preço do aplicativo foi calculado automaticamente.");
   await loadProducts();
