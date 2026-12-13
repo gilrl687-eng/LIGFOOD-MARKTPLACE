@@ -18,7 +18,7 @@
 <div class="panel auth-panel">
 <div class="tabs"><button type="button" class="tab active" data-tab="login" aria-pressed="true" onclick="window.ligfoodTrocarAba('login')">Entrar</button><button type="button" class="tab" data-tab="signup" aria-pressed="false" onclick="window.ligfoodTrocarAba('signup')">Criar acesso</button></div>
 <form id="loginForm"><h2>Bem-vindo de volta</h2><label>E-mail<input name="email" type="email" autocomplete="username" required placeholder="voce@sualoja.com.br"></label><label>Senha<input name="password" type="password" autocomplete="current-password" required placeholder="Sua senha"></label><button class="btn btn-primary full" type="submit">Entrar no painel</button></form>
-<form id="signupForm" class="hidden"><h2>Comece por aqui</h2><p class="muted">Crie seu acesso para solicitar a entrada da sua loja no LIGFOOD.</p><label>Seu e-mail<input name="email" type="email" autocomplete="email" required></label><label>Crie uma senha<input name="password" type="password" minlength="8" autocomplete="new-password" required placeholder="Mínimo de 8 caracteres"></label><button class="btn btn-primary full" type="submit">Criar minha conta</button></form>
+<form id="signupForm" class="hidden"><h2>Comece por aqui</h2><p class="muted">Crie seu acesso para solicitar a entrada da sua loja no LIGFOOD.</p><label>Seu e-mail<input name="email" type="email" autocomplete="email" required></label><label>Crie uma senha<input name="password" type="password" minlength="8" autocomplete="new-password" required placeholder="Mínimo de 8 caracteres"></label><label>Confirme sua senha<input name="confirmPassword" type="password" minlength="8" autocomplete="new-password" required placeholder="Digite a mesma senha novamente"></label><button class="btn btn-primary full" type="submit">Criar minha conta</button></form>
 <p id="authMessage" class="message" role="status"></p><p class="privacy-note">A aprovação da loja é feita pela equipe LIGFOOD. Criar uma conta não publica sua loja automaticamente.</p>
 </div></section>
 <section id="applicationView" class="panel form-panel hidden"><div class="section-head"><div><span class="eyebrow">CADASTRO DO PARCEIRO</span><h1>Apresente sua loja</h1><p class="muted">Preencha os dados. Nossa equipe analisará sua solicitação.</p></div><button id="logoutApplication" class="btn btn-light">Sair</button></div>
@@ -43,5 +43,5 @@
 </section>
 <footer>© LIGFOOD Marketplace · Portal independente para restaurantes</footer>
 </main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="./app.js?v=19"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="./app.js?v=20"></script>
 </body></html>
