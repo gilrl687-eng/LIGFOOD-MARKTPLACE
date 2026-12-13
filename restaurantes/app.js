@@ -42,7 +42,14 @@ async function loadOrders(){
  const {data,error}=await db.from("pedidos").select("id,nome_cliente,telefone_cliente,endereco_entrega,itens,subtotal,taxa_entrega,desconto,total,forma_pagamento,observacoes,status,criado_em").eq("restaurante_id",restaurantId).order("criado_em",{ascending:false}).limit(30);
  if(error){$("ordersList").innerHTML='<p class="muted">Não foi possível carregar pedidos.</p>';return;}
  const orders=data||[];$("statOrders").textContent=orders.length;$("statOpen").textContent=orders.filter(o=>!["delivered","cancelled","cancelled_by_restaurant"].includes(o.status)).length;
- $("ordersList").innerHTML=orders.length?orders.map(o=>{const items=Array.isArray(o.itens)?o.itens.map(i=>esc(i.nome||i.name||"Item")+" × "+esc(i.quantidade||i.quantity||1)).join(", "):"Itens do pedido";return '<article class="order-item"><div class="order-top"><span>Pedido #'+esc(o.id)+' · '+esc(o.nome_cliente)+'</span><span class="order-status">'+esc(statusLabel(o.status))+'</span></div><p>'+items+'</p><p>'+esc(o.endereco_entrega||"Endereço não informado")+'</p><div class="order-top"><span class="order-total">'+money(o.total)+'</span><small>'+new Date(o.criado_em).toLocaleString("pt-BR")+'</small></div></article>';}).join(""):'<p class="muted">Nenhum pedido encontrado para esta loja.</p>';
+ $("ordersList").innerHTML=orders.length?orders.map(o=>{
+  const items=Array.isArray(o.itens)?o.itens.map(i=>esc(i.nome||i.name||"Item")+" × "+esc(i.quantidade||i.quantity||1)).join(", "):"Itens do pedido";
+  const next=({pending:"received",received:"preparing",preparing:"ready"})[o.status];
+  const labels={received:"Aceitar pedido",preparing:"Iniciar preparo",ready:"Marcar pronto"};
+  const action=next?'<button class="btn btn-primary order-action" data-order="'+esc(o.id)+'" data-status="'+next+'">'+labels[next]+'</button>':"";
+  const cancel=!["delivered","cancelled","cancelled_by_restaurant","out_for_delivery"].includes(o.status)?'<button class="btn btn-light order-cancel" data-order="'+esc(o.id)+'">Cancelar</button>':"";
+  return '<article class="order-item"><div class="order-top"><span>Pedido #'+esc(o.id)+' · '+esc(o.nome_cliente)+'</span><span class="order-status">'+esc(statusLabel(o.status))+'</span></div><p>'+items+'</p><p>'+esc(o.endereco_entrega||"Endereço não informado")+'</p><div class="order-top"><span class="order-total">'+money(o.total)+'</span><small>'+new Date(o.criado_em).toLocaleString("pt-BR")+'</small></div><div class="order-actions">'+action+cancel+'</div></article>';
+ }).join(""):'<p class="muted">Nenhum pedido encontrado para esta loja.</p>';
 }
 async function loadProducts(){
  const {data,error}=await db.from("produtos").select("id,nome,categoria,preco_app,preco,ativo").eq("restaurante_id",restaurantId).order("nome").limit(100);
@@ -50,7 +57,25 @@ async function loadProducts(){
  const products=data||[];$("statProducts").textContent=products.filter(p=>p.ativo).length;
  $("productsList").innerHTML=products.length?products.map(p=>'<article class="product-item"><div class="order-top"><span>'+esc(p.nome)+'</span><span class="order-total">'+money(p.preco_app??p.preco)+'</span></div><p>'+esc(p.categoria||"Sem categoria")+' · '+(p.ativo?"Disponível":"Indisponível")+'</p></article>').join(""):'<p class="muted">Nenhum produto cadastrado ainda.</p>';
 }
-function subscribeOrders(){if(realtimeChannel)db.removeChannel(realtimeChannel);realtimeChannel=db.channel("restaurante-pwa-pedidos-"+restaurantId).on("postgres_changes",{event:"*",schema:"public",table:"pedidos",filter:"restaurante_id=eq."+restaurantId},()=>loadOrders()).subscribe();}
+async function updateOrder(id,status){
+ const allowed=["received","preparing","ready","cancelled"];
+ if(!allowed.includes(status))return;
+ const {data,error}=await db.from("pedidos").update({status}).eq("id",id).eq("restaurante_id",restaurantId).not("status","in","(delivered,cancelled)").select("id,status").maybeSingle();
+ if(error){alert("Não foi possível atualizar o pedido: "+error.message);return;}
+ if(!data){alert("O pedido não foi alterado. Ele pode já ter sido finalizado.");return;}
+ await loadOrders();
+}
+$("ordersList").addEventListener("click",e=>{
+ const action=e.target.closest("[data-order]");if(!action)return;
+ if(action.classList.contains("order-action"))updateOrder(action.dataset.order,action.dataset.status);
+ if(action.classList.contains("order-cancel")&&confirm("Deseja realmente cancelar este pedido?"))updateOrder(action.dataset.order,"cancelled");
+});
+$("productForm").addEventListener("submit",async e=>{
+ e.preventDefault();const f=new FormData(e.currentTarget);const button=e.currentTarget.querySelector("button");button.disabled=true;
+ const {error}=await db.from("produtos").insert({restaurante_id:restaurantId,nome:f.get("nome").trim(),categoria:f.get("categoria").trim(),descricao:f.get("descricao").trim(),preco:Number(f.get("preco")),ativo:true});
+ button.disabled=false;if(error){alert("Não foi possível cadastrar o produto: "+error.message);return;}e.currentTarget.reset();await loadProducts();alert("Produto cadastrado. O preço do aplicativo é calculado automaticamente.");
+});
+\nfunction subscribeOrders(){if(realtimeChannel)db.removeChannel(realtimeChannel);realtimeChannel=db.channel("restaurante-pwa-pedidos-"+restaurantId).on("postgres_changes",{event:"*",schema:"public",table:"pedidos",filter:"restaurante_id=eq."+restaurantId},()=>loadOrders()).subscribe();}
 async function logout(){if(realtimeChannel)await db.removeChannel(realtimeChannel);await db.auth.signOut();currentUser=null;restaurantId=null;showView("authView");}
 ["logoutApplication","logoutPending","logoutDashboard"].forEach(id=>$(id).addEventListener("click",logout));
 $("refreshStatus").addEventListener("click",routeUser);$("refreshOrders").addEventListener("click",loadOrders);
