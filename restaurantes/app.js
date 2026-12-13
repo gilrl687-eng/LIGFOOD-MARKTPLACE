@@ -1,0 +1,61 @@
+(() => {
+"use strict";
+const SUPABASE_URL="https://qhqueokgdvcsasnkasma.supabase.co";
+const SUPABASE_KEY="sb_publishable_uGmrlDRP7Ls6fuhobe0NZQ_os7NWSE2";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{storageKey:"ligfood-restaurante-pwa-auth",persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+const $=id=>document.getElementById(id);
+let currentUser=null, restaurantId=null, realtimeChannel=null, installPrompt=null;
+const views=["authView","applicationView","pendingView","dashboardView"];
+function showView(id){views.forEach(v=>$(v).classList.toggle("hidden",v!==id));}
+function msg(id,text,error=false){$(id).textContent=text;$(id).style.color=error?"#b42318":"#116b3b";}
+function esc(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function money(v){return Number(v||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});}
+function statusLabel(s){return ({received:"Recebido",pending:"Pendente",preparing:"Em preparo",ready:"Pronto",out_for_delivery:"Saiu para entrega",delivered:"Entregue",cancelled:"Cancelado",cancelled_by_restaurant:"Cancelado"})[s]||s||"—";}
+async function start(){
+ const {data:{session}}=await db.auth.getSession();
+ if(!session){showView("authView");return;}
+ currentUser=session.user;
+ await routeUser();
+}
+async function routeUser(){
+ const {data:link,error:linkError}=await db.from("restaurante_usuarios").select("restaurante_id").eq("user_id",currentUser.id).maybeSingle();
+ if(linkError){showView("authView");msg("authMessage","Não foi possível verificar seu acesso: "+linkError.message,true);return;}
+ if(link){
+  restaurantId=link.restaurante_id;
+  const {data:shop,error}=await db.from("restaurantes").select("id,nome,endereco,telefone,ativo").eq("id",restaurantId).maybeSingle();
+  if(error||!shop){showView("authView");msg("authMessage","Não foi possível carregar os dados da loja.",true);return;}
+  $("shopName").textContent=shop.nome;$("shopAddress").textContent=shop.endereco||"";
+  showView("dashboardView");await Promise.all([loadOrders(),loadProducts()]);subscribeOrders();return;
+ }
+ const {data:request,error}=await db.from("ligfood_restaurante_solicitacoes_pwa").select("*").eq("user_id",currentUser.id).order("criado_em",{ascending:false}).limit(1).maybeSingle();
+ if(error){showView("authView");msg("authMessage","Acesso não localizado. Tente novamente. "+error.message,true);return;}
+ if(!request){showView("applicationView");return;}
+ if(request.status==="pendente"){showView("pendingView");$("pendingText").textContent="Solicitação de "+request.nome_restaurante+" recebida. Assim que a equipe analisar, o acesso será liberado aqui.";return;}
+ if(request.status==="recusado"){showView("applicationView");msg("applicationMessage","Sua solicitação anterior não foi aprovada. Entre em contato com a equipe LIGFOOD para orientação.",true);return;}
+ showView("authView");msg("authMessage","Cadastro aprovado, mas o vínculo da loja ainda não foi localizado. Fale com o suporte.",true);
+}
+document.querySelectorAll("[data-tab]").forEach(btn=>btn.addEventListener("click",()=>{document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b===btn));$("loginForm").classList.toggle("hidden",btn.dataset.tab!=="login");$("signupForm").classList.toggle("hidden",btn.dataset.tab!=="signup");msg("authMessage","");}));
+$("loginForm").addEventListener("submit",async e=>{e.preventDefault();const f=new FormData(e.currentTarget);const b=e.currentTarget.querySelector("button");b.disabled=true;b.textContent="Entrando…";const {data,error}=await db.auth.signInWithPassword({email:f.get("email"),password:f.get("password")});b.disabled=false;b.textContent="Entrar no painel";if(error){msg("authMessage",error.message,true);return;}currentUser=data.user;await routeUser();});
+$("signupForm").addEventListener("submit",async e=>{e.preventDefault();const f=new FormData(e.currentTarget);const b=e.currentTarget.querySelector("button");b.disabled=true;const {data,error}=await db.auth.signUp({email:f.get("email"),password:f.get("password")});b.disabled=false;if(error){msg("authMessage",error.message,true);return;}if(data.session){currentUser=data.user;await routeUser();}else msg("authMessage","Conta criada. Confirme seu e-mail, se solicitado, e depois entre com sua senha.");});
+$("applicationForm").addEventListener("submit",async e=>{e.preventDefault();const f=new FormData(e.currentTarget);const payload={user_id:currentUser.id,nome_restaurante:f.get("nome_restaurante").trim(),nome_responsavel:f.get("nome_responsavel").trim(),email:currentUser.email,telefone:f.get("telefone").trim(),categoria:f.get("categoria"),descricao:f.get("descricao").trim(),endereco:f.get("endereco").trim(),cidade:f.get("cidade").trim(),uf:f.get("uf").trim().toUpperCase(),cep:f.get("cep").trim(),status:"pendente"};const b=e.currentTarget.querySelector("button");b.disabled=true;b.textContent="Enviando…";const {error}=await db.from("ligfood_restaurante_solicitacoes_pwa").insert(payload);b.disabled=false;b.textContent="Enviar para análise";if(error){msg("applicationMessage",error.message,true);return;}await routeUser();});
+async function loadOrders(){
+ const {data,error}=await db.from("pedidos").select("id,nome_cliente,telefone_cliente,endereco_entrega,itens,subtotal,taxa_entrega,desconto,total,forma_pagamento,observacoes,status,criado_em").eq("restaurante_id",restaurantId).order("criado_em",{ascending:false}).limit(30);
+ if(error){$("ordersList").innerHTML='<p class="muted">Não foi possível carregar pedidos.</p>';return;}
+ const orders=data||[];$("statOrders").textContent=orders.length;$("statOpen").textContent=orders.filter(o=>!["delivered","cancelled","cancelled_by_restaurant"].includes(o.status)).length;
+ $("ordersList").innerHTML=orders.length?orders.map(o=>{const items=Array.isArray(o.itens)?o.itens.map(i=>esc(i.nome||i.name||"Item")+" × "+esc(i.quantidade||i.quantity||1)).join(", "):"Itens do pedido";return '<article class="order-item"><div class="order-top"><span>Pedido #'+esc(o.id)+' · '+esc(o.nome_cliente)+'</span><span class="order-status">'+esc(statusLabel(o.status))+'</span></div><p>'+items+'</p><p>'+esc(o.endereco_entrega||"Endereço não informado")+'</p><div class="order-top"><span class="order-total">'+money(o.total)+'</span><small>'+new Date(o.criado_em).toLocaleString("pt-BR")+'</small></div></article>';}).join(""):'<p class="muted">Nenhum pedido encontrado para esta loja.</p>';
+}
+async function loadProducts(){
+ const {data,error}=await db.from("produtos").select("id,nome,categoria,preco_app,preco,ativo").eq("restaurante_id",restaurantId).order("nome").limit(100);
+ if(error){$("productsList").innerHTML='<p class="muted">Não foi possível carregar o cardápio.</p>';return;}
+ const products=data||[];$("statProducts").textContent=products.filter(p=>p.ativo).length;
+ $("productsList").innerHTML=products.length?products.map(p=>'<article class="product-item"><div class="order-top"><span>'+esc(p.nome)+'</span><span class="order-total">'+money(p.preco_app??p.preco)+'</span></div><p>'+esc(p.categoria||"Sem categoria")+' · '+(p.ativo?"Disponível":"Indisponível")+'</p></article>').join(""):'<p class="muted">Nenhum produto cadastrado ainda.</p>';
+}
+function subscribeOrders(){if(realtimeChannel)db.removeChannel(realtimeChannel);realtimeChannel=db.channel("restaurante-pwa-pedidos-"+restaurantId).on("postgres_changes",{event:"*",schema:"public",table:"pedidos",filter:"restaurante_id=eq."+restaurantId},()=>loadOrders()).subscribe();}
+async function logout(){if(realtimeChannel)await db.removeChannel(realtimeChannel);await db.auth.signOut();currentUser=null;restaurantId=null;showView("authView");}
+["logoutApplication","logoutPending","logoutDashboard"].forEach(id=>$(id).addEventListener("click",logout));
+$("refreshStatus").addEventListener("click",routeUser);$("refreshOrders").addEventListener("click",loadOrders);
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;$("installBtn").classList.remove("hidden");});
+$("installBtn").addEventListener("click",async()=>{if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$("installBtn").classList.add("hidden");});
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(console.error));
+start().catch(e=>{console.error(e);showView("authView");msg("authMessage","Não foi possível iniciar o portal. Atualize a página e tente novamente.",true);});
+})();
