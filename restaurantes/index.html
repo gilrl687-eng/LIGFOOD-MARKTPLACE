@@ -7,7 +7,7 @@
 <meta name="description" content="Painel LIGFOOD para restaurantes parceiros: pedidos, cardápio e gestão da loja.">
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" href="./icons/ligfood-restaurantes.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./styles.css?v=2">
+<link rel="stylesheet" href="./styles.css?v=3">
 <title>LIGFOOD Restaurantes</title>
 </head>
 <body>
@@ -16,7 +16,7 @@
 <section id="authView" class="auth-layout">
 <div class="welcome"><span class="eyebrow">PORTAL DO PARCEIRO</span><h1>Sua loja.<br><em>Seus pedidos.</em><br>Seu negócio.</h1><p>Uma central simples e profissional para acompanhar sua operação no LIGFOOD.</p><div class="feature-pills"><span>Pedidos em tempo real</span><span>Cardápio organizado</span><span>Acesso protegido</span></div></div>
 <div class="panel auth-panel">
-<div class="tabs"><button type="button" class="tab active" data-tab="login" aria-pressed="true">Entrar</button><button type="button" class="tab" data-tab="signup" aria-pressed="false">Criar acesso</button></div>
+<div class="tabs"><button type="button" class="tab active" data-tab="login" aria-pressed="true" onclick="window.ligfoodTrocarAba('login')">Entrar</button><button type="button" class="tab" data-tab="signup" aria-pressed="false" onclick="window.ligfoodTrocarAba('signup')">Criar acesso</button></div>
 <form id="loginForm"><h2>Bem-vindo de volta</h2><label>E-mail<input name="email" type="email" autocomplete="username" required placeholder="voce@sualoja.com.br"></label><label>Senha<input name="password" type="password" autocomplete="current-password" required placeholder="Sua senha"></label><button class="btn btn-primary full" type="submit">Entrar no painel</button></form>
 <form id="signupForm" class="hidden"><h2>Comece por aqui</h2><p class="muted">Crie seu acesso para solicitar a entrada da sua loja no LIGFOOD.</p><label>Seu e-mail<input name="email" type="email" autocomplete="email" required></label><label>Crie uma senha<input name="password" type="password" minlength="8" autocomplete="new-password" required placeholder="Mínimo de 8 caracteres"></label><button class="btn btn-primary full" type="submit">Criar minha conta</button></form>
 <p id="authMessage" class="message" role="status"></p><p class="privacy-note">A aprovação da loja é feita pela equipe LIGFOOD. Criar uma conta não publica sua loja automaticamente.</p>
@@ -35,5 +35,5 @@
 </section>
 <footer>© LIGFOOD Marketplace · Portal independente para restaurantes</footer>
 </main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="./app.js?v=2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="./app.js?v=3"></script>
 </body></html>
