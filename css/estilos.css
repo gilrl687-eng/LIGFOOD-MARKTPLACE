@@ -7415,3 +7415,9 @@ body:not(.master-aberto) #listaRestaurantes .cartao-restaurante > .cartao-conteu
   width: 85% !important;
   margin: 16px auto 0 !important;
 }
+
+
+/* LIGFOOD — espaço de 5px entre os cartões de restaurantes */
+body:not(.master-aberto) #listaRestaurantes .cartao-restaurante {
+  margin-bottom: 5px !important;
+}
