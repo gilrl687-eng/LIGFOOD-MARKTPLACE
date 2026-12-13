@@ -104,7 +104,7 @@ productsList.addEventListener("submit",async e=>{
  if(!name||!category||!Number.isFinite(price)||price<=0){status.textContent="Informe nome, categoria e preço físico válido.";status.style.color="#b42318";return;}
  button.disabled=true;button.textContent="Salvando…";status.textContent="Salvando alterações…";status.style.color="#116b3b";
  try{
-  const {data:updated,error}=await db.from("produtos").update({nome:name,categoria,descricao:String(data.get("descricao")||"").trim(),preco:price}).eq("id",productId).eq("restaurante_id",restaurantId).select("id").maybeSingle();
+  const {data:updated,error}=await db.from("produtos").update({nome:name,categoria:category,descricao:String(data.get("descricao")||"").trim(),preco:price}).eq("id",productId).eq("restaurante_id",restaurantId).select("id").maybeSingle();
   if(error)throw error;
   if(!updated)throw new Error("Produto não foi alterado. Verifique o acesso da loja.");
   await loadProducts();
