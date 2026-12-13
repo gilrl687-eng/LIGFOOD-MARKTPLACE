@@ -877,7 +877,8 @@ function mostrarCarrinhoLigfood() {
   const avisoTaxaBairro = criarElementoLigfood("p", "aviso-taxa-bairro-ligfood",
     "Informe ou confirme seu bairro para calcular a entrega.");
   avisoTaxaBairro.setAttribute("role", "status");
-  avisoTaxaBairro.style.cssText = "margin:8px 0;color:#8a4b08;font-size:13px;font-weight:600;";
+  // Ocultar a caixa de aviso visual; a taxa continua aparecendo no resumo do pedido.
+  avisoTaxaBairro.style.cssText = "display:none;margin:8px 0;color:#8a4b08;font-size:13px;font-weight:600;";
   resumo.appendChild(avisoTaxaBairro);
 
   async function atualizarTaxaBairroLigfood() {
