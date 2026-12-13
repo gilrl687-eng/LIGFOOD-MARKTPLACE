@@ -7211,3 +7211,63 @@ body:not(.master-aberto) #listaRestaurantes .cartao-restaurante > .cartao-conteu
   display: grid !important;
   align-items: center;
 }
+
+
+/* LIGFOOD — LAYOUT DEFINITIVO DO CARTÃO: FOTO + INFORMAÇÕES */
+body:not(.master-aberto) #listaRestaurantes .cartao-restaurante > .cartao-conteudo {
+  display: grid !important;
+  grid-template-columns: 64px minmax(0, 1fr) !important;
+  grid-template-rows: auto auto auto auto !important;
+  align-items: center !important;
+  justify-items: start !important;
+  column-gap: 12px !important;
+  row-gap: 5px !important;
+  text-align: left !important;
+}
+body:not(.master-aberto) #listaRestaurantes .cartao-restaurante > .cartao-conteudo > .logo-restaurante {
+  display: block !important;
+  grid-column: 1 !important;
+  grid-row: 1 / 4 !important;
+  width: 64px !important;
+  height: 64px !important;
+  margin: 0 !important;
+  align-self: center !important;
+}
+body:not(.master-aberto) #listaRestaurantes .cartao-restaurante > .cartao-conteudo > .cartao-titulo {
+  display: block !important;
+  grid-column: 2 !important;
+  grid-row: 1 !important;
+  width: auto !important;
+  margin: 0 !important;
+  text-align: left !important;
+  justify-self: start !important;
+}
+body:not(.master-aberto) #listaRestaurantes .cartao-restaurante > .cartao-conteudo > .cartao-descricao {
+  display: block !important;
+  grid-column: 2 !important;
+  grid-row: 2 !important;
+  width: 100% !important;
+  margin: 0 !important;
+  text-align: left !important;
+  justify-self: start !important;
+  font-size: 12px !important;
+  line-height: 1.35 !important;
+}
+body:not(.master-aberto) #listaRestaurantes .cartao-restaurante > .cartao-conteudo > .status-funcionamento-restaurante {
+  display: inline-block !important;
+  grid-column: 2 !important;
+  grid-row: 3 !important;
+  margin: 0 !important;
+  justify-self: start !important;
+  align-self: start !important;
+}
+body:not(.master-aberto) #listaRestaurantes .cartao-restaurante > .cartao-conteudo > .categoria-restaurante,
+body:not(.master-aberto) #listaRestaurantes .cartao-restaurante > .cartao-conteudo > .avaliacao-restaurante {
+  display: none !important;
+}
+body:not(.master-aberto) #listaRestaurantes .cartao-restaurante > .cartao-conteudo > .botao-principal {
+  grid-column: 1 / -1 !important;
+  grid-row: 4 !important;
+  justify-self: stretch !important;
+  width: 100% !important;
+}
