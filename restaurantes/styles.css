@@ -9,3 +9,6 @@
 
 /* Contraste das ações de disponibilidade do cardápio */
 .product-availability-disable{background:#fde8e7;color:#a52822;border:1px solid #f3b8b4}.product-availability-disable:hover{background:#fbd6d3}.product-availability-enable{background:#e3f4e8;color:#116b3b;border:1px solid #a9d9b7}.product-availability-enable:hover{background:#d3eddb}
+
+/* Correção reforçada: cores dos botões de disponibilidade */
+button.btn.product-availability-disable{background-color:#fde8e7!important;color:#a52822!important;border:1px solid #e6a09b!important;box-shadow:none!important}button.btn.product-availability-disable:hover{background-color:#fbd6d3!important}button.btn.product-availability-enable{background-color:#e3f4e8!important;color:#116b3b!important;border:1px solid #91c9a2!important;box-shadow:none!important}button.btn.product-availability-enable:hover{background-color:#d3eddb!important}
