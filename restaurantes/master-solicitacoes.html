@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#116b3b"><title>Master · Solicitações de restaurantes</title><link rel="stylesheet" href="./styles.css"></head>
+<body><header class="topbar"><a class="brand" href="./index.html"><span class="brand-mark">L</span><span>LIGFOOD <small>MASTER · PARCEIROS</small></span></a></header><main class="shell"><section class="panel form-panel"><span class="eyebrow">ADMINISTRAÇÃO CENTRAL</span><h1>Solicitações de parceiros</h1><p class="muted">Área exclusiva do Master para analisar novos cadastros. Aprovar cria a loja como inativa e vincula a conta do responsável; a ativação comercial permanece sob controle do Master.</p><div id="message" class="message" role="status"></div><div id="requests">Carregando solicitações…</div><p><a href="./index.html">Abrir portal do restaurante</a></p></section></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
+const db=window.supabase.createClient("https://qhqueokgdvcsasnkasma.supabase.co","sb_publishable_uGmrlDRP7Ls6fuhobe0NZQ_os7NWSE2",{auth:{storageKey:"ligfood-master-auth",persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
+const root=document.getElementById("requests"),message=document.getElementById("message");
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+async function load(){const {data:{session}}=await db.auth.getSession();if(!session){root.innerHTML="<p>Entre primeiro na Área Master do LIGFOOD neste navegador e depois abra esta página.</p>";return;}
+const {data:admin,error:ae}=await db.from("admin_users").select("user_id").eq("user_id",session.user.id).maybeSingle();if(ae||!admin){root.innerHTML="<p>Acesso restrito à conta Master.</p>";return;}
+const {data,error}=await db.from("ligfood_restaurante_solicitacoes_pwa").select("*").eq("status","pendente").order("criado_em",{ascending:true});if(error){root.textContent="Erro ao carregar: "+error.message;return;}
+if(!data.length){root.innerHTML="<p class='muted'>Nenhuma solicitação pendente no momento.</p>";return;}
+root.innerHTML=data.map(x=>"<article class='order-item' style='margin:12px 0'><div class='order-top'><strong>"+esc(x.nome_restaurante)+"</strong><span class='order-status'>Pendente</span></div><p>Responsável: "+esc(x.nome_responsavel)+" · "+esc(x.email)+"</p><p>Telefone: "+esc(x.telefone)+"</p><p>"+esc(x.endereco)+", "+esc(x.cidade)+" - "+esc(x.uf)+" · "+esc(x.categoria)+"</p><p>"+esc(x.descricao)+"</p><div class='order-actions'><button class='btn btn-primary' data-approve='"+esc(x.id)+"'>Aprovar e criar loja</button><button class='btn btn-light' data-reject='"+esc(x.id)+"'>Recusar</button></div></article>").join("");
+}
+root.addEventListener("click",async e=>{const a=e.target.closest("[data-approve]"),r=e.target.closest("[data-reject]");if(!a&&!r)return;
+if(a){a.disabled=true;const {data,error}=await db.rpc("ligfood_pwa_aprovar_restaurante",{p_solicitacao_id:a.dataset.approve});if(error){message.textContent="Não foi possível aprovar: "+error.message;a.disabled=false;return;}message.textContent="Loja criada e vinculada. ID do restaurante: "+data+". Ela permanece inativa até liberação do Master.";}
+if(r){const motivo=prompt("Motivo da recusa (opcional):")||null;const {error}=await db.from("ligfood_restaurante_solicitacoes_pwa").update({status:"recusado",motivo_rejeicao:motivo,analisado_em:new Date().toISOString()}).eq("id",r.dataset.reject).eq("status","pendente");if(error){message.textContent="Não foi possível recusar: "+error.message;return;}message.textContent="Solicitação recusada.";}
+await load();});
+load();
+</script></body></html>
