@@ -234,7 +234,29 @@ if(productForm) productForm.addEventListener("submit",async e=>{
 });
 
 function subscribeOrders(){if(realtimeChannel)db.removeChannel(realtimeChannel);realtimeChannel=db.channel("restaurante-pwa-pedidos-"+restaurantId).on("postgres_changes",{event:"*",schema:"public",table:"pedidos",filter:"restaurante_id=eq."+restaurantId},()=>loadOrders()).subscribe();}
-async function logout(){if(realtimeChannel)await db.removeChannel(realtimeChannel);await db.auth.signOut();currentUser=null;restaurantId=null;showView("authView");}
+function clearAuthFields(){
+ ["loginForm","signupForm"].forEach(id=>{
+  const form=$(id);if(!form)return;
+  form.reset();
+  form.querySelectorAll('input[type="password"],input[type="text"]').forEach(input=>{
+   if(input.closest(".password-field"))input.type="password";
+  });
+  form.querySelectorAll(".password-toggle").forEach(toggle=>{
+   toggle.setAttribute("aria-label","Mostrar senha");
+   toggle.title="Mostrar senha";
+   toggle.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
+  });
+ });
+ const message=$("authMessage");if(message){message.textContent="";message.style.color="";}
+}
+async function logout(){
+ if(realtimeChannel)await db.removeChannel(realtimeChannel);
+ await db.auth.signOut();
+ currentUser=null;restaurantId=null;
+ clearAuthFields();
+ window.ligfoodTrocarAba("login");
+ showView("authView");
+}
 ["logoutApplication","logoutPending","logoutDashboard"].forEach(id=>$(id).addEventListener("click",logout));
 $("refreshStatus").addEventListener("click",routeUser);$("refreshOrders").addEventListener("click",loadOrders);
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;$("installBtn").classList.remove("hidden");});
