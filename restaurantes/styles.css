@@ -12,3 +12,5 @@
 
 /* Correção reforçada: cores dos botões de disponibilidade */
 button.btn.product-availability-disable{background-color:#fde8e7!important;color:#a52822!important;border:1px solid #e6a09b!important;box-shadow:none!important}button.btn.product-availability-disable:hover{background-color:#fbd6d3!important}button.btn.product-availability-enable{background-color:#e3f4e8!important;color:#116b3b!important;border:1px solid #91c9a2!important;box-shadow:none!important}button.btn.product-availability-enable:hover{background-color:#d3eddb!important}
+
+.product-status{display:inline-block;padding:4px 9px;border-radius:20px;font-weight:800}.product-status-available{background:#e3f4e8;color:#116b3b;border:1px solid #a9d9b7}.product-status-unavailable{background:#fde8e7;color:#a52822;border:1px solid #f3b8b4}
