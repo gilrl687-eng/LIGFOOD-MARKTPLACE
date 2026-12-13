@@ -178,7 +178,8 @@ productsList.addEventListener("submit",async e=>{
  if(!name||!categoriaProduto||!Number.isFinite(price)||price<=0){status.textContent="Informe nome, categoria e preço físico válido.";status.style.color="#b42318";return;}
  button.disabled=true;button.textContent="Salvando…";status.textContent="Salvando alterações…";status.style.color="#116b3b";
  try{
-  const categoriaRegistro=await ensureCategory(categoriaProduto);\n  const {data:updated,error}=await db.from("produtos").update({nome:name,categoria:categoriaProduto,categoria_id:categoriaRegistro.id,descricao:String(data.get("descricao")||"").trim(),preco:price}).eq("id",productId).eq("restaurante_id",restaurantId).select("id").maybeSingle();
+  const categoriaRegistro=await ensureCategory(categoriaProduto);
+  const {data:updated,error}=await db.from("produtos").update({nome:name,categoria:categoriaProduto,categoria_id:categoriaRegistro.id,descricao:String(data.get("descricao")||"").trim(),preco:price}).eq("id",productId).eq("restaurante_id",restaurantId).select("id").maybeSingle();
   if(error)throw error;
   if(!updated)throw new Error("Produto não foi alterado. Verifique o acesso da loja.");
   await loadProducts();
@@ -212,6 +213,7 @@ if(productForm) productForm.addEventListener("submit",async e=>{
  button.disabled=true;button.textContent="Cadastrando…";msg("productMessage","Preparando o cadastro…");
  let imageUrl=null, imagePath=null;
  try{
+  const categoriaRegistro=await ensureCategory(category);
   if(file&&file.size){
    const ext=({"image/jpeg":"jpg","image/png":"png","image/webp":"webp"})[file.type];
    imagePath=restaurantId+"/"+crypto.randomUUID()+"."+ext;
