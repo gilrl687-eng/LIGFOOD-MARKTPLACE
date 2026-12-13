@@ -7369,7 +7369,7 @@ body:not(.master-aberto) #listaRestaurantes .cartao-restaurante > .cartao-conteu
   display: block !important;
   grid-column: 2 !important;
   grid-row: 2 !important;
-  margin: 0 !important;
+  margin: 5px 0 0 !important;
   padding: 0 !important;
   max-width: 100% !important;
   text-align: left !important;
