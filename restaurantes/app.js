@@ -74,10 +74,10 @@ async function loadOrders(){
  }).join(""):'<p class="muted">Nenhum pedido encontrado para esta loja.</p>';
 }
 async function loadProducts(){
- const {data,error}=await db.from("produtos").select("id,nome,categoria,preco_app,preco,ativo").eq("restaurante_id",restaurantId).order("nome").limit(100);
+ const {data,error}=await db.from("produtos").select("id,nome,categoria,descricao,preco_app,preco,imagem_url,ativo").eq("restaurante_id",restaurantId).order("nome").limit(100);
  if(error){$("productsList").innerHTML='<p class="muted">Não foi possível carregar o cardápio.</p>';return;}
  const products=data||[];$("statProducts").textContent=products.filter(p=>p.ativo).length;
- $("productsList").innerHTML=products.length?products.map(p=>'<article class="product-item"><div class="order-top"><span>'+esc(p.nome)+'</span><span class="order-total">'+money(p.preco_app??p.preco)+'</span></div><p>'+esc(p.categoria||"Sem categoria")+' · '+(p.ativo?"Disponível":"Indisponível")+'</p></article>').join(""):'<p class="muted">Nenhum produto cadastrado ainda.</p>';
+ $("productsList").innerHTML=products.length?products.map(p=>'<article class="product-item">'+(p.imagem_url?'<img class="product-photo" src="'+esc(p.imagem_url)+'" alt="Foto de '+esc(p.nome)+'" loading="lazy">':"")+'<div class="order-top"><span>'+esc(p.nome)+'</span><span class="order-total">'+money(p.preco_app??p.preco)+'</span></div><p>'+esc(p.categoria||"Sem categoria")+' · '+(p.ativo?"Disponível":"Indisponível")+'</p>'+(p.descricao?'<p>'+esc(p.descricao)+'</p>':"")+'</article>').join(""):'<p class="muted">Nenhum produto cadastrado ainda.</p>';
 }
 async function updateOrder(id,status){
  const allowed=["received","preparing","ready","cancelled"];
@@ -94,9 +94,32 @@ $("ordersList").addEventListener("click",e=>{
 });
 const productForm=$("productForm");
 if(productForm) productForm.addEventListener("submit",async e=>{
- e.preventDefault();const f=new FormData(e.currentTarget);const button=e.currentTarget.querySelector("button");button.disabled=true;
- const {error}=await db.from("produtos").insert({restaurante_id:restaurantId,nome:f.get("nome").trim(),categoria:f.get("categoria").trim(),descricao:f.get("descricao").trim(),preco:Number(f.get("preco")),ativo:true});
- button.disabled=false;if(error){alert("Não foi possível cadastrar o produto: "+error.message);return;}e.currentTarget.reset();await loadProducts();alert("Produto cadastrado. O preço do aplicativo é calculado automaticamente.");
+ e.preventDefault();
+ const form=e.currentTarget, f=new FormData(form), button=form.querySelector('button[type="submit"]');
+ const name=String(f.get("nome")||"").trim(), category=String(f.get("categoria")||"").trim();
+ const price=Number(String(f.get("preco")||"").replace(",","."));
+ const file=f.get("imagem");
+ if(!name||!category||!Number.isFinite(price)||price<=0){msg("productMessage","Informe nome, categoria e um preço válido.",true);return;}
+ if(file&&file.size>5*1024*1024){msg("productMessage","A foto deve ter no máximo 5 MB.",true);return;}
+ if(file&&file.size&&!["image/jpeg","image/png","image/webp"].includes(file.type)){msg("productMessage","Use uma foto JPG, PNG ou WEBP.",true);return;}
+ button.disabled=true;button.textContent="Cadastrando…";msg("productMessage","Preparando o cadastro…");
+ let imageUrl=null, imagePath=null;
+ try{
+  if(file&&file.size){
+   const ext=({"image/jpeg":"jpg","image/png":"png","image/webp":"webp"})[file.type];
+   imagePath=restaurantId+"/"+crypto.randomUUID()+"."+ext;
+   const upload=await db.storage.from("ligfood-produtos-parceiros").upload(imagePath,file,{contentType:file.type,upsert:false});
+   if(upload.error)throw upload.error;
+   imageUrl=db.storage.from("ligfood-produtos-parceiros").getPublicUrl(imagePath).data.publicUrl;
+  }
+  const {error}=await db.from("produtos").insert({restaurante_id:restaurantId,nome,categoria,descricao:String(f.get("descricao")||"").trim(),preco:price,imagem_url:imageUrl,ativo:true});
+  if(error)throw error;
+  form.reset();msg("productMessage","Produto cadastrado! O preço do aplicativo foi calculado automaticamente.");
+  await loadProducts();
+ }catch(error){
+  if(imagePath)await db.storage.from("ligfood-produtos-parceiros").remove([imagePath]);
+  msg("productMessage","Não foi possível cadastrar: "+(error.message||"erro inesperado"),true);
+ }finally{button.disabled=false;button.textContent="Cadastrar produto";}
 });
 
 function subscribeOrders(){if(realtimeChannel)db.removeChannel(realtimeChannel);realtimeChannel=db.channel("restaurante-pwa-pedidos-"+restaurantId).on("postgres_changes",{event:"*",schema:"public",table:"pedidos",filter:"restaurante_id=eq."+restaurantId},()=>loadOrders()).subscribe();}
