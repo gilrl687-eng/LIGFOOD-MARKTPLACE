@@ -98,13 +98,14 @@ productsList.addEventListener("submit",async e=>{
  if(!form)return;
  e.preventDefault();
  const productId=form.dataset.productEditForm, data=new FormData(form);
- const name=String(data.get("nome")||"").trim(),category=String(data.get("categoria")||"").trim();
+ const name=String(data.get("nome")||"").trim();
+  const categoriaProduto=String(data.get("categoria")||"").trim();
  const price=Number(String(data.get("preco")||"").replace(",","."));
  const button=form.querySelector('button[type="submit"]'),status=form.querySelector(".message");
- if(!name||!category||!Number.isFinite(price)||price<=0){status.textContent="Informe nome, categoria e preço físico válido.";status.style.color="#b42318";return;}
+ if(!name||!categoriaProduto||!Number.isFinite(price)||price<=0){status.textContent="Informe nome, categoria e preço físico válido.";status.style.color="#b42318";return;}
  button.disabled=true;button.textContent="Salvando…";status.textContent="Salvando alterações…";status.style.color="#116b3b";
  try{
-  const {data:updated,error}=await db.from("produtos").update({nome:name,categoria:category,descricao:String(data.get("descricao")||"").trim(),preco:price}).eq("id",productId).eq("restaurante_id",restaurantId).select("id").maybeSingle();
+  const {data:updated,error}=await db.from("produtos").update({nome:name,categoria:categoriaProduto,descricao:String(data.get("descricao")||"").trim(),preco:price}).eq("id",productId).eq("restaurante_id",restaurantId).select("id").maybeSingle();
   if(error)throw error;
   if(!updated)throw new Error("Produto não foi alterado. Verifique o acesso da loja.");
   await loadProducts();
