@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#075b2d">
+<meta name="description" content="Ferramenta independente para testar distâncias e rotas de entrega do LIGFOOD.">
+<title>LIGFOOD — Teste de distância</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--verde:#168a45;--escuro:#102d22;--fundo:#f2f5f2;--texto:#203128;--suave:#65746a;--borda:#e1e9e2}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fundo);color:var(--texto);font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+header{background:linear-gradient(135deg,#102d22,#174b35);color:#fff;padding:22px max(18px,calc((100% - 980px)/2))}
+header strong{font-size:22px;letter-spacing:1px}header span{display:block;color:#d4e8da;font-size:12px;margin-top:4px}
+main{max-width:980px;margin:24px auto;padding:0 14px 36px}
+.aviso{background:#fff7df;border:1px solid #ead69d;border-left:5px solid #e2ad36;border-radius:12px;padding:13px 15px;font-size:13px;line-height:1.55;margin-bottom:16px}
+.painel{background:#fff;border:1px solid var(--borda);border-radius:18px;padding:18px;box-shadow:0 5px 18px #183d2408}
+h1{font-size:25px;margin:0 0 6px;color:#183d29} .intro{margin:0 0 18px;color:var(--suave);font-size:13px;line-height:1.5}
+.campos{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+label{display:block;font-size:12px;font-weight:850;color:#405047;margin:0 0 7px}
+input{width:100%;border:1px solid #d7e2d9;border-radius:11px;padding:14px;font:inherit;font-size:14px;background:#fbfdfb;outline:none}
+input:focus{border-color:var(--verde);box-shadow:0 0 0 3px #168a4518}
+.acoes{display:flex;gap:10px;margin-top:15px}
+button{border:0;border-radius:11px;padding:14px 18px;font:inherit;font-size:13px;font-weight:900;cursor:pointer}
+#calcular{background:linear-gradient(120deg,#168a45,#116c37);color:#fff;flex:1}
+#limpar{background:#edf2ee;color:#405047}
+button:disabled{opacity:.6;cursor:wait}
+#status{min-height:22px;margin:14px 0 10px;font-size:13px;color:#405047;line-height:1.5}
+.resultados{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:12px 0}
+.metrica{background:#f3f8f4;border:1px solid #e0ece2;border-radius:12px;padding:13px}
+.metrica small{display:block;color:#637268;font-size:10px;font-weight:850;letter-spacing:.4px}
+.metrica strong{display:block;color:#176b36;font-size:22px;margin-top:5px}
+.alerta{background:#fff7df;border:1px solid #ead69d;border-radius:10px;padding:11px 12px;color:#725516;font-size:12px;line-height:1.5;margin:10px 0}
+#mapa{height:58vh;min-height:340px;max-height:620px;border-radius:14px;border:1px solid var(--borda);margin-top:12px;background:#e5eee6}
+.rodape{text-align:center;color:#758278;font-size:11px;line-height:1.5;margin-top:16px}
+@media(max-width:650px){header{padding:18px 15px}main{margin:17px auto}.painel{padding:14px}.campos{grid-template-columns:1fr}.acoes button{padding:13px 12px}#mapa{height:52vh;min-height:320px}.resultados{gap:8px}.metrica strong{font-size:19px}}
+</style>
+</head>
+<body>
+<header><strong>LIGFOOD</strong><span>FERRAMENTA INDEPENDENTE · TESTE DE DISTÂNCIA</span></header>
+<main>
+<div class="aviso"><strong>Área exclusiva para testes.</strong> Esta página não cria pedidos, não chama entregadores, não consulta nem altera o banco de dados e não modifica as taxas de entrega. A distância e o tempo são estimativas da rota para motocicleta.</div>
+<section class="painel">
+<h1>Simulador de entrega</h1>
+<p class="intro">Informe o endereço do restaurante e o endereço do cliente. O sistema localizará os dois pontos e calculará o trajeto pelas ruas.</p>
+<div class="campos">
+<div><label for="restaurante">ENDEREÇO DO RESTAURANTE</label><input id="restaurante" autocomplete="street-address" placeholder="Rua, número, bairro, cidade - SP"></div>
+<div><label for="cliente">ENDEREÇO DO CLIENTE</label><input id="cliente" autocomplete="street-address" placeholder="Rua, número, bairro, cidade - SP"></div>
+</div>
+<div class="acoes"><button id="calcular" type="button">CALCULAR DISTÂNCIA E ROTA</button><button id="limpar" type="button">LIMPAR</button></div>
+<div id="status" role="status" aria-live="polite">Preencha os dois endereços para começar.</div>
+<div id="resultados" class="resultados" hidden></div>
+<div id="avisos"></div>
+<div id="mapa" aria-label="Mapa da rota entre restaurante e cliente"></div>
+<div class="rodape">Mapas © OpenStreetMap · Rotas calculadas pelo serviço Valhalla · A localização do número pode ser aproximada e deve ser conferida no local.</div>
+</section>
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(function(){
+"use strict";
+const el=id=>document.getElementById(id);
+const status=el("status"),botao=el("calcular"),resultados=el("resultados"),avisos=el("avisos");
+let mapa=null,camadaRota=null,marcadores=[];
+function iniciarMapa(){
+  if(!window.L){status.textContent="O mapa não carregou. Verifique a conexão e atualize a página.";return;}
+  mapa=L.map("mapa").setView([-23.45,-46.53],12);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap contributors"}).addTo(mapa);
+}
+function limparMapa(){
+  if(camadaRota){mapa.removeLayer(camadaRota);camadaRota=null;}
+  marcadores.forEach(m=>mapa.removeLayer(m));marcadores=[];
+}
+function normalizarEndereco(valor){
+  let texto=String(valor||"").trim().replace(/\s+/g," ");
+  if(!texto)throw new Error("Preencha os dois endereços.");
+  if(!/brasil/i.test(texto))texto+=", Brasil";
+  return texto;
+}
+async function localizarEndereco(valor){
+  const consulta=normalizarEndereco(valor);
+  const url="https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=1&countrycodes=br&q="+encodeURIComponent(consulta);
+  const resposta=await fetch(url,{headers:{"Accept":"application/json","Accept-Language":"pt-BR"}});
+  if(!resposta.ok)throw new Error("O serviço de localização está temporariamente indisponível. Aguarde um pouco e tente novamente.");
+  const lista=await resposta.json();
+  if(!lista.length)throw new Error("Não foi possível localizar: "+valor+". Confira a rua, o número, o bairro e a cidade.");
+  const item=lista[0],end=item.address||{};
+  const temNumero=Boolean(end.house_number);
+  return {lat:Number(item.lat),lon:Number(item.lon),nome:item.display_name,precisao:temNumero?"com número identificado":"aproximada",temNumero:temNumero};
+}
+function decodificarShape(shape){
+  let index=0,lat=0,lon=0,resultado=[];
+  while(index<shape.length){
+    let b,shift=0,resultadoDelta=0;
+    do{b=shape.charCodeAt(index++)-63;resultadoDelta|=(b&0x1f)<<shift;shift+=5;}while(b>=0x20);
+    const deltaLat=(resultadoDelta&1)?~(resultadoDelta>>1):(resultadoDelta>>1);lat+=deltaLat;
+    shift=0;resultadoDelta=0;
+    do{b=shape.charCodeAt(index++)-63;resultadoDelta|=(b&0x1f)<<shift;shift+=5;}while(b>=0x20);
+    const deltaLon=(resultadoDelta&1)?~(resultadoDelta>>1):(resultadoDelta>>1);lon+=deltaLon;
+    resultado.push([lat/1e6,lon/1e6]);
+  }
+  return resultado;
+}
+function tempo(minutos){
+  const m=Math.max(1,Math.round(minutos));
+  if(m<60)return m+" min";
+  const h=Math.floor(m/60),resto=m%60;
+  return h+" h"+(resto?" "+resto+" min":"");
+}
+function mostrarMetrica(rotulo,valor){
+  const div=document.createElement("div");div.className="metrica";
+  const small=document.createElement("small");small.textContent=rotulo;
+  const strong=document.createElement("strong");strong.textContent=valor;
+  div.append(small,strong);resultados.appendChild(div);
+}
+async function calcular(){
+  const origem=el("restaurante").value.trim(),destino=el("cliente").value.trim();
+  if(!origem||!destino){status.textContent="Informe o endereço do restaurante e o endereço do cliente.";return;}
+  botao.disabled=true;botao.textContent="CALCULANDO...";
+  resultados.hidden=true;resultados.replaceChildren();avisos.replaceChildren();limparMapa();
+  try{
+    status.textContent="Localizando o restaurante no mapa...";
+    const restaurante=await localizarEndereco(origem);
+    status.textContent="Localizando o endereço do cliente...";
+    await new Promise(resolve=>setTimeout(resolve,1100));
+    const cliente=await localizarEndereco(destino);
+    status.textContent="Calculando o trajeto para motocicleta pelas ruas...";
+    const payload={locations:[{lat:restaurante.lat,lon:restaurante.lon},{lat:cliente.lat,lon:cliente.lon}],costing:"motorcycle",costing_options:{motorcycle:{top_speed:100,use_highways:0.35,use_trails:0}},units:"kilometers",language:"pt-BR"};
+    const resposta=await fetch("https://valhalla1.openstreetmap.de/route?json="+encodeURIComponent(JSON.stringify(payload)),{headers:{"Accept":"application/json"}});
+    if(!resposta.ok)throw new Error("O serviço de rotas não respondeu ("+resposta.status+"). Tente novamente mais tarde.");
+    const dados=await resposta.json();
+    if(!dados.trip||!dados.trip.legs||!dados.trip.legs.length)throw new Error("Não foi possível calcular uma rota entre esses endereços.");
+    const resumo=dados.trip.legs[0].summary;
+    mostrarMetrica("DISTÂNCIA PELAS RUAS",Number(resumo.length).toFixed(1).replace(".",",")+" km");
+    mostrarMetrica("TEMPO ESTIMADO DE MOTO",tempo(Number(resumo.time)/60));
+    resultados.hidden=false;
+    const pontos=decodificarShape(dados.trip.legs[0].shape);
+    camadaRota=L.polyline(pontos,{color:"#168a45",weight:6,opacity:.9}).addTo(mapa);
+    marcadores.push(L.marker([restaurante.lat,restaurante.lon]).addTo(mapa).bindPopup("Restaurante"));
+    marcadores.push(L.marker([cliente.lat,cliente.lon]).addTo(mapa).bindPopup("Cliente"));
+    mapa.fitBounds(camadaRota.getBounds(),{padding:[24,24]});
+    const aproximados=[];
+    if(!restaurante.temNumero)aproximados.push("restaurante");
+    if(!cliente.temNumero)aproximados.push("cliente");
+    if(aproximados.length){
+      const aviso=document.createElement("div");aviso.className="alerta";
+      aviso.textContent="ATENÇÃO: o mapa não confirmou o número exato do endereço de "+aproximados.join(" e ")+". O ponto pode ser aproximado. Confira o marcador no mapa e confirme o local antes de usar essa distância.";
+      avisos.appendChild(aviso);
+      status.textContent="Rota calculada com localização aproximada. Confira os pontos no mapa.";
+    }else status.textContent="Rota calculada. Confira os pontos no mapa.";
+  }catch(erro){status.textContent=erro.message||"Não foi possível calcular a rota.";console.error("Teste de rota LIGFOOD:",erro);}
+  finally{botao.disabled=false;botao.textContent="CALCULAR DISTÂNCIA E ROTA";}
+}
+botao.addEventListener("click",calcular);
+el("limpar").addEventListener("click",function(){
+  el("restaurante").value="";el("cliente").value="";resultados.hidden=true;resultados.replaceChildren();avisos.replaceChildren();limparMapa();status.textContent="Preencha os dois endereços para começar.";mapa.setView([-23.45,-46.53],12);
+});
+iniciarMapa();
+})();
+</script>
+</body>
+</html>
