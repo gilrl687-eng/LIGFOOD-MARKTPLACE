@@ -1833,13 +1833,6 @@ async function carregarRestaurantes() {
       ));
 
 
-      // A TAXA REAL É CALCULADA PELO BAIRRO INFORMADO NO CARRINHO.
-      conteudo.appendChild(criarElementoLigfood(
-        "p",
-        "taxa-entrega-restaurante",
-        "🚴 Entrega: calculada pelo bairro"
-      ));
-       
       // TEMPO DE ENTREGA — VALOR DEMONSTRATIVO
       conteudo.appendChild(criarElementoLigfood(
         "p",
