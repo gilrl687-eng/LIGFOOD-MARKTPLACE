@@ -1938,6 +1938,25 @@ async function carregarRestaurantes() {
         "grade-produtos"
       );
 
+      // CARREGAR CATEGORIAS ATIVAS PARA IDENTIFICAR OS GRUPOS DO CARDÁPIO
+      const { data: categoriasCardapio, error: erroCategoriasCardapio } = await banco
+        .from("ligfood_categorias")
+        .select("id,nome,ordem")
+        .eq("restaurante_id", restaurante.id)
+        .eq("ativo", true)
+        .order("ordem", { ascending: true })
+        .order("nome", { ascending: true });
+
+      if (erroCategoriasCardapio) {
+        console.error("Erro ao carregar categorias do cardápio:", erroCategoriasCardapio);
+      }
+
+      const nomesCategoriasCardapio = new Map(
+        (categoriasCardapio || []).map(categoria => [
+          String(categoria.id),
+          categoria.nome
+        ])
+      );
 
       // VERIFICAR SE EXISTEM PRODUTOS
       if (produtosRestaurante.length === 0) {
@@ -1948,8 +1967,29 @@ async function carregarRestaurantes() {
         ));
 
       } else {
+        let categoriaAnterior = null;
 
-        produtosRestaurante.forEach(produto => {
+        const produtosOrdenados = [...produtosRestaurante].sort((a, b) => {
+          const categoriaA = nomesCategoriasCardapio.get(String(a.categoria_id)) || a.categoria || "Sem categoria";
+          const categoriaB = nomesCategoriasCardapio.get(String(b.categoria_id)) || b.categoria || "Sem categoria";
+          const ordemCategoria = categoriaA.localeCompare(categoriaB, "pt-BR");
+          return ordemCategoria || (a.nome || "").localeCompare(b.nome || "", "pt-BR");
+        });
+
+        produtosOrdenados.forEach(produto => {
+          const nomeCategoria =
+            nomesCategoriasCardapio.get(String(produto.categoria_id)) ||
+            produto.categoria ||
+            "Sem categoria";
+
+          if (nomeCategoria !== categoriaAnterior) {
+            gradeProdutos.appendChild(criarElementoLigfood(
+              "h3",
+              "titulo-categoria-cardapio",
+              nomeCategoria
+            ));
+            categoriaAnterior = nomeCategoria;
+          }
 
           const produtoCard = criarElementoLigfood(
             "article",
