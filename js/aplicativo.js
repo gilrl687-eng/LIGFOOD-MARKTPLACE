@@ -1653,7 +1653,7 @@ function verificarFuncionamentoRestauranteLigfood(restaurante) {
     return {
       aberto: abertoHoje || abertoOntem,
       mensagem: abertoHoje || abertoOntem
-        ? "ABERTO AGORA"
+        ? "ABERTO"
         : "FECHADO"
     };
   }
