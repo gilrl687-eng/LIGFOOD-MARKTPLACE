@@ -80,7 +80,7 @@ async function loadCategories(){
  const {data,error}=await db.from("ligfood_categorias").select("id,nome,ordem,ativo").eq("restaurante_id",restaurantId).order("ordem").order("nome");
  if(error){$("categoriesList").innerHTML='<p class="muted">Não foi possível carregar categorias.</p>';msg("categoryMessage","Erro ao carregar categorias: "+error.message,true);return;}
  categoriesCache=data||[];
- const categoryOptions=$("categoryOptions");if(categoryOptions)categoryOptions.innerHTML=categoriesCache.filter(c=>c.ativo).map(c=>"<option value=\""+esc(c.nome)+"\"></option>").join("");
+ const categorySelect=$("productCategory");if(categorySelect){const activeCategories=categoriesCache.filter(c=>c.ativo);categorySelect.innerHTML='<option value="">'+(activeCategories.length?"Selecione uma categoria":"Cadastre uma categoria acima")+"</option>"+activeCategories.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.nome)+"</option>").join("");categorySelect.disabled=activeCategories.length===0;}
  $("categoriesList").innerHTML=categoriesCache.length?categoriesCache.map((c,i)=>'<article class="category-row"><div class="category-info"><strong>'+esc(c.nome)+'</strong><span class="category-state '+(c.ativo?'category-state-on':'category-state-off')+'">'+(c.ativo?'Ativa':'Inativa')+'</span></div><div class="category-actions"><button type="button" class="btn btn-light" data-category-rename="'+esc(c.id)+'">Renomear</button><button type="button" class="btn btn-light" data-category-toggle="'+esc(c.id)+'" data-active="'+(c.ativo?'true':'false')+'">'+(c.ativo?'Desativar':'Ativar')+'</button><button type="button" class="btn btn-light" data-category-move="'+esc(c.id)+'" data-direction="-1" '+(i===0?'disabled':'')+'>↑</button><button type="button" class="btn btn-light" data-category-move="'+esc(c.id)+'" data-direction="1" '+(i===categoriesCache.length-1?'disabled':'')+'>↓</button></div></article>').join(""):'<p class="muted">Nenhuma categoria criada ainda. Crie a primeira acima.</p>';
 }
 async function ensureCategory(nome){
@@ -206,7 +206,7 @@ const productForm=$("productForm");
 if(productForm) productForm.addEventListener("submit",async e=>{
  e.preventDefault();
  const form=e.currentTarget, f=new FormData(form), button=form.querySelector('button[type="submit"]');
- const name=String(f.get("nome")||"").trim(), category=String(f.get("categoria")||"").trim();
+ const name=String(f.get("nome")||"").trim(), categoryId=String(f.get("categoria")||"").trim(), categoryRecord=categoriesCache.find(c=>String(c.id)===categoryId&&c.ativo), category=categoryRecord?.nome||"";
  const price=Number(String(f.get("preco")||"").replace(",","."));
  const file=f.get("imagem");
  if(!name||!category||!Number.isFinite(price)||price<=0){msg("productMessage","Informe nome, categoria e um preço válido.",true);return;}
@@ -215,7 +215,8 @@ if(productForm) productForm.addEventListener("submit",async e=>{
  button.disabled=true;button.textContent="Cadastrando…";msg("productMessage","Preparando o cadastro…");
  let imageUrl=null, imagePath=null;
  try{
-  const categoriaRegistro=await ensureCategory(category);
+  if(!categoryRecord)throw new Error("Selecione uma categoria ativa cadastrada para esta loja.");
+  const categoriaRegistro=categoryRecord;
   if(file&&file.size){
    const ext=({"image/jpeg":"jpg","image/png":"png","image/webp":"webp"})[file.type];
    imagePath=restaurantId+"/"+crypto.randomUUID()+"."+ext;
