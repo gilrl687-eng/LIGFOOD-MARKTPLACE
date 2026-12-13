@@ -1818,13 +1818,6 @@ async function carregarRestaurantes() {
         restaurante.nome
       ));
 
-      // DESCRIÇÃO
-      conteudo.appendChild(criarElementoLigfood(
-        "p",
-        "cartao-descricao",
-        restaurante.descricao || "Conheça nosso cardápio."
-      ));
-
       // CATEGORIA
       conteudo.appendChild(criarElementoLigfood(
         "p",
