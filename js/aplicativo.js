@@ -1591,7 +1591,7 @@ async function finalizarPedidoLigfood() {
 
     const mensagemErro = String(erro?.message || "");
     if (mensagemErro.startsWith("CUPOM:")) {
-      alert(mensagemErro.replace(/^CUPOM:\\s*/, ""));
+      alert(mensagemErro.replace(/^CUPOM:\s*/, ""));
     } else {
       alert(
         "Não foi possível enviar o pedido. Verifique sua conexão e tente novamente."
