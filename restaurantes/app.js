@@ -34,8 +34,17 @@ async function routeUser(){
  if(request.status==="recusado"){showView("applicationView");msg("applicationMessage","Sua solicitação anterior não foi aprovada. Entre em contato com a equipe LIGFOOD para orientação.",true);return;}
  showView("authView");msg("authMessage","Cadastro aprovado, mas o vínculo da loja ainda não foi localizado. Fale com o suporte.",true);
 }
-document.addEventListener("click",event=>{const btn=event.target.closest("button[data-tab]");if(!btn)return;event.preventDefault();const tab=btn.dataset.tab;document.querySelectorAll("button[data-tab]").forEach(item=>{item.classList.toggle("active",item===btn);item.setAttribute("aria-pressed",item===btn?"true":"false");});$("loginForm").classList.toggle("hidden",tab!=="login");$("signupForm").classList.toggle("hidden",tab!=="signup");msg("authMessage","");},true);
-document.querySelectorAll("[data-tab]").forEach(btn=>btn.addEventListener("click",()=>{document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b===btn));$("loginForm").classList.toggle("hidden",btn.dataset.tab!=="login");$("signupForm").classList.toggle("hidden",btn.dataset.tab!=="signup");msg("authMessage","");}));
+window.ligfoodTrocarAba=function(tab){
+ if(tab!=="login"&&tab!=="signup")return;
+ document.querySelectorAll("button[data-tab]").forEach(item=>{
+  const active=item.dataset.tab===tab;
+  item.classList.toggle("active",active);
+  item.setAttribute("aria-pressed",active?"true":"false");
+ });
+ $("loginForm").classList.toggle("hidden",tab!=="login");
+ $("signupForm").classList.toggle("hidden",tab!=="signup");
+ msg("authMessage","");
+};
 $("loginForm").addEventListener("submit",async e=>{e.preventDefault();const f=new FormData(e.currentTarget);const b=e.currentTarget.querySelector("button");b.disabled=true;b.textContent="Entrando…";const {data,error}=await db.auth.signInWithPassword({email:f.get("email"),password:f.get("password")});b.disabled=false;b.textContent="Entrar no painel";if(error){msg("authMessage",error.message,true);return;}currentUser=data.user;await routeUser();});
 $("signupForm").addEventListener("submit",async e=>{e.preventDefault();const f=new FormData(e.currentTarget);const b=e.currentTarget.querySelector("button");b.disabled=true;const {data,error}=await db.auth.signUp({email:f.get("email"),password:f.get("password")});b.disabled=false;if(error){msg("authMessage",error.message,true);return;}if(data.session){currentUser=data.user;await routeUser();}else msg("authMessage","Conta criada. Confirme seu e-mail, se solicitado, e depois entre com sua senha.");});
 $("applicationForm").addEventListener("submit",async e=>{e.preventDefault();const f=new FormData(e.currentTarget);const payload={user_id:currentUser.id,nome_restaurante:f.get("nome_restaurante").trim(),nome_responsavel:f.get("nome_responsavel").trim(),email:currentUser.email,telefone:f.get("telefone").trim(),categoria:f.get("categoria"),descricao:f.get("descricao").trim(),endereco:f.get("endereco").trim(),cidade:f.get("cidade").trim(),uf:f.get("uf").trim().toUpperCase(),cep:f.get("cep").trim(),status:"pendente"};const b=e.currentTarget.querySelector("button");b.disabled=true;b.textContent="Enviando…";const {error}=await db.from("ligfood_restaurante_solicitacoes_pwa").insert(payload);b.disabled=false;b.textContent="Enviar para análise";if(error){msg("applicationMessage",error.message,true);return;}await routeUser();});
