@@ -1637,7 +1637,7 @@ function verificarFuncionamentoRestauranteLigfood(restaurante) {
     return {
       aberto: diaPermitido && dentroHorario,
       mensagem: diaPermitido && dentroHorario
-        ? "ABERTO AGORA"
+        ? "ABERTO"
         : "FECHADO"
     };
   }
