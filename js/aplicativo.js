@@ -608,7 +608,7 @@ function mostrarCarrinhoLigfood() {
   formulario.appendChild(criarElementoLigfood(
     "p",
     "subtitulo-formulario-carrinho",
-    "Informe onde deseja receber seu pedido."
+    "Informe onde deseja receber este pedido. Pode ser sua casa, trabalho ou casa de outra pessoa."
   ));
 
   function criarCampo(
@@ -631,9 +631,9 @@ function mostrarCarrinhoLigfood() {
   formulario.append(
     criarCampo("clienteNome", "Seu nome completo"),
     criarCampo("clienteTelefone", "Seu telefone", "tel"),
-    criarCampo("clienteRua", "Rua ou avenida"),
-    criarCampo("clienteNumero", "Número"),
-    criarCampo("clienteBairro", "Bairro"),
+    criarCampo("clienteRua", "Endereço de entrega: rua ou avenida"),
+    criarCampo("clienteNumero", "Número do local de entrega"),
+    criarCampo("clienteBairro", "Bairro onde deseja receber"),
     criarCampo(
       "clienteComplemento",
       "Complemento (opcional)",
@@ -1689,7 +1689,7 @@ async function finalizarPedidoLigfood() {
           hex.slice(12, 16) + "-" + hex.slice(16, 20) + "-" + hex.slice(20);
       })();
 
-  // SALVAR OU ATUALIZAR O PERFIL DO CLIENTE NA CONTA AUTENTICADA
+  // SALVAR/ATUALIZAR SOMENTE OS DADOS PESSOAIS. O ENDEREÇO INFORMADO AQUI É DESTE PEDIDO E NÃO SOBRESCREVE O ENDEREÇO PRINCIPAL DO PERFIL.
   let clienteId = null;
 
   try {
@@ -1699,8 +1699,7 @@ async function finalizarPedidoLigfood() {
 
     clienteId = await window.salvarCadastroClienteLigfood({
       nome,
-      telefone,
-      endereco
+      telefone
     });
   } catch (erroCadastro) {
     console.error("LIGFOOD: não foi possível salvar o perfil:", erroCadastro);
