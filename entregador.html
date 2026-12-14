@@ -1635,8 +1635,17 @@
     }
 
     async function calcularRotaOfertaEntregador(pedido, painel, botao) {
+      if (painel._ligfoodCalculando || painel.dataset.rotaPronta === "true") return;
+      painel._ligfoodCalculando = true;
+      painel.dataset.rotaPronta = "false";
+      botao.hidden = false;
       botao.disabled = true;
       botao.textContent = "LOCALIZANDO ENTREGADOR...";
+      const botaoAceitar = painel.closest(".pedido")?.querySelector(".oferta-mapa-acoes .botao-aceite:not(.recusar)");
+      if (botaoAceitar) {
+        botaoAceitar.disabled = true;
+        botaoAceitar.textContent = "AGUARDE O CÁLCULO DA ROTA";
+      }
       const statusRota = painel.querySelector(".rota-oferta-status");
       const metricas = painel.querySelector(".rota-oferta-metricas");
       const mapaElemento = painel._ligfoodMapaElemento || painel.querySelector(".rota-oferta-mapa");
@@ -1656,6 +1665,12 @@
         statusRota.textContent = "Abrindo o mapa das ruas...";
         if (!window.L || typeof L.map !== "function") {
           throw new Error("O componente do mapa não carregou. Verifique a conexão e atualize a tela.");
+        }
+        // Permite uma nova tentativa sem deixar uma instância Leaflet antiga presa ao elemento.
+        if (mapaElemento._ligfoodMap) {
+          mapaElemento._ligfoodMap.remove();
+          delete mapaElemento._ligfoodMap;
+          delete mapaElemento._ligfoodBounds;
         }
         mapa = L.map(mapaElemento, { zoomControl: true }).setView([-23.45, -46.53], 13);
         // Mantém o mapa independente visível até uma camada de ruas confirmar
@@ -1788,9 +1803,14 @@
         statusRota.textContent = rotaAproximada
           ? "Rota aproximada calculada. Confirme o endereço com o cliente."
           : "";
-        botao.textContent = rotaAproximada ? "ROTA APROXIMADA" : "ROTA CALCULADA";
-        botao.hidden = true;
-        botao.disabled = false;
+        painel.dataset.rotaPronta = "true";
+        botao.textContent = rotaAproximada ? "ROTA APROXIMADA — CALCULADA" : "✓ ROTA CALCULADA";
+        botao.hidden = false;
+        botao.disabled = true;
+        if (botaoAceitar) {
+          botaoAceitar.disabled = false;
+          botaoAceitar.textContent = "ACEITAR ENTREGA";
+        }
         // Mantém o mapa na tela normal, dentro do cartão da oferta.
         mapaElemento.hidden = false;
         mapaElemento.style.display = "block";
@@ -1808,9 +1828,17 @@
         const mapaFallback = painel._ligfoodMapaFallback;
         if (mapaFallback) mapaFallback.style.display = "block";
         statusRota.textContent = "Mapa de ruas disponível. Não foi possível traçar a rota automática: " + (erro.message || String(erro));
-        botao.textContent = "ROTA INDISPONÍVEL";
+        painel.dataset.rotaPronta = "false";
+        botao.hidden = false;
+        botao.textContent = "TENTAR CALCULAR ROTA NOVAMENTE";
         botao.disabled = false;
+        if (botaoAceitar) {
+          botaoAceitar.disabled = true;
+          botaoAceitar.textContent = "AGUARDE O CÁLCULO DA ROTA";
+        }
         if (mapa) setTimeout(function() { mapa.invalidateSize(true); }, 250);
+      } finally {
+        painel._ligfoodCalculando = false;
       }
     }
 
@@ -1969,7 +1997,8 @@
           botaoRota.type = "button";
           botaoRota.className = "rota-oferta-botao";
           botaoRota.textContent = "CALCULANDO ROTA AUTOMATICAMENTE...";
-          botaoRota.hidden = true;
+          botaoRota.hidden = false;
+          botaoRota.disabled = true;
           const statusRota = document.createElement("div");
           statusRota.className = "rota-oferta-status";
           statusRota.setAttribute("role", "status");
@@ -2022,9 +2051,17 @@
           const botaoAceitar = document.createElement("button");
           botaoAceitar.type = "button";
           botaoAceitar.className = "botao-aceite";
-          botaoAceitar.textContent = "ACEITAR";
+          botaoAceitar.textContent = "AGUARDE O CÁLCULO DA ROTA";
+          botaoAceitar.disabled = true;
           botaoAceitar.addEventListener("click", function() {
+            if (painelRota.dataset.rotaPronta !== "true") {
+              mostrarAvisoLigfood("Antes de aceitar, aguarde o mapa, as distâncias e o tempo estimado da rota.", "aviso");
+              return;
+            }
             responderEntregaEntregador(pedido.id, true, botaoAceitar);
+          });
+          botaoRota.addEventListener("click", function() {
+            calcularRotaOfertaEntregador(pedido, painelRota, botaoRota);
           });
 
           const botaoRecusar = document.createElement("button");
@@ -2225,6 +2262,14 @@
     // INÍCIO — ACEITAR OU RECUSAR UMA ENTREGA
     async function responderEntregaEntregador(pedidoId, aceitar, botao) {
       if (!entregadorAtual || botao.disabled) return;
+      if (aceitar) {
+        const cartaoOferta = document.getElementById("pedido-entrega-" + pedidoId);
+        const painelOferta = cartaoOferta && cartaoOferta.querySelector(".rota-oferta");
+        if (!painelOferta || painelOferta.dataset.rotaPronta !== "true") {
+          await mostrarAvisoLigfood("Você só poderá aceitar depois que o percurso, os quilômetros e o tempo estimado aparecerem no mapa.", "aviso");
+          return;
+        }
+      }
 
       // Confere a disponibilidade atual no banco antes de aceitar uma nova oferta.
       if (aceitar) {
