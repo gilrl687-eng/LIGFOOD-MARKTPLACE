@@ -1536,8 +1536,36 @@
           if (indice === 0 && consultas.length === 1) throw erro;
         }
       }
+      // Segunda fonte de geocodificação: evita bloquear o mapa quando o Nominatim não encontra a grafia do bairro.
+      const consultasAlternativas = consultas.slice();
+      if (/ponte alta/i.test(busca)) {
+        consultasAlternativas.push(rua + ", Jardim Ponte Alta I, Guarulhos, São Paulo, Brasil");
+        consultasAlternativas.push(rua + ", Bonsucesso, Guarulhos, São Paulo, Brasil");
+      }
+      for (let indice = 0; indice < consultasAlternativas.length; indice++) {
+        const consulta = consultasAlternativas[indice];
+        try {
+          const urlPhoton = "https://photon.komoot.io/api/?limit=1&lang=pt&q=" + encodeURIComponent(consulta);
+          const respostaPhoton = await fetch(urlPhoton, { headers: { "Accept": "application/json" } });
+          if (!respostaPhoton.ok) continue;
+          const dadosPhoton = await respostaPhoton.json();
+          const recurso = dadosPhoton.features && dadosPhoton.features[0];
+          if (!recurso || !recurso.geometry || !recurso.geometry.coordinates) continue;
+          const propriedades = recurso.properties || {};
+          const numeroEncontrado = String(propriedades.housenumber || "").trim();
+          const precisaoExata = Boolean(numero && numeroEncontrado && numeroEncontrado.toLowerCase() === numero.toLowerCase());
+          return {
+            lat: Number(recurso.geometry.coordinates[1]),
+            lon: Number(recurso.geometry.coordinates[0]),
+            precisao: precisaoExata ? "exata" : "aproximada",
+            descricao: [propriedades.name, propriedades.street, propriedades.district, propriedades.city].filter(Boolean).join(", ") || consulta
+          };
+        } catch (erroPhoton) {
+          // Tenta a próxima forma de busca; o mapa ainda poderá ser calculado por referência aproximada.
+        }
+      }
       if (ultimoErro && consultas.length === 1) throw ultimoErro;
-      throw new Error("Não foi possível localizar esse endereço nem encontrar uma referência aproximada na rua. Confira o bairro e tente novamente.");
+      throw new Error("Não foi possível localizar esse endereço nos serviços de mapa. Confira o nome da rua, número e bairro e tente novamente.");
     }
 
     function decodificarRotaValhalla(shape) {
