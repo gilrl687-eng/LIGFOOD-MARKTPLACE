@@ -1255,7 +1255,7 @@ function adicionarProdutoLigfood(produto, restaurante) {
       restaurante_nome: restaurante.nome,
       nome: produto.nome,
       descricao: produto.descricao || "",
-      preco: Number(produto.preco || 0),
+      preco: Number(produto.preco_app ?? produto.preco ?? 0),
       quantidade: 1,
       imagem_url: produto.imagem_url || ""
     });
