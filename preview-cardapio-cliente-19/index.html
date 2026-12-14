@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#168a45"><title>Prévia atualizada — Hambúrguer Teste 2 — LIGFOOD</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--green:#168a45;--dark:#096b35;--orange:#ff9f1c;--bg:#f4f7f4;--ink:#26332b;--muted:#68766d;--line:#e2eae3}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Arial,sans-serif}
+header{background:linear-gradient(135deg,var(--green),var(--dark));color:white;padding:20px 16px}
+.wrap{width:min(100% - 28px,720px);margin:auto}.brand{font-size:24px;font-weight:900;letter-spacing:.4px}.brand span{color:#ffd08b}
+.banner{margin:14px auto 0;padding:10px 12px;border:1px solid #f2d7a9;border-radius:10px;background:#fff8e9;color:#79520b;font-size:13px;font-weight:700}
+main{padding:18px 0 40px}.restaurant{color:var(--muted);font-size:14px;margin:0 0 4px}.product{background:white;border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 5px 18px #1446230d}
+h1{font-size:23px;line-height:1.2;margin:4px 0 8px}.price{font-size:22px;font-weight:900;color:var(--dark)}.hint{color:var(--muted);font-size:14px;margin:6px 0 16px}
+.group{margin-top:18px;border-top:1px solid var(--line);padding-top:16px}.group h2{font-size:17px;margin:0 0 4px}.sub{font-size:13px;color:var(--muted);margin:0 0 10px}
+.choice{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid var(--line);border-radius:12px;margin:8px 0;background:#fff;min-height:48px}.choice input{width:19px;height:19px;accent-color:var(--green);flex:none}.choice .name{flex:1}.choice .amount{font-weight:700;color:var(--dark);white-space:nowrap}
+.total{margin-top:18px;background:#f0f8f2;border:1px solid #cfe6d5;border-radius:14px;padding:14px;display:flex;justify-content:space-between;gap:12px;align-items:center}.total strong{font-size:22px;color:var(--dark)}
+button{width:100%;margin-top:14px;border:0;border-radius:12px;padding:14px;background:var(--green);color:#fff;font-size:16px;font-weight:800}
+.status{padding:22px;text-align:center;color:var(--muted)}.error{color:#b42318}
+@media(max-width:420px){h1{font-size:21px}.product{padding:15px}}
+</style></head>
+<body>
+<header><div class="wrap"><div class="brand">LIG<span>FOOD</span></div><div>Seu delivery, perto de você!</div></div></header>
+<div class="wrap"><div class="banner">PRÉVIA ATUALIZADA · PRODUTO 19 · Hambúrguer Teste 2 · Não finaliza pedidos reais</div></div>
+<main class="wrap"><div id="app" class="status">Carregando produto e complementos…</div></main>
+<script>
+(async()=>{
+const app=document.getElementById('app');
+const money=v=>Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+try{
+ const client=window.supabase.createClient('https://qhqueokgdvcsasnkasma.supabase.co','sb_publishable_uGmrlDRP7Ls6fuhobe0NZQ_os7NWSE2');
+ const {data:p,error:pe}=await client.from('produtos').select('id,nome,preco_app,restaurante_id,ativo').eq('id',19).eq('ativo',true).single();
+ if(pe)throw pe;
+ const {data:r,error:re}=await client.from('restaurantes').select('nome').eq('id',p.restaurante_id).single();if(re)throw re;
+ const {data:groups,error:ge}=await client.from('ligfood_grupos_opcoes_produto').select('id,titulo,tipo,minimo_escolhas,maximo_escolhas,ordem').eq('produto_id',p.id).eq('ativo',true).order('ordem');if(ge)throw ge;
+ const {data:opts,error:oe}=await client.from('ligfood_opcoes_produto').select('id,grupo_id,nome,preco_app,ordem').eq('ativo',true).order('ordem');if(oe)throw oe;
+ const relevant=groups.map(g=>({...g,options:opts.filter(o=>o.grupo_id===g.id)}));
+ let markup='<section class="product"><p class="restaurant">'+esc(r.nome)+'</p><h1>'+esc(p.nome)+'</h1><div class="price">'+money(p.preco_app)+'</div><p class="hint">Escolha os complementos para personalizar seu pedido.</p>';
+ relevant.forEach(g=>{
+ const required=g.tipo==='obrigatorio',free=g.tipo==='gratis';
+ markup+='<div class="group" data-group="'+g.id+'" data-type="'+g.tipo+'"><h2>'+esc(g.titulo)+'</h2><p class="sub">'+(required?'Escolha 1 opção obrigatória':free?'Opções sem custo adicional':'Adicione itens pagos, se desejar')+'</p>';
+ g.options.forEach(o=>{const inputType=required?'radio':'checkbox';markup+='<label class="choice"><input type="'+inputType+'" name="g'+g.id+'" value="'+o.id+'" data-price="'+Number(o.preco_app||0)+'"><span class="name">'+esc(o.nome)+'</span><span class="amount">'+(Number(o.preco_app)>0?'+'+money(o.preco_app):'Grátis')+'</span></label>';});
+ markup+='</div>';
+ });
+ markup+='<div class="total"><span>Total do produto</span><strong id="total">'+money(p.preco_app)+'</strong></div><button type="button" id="simulate">Testar seleção</button><p class="sub" id="feedback" aria-live="polite">Selecione um acompanhamento para continuar.</p></section>';
+ app.className='';app.innerHTML=markup;
+ const base=Number(p.preco_app||0),total=document.getElementById('total'),feedback=document.getElementById('feedback');
+ function update(){let extra=0;app.querySelectorAll('input:checked').forEach(i=>extra+=Number(i.dataset.price||0));total.textContent=money(base+extra);const missing=relevant.some(g=>g.tipo==='obrigatorio'&&!app.querySelector('input[name="g'+g.id+'"]:checked'));feedback.textContent=missing?'Selecione uma opção obrigatória.':'Seleções atualizadas. Total calculado automaticamente.';}
+ app.querySelectorAll('input').forEach(i=>i.addEventListener('change',update));
+ document.getElementById('simulate').addEventListener('click',()=>{const missing=relevant.some(g=>g.tipo==='obrigatorio'&&!app.querySelector('input[name="g'+g.id+'"]:checked'));feedback.textContent=missing?'Falta escolher o acompanhamento obrigatório. Seleção não concluída.':'Teste aprovado: escolhas registradas nesta prévia e total calculado. Nenhum pedido foi enviado.';feedback.className=missing?'sub error':'sub';});
+ update();
+}catch(e){console.error(e);app.innerHTML='<p class="error">Não foi possível carregar o produto de teste. Detalhe: '+esc(e.message||'erro de conexão')+'</p>';}
+})();
+</script></body></html>
