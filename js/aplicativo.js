@@ -5169,11 +5169,37 @@ async function carregarPedidosAdminLigfood(forcar = false) {
         );
 
         itens.forEach(item => {
-          listaItens.appendChild(criarElementoLigfood(
-            "li",
+          const quantidade = Number(item.quantidade || 1);
+          const opcoes = Array.isArray(item.opcoes) ? item.opcoes : [];
+          const precoBase = Number(item.preco || 0);
+          const totalOpcoes = opcoes.reduce((soma, opcao) => soma + Number(opcao.preco || 0), 0);
+          const precoUnitario = precoBase + totalOpcoes;
+          const linhaItem = criarElementoLigfood("li", "item-pedido-admin-detalhado");
+          linhaItem.appendChild(criarElementoLigfood(
+            "strong",
             "",
-            `${item.quantidade || 1}x ${item.nome || "Produto"} — ${dinheiroLigfood(item.preco)}`
+            `${quantidade}x ${item.nome || "Produto"}`
           ));
+          linhaItem.appendChild(criarElementoLigfood(
+            "div",
+            "",
+            "Produto: " + dinheiroLigfood(precoBase)
+          ));
+          opcoes.forEach(opcao => {
+            linhaItem.appendChild(criarElementoLigfood(
+              "div",
+              "",
+              (opcao.grupo || "Complemento") + ": " +
+              (opcao.nome || "Opção") + " — " + dinheiroLigfood(opcao.preco)
+            ));
+          });
+          linhaItem.appendChild(criarElementoLigfood(
+            "strong",
+            "",
+            "Unitário personalizado: " + dinheiroLigfood(precoUnitario) +
+            " | Total: " + dinheiroLigfood(precoUnitario * quantidade)
+          ));
+          listaItens.appendChild(linhaItem);
         });
 
         cartao.appendChild(listaItens);
