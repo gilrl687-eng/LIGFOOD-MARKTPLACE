@@ -22,12 +22,14 @@ if(tabs)tabs.addEventListener("click",event=>{
 });
 const SUPABASE_URL="https://qhqueokgdvcsasnkasma.supabase.co";
 const SUPABASE_KEY="sb_publishable_uGmrlDRP7Ls6fuhobe0NZQ_os7NWSE2";
+window.ligfoodPortalDb=null;
 if(!window.supabase||typeof window.supabase.createClient!=="function"){
  const message=$("authMessage");
  if(message)message.textContent="O serviço de acesso não carregou. Recarregue a página para tentar novamente.";
  return;
 }
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{storageKey:"ligfood-restaurante-pwa-auth",persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+window.ligfoodPortalDb=db;
 let currentUser=null, restaurantId=null, realtimeChannel=null, installPrompt=null;
  let subcategoriesCache=[];
 const views=["authView","applicationView","pendingView","dashboardView"];
