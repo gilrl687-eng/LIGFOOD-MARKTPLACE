@@ -1,11 +1,8 @@
 (() => {
 "use strict";
 const form=document.getElementById("productForm");
-const db=window.ligfoodPortalDb;
-if(!form)return;
-const root=form.querySelector(".advanced-groups");
+const root=form?.querySelector(".advanced-groups");
 const status=document.getElementById("advancedGroupsMessage");
-const money=n=>Number(n||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
 function addRow(group){
  const rows=group.querySelector("[data-option-rows]");
  const type=group.dataset.advancedGroup;
@@ -15,16 +12,6 @@ function addRow(group){
  const del=document.createElement("button");del.type="button";del.className="btn btn-light";del.textContent="×";del.setAttribute("aria-label","Remover opção");del.addEventListener("click",()=>row.remove());
  row.append(name,price,del);rows.append(row);
 }
-root.addEventListener("change",e=>{
- if(e.target.matches("[data-enable-group]")){
-  const fields=e.target.closest("[data-advanced-group]").querySelector(".advanced-fields");
-  fields.hidden=!e.target.checked;
-  if(e.target.checked&&!fields.querySelector("[data-option-rows]").children.length)addRow(e.target.closest("[data-advanced-group]"));
- }
-});
-root.addEventListener("click",e=>{
- const button=e.target.closest("[data-add-option]");if(button)addRow(button.closest("[data-advanced-group]"));
-});
 function collect(){
  const groups=[];
  root.querySelectorAll("[data-advanced-group]").forEach(group=>{
@@ -37,44 +24,41 @@ function collect(){
   }));
   if(!titulo)throw new Error("Informe o nome de cada grupo ativado.");
   if(!opcoes.length||opcoes.some(o=>!o.nome||!Number.isFinite(o.preco_fisico)||o.preco_fisico<0))throw new Error("Preencha corretamente todas as opções dos grupos ativados.");
-  groups.push({type,titulo,opcoes});
+  groups.push({tipo:type,titulo,opcoes});
  });
  return groups;
 }
-window.addEventListener("ligfood:produto-criado",async event=>{
- const produtoId=event.detail?.produtoId;if(!produtoId)return;
- let groups;
- try{groups=collect();}catch(error){status.textContent=error.message;status.style.color="#b42318";return;}
- if(!groups.length){status.textContent="Produto cadastrado sem grupos adicionais.";return;}
- status.textContent="Salvando complementos…";status.style.color="#116b3b";
- try{
-  for(let index=0;index<groups.length;index++){
-   const g=groups[index];
-   const {data:grupo,error:groupError}=await db.from("ligfood_grupos_opcoes_produto").insert({
-    produto_id:produtoId,titulo:g.titulo,tipo:g.type,minimo_escolhas:g.type==="obrigatorio"?1:0,
-    maximo_escolhas:g.type==="obrigatorio"?1:null,ordem:index,ativo:true
-   }).select("id").single();
-   if(groupError)throw groupError;
-   const {error:optionError}=await window.ligfoodDb.from("ligfood_opcoes_produto").insert(g.opcoes.map((o,i)=>({
-    grupo_id:grupo.id,nome:o.nome,preco_fisico:o.preco_fisico,ordem:i,ativo:true
-   })));
-   if(optionError)throw optionError;
-  }
-  status.textContent="Produto e complementos cadastrados com sucesso!";
- }catch(error){
-  status.textContent="O produto foi criado, mas houve falha ao salvar os complementos: "+(error.message||"erro inesperado")+". Não cadastre novamente o produto; tente salvar os complementos depois.";
-  status.style.color="#b42318";
- }
-});
-const originalReset=form.reset.bind(form);
-form.addEventListener("reset",()=>{
- setTimeout(()=>{
-  root.querySelectorAll("[data-advanced-group]").forEach(group=>{
-   group.querySelector("[data-enable-group]").checked=false;
-   group.querySelector(".advanced-fields").hidden=true;
-   group.querySelector("[data-option-rows]").innerHTML="";
-  });
-  status.textContent="";
- },0);
-});
+if(form&&root){
+ root.addEventListener("change",e=>{
+  if(!e.target.matches("[data-enable-group]"))return;
+  const group=e.target.closest("[data-advanced-group]");
+  const fields=group.querySelector(".advanced-fields");
+  fields.hidden=!e.target.checked;
+  if(e.target.checked&&!fields.querySelector("[data-option-rows]").children.length)addRow(group);
+ });
+ root.addEventListener("click",e=>{
+  const button=e.target.closest("[data-add-option]");
+  if(button)addRow(button.closest("[data-advanced-group]"));
+ });
+ window.ligfoodSalvarGruposAvancados=async produtoId=>{
+  const groups=collect();
+  if(!groups.length)return;
+  const db=window.ligfoodPortalDb;
+  if(!db)throw new Error("A conexão segura do restaurante não está disponível.");
+  status.textContent="Salvando complementos…";status.style.color="#116b3b";
+  const {error}=await db.rpc("ligfood_salvar_grupos_produto",{p_produto_id:produtoId,p_grupos:groups});
+  if(error)throw error;
+  status.textContent="Complementos salvos com sucesso!";
+ };
+ form.addEventListener("reset",()=>{
+  setTimeout(()=>{
+   root.querySelectorAll("[data-advanced-group]").forEach(group=>{
+    group.querySelector("[data-enable-group]").checked=false;
+    group.querySelector(".advanced-fields").hidden=true;
+    group.querySelector("[data-option-rows]").innerHTML="";
+   });
+   status.textContent="";
+  },0);
+ });
+}
 })();
