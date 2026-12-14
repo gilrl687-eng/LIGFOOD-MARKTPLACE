@@ -1716,7 +1716,23 @@
         camadaPrincipal.addTo(mapa);
         mapaElemento._ligfoodMap = mapa;
         setTimeout(function() { mapa.invalidateSize(true); }, 350);
-        statusRota.textContent = "Mapa aberto. Localizando o entregador pelo GPS...";
+        // Busca os endereços antes do GPS. O geocodificador recebe somente rua/avenida,
+        // número, Guarulhos, SP e Brasil; bairro e complemento são descartados.
+        statusRota.textContent = "Lendo os endereços sem bairro...";
+        const consulta = await bancoEntregador.rpc("ligfood_dados_rota_oferta_entregador", { p_pedido_id: pedido.id });
+        if (consulta.error) throw consulta.error;
+        const dados = consulta.data;
+        if (!dados || !dados.endereco_restaurante || !dados.endereco_cliente) {
+          throw new Error("Não foi possível obter os dois endereços desta oferta. Confira o cadastro do restaurante e o endereço do cliente.");
+        }
+        statusRota.textContent = "Localizando rua e número do restaurante...";
+        const restaurante = await localizarEnderecoRota(dados.endereco_restaurante);
+        await new Promise(resolve => setTimeout(resolve, 1100));
+        statusRota.textContent = "Localizando rua e número do cliente, sem bairro...";
+        const cliente = await localizarEnderecoRota(dados.endereco_cliente);
+
+        // Só depois de confirmar os dois endereços pede a posição GPS do entregador.
+        statusRota.textContent = "Endereços encontrados. Agora localizando o entregador pelo GPS...";
         const entregador = await obterLocalizacaoAtualEntregador();
         if (mapaFallback) {
           const margem = 0.025;
@@ -1729,17 +1745,6 @@
         mapa.setView([entregador.lat, entregador.lon], 14);
         L.marker([entregador.lat, entregador.lon]).addTo(mapa).bindPopup("Sua localização (GPS)");
         setTimeout(function() { mapa.invalidateSize(true); }, 180);
-        statusRota.textContent = "Confirmando os endereços do restaurante e do cliente...";
-        const consulta = await bancoEntregador.rpc("ligfood_dados_rota_oferta_entregador", { p_pedido_id: pedido.id });
-        if (consulta.error) throw consulta.error;
-        const dados = consulta.data;
-        if (!dados || !dados.endereco_restaurante || !dados.endereco_cliente) {
-          throw new Error("Não foi possível obter os dois endereços desta oferta. Confira o cadastro do restaurante e o endereço do cliente.");
-        }
-        statusRota.textContent = "Localizando restaurante e cliente no mapa...";
-        const restaurante = await localizarEnderecoRota(dados.endereco_restaurante);
-        await new Promise(resolve => setTimeout(resolve, 1100));
-        const cliente = await localizarEnderecoRota(dados.endereco_cliente);
         const rotaAproximada = restaurante.precisao !== "exata" || cliente.precisao !== "exata";
         statusRota.textContent = rotaAproximada
           ? "Endereço localizado por referência aproximada. Calculando estimativa; confirme o ponto com o cliente."
