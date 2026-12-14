@@ -630,17 +630,40 @@ function mostrarCarrinhoLigfood() {
 
   formulario.append(
     criarCampo("clienteNome", "Seu nome completo"),
-    criarCampo("clienteTelefone", "Seu telefone", "tel"),
-    criarCampo("clienteRua", "Endereço de entrega: rua ou avenida"),
-    criarCampo("clienteNumero", "Número do local de entrega"),
-    criarCampo("clienteBairro", "Bairro onde deseja receber"),
-    criarCampo(
-      "clienteComplemento",
-      "Complemento (opcional)",
-      "text",
-      false
-    )
+    criarCampo("clienteTelefone", "Seu telefone", "tel")
   );
+
+  const seletorEnderecoSalvo = document.createElement("select");
+  seletorEnderecoSalvo.id = "clienteEnderecoSalvo";
+  seletorEnderecoSalvo.style.cssText = "width:100%;padding:13px;margin:8px 0;border:1px solid #cbd5ce;border-radius:10px;background:#fff;";
+  const opcaoEndereco = document.createElement("option");
+  opcaoEndereco.value = "";
+  opcaoEndereco.textContent = "Carregando endereços salvos...";
+  seletorEnderecoSalvo.appendChild(opcaoEndereco);
+  formulario.appendChild(seletorEnderecoSalvo);
+
+  const campoEnderecoId = document.createElement("input");
+  campoEnderecoId.type = "hidden";
+  campoEnderecoId.id = "clienteEnderecoId";
+  formulario.appendChild(campoEnderecoId);
+
+  const campoCep = criarCampo("clienteCep", "CEP do local de entrega (8 números)");
+  campoCep.inputMode = "numeric";
+  campoCep.maxLength = 9;
+  campoCep.autocomplete = "postal-code";
+  formulario.appendChild(campoCep);
+  formulario.appendChild(criarCampo("clienteRua", "Rua identificada pelo CEP"));
+  formulario.appendChild(criarCampo("clienteNumero", "Número do local de entrega"));
+  formulario.appendChild(criarCampo("clienteBairro", "Bairro identificado pelo CEP"));
+  formulario.appendChild(criarCampo("clienteComplemento", "Complemento (opcional)", "text", false));
+
+  const botaoValidarEndereco = criarElementoLigfood("button", "botao-validar-endereco-ligfood", "VALIDAR E SALVAR ENDEREÇO");
+  botaoValidarEndereco.type = "button";
+  botaoValidarEndereco.style.cssText = "width:100%;min-height:48px;margin:8px 0;padding:12px;border:0;border-radius:10px;background:#168a45;color:#fff;font-weight:800;";
+  formulario.appendChild(botaoValidarEndereco);
+  const estadoValidacaoEndereco = criarElementoLigfood("p", "estado-validacao-endereco-ligfood", "Escolha um endereço salvo ou informe um CEP para validar outro local.");
+  estadoValidacaoEndereco.setAttribute("role", "status");
+  formulario.appendChild(estadoValidacaoEndereco);
 
   // CUPOM OPCIONAL — O BANCO VALIDA O CÓDIGO E CALCULA O DESCONTO.
   const campoCupom = criarCampo(
@@ -924,6 +947,98 @@ function mostrarCarrinhoLigfood() {
 
   campoBairroSelect.addEventListener("change", atualizarSeletorVisualBairroLigfood);
 
+  function aplicarEnderecoValidadoLigfood(endereco) {
+    campoEnderecoId.value = String(endereco.id);
+    campoCep.value = endereco.cep || "";
+    document.getElementById("clienteRua").value = endereco.rua || "";
+    document.getElementById("clienteNumero").value = endereco.numero || "";
+    document.getElementById("clienteComplemento").value = endereco.complemento || "";
+    const opcao = Array.from(campoBairroSelect.options).find(o =>
+      normalizarCategoriaLigfood(o.value) === normalizarCategoriaLigfood(endereco.bairro));
+    if (!opcao) {
+      campoEnderecoId.value = "";
+      throw new Error("Este restaurante ainda não atende ao bairro " + endereco.bairro + ".");
+    }
+    campoBairroSelect.value = opcao.value;
+    campoBairroSelect.dispatchEvent(new Event("change", { bubbles: true }));
+    estadoValidacaoEndereco.textContent = "✓ Endereço validado: " + endereco.rua + ", " + endereco.numero + " — " + endereco.bairro;
+  }
+
+  async function carregarEnderecosSalvosLigfood() {
+    const db = window.bancoClientesLigfood;
+    if (!db) return;
+    const { data: sessao, error: erroSessao } = await db.auth.getSession();
+    if (erroSessao) throw erroSessao;
+    const usuario = sessao?.session?.user;
+    if (!usuario) {
+      seletorEnderecoSalvo.innerHTML = '<option value="">Entre na conta para ver endereços salvos</option>';
+      return;
+    }
+    const { data, error } = await db.from("cliente_enderecos")
+      .select("id,apelido,cep,rua,numero,bairro,cidade,estado,complemento,latitude,longitude,precisao")
+      .eq("auth_user_id", usuario.id).eq("ativo", true).order("criado_em", { ascending: false });
+    if (error) throw error;
+    seletorEnderecoSalvo.innerHTML = "";
+    const inicio = document.createElement("option");
+    inicio.value = "";
+    inicio.textContent = data?.length ? "Escolha um endereço salvo ou cadastre outro" : "Nenhum endereço validado salvo";
+    seletorEnderecoSalvo.appendChild(inicio);
+    (data || []).forEach(endereco => {
+      const op = document.createElement("option");
+      op.value = String(endereco.id);
+      op.textContent = (endereco.apelido || "Endereço") + " — " + endereco.bairro + " (" + endereco.cep + ")";
+      op.dataset.endereco = JSON.stringify(endereco);
+      seletorEnderecoSalvo.appendChild(op);
+    });
+  }
+
+  seletorEnderecoSalvo.addEventListener("change", () => {
+    const op = seletorEnderecoSalvo.selectedOptions[0];
+    if (!op?.value) { campoEnderecoId.value = ""; return; }
+    try { aplicarEnderecoValidadoLigfood(JSON.parse(op.dataset.endereco || "{}")); }
+    catch (erro) { campoEnderecoId.value = ""; estadoValidacaoEndereco.textContent = erro.message; }
+  });
+
+  botaoValidarEndereco.addEventListener("click", async () => {
+    const nome = document.getElementById("clienteNome").value.trim();
+    const telefone = document.getElementById("clienteTelefone").value.trim();
+    const cep = campoCep.value.replace(/\\D/g, "");
+    const numero = document.getElementById("clienteNumero").value.trim();
+    if (!nome || !telefone) { estadoValidacaoEndereco.textContent = "Informe nome e telefone."; return; }
+    if (!/^\\d{8}$/.test(cep) || !numero) { estadoValidacaoEndereco.textContent = "Informe CEP com 8 números e o número do imóvel."; return; }
+    botaoValidarEndereco.disabled = true;
+    botaoValidarEndereco.textContent = "VALIDANDO...";
+    estadoValidacaoEndereco.textContent = "Consultando CEP e conferindo o bairro no mapa...";
+    try {
+      await window.salvarCadastroClienteLigfood({ nome, telefone });
+      const db = window.bancoClientesLigfood;
+      const { data, error } = await db.functions.invoke("ligfood-validar-endereco", {
+        body: { cep, numero, apelido: "Meu endereço", complemento: document.getElementById("clienteComplemento").value.trim() }
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      if (!data?.endereco?.id) throw new Error("O serviço não confirmou o endereço.");
+      const endereco = data.endereco;
+      aplicarEnderecoValidadoLigfood(endereco);
+      const existente = Array.from(seletorEnderecoSalvo.options).find(o => o.value === String(endereco.id));
+      if (!existente) {
+        const op = document.createElement("option");
+        op.value = String(endereco.id);
+        op.textContent = "Meu endereço — " + endereco.bairro + " (" + endereco.cep + ")";
+        op.dataset.endereco = JSON.stringify(endereco);
+        seletorEnderecoSalvo.appendChild(op);
+      } else existente.dataset.endereco = JSON.stringify(endereco);
+      seletorEnderecoSalvo.value = String(endereco.id);
+      estadoValidacaoEndereco.textContent = "✓ Endereço validado e salvo. Nas próximas compras, basta selecioná-lo.";
+    } catch (erro) {
+      campoEnderecoId.value = "";
+      estadoValidacaoEndereco.textContent = erro?.message || "Não foi possível validar o endereço.";
+    } finally {
+      botaoValidarEndereco.disabled = false;
+      botaoValidarEndereco.textContent = "VALIDAR E SALVAR ENDEREÇO";
+    }
+  });
+
   // Carregar os bairros antes de preencher/ocultar os dados salvos do cliente.
   (async function prepararCheckoutComBairros() {
     try {
@@ -932,6 +1047,7 @@ function mostrarCarrinhoLigfood() {
         await window.preencherCheckoutClienteLigfood();
       }
       atualizarVisualizacaoDadosEntregaLigfood(formulario);
+      await carregarEnderecosSalvosLigfood();
       campoBairroSelect.dispatchEvent(new Event("change", { bubbles: true }));
     } catch (erro) {
       console.error("LIGFOOD: erro ao preparar bairros e dados da entrega:", erro);
@@ -1544,6 +1660,7 @@ async function finalizarPedidoLigfood() {
   const campoRua = document.getElementById("clienteRua");
   const campoNumero = document.getElementById("clienteNumero");
   const campoBairro = document.getElementById("clienteBairro");
+  const campoEnderecoIdPedido = document.getElementById("clienteEnderecoId");
   const campoPagamento = document.getElementById("clientePagamento");
 
   const nome = campoNome?.value.trim() || "";
@@ -1551,6 +1668,12 @@ async function finalizarPedidoLigfood() {
   const rua = campoRua?.value.trim() || "";
   const numero = campoNumero?.value.trim() || "";
   const bairro = campoBairro?.value.trim() || "";
+  const enderecoIdValidado = campoEnderecoIdPedido?.value.trim() || "";
+  if (!enderecoIdValidado) {
+    alert("Escolha um endereço salvo ou valide um novo endereço pelo CEP antes de finalizar.");
+    document.getElementById("clienteCep")?.focus();
+    return;
+  }
   const restauranteIdParaTaxa = window.carrinhoLigfood[0]?.restaurante_id;
   let taxaEntregaConfirmada = null;
   if (bairro) {
@@ -1716,6 +1839,7 @@ async function finalizarPedidoLigfood() {
     nome_cliente: nome,
     telefone_cliente: telefone,
     endereco_entrega: endereco,
+    endereco_id: Number(enderecoIdValidado),
     itens: itens,
     cupom_codigo: document.getElementById("clienteCupom")?.value.trim() || null,
     subtotal: 0,
