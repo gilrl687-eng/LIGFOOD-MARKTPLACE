@@ -2,7 +2,6 @@
 "use strict";
 const form=document.getElementById("productForm");
 const db=window.ligfoodPortalDb;
-const db=window.supabase?.createClient ? null : null;
 if(!form)return;
 const root=form.querySelector(".advanced-groups");
 const status=document.getElementById("advancedGroupsMessage");
