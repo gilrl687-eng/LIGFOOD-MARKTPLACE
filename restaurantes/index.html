@@ -7,7 +7,7 @@
 <meta name="description" content="Painel LIGFOOD para restaurantes parceiros: pedidos, cardápio e gestão da loja.">
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" href="./icons/ligfood-restaurantes.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./styles.css?v=13">
+<link rel="stylesheet" href="./styles.css?v=14">
 <title>LIGFOOD Restaurantes</title>
 </head>
 <body>
@@ -36,12 +36,12 @@
 <h3>Organize seu cardápio por categorias</h3>
 <p class="muted">Crie cartões para organizar seus produtos. Você pode renomear, ativar, desativar e mudar a ordem.</p>
 <form id="categoryForm" class="category-create-form"><label>Nova categoria<input name="nome" required maxlength="80" placeholder="Ex.: Doces, Refrigerantes, Lanches"></label><button class="btn btn-primary" type="submit">Criar categoria</button></form>
-<p id="categoryMessage" class="message" role="status"></p><div id="categoriesList" class="categories-list"><p class="muted">Carregando categorias…</p></div>
+<p id="categoryMessage" class="message" role="status"></p><label class="category-search-label" for="categorySearch">Buscar categoria</label><input id="categorySearch" class="category-search" type="search" placeholder="Digite o nome da categoria…" autocomplete="off"><div id="categoriesList" class="categories-list"><p class="muted">Carregando categorias…</p></div>
 </section>
 <form id="productForm" class="product-form"><h3>Cadastrar novo produto</h3><label>Nome do produto<input name="nome" required maxlength="120" placeholder="Ex.: Hambúrguer artesanal"></label><label>Categoria<div class="category-picker" id="categoryPicker"><input type="hidden" name="categoria" id="productCategory" value=""><button type="button" class="category-picker-trigger" id="categoryPickerTrigger" aria-haspopup="listbox" aria-expanded="false" aria-controls="categoryPickerOptions" disabled><span id="categoryPickerValue">Carregando categorias…</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="category-picker-options hidden" id="categoryPickerOptions" role="listbox" aria-label="Categorias disponíveis"></div></div></label><label>Descrição<textarea name="descricao" rows="3" maxlength="1000" placeholder="Descreva os ingredientes e detalhes"></textarea></label><label>Preço físico (R$)<input name="preco" type="number" min="0.01" step="0.01" required inputmode="decimal" placeholder="0,00"></label><label>Foto do produto (JPG, PNG ou WEBP)<input name="imagem" type="file" accept="image/jpeg,image/png,image/webp"></label><small class="muted">A foto é opcional nesta primeira etapa. Limite de 5 MB. O preço do aplicativo é calculado automaticamente.</small><button class="btn btn-primary" type="submit">Cadastrar produto</button><p id="productMessage" class="message" role="status"></p></form>
 <label class="product-search-label" for="productSearch">Buscar produto</label><input id="productSearch" class="product-search" type="search" placeholder="Digite o nome do produto…" autocomplete="off"><p id="productSearchEmpty" class="muted hidden" role="status">Nenhum produto encontrado com essa busca.</p><div id="productsList" class="products-list"><p class="muted">Carregando produtos…</p></div></section></div>
 </section>
 <footer>© LIGFOOD Marketplace · Portal independente para restaurantes</footer>
 </main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="./app.js?v=26"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="./app.js?v=27"></script>
 </body></html>
