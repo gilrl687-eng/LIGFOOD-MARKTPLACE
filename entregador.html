@@ -1489,6 +1489,18 @@
       return texto;
     }
 
+    // Limita o tempo das consultas para o mapa não ficar preso indefinidamente.
+    async function fetchComTimeoutRota(url, opcoes, tempoMaximo, nomeServico) {
+      const controlador = new AbortController();
+      const temporizador = setTimeout(function() { controlador.abort(); }, tempoMaximo || 12000);
+      try {
+        return await fetch(url, Object.assign({}, opcoes || {}, { signal: controlador.signal }));
+      } catch (erro) {
+        if (erro && erro.name === "AbortError") throw new Error((nomeServico || "O serviço de mapa") + " demorou demais para responder. Confira a conexão e tente novamente.");
+        throw erro;
+      } finally { clearTimeout(temporizador); }
+    }
+
     async function localizarEnderecoRota(valor) {
       const busca = normalizarEnderecoRota(valor);
       const partes = busca.split(",").map(function(parte) { return parte.trim(); }).filter(Boolean);
@@ -1517,7 +1529,7 @@
         const consulta = consultas[indice];
         const url = "https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=1&countrycodes=br&q=" + encodeURIComponent(consulta);
         try {
-          const resposta = await fetch(url, { headers: { "Accept": "application/json", "Accept-Language": "pt-BR" } });
+          const resposta = await fetchComTimeoutRota(url, { headers: { "Accept": "application/json", "Accept-Language": "pt-BR" } }, 10000, "A busca de endereços");
           if (!resposta.ok) throw new Error("O serviço de localização está temporariamente indisponível.");
           const resultados = await resposta.json();
           if (!resultados.length) continue;
@@ -1552,7 +1564,7 @@
         const consulta = consultasAlternativas[indice];
         try {
           const urlPhoton = "https://photon.komoot.io/api/?limit=1&lang=pt&q=" + encodeURIComponent(consulta);
-          const respostaPhoton = await fetch(urlPhoton, { headers: { "Accept": "application/json" } });
+          const respostaPhoton = await fetchComTimeoutRota(urlPhoton, { headers: { "Accept": "application/json" } }, 10000, "A busca alternativa de endereços");
           if (!respostaPhoton.ok) continue;
           const dadosPhoton = await respostaPhoton.json();
           const recurso = dadosPhoton.features && dadosPhoton.features[0];
@@ -1749,7 +1761,7 @@
           units: "kilometers",
           language: "pt-BR"
         };
-        const respostaRota = await fetch("https://valhalla1.openstreetmap.de/route?json=" + encodeURIComponent(JSON.stringify(payload)), { headers: { "Accept": "application/json" } });
+        const respostaRota = await fetchComTimeoutRota("https://valhalla1.openstreetmap.de/route?json=" + encodeURIComponent(JSON.stringify(payload)), { headers: { "Accept": "application/json" } }, 18000, "O cálculo do percurso");
         if (!respostaRota.ok) throw new Error("O serviço de rotas não respondeu (" + respostaRota.status + "). Tente novamente.");
         const resultado = await respostaRota.json();
         if (!resultado.trip || !resultado.trip.legs || resultado.trip.legs.length !== 2) {
