@@ -28,6 +28,7 @@ if(!window.supabase||typeof window.supabase.createClient!=="function"){
  return;
 }
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{storageKey:"ligfood-restaurante-pwa-auth",persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+window.ligfoodPortalDb=db;
 let currentUser=null, restaurantId=null, realtimeChannel=null, installPrompt=null;
  let subcategoriesCache=[];
 const views=["authView","applicationView","pendingView","dashboardView"];
@@ -329,7 +330,7 @@ if(productForm) productForm.addEventListener("submit",async e=>{
  if(file&&file.size>5*1024*1024){msg("productMessage","A foto deve ter no máximo 5 MB.",true);return;}
  if(file&&file.size&&!["image/jpeg","image/png","image/webp"].includes(file.type)){msg("productMessage","Use uma foto JPG, PNG ou WEBP.",true);return;}
  button.disabled=true;button.textContent="Cadastrando…";msg("productMessage","Preparando o cadastro…");
- let imageUrl=null, imagePath=null;
+ let imageUrl=null, imagePath=null, produtoCriado=false;
  try{
   if(!categoryRecord)throw new Error("Selecione uma categoria ativa cadastrada para esta loja.");
   const categoriaRegistro=categoryRecord;
@@ -340,15 +341,18 @@ if(productForm) productForm.addEventListener("submit",async e=>{
    if(upload.error)throw upload.error;
    imageUrl=db.storage.from("ligfood-produtos-parceiros").getPublicUrl(imagePath).data.publicUrl;
   }
-  const subcategoryId=String(f.get("subcategoria_id")||"").trim();const selectedSubcategory=subcategoryId?subcategoriesCache.find(s=>String(s.id)===subcategoryId&&s.ativo&&String(s.categoria_id)===String(categoriaRegistro.id)):null;if(subcategoryId&&!selectedSubcategory)throw new Error("A subcategoria selecionada não pertence à categoria ou está inativa.");const {error}=await db.from("produtos").insert({restaurante_id:restaurantId,nome:name,categoria:category,categoria_id:categoriaRegistro.id,subcategoria_id:selectedSubcategory?selectedSubcategory.id:null,descricao:String(f.get("descricao")||"").trim(),preco:price,imagem_url:imageUrl,ativo:true});
+  const subcategoryId=String(f.get("subcategoria_id")||"").trim();const selectedSubcategory=subcategoryId?subcategoriesCache.find(s=>String(s.id)===subcategoryId&&s.ativo&&String(s.categoria_id)===String(categoriaRegistro.id)):null;if(subcategoryId&&!selectedSubcategory)throw new Error("A subcategoria selecionada não pertence à categoria ou está inativa.");const {data:novoProduto,error}=await db.from("produtos").insert({restaurante_id:restaurantId,nome:name,categoria:category,categoria_id:categoriaRegistro.id,subcategoria_id:selectedSubcategory?selectedSubcategory.id:null,descricao:String(f.get("descricao")||"").trim(),preco:price,imagem_url:imageUrl,ativo:true}).select("id").single();
   if(error)throw error;
+  produtoCriado=true;
+  if(novoProduto?.id&&typeof window.ligfoodSalvarGruposAvancados==="function")await window.ligfoodSalvarGruposAvancados(novoProduto.id);
   form.reset();msg("productMessage","Produto cadastrado! O preço do aplicativo foi calculado automaticamente.");
   await loadProducts();
  }catch(error){
-  if(imagePath)await db.storage.from("ligfood-produtos-parceiros").remove([imagePath]);
-  msg("productMessage","Não foi possível cadastrar: "+(error.message||"erro inesperado"),true);
+  if(imagePath&&!produtoCriado)await db.storage.from("ligfood-produtos-parceiros").remove([imagePath]);
+  msg("productMessage",produtoCriado?"O produto foi criado, mas os complementos não foram salvos: "+(error.message||"erro inesperado")+". O produto permanece cadastrado; não o cadastre novamente.":"Não foi possível cadastrar: "+(error.message||"erro inesperado"),true);
  }finally{button.disabled=false;button.textContent="Cadastrar produto";}
 });
+
 
 function subscribeOrders(){if(realtimeChannel)db.removeChannel(realtimeChannel);realtimeChannel=db.channel("restaurante-pwa-pedidos-"+restaurantId).on("postgres_changes",{event:"*",schema:"public",table:"pedidos",filter:"restaurante_id=eq."+restaurantId},()=>loadOrders()).subscribe();}
 function clearAuthFields(){
