@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LIGFOOD — Teste do cadastro de cardápio</title>
+<style>
+:root{--green:#168a45;--dark:#075329;--orange:#ff9f1c;--bg:#f4f7f5;--ink:#183126;--muted:#68776f;--line:#dce6df}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:linear-gradient(135deg,var(--green),var(--dark));color:white;padding:22px 18px 25px}
+.wrap{max-width:720px;margin:auto}header .eyebrow{font-size:12px;letter-spacing:.08em;text-transform:uppercase;opacity:.85}h1{font-size:25px;margin:7px 0}header p{margin:0;color:#e8f5ec;font-size:14px}
+main{padding:16px 13px 40px}.notice{background:#fff7e8;border:1px solid #f3d49e;border-radius:13px;padding:12px 14px;font-size:13px;margin-bottom:16px}
+.step{background:white;border:1px solid var(--line);border-radius:16px;padding:16px;margin:13px 0;box-shadow:0 3px 12px #153d2510}
+.stephead{display:flex;align-items:center;gap:11px;margin-bottom:12px}.num{width:34px;height:34px;border-radius:50%;background:#e7f5ec;color:var(--dark);display:grid;place-items:center;font-weight:800}.step h2{font-size:18px;margin:0}.hint{font-size:13px;color:var(--muted);margin:3px 0 13px}
+label{display:block;font-size:13px;font-weight:700;margin:11px 0 5px}input,select,textarea{width:100%;border:1px solid #cbd8cf;border-radius:10px;padding:12px;font:inherit;background:white;color:var(--ink)}input:focus,select:focus,textarea:focus{outline:2px solid #b7e0c5;border-color:var(--green)}
+button{border:0;border-radius:10px;padding:12px 15px;font:700 14px system-ui;cursor:pointer}.primary{background:var(--green);color:white}.secondary{background:#edf5ef;color:var(--dark)}button:disabled{opacity:.45;cursor:not-allowed}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.chips{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}.chip{background:#edf5ef;border-radius:30px;padding:7px 11px;font-size:13px}.empty{color:#839088;font-size:13px;padding:8px 0}.product-preview{border:1px dashed #b9c9be;border-radius:12px;padding:12px;margin-top:12px;background:#fbfdfb}.product-preview strong{display:block}.muted{color:var(--muted);font-size:13px}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:5px 15px 25px}
+</style>
+</head>
+<body>
+<header><div class="wrap"><div class="eyebrow">LIGFOOD · ambiente de demonstração</div><h1>Monte seu cardápio em 3 passos</h1><p>Uma sequência simples: categoria → subcategoria → produto.</p></div></header>
+<main class="wrap">
+<div class="notice"><strong>Somente demonstração.</strong> Nada será enviado ao banco de dados e nada ficará salvo. Ao atualizar ou fechar esta página, os dados de teste desaparecem.</div>
+<section class="step">
+<div class="stephead"><span class="num">1</span><div><h2>Categoria</h2><div class="muted">Organize os produtos por tipo.</div></div></div>
+<label for="categoryName">Nome da categoria</label><input id="categoryName" placeholder="Ex.: Bebidas">
+<div class="actions"><button class="primary" id="addCategory">Adicionar categoria</button></div>
+<div id="categories" class="chips"><span class="empty">Nenhuma categoria criada nesta demonstração.</span></div>
+</section>
+<section class="step">
+<div class="stephead"><span class="num">2</span><div><h2>Subcategoria</h2><div class="muted">Escolha a categoria à qual ela pertence.</div></div></div>
+<label for="subCategoryParent">Categoria</label><select id="subCategoryParent" disabled><option value="">Cadastre uma categoria primeiro</option></select>
+<label for="subCategoryName">Nome da subcategoria</label><input id="subCategoryName" placeholder="Ex.: Refrigerantes" disabled>
+<div class="actions"><button class="primary" id="addSubcategory" disabled>Adicionar subcategoria</button></div>
+<div id="subcategories" class="chips"><span class="empty">As subcategorias aparecerão aqui.</span></div>
+</section>
+<section class="step">
+<div class="stephead"><span class="num">3</span><div><h2>Produto</h2><div class="muted">Cadastre os dados principais e confira a prévia.</div></div></div>
+<label for="productCategory">Categoria</label><select id="productCategory" disabled><option value="">Cadastre uma categoria primeiro</option></select>
+<label for="productSubcategory">Subcategoria (opcional)</label><select id="productSubcategory" disabled><option value="">Sem subcategoria</option></select>
+<label for="productName">Nome do produto</label><input id="productName" placeholder="Ex.: Coca-Cola lata 350 ml">
+<label for="productDescription">Descrição (opcional)</label><textarea id="productDescription" rows="2" placeholder="Descreva o produto"></textarea>
+<label for="physicalPrice">Preço físico (R$)</label><input id="physicalPrice" type="number" min="0" step="0.01" placeholder="Ex.: 6,00">
+<div class="product-preview" id="pricePreview"><span class="muted">O preço no aplicativo aparecerá aqui.</span></div>
+<div class="actions"><button class="primary" id="addProduct" disabled>Adicionar produto à demonstração</button></div>
+<div id="products" class="chips"><span class="empty">Nenhum produto criado nesta demonstração.</span></div>
+</section>
+</main>
+<footer>LIGFOOD · Página independente de teste · Não grava dados e não altera o portal do parceiro.</footer>
+<script>
+(function(){
+const $=id=>document.getElementById(id), categories=[], subs=[], products=[];
+const money=n=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+function render(){
+$('categories').innerHTML=categories.length?categories.map(c=>'<span class="chip">'+esc(c.name)+'</span>').join(''):'<span class="empty">Nenhuma categoria criada nesta demonstração.</span>';
+const opts=categories.map(c=>'<option value="'+c.id+'">'+esc(c.name)+'</option>').join('');
+$('subCategoryParent').innerHTML=categories.length?opts:'<option value="">Cadastre uma categoria primeiro</option>';
+$('productCategory').innerHTML=categories.length?'<option value="">Selecione uma categoria</option>'+opts:'<option value="">Cadastre uma categoria primeiro</option>';
+$('subCategoryParent').disabled=!categories.length;$('subCategoryName').disabled=!categories.length;$('addSubcategory').disabled=!categories.length;
+$('productCategory').disabled=!categories.length;$('addProduct').disabled=!categories.length;
+renderSubs();renderProductSubs();renderProducts();
+}
+function renderSubs(){
+const html=subs.map(s=>{const c=categories.find(x=>x.id===s.categoryId);return '<span class="chip">'+esc(c?.name||'')+' › '+esc(s.name)+'</span>'}).join('');
+$('subcategories').innerHTML=html||'<span class="empty">As subcategorias aparecerão aqui.</span>';
+}
+function renderProductSubs(){
+const id=$('productCategory').value;const list=subs.filter(s=>String(s.categoryId)===id);
+$('productSubcategory').innerHTML='<option value="">Sem subcategoria</option>'+list.map(s=>'<option value="'+s.id+'">'+esc(s.name)+'</option>').join('');
+$('productSubcategory').disabled=!id||!list.length;
+}
+function renderProducts(){
+$('products').innerHTML=products.length?products.map(p=>'<div class="chip">'+esc(p.name)+' · '+money(p.appPrice)+'</div>').join(''):'<span class="empty">Nenhum produto criado nesta demonstração.</span>';
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+$('addCategory').onclick=()=>{const name=$('categoryName').value.trim();if(!name)return alert('Digite o nome da categoria.');if(categories.some(c=>c.name.toLowerCase()===name.toLowerCase()))return alert('Essa categoria já foi criada nesta demonstração.');categories.push({id:String(Date.now()+Math.random()),name});$('categoryName').value='';render();};
+$('addSubcategory').onclick=()=>{const categoryId=$('subCategoryParent').value,name=$('subCategoryName').value.trim();if(!categoryId||!name)return alert('Escolha a categoria e informe a subcategoria.');if(subs.some(s=>s.categoryId===categoryId&&s.name.toLowerCase()===name.toLowerCase()))return alert('Essa subcategoria já existe nesta categoria.');subs.push({id:String(Date.now()+Math.random()),categoryId,name});$('subCategoryName').value='';renderSubs();renderProductSubs();};
+$('productCategory').onchange=renderProductSubs;
+function price(){const n=Number($('physicalPrice').value);$('pricePreview').innerHTML=$('physicalPrice').value!==''&&Number.isFinite(n)&&n>=0?'<strong>Preço físico: '+money(n)+'</strong><span class="muted">Preço no aplicativo (+30%): '+money(n===0?0:n*1.3)+'</span>':'<span class="muted">O preço no aplicativo aparecerá aqui.</span>';}
+$('physicalPrice').oninput=price;
+$('addProduct').onclick=()=>{const name=$('productName').value.trim(),categoryId=$('productCategory').value,n=Number($('physicalPrice').value);if(!categoryId||!name||$('physicalPrice').value===''||!Number.isFinite(n)||n<0)return alert('Informe categoria, nome e preço válido.');const cat=categories.find(c=>c.id===categoryId),sub=subs.find(s=>s.id===$('productSubcategory').value);products.push({name,category:cat.name,subcategory:sub?.name||'',appPrice:n===0?0:n*1.3});renderProducts();alert('Produto adicionado somente à demonstração. Nada foi salvo no banco.');$('productName').value='';$('productDescription').value='';$('physicalPrice').value='';price();};
+render();
+})();
+</script>
+</body>
+</html>
