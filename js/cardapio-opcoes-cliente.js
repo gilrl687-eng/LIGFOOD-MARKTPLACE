@@ -59,7 +59,7 @@
       const max=Number(g.maximo_escolhas|| (required?1:999));
       html+='<div data-group="'+esc(g.id)+'" data-type="'+esc(g.tipo)+'" data-min="'+Number(g.minimo_escolhas|| (required?1:0))+'" data-max="'+max+'" style="border-top:1px solid #e4ece5;padding:15px 0 5px"><h3 style="margin:0 0 4px;font-size:17px">'+esc(g.titulo)+'</h3><p style="margin:0 0 8px;color:#6b786e;font-size:13px">'+(required?"Escolha a opção obrigatória":g.tipo==="gratis"?"Escolhas sem custo adicional":"Adicionais pagos, se desejar")+'</p>';
       g.opcoes.forEach(o=>{
-        const radio=required;
+        const radio=required && Number(g.maximo_escolhas ?? 1)===1;
         const price=Number(o.preco_app||0);
         html+='<label style="display:flex;align-items:center;gap:10px;padding:11px;border:1px solid #e0e9e1;border-radius:11px;margin:7px 0;min-height:48px"><input style="width:19px;height:19px;accent-color:#168a45;flex:none" type="'+(radio?"radio":"checkbox")+'" name="ligfood-grupo-'+esc(g.id)+'" value="'+esc(o.id)+'" data-group-id="'+esc(g.id)+'"><span style="flex:1">'+esc(o.nome)+'</span><strong style="font-size:13px;color:#096b35;white-space:nowrap">'+(price>0?"+"+money(price):"Grátis")+'</strong></label>';
       });
