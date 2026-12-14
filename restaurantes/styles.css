@@ -34,3 +34,7 @@ button.btn.product-availability-disable{background-color:#fde8e7!important;color
 .category-picker-options{position:absolute;top:calc(100% + 7px);left:0;right:0;z-index:20;max-height:230px;overflow:auto;padding:6px;background:#fff;border:1px solid #dce8de;border-radius:13px;box-shadow:0 12px 28px #173b2420}
 .category-picker-option{display:block;width:100%;padding:12px;border:0;border-radius:8px;background:#fff;color:#26392e;text-align:left;font:inherit;font-size:14px;cursor:pointer}
 .category-picker-option:hover,.category-picker-option[aria-selected="true"]{background:#eaf5ec;color:var(--green);font-weight:800}
+
+
+/* Campo de busca de produtos no Portal do Parceiro */
+.product-search-label{display:block;margin:10px 0 6px;font-weight:800;color:var(--green);font-size:13px}.product-search{display:block;width:100%;min-height:46px;padding:12px 14px;margin:0 0 12px;border:1px solid var(--line);border-radius:11px;background:#fff;color:var(--ink);font:inherit;box-sizing:border-box}.product-search:focus{outline:3px solid #168a4530;border-color:var(--green)}.product-search::placeholder{color:#89958d}
