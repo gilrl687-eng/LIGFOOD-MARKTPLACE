@@ -257,7 +257,9 @@ function atualizarBarraCarrinhoLigfood() {
 
   const subtotal = window.carrinhoLigfood.reduce(
     (soma, produto) =>
-      soma + Number(produto.preco || 0) * Number(produto.quantidade || 0),
+      soma + (Number(produto.preco || 0) +
+        (produto.opcoes || []).reduce((extra, opcao) => extra + Number(opcao.preco || 0), 0)) *
+        Number(produto.quantidade || 0),
     0
   );
 
