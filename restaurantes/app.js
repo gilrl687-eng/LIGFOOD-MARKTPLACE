@@ -129,7 +129,6 @@ function renderCategories(){
   }).join("")+'</section>';
  }).join("");
 }
-}
 async function ensureCategory(nome){
  const clean=String(nome||"").trim();if(!clean)throw new Error("Informe uma categoria.");
  const found=categoriesCache.find(c=>c.nome.trim().toLocaleLowerCase("pt-BR")===clean.toLocaleLowerCase("pt-BR"));
