@@ -67,7 +67,14 @@ async function loadOrders(){
  if(error){$("ordersList").innerHTML='<p class="muted">Não foi possível carregar pedidos.</p>';return;}
  const orders=data||[];$("statOrders").textContent=orders.length;$("statOpen").textContent=orders.filter(o=>!["delivered","cancelled","cancelled_by_restaurant"].includes(o.status)).length;
  $("ordersList").innerHTML=orders.length?orders.map(o=>{
-  const items=Array.isArray(o.itens)?o.itens.map(i=>esc(i.nome||i.name||"Item")+" × "+esc(i.quantidade||i.quantity||1)).join(", "):"Itens do pedido";
+  const items=Array.isArray(o.itens)?o.itens.map(i=>{
+   const quantidade=Number(i.quantidade||i.quantity||1),opcoes=Array.isArray(i.opcoes)?i.opcoes:[];
+   const precoBase=Number(i.preco||0),totalOpcoes=opcoes.reduce((soma,opcao)=>soma+Number(opcao.preco||0),0);
+   const precoUnitario=precoBase+totalOpcoes;
+   return '<div class="order-product-details"><strong>'+esc(i.nome||i.name||"Item")+' × '+esc(quantidade)+'</strong><div>Produto: '+money(precoBase)+'</div>'+
+    opcoes.map(opcao=>'<div>'+esc(opcao.grupo||"Complemento")+': '+esc(opcao.nome||"Opção")+' — '+money(opcao.preco)+'</div>').join("")+
+    '<strong>Unitário personalizado: '+money(precoUnitario)+' · Total: '+money(precoUnitario*quantidade)+'</strong></div>';
+  }).join(""):"Itens do pedido";
   const next=({pending:"received",received:"preparing",preparing:"ready"})[o.status];
   const labels={received:"Aceitar pedido",preparing:"Iniciar preparo",ready:"Marcar pronto"};
   const action=next?'<button class="btn btn-primary order-action" data-order="'+esc(o.id)+'" data-status="'+next+'">'+labels[next]+'</button>':"";
