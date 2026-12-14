@@ -379,7 +379,10 @@
       "Rua: " + rua,
       "Nº " + numero,
       "Bairro: " + bairro,
-      complemento ? "Complemento: " + complemento : ""
+      complemento ? "Complemento: " + complemento : "",
+      "Cidade: Guarulhos",
+      "Estado: SP",
+      "País: Brasil"
     ].filter(Boolean).join(" | ");
 
     if (botao) {
