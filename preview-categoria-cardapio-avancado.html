@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LIGFOOD — Teste avançado de cardápio</title>
+<style>
+:root{--g:#168a45;--gd:#075329;--o:#ff9f1c;--bg:#f3f7f4;--ink:#183126;--muted:#68776f;--line:#dce6df}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}header{background:linear-gradient(135deg,var(--g),var(--gd));color:#fff;padding:22px 16px}header .wrap,main{max-width:900px;margin:auto}.eyebrow{font-size:12px;letter-spacing:.08em;text-transform:uppercase;opacity:.85}h1{font-size:25px;margin:6px 0}header p{margin:0;color:#e8f5ec}.wrap{max-width:900px;margin:auto}main{padding:14px 12px 35px}.notice{background:#fff7e8;border:1px solid #f0d39f;border-radius:13px;padding:12px 14px;font-size:13px;margin-bottom:14px}.switch{display:flex;gap:8px;margin:12px 0}.switch button{flex:1}.tab{border:1px solid var(--line);background:white;color:var(--gd);padding:12px;border-radius:11px;font-weight:700}.tab.active{background:var(--g);color:white;border-color:var(--g)}.panel{display:none}.panel.active{display:block}.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:15px;margin:12px 0;box-shadow:0 3px 12px #153d2510}.card h2{font-size:18px;margin:0 0 5px}.muted,.hint{color:var(--muted);font-size:13px}.hint{margin:4px 0 12px}label{display:block;font-size:13px;font-weight:700;margin:10px 0 5px}input,select{width:100%;padding:11px;border:1px solid #cbd8cf;border-radius:10px;font:inherit;background:#fff;color:var(--ink)}input:focus,select:focus{outline:2px solid #b7e0c5;border-color:var(--g)}button{border:0;border-radius:10px;padding:11px 14px;font:700 14px system-ui;cursor:pointer}.primary{background:var(--g);color:#fff}.soft{background:#edf5ef;color:var(--gd)}.remove{background:#fff0ed;color:#9c3024;padding:8px 10px}.row{display:grid;grid-template-columns:1fr 120px;gap:8px;align-items:end}.option{display:grid;grid-template-columns:1fr 105px 36px;gap:7px;margin-top:7px}.option input{min-width:0}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.group{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:11px}.grouphead{display:flex;justify-content:space-between;gap:8px;align-items:center}.pill{font-size:11px;border-radius:20px;padding:4px 8px;background:#edf5ef;color:var(--gd);white-space:nowrap}.pill.orange{background:#fff1dc;color:#85530b}.previewProduct{display:flex;gap:13px;align-items:center}.fakephoto{width:94px;height:94px;flex:0 0 94px;border-radius:13px;background:linear-gradient(145deg,#f5d49e,#b96b32);display:grid;place-items:center;font-size:42px}.price{font-size:22px;font-weight:800;color:var(--gd)}.choice{display:flex;gap:9px;align-items:center;padding:9px 2px;border-bottom:1px solid #edf1ee}.choice:last-child{border-bottom:0}.choice input{width:18px;height:18px;accent-color:var(--g)}.choice .grow{flex:1}.total{display:flex;justify-content:space-between;align-items:center;background:#edf7ef;padding:14px;border-radius:12px;margin-top:13px}.total strong{font-size:23px;color:var(--gd)}.warning{color:#9b3b24;font-size:13px;margin-top:8px;min-height:18px}.small{font-size:12px;color:var(--muted)}footer{text-align:center;padding:8px 15px 26px;color:var(--muted);font-size:12px}
+@media(max-width:430px){.row{grid-template-columns:1fr 105px}.option{grid-template-columns:1fr 86px 34px;gap:5px}.option input{padding:10px 7px}.previewProduct{align-items:flex-start}.fakephoto{width:76px;height:76px;flex-basis:76px}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><div class="eyebrow">LIGFOOD · demonstração independente</div><h1>Cardápio avançado</h1><p>Configure regras completas e experimente como o cliente escolhe.</p></div></header>
+<main>
+<div class="notice"><strong>Somente teste:</strong> esta página não acessa o Supabase, não publica produtos e não recebe pedidos reais. As configurações ficam apenas na memória desta página e desaparecem ao atualizar ou fechar.</div>
+<div class="switch"><button class="tab active" id="tabConfig">Configurar produto</button><button class="tab" id="tabClient">Ver como cliente</button></div>
+<section class="panel active" id="configPanel">
+<div class="card">
+<h2>1. Dados do produto</h2><p class="hint">Exemplo editável. O preço do aplicativo recebe 30% sobre o preço físico.</p>
+<label for="pName">Nome do produto</label><input id="pName" value="X-Tudo Especial">
+<label for="pDesc">Descrição</label><input id="pDesc" value="Hambúrguer artesanal com ingredientes selecionados">
+<label for="pCategory">Categoria</label><input id="pCategory" placeholder="Ex.: Refrigerantes" autocomplete="off">
+<div class="row"><div><label for="pPrice">Preço físico (R$)</label><input id="pPrice" type="number" min="0" step=".01" value="20"></div><div><label>Preço no app</label><input id="pApp" value="R$ 26,00" disabled></div></div>
+</div>
+<div class="card">
+<h2>2. Grupo obrigatório</h2><p class="hint">O cliente precisa escolher uma opção. Cada preço adicional é informado pelo restaurante como preço físico.</p>
+<label for="requiredTitle">Nome do grupo</label><input id="requiredTitle" value="Escolha o tamanho">
+<div id="requiredOptions"></div><div class="actions"><button class="soft" id="addRequired">+ Opção obrigatória</button></div>
+</div>
+<div class="card">
+<h2>3. Grupo grátis</h2><p class="hint">O cliente pode escolher nenhum, um ou vários itens. Não há cobrança.</p>
+<label for="freeTitle">Nome do grupo</label><input id="freeTitle" value="Salada e acompanhamentos">
+<div id="freeOptions"></div><div class="actions"><button class="soft" id="addFree">+ Opção grátis</button></div>
+</div>
+<div class="card">
+<h2>4. Incrementos pagos</h2><p class="hint">Informe o preço físico de cada adicional. O aplicativo calcula o preço com 30%.</p>
+<label for="paidTitle">Nome do grupo</label><input id="paidTitle" value="Adicionais">
+<div id="paidOptions"></div><div class="actions"><button class="soft" id="addPaid">+ Adicional pago</button></div>
+</div>
+<div class="card">
+<h2>5. Regras avançadas</h2><p class="hint">Controles opcionais para o restaurante. Teste os limites na prévia do cliente.</p>
+<div class="row"><div><label for="paidMin">Mínimo de adicionais pagos</label><input id="paidMin" type="number" min="0" step="1" value="0"></div><div><label for="paidMax">Máximo</label><input id="paidMax" type="number" min="0" step="1" value="3"></div></div>
+<label for="availableHours">Disponibilidade dos adicionais (texto demonstrativo)</label><input id="availableHours" value="Todos os dias, das 18h às 23h">
+<label><input id="promo" type="checkbox" style="width:auto;margin-right:7px"> Mostrar etiqueta de promoção na prévia</label>
+<div class="actions"><button class="primary" id="goClient">Conferir como cliente</button></div>
+</div>
+</section>
+<section class="panel" id="clientPanel">
+<div class="card">
+<div class="previewProduct"><div class="fakephoto">🍔</div><div><span class="pill" id="clientCategory" hidden></span><span class="pill orange" id="promoTag" hidden>Promoção</span><h2 id="clientName">X-Tudo Especial</h2><div class="muted" id="clientDesc"></div><div class="price" id="clientBase"></div><div class="small">Preço inicial no aplicativo</div></div></div>
+</div>
+<div class="card"><h2 id="clientRequiredTitle">Escolha o tamanho</h2><p class="hint">Selecione uma opção para continuar.</p><div id="clientRequired"></div></div>
+<div class="card"><h2 id="clientFreeTitle">Salada e acompanhamentos</h2><p class="hint">Escolha os itens que deseja. São gratuitos.</p><div id="clientFree"></div></div>
+<div class="card"><h2 id="clientPaidTitle">Adicionais</h2><p class="hint" id="paidRuleText"></p><div id="clientPaid"></div><div class="small" id="hoursText"></div><div class="warning" id="validation"></div></div>
+<div class="total"><div><div class="small">Total demonstrativo</div><strong id="clientTotal">R$ 26,00</strong></div><button class="primary" id="fakeOrder">Simular seleção</button></div>
+<p class="small" style="margin-top:10px">O botão apenas valida e mostra a seleção. Não cria pedido nem envia dados.</p>
+</section>
+</main>
+<footer>LIGFOOD · Protótipo avançado para avaliação · Não integrado ao Portal do Parceiro.</footer>
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const money=n=>Number(n).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const appPrice=n=>Number(n)===0?0:Number(n)*1.3;
+const data={
+required:[{name:'Tradicional',price:0},{name:'Grande',price:5},{name:'Família',price:10}],
+free:[{name:'Alface',price:0},{name:'Tomate',price:0},{name:'Cebola',price:0},{name:'Milho',price:0}],
+paid:[{name:'Bacon extra',price:3},{name:'Queijo extra',price:2},{name:'Ovo extra',price:2},{name:'Hambúrguer extra',price:5}]
+};
+const labels={required:'Obrigatório',free:'Grátis',paid:'Incrementos pagos'};
+function addRow(type,item={name:'',price:0}){
+data[type].push({...item});
+renderEditor(type);
+}
+function renderEditor(type){
+const root=$(type+'Options');root.innerHTML='';
+data[type].forEach((item,i)=>{
+const row=document.createElement('div');row.className='option';
+const name=document.createElement('input');name.value=item.name;name.placeholder='Nome da opção';name.setAttribute('aria-label','Nome da opção');
+name.oninput=()=>{item.name=name.value;};
+const price=document.createElement('input');price.type='number';price.min='0';price.step='.01';price.value=item.price;price.disabled=type==='free';price.placeholder='Preço físico';price.setAttribute('aria-label','Preço físico em reais');
+price.oninput=()=>{item.price=Math.max(0,Number(price.value)||0);updateAppPrice();};
+const del=document.createElement('button');del.className='remove';del.textContent='×';del.title='Remover opção';del.onclick=()=>{data[type].splice(i,1);renderEditor(type);};
+row.append(name,price,del);root.append(row);
+});
+}
+function updateAppPrice(){const p=Math.max(0,Number($('pPrice').value)||0);$('pApp').value=money(appPrice(p));}
+function selected(type){return [...document.querySelectorAll('[data-type="'+type+'"]:checked')].map(el=>Number(el.value));}
+function renderChoices(type){
+const root=$(type==='required'?'clientRequired':type==='free'?'clientFree':'clientPaid');
+root.innerHTML='';
+data[type].forEach((item,i)=>{
+const label=document.createElement('label');label.className='choice';
+const input=document.createElement('input');input.type=type==='required'?'radio':'checkbox';input.name=type==='required'?'requiredChoice':type+'Choice';input.value=i;input.dataset.type=type;
+if(type==='required'&&i===0)input.checked=true;
+input.onchange=updateTotal;
+const name=document.createElement('span');name.className='grow';name.textContent=item.name||'Opção sem nome';
+const price=document.createElement('strong');price.textContent=type==='free'?'Grátis':(item.price===0?'Incluído':'+'+money(appPrice(item.price)));
+label.append(input,name,price);root.append(label);
+});
+}
+function updateClient(){
+const category=$('pCategory').value.trim();$('clientCategory').textContent=category;$('clientCategory').hidden=!category;
+$('clientName').textContent=$('pName').value||'Produto sem nome';
+$('clientDesc').textContent=$('pDesc').value;
+$('clientBase').textContent=money(appPrice($('pPrice').value));
+$('promoTag').hidden=!$('promo').checked;
+$('clientRequiredTitle').textContent=$('requiredTitle').value;
+$('clientFreeTitle').textContent=$('freeTitle').value;
+$('clientPaidTitle').textContent=$('paidTitle').value;
+const max=Math.max(0,Number($('paidMax').value)||0),min=Math.max(0,Number($('paidMin').value)||0);
+$('paidRuleText').textContent='Escolha de '+min+' até '+max+' adicional(is).';
+$('hoursText').textContent=$('availableHours').value?'Disponibilidade informada pela loja: '+$('availableHours').value:'';
+renderChoices('required');renderChoices('free');renderChoices('paid');updateTotal();
+}
+function updateTotal(){
+let total=appPrice($('pPrice').value);
+const req=selected('required');if(req.length){const item=data.required[req[0]];if(item)total+=appPrice(item.price);}
+selected('paid').forEach(i=>{if(data.paid[i])total+=appPrice(data.paid[i].price);});
+$('clientTotal').textContent=money(total);
+const min=Math.max(0,Number($('paidMin').value)||0),max=Math.max(0,Number($('paidMax').value)||0),count=selected('paid').length;
+let msg='';if(!req.length)msg='Escolha uma opção obrigatória.';else if(max<min)msg='A configuração está inválida: o máximo é menor que o mínimo.';else if(count<min)msg='Escolha pelo menos '+min+' adicional(is).';else if(count>max)msg='Você pode escolher no máximo '+max+' adicional(is).';
+$('validation').textContent=msg;
+$('fakeOrder').disabled=!!msg;$('fakeOrder').style.opacity=msg?'.55':'1';
+}
+function showPanel(which){
+const config=which==='config';$('configPanel').classList.toggle('active',config);$('clientPanel').classList.toggle('active',!config);$('tabConfig').classList.toggle('active',config);$('tabClient').classList.toggle('active',!config);
+}
+$('addRequired').onclick=()=>addRow('required');$('addFree').onclick=()=>addRow('free');$('addPaid').onclick=()=>addRow('paid');
+$('pPrice').oninput=updateAppPrice;
+$('goClient').onclick=()=>{updateClient();showPanel('client');};
+$('tabConfig').onclick=()=>showPanel('config');$('tabClient').onclick=()=>{updateClient();showPanel('client');};
+$('fakeOrder').onclick=()=>{updateTotal();if($('validation').textContent)return;const req=selected('required').map(i=>data.required[i]?.name).filter(Boolean);const free=selected('free').map(i=>data.free[i]?.name).filter(Boolean);const paid=selected('paid').map(i=>data.paid[i]?.name).filter(Boolean);alert('Seleção simulada!\nObrigatório: '+req.join(', ')+'\nGrátis: '+(free.join(', ')||'nenhum')+'\nPagos: '+(paid.join(', ')||'nenhum')+'\nTotal: '+$('clientTotal').textContent+'\n\nNenhum pedido foi enviado.');};
+['paidMin','paidMax'].forEach(id=>$(id).oninput=updateClient);
+['pName','pDesc','pCategory','requiredTitle','freeTitle','paidTitle','availableHours','promo'].forEach(id=>$(id).addEventListener('change',()=>{if($('clientPanel').classList.contains('active'))updateClient();}));
+['pName','pDesc','pCategory','requiredTitle','freeTitle','paidTitle','availableHours'].forEach(id=>$(id).addEventListener('input',()=>{if($('clientPanel').classList.contains('active'))updateClient();}));
+renderEditor('required');renderEditor('free');renderEditor('paid');updateAppPrice();updateClient();
+})();
+</script>
+</body>
+</html>
