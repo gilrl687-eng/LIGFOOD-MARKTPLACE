@@ -1168,7 +1168,9 @@ function mostrarCarrinhoLigfood() {
   painel.scrollTop = posicaoRolagem;
 }
 
-// MOSTRAR NOME, TELEFONE E ENDEREÇO SOMENTE SE O PERFIL ESTIVER INCOMPLETO.
+// MANTER A ESCOLHA DO ENDEREÇO DE ENTREGA SEMPRE VISÍVEL.
+// Nome e telefone podem ficar recolhidos quando já estiverem salvos,
+// mas o cliente sempre pode escolher outro destino para este pedido.
 async function atualizarVisualizacaoDadosEntregaLigfood(formulario) {
   if (!formulario) return;
 
@@ -1176,53 +1178,44 @@ async function atualizarVisualizacaoDadosEntregaLigfood(formulario) {
     ? window.obterPerfilClienteLigfood()
     : null;
 
-  const ids = [
-    "clienteNome", "clienteTelefone", "clienteRua",
-    "clienteNumero", "clienteBairro", "clienteComplemento"
-  ];
-  const campos = ids.map(id => document.getElementById(id));
+  const campoNome = document.getElementById("clienteNome");
+  const campoTelefone = document.getElementById("clienteTelefone");
+  const nome = campoNome?.value.trim() || "";
+  const telefone = campoTelefone?.value.trim() || "";
+  const dadosPessoaisSalvos = Boolean(perfil && nome && telefone);
 
-  const nome = document.getElementById("clienteNome")?.value.trim() || "";
-  const telefone = document.getElementById("clienteTelefone")?.value.trim() || "";
-  const rua = document.getElementById("clienteRua")?.value.trim() || "";
-  const numero = document.getElementById("clienteNumero")?.value.trim() || "";
-  const bairro = document.getElementById("clienteBairro")?.value.trim() || "";
-  const perfilCompleto = Boolean(perfil && nome && telefone && rua && numero && bairro);
+  // Nunca ocultar rua, número, bairro, complemento, seletor de endereço
+  // salvo ou botão de validação. O destino pode ser diferente do perfil.
+  [ "clienteRua", "clienteNumero", "clienteComplemento" ].forEach(id => {
+    const campo = document.getElementById(id);
+    if (campo) campo.style.display = "";
+  });
+
+  const seletorBairro = formulario.querySelector(".seletor-bairro-ligfood");
+  if (seletorBairro) seletorBairro.style.display = "";
+
+  if (campoNome) campoNome.style.display = dadosPessoaisSalvos ? "none" : "";
+  if (campoTelefone) campoTelefone.style.display = dadosPessoaisSalvos ? "none" : "";
 
   let aviso = formulario.querySelector(".aviso-dados-entrega-salvos");
   if (!aviso) {
     aviso = criarElementoLigfood("div", "aviso-dados-entrega-salvos");
     aviso.style.cssText = "padding:13px;margin:10px 0 14px;border-radius:12px;background:#edf8f0;color:#176b36;font-size:14px;line-height:1.5;";
-    const pagamento = formulario.querySelector("#clientePagamento");
-    formulario.insertBefore(aviso, pagamento || null);
+    const seletor = formulario.querySelector("#clienteEnderecoSalvo");
+    formulario.insertBefore(aviso, seletor || null);
   }
 
-  if (perfilCompleto) {
-    campos.forEach(campo => {
-      if (campo) campo.style.display = "none";
-    });
-
-    const complemento = document.getElementById("clienteComplemento")?.value.trim() || "";
-    const endereco = rua + ", nº " + numero + " — " + bairro +
-      (complemento ? " (" + complemento + ")" : "");
-    aviso.textContent = "✓ Dados salvos para entrega: " + nome + " • " + telefone + ". Endereço: " + endereco + ".";
+  if (dadosPessoaisSalvos) {
+    aviso.textContent = "✓ Seus dados pessoais estão salvos: " + nome + " • " + telefone + ". Agora escolha ou informe o endereço onde deseja receber este pedido.";
     aviso.style.display = "block";
-
-    const titulo = formulario.querySelector("h3");
-    if (titulo) titulo.textContent = "Dados de entrega salvos";
-    const subtitulo = formulario.querySelector(".subtitulo-formulario-carrinho");
-    if (subtitulo) subtitulo.textContent = "Usaremos os dados cadastrados na sua conta. Você só precisa escolher a forma de pagamento.";
   } else {
-    campos.forEach(campo => {
-      if (campo) campo.style.display = "";
-    });
     aviso.style.display = "none";
-
-    const titulo = formulario.querySelector("h3");
-    if (titulo) titulo.textContent = "Complete seus dados para entrega";
-    const subtitulo = formulario.querySelector(".subtitulo-formulario-carrinho");
-    if (subtitulo) subtitulo.textContent = "Depois de salvar seu cadastro, você não precisará preencher esses dados novamente.";
   }
+
+  const titulo = formulario.querySelector("h3");
+  if (titulo) titulo.textContent = "Endereço de entrega";
+  const subtitulo = formulario.querySelector(".subtitulo-formulario-carrinho");
+  if (subtitulo) subtitulo.textContent = "Escolha um endereço salvo ou informe o destino deste pedido. Pode ser diferente do endereço da sua conta.";
 }
 
 
