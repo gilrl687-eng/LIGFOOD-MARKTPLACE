@@ -121,7 +121,7 @@ function renderSubcategoryPickers(){
  const parent=$("subcategoryParent"),product=$("productSubcategory");
  const activeCats=categoriesCache.filter(c=>c.ativo);
  if(parent){const prev=parent.value;parent.innerHTML='<option value="">Selecione uma categoria</option>'+activeCats.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.nome)+'</option>').join("");if(activeCats.some(c=>String(c.id)===prev))parent.value=prev;}
- if(product){const parentId=$("productCategory")?.value||"",prev=product.value;const choices=subcategoriesCache.filter(s=>s.ativo&&String(s.categoria_id)===String(parentId));product.innerHTML='<option value="">Sem subcategoria</option>'+choices.map(s=>'<option value="'+esc(s.id)+'">'+esc(s.nome)+'</option>').join("");if(choices.some(s=>String(s.id)===prev))product.value=prev;}
+ if(product){const parentId=$("productCategory")?.value||"",prev=product.value;const choices=subcategoriesCache.filter(s=>s.ativo&&String(s.categoria_id)===String(parentId));const placeholder=!parentId?"Selecione uma categoria primeiro":choices.length?"Sem subcategoria (opcional)":"Esta categoria ainda não tem subcategorias";product.innerHTML='<option value="">'+placeholder+'</option>'+choices.map(s=>'<option value="'+esc(s.id)+'">'+esc(s.nome)+'</option>').join("");if(choices.some(s=>String(s.id)===prev))product.value=prev;}
 }
 async function loadSubcategories(){
  const {data,error}=await db.from("ligfood_subcategorias").select("id,categoria_id,nome,ordem,ativo").eq("restaurante_id",restaurantId).order("ordem").order("nome");
