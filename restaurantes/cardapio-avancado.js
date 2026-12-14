@@ -1,6 +1,7 @@
 (() => {
 "use strict";
 const form=document.getElementById("productForm");
+const db=window.ligfoodPortalDb;
 const db=window.supabase?.createClient ? null : null;
 if(!form)return;
 const root=form.querySelector(".advanced-groups");
@@ -50,7 +51,7 @@ window.addEventListener("ligfood:produto-criado",async event=>{
  try{
   for(let index=0;index<groups.length;index++){
    const g=groups[index];
-   const {data:grupo,error:groupError}=await window.bancoLigfood.from("ligfood_grupos_opcoes_produto").insert({
+   const {data:grupo,error:groupError}=await db.from("ligfood_grupos_opcoes_produto").insert({
     produto_id:produtoId,titulo:g.titulo,tipo:g.type,minimo_escolhas:g.type==="obrigatorio"?1:0,
     maximo_escolhas:g.type==="obrigatorio"?1:null,ordem:index,ativo:true
    }).select("id").single();
