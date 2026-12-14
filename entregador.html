@@ -1320,7 +1320,8 @@
       desenharIndicadores();
       atualizarResumoTaxas();
       // Mantém o cartão e o mapa no lugar enquanto o entregador consulta a rota.
-      if (!rotaOfertaEmConsulta) desenharPedidos();
+      const manterMapaAtivo = preservarMapaEntregaAtiva(pedidosAtuais);
+      if (!rotaOfertaEmConsulta && !manterMapaAtivo) desenharPedidos();
       const pedidoAlvo = new URLSearchParams(window.location.search).get("pedido");
       if (pedidoAlvo) {
         const cartaoAlvo = document.getElementById("pedido-entrega-" + pedidoAlvo);
@@ -1484,6 +1485,166 @@
     // Pausa somente o redesenho da lista enquanto o mapa da rota estiver em uso.
     let rotaOfertaEmConsulta = false;
     let rotaAutomaticaPedidoId = null;
+
+    // MAPA DA ENTREGA ACEITA — GPS somente no aparelho do entregador.
+    let mapaEntregaAtivaPedidoId = null;
+    let mapaEntregaAtivaStatus = null;
+    let mapaEntregaAtivaEtapa = null;
+    let mapaEntregaAtivaWatchId = null;
+    let mapaEntregaAtivaMarker = null;
+    let mapaEntregaAtivaMapa = null;
+    let mapaEntregaAtivaElemento = null;
+    let mapaEntregaAtivaStatusElemento = null;
+    let mapaEntregaAtivaIniciando = false;
+
+    function pararGpsEntregaAtiva() {
+      if (mapaEntregaAtivaWatchId !== null && navigator.geolocation) {
+        navigator.geolocation.clearWatch(mapaEntregaAtivaWatchId);
+      }
+      mapaEntregaAtivaWatchId = null;
+      mapaEntregaAtivaMarker = null;
+      mapaEntregaAtivaStatusElemento = null;
+    }
+
+    function encerrarMapaEntregaAtiva() {
+      pararGpsEntregaAtiva();
+      if (mapaEntregaAtivaMapa) {
+        try { mapaEntregaAtivaMapa.remove(); } catch (erro) { console.warn("Não foi possível encerrar o mapa ativo:", erro); }
+      }
+      mapaEntregaAtivaPedidoId = null;
+      mapaEntregaAtivaStatus = null;
+      mapaEntregaAtivaEtapa = null;
+      mapaEntregaAtivaMapa = null;
+      mapaEntregaAtivaElemento = null;
+      mapaEntregaAtivaIniciando = false;
+    }
+
+    function iniciarGpsEntregaAtiva(botao) {
+      if (!navigator.geolocation) {
+        if (mapaEntregaAtivaStatusElemento) mapaEntregaAtivaStatusElemento.textContent = "Este navegador não oferece GPS. O mapa e o trajeto continuam disponíveis.";
+        return;
+      }
+      if (mapaEntregaAtivaWatchId !== null) return;
+      botao.disabled = true;
+      botao.textContent = "SOLICITANDO GPS...";
+      if (mapaEntregaAtivaStatusElemento) mapaEntregaAtivaStatusElemento.textContent = "Aguardando autorização do GPS neste celular...";
+      mapaEntregaAtivaWatchId = navigator.geolocation.watchPosition(function(posicao) {
+        if (!mapaEntregaAtivaMarker || !mapaEntregaAtivaMapa) return;
+        const lat = Number(posicao.coords.latitude);
+        const lon = Number(posicao.coords.longitude);
+        mapaEntregaAtivaMarker.setLatLng([lat, lon]);
+        if (mapaEntregaAtivaStatusElemento) {
+          mapaEntregaAtivaStatusElemento.textContent = "GPS ativo neste aparelho · precisão aproximada de " + Math.round(posicao.coords.accuracy || 0) + " m · atualizado às " + new Date().toLocaleTimeString("pt-BR");
+        }
+        const centro = mapaEntregaAtivaMapa.getCenter();
+        const distancia = mapaEntregaAtivaMapa.distance(centro, [lat, lon]);
+        if (distancia > 500) mapaEntregaAtivaMapa.panTo([lat, lon], { animate: true });
+        botao.textContent = "✓ GPS ATIVO";
+        botao.disabled = true;
+      }, function(erro) {
+        mapaEntregaAtivaWatchId = null;
+        botao.disabled = false;
+        botao.textContent = "TENTAR ATIVAR GPS";
+        const mensagens = {
+          1: "Permissão de localização negada. Autorize a localização para este site nas configurações do navegador.",
+          2: "O celular não conseguiu localizar o GPS. Confira se a localização está ligada e tente novamente.",
+          3: "O GPS demorou para responder. Tente novamente."
+        };
+        if (mapaEntregaAtivaStatusElemento) mapaEntregaAtivaStatusElemento.textContent = mensagens[erro.code] || "Não foi possível iniciar o GPS.";
+      }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
+      if (mapaEntregaAtivaStatusElemento) mapaEntregaAtivaStatusElemento.textContent = "GPS solicitado. Autorize a localização quando o celular perguntar.";
+    }
+
+    async function prepararMapaEntregaAtiva(pedido, elemento, statusElemento, botaoGps) {
+      if (mapaEntregaAtivaIniciando || mapaEntregaAtivaPedidoId === String(pedido.id)) return;
+      mapaEntregaAtivaIniciando = true;
+      mapaEntregaAtivaPedidoId = String(pedido.id);
+      mapaEntregaAtivaStatus = String(pedido.status || "");
+      mapaEntregaAtivaEtapa = String(pedido.etapa_entrega || "");
+      mapaEntregaAtivaElemento = elemento;
+      mapaEntregaAtivaStatusElemento = statusElemento;
+      try {
+        if (!window.L || typeof L.map !== "function") throw new Error("A biblioteca do mapa não carregou. Atualize a página com internet.");
+        const mapa = L.map(elemento, { zoomControl: true }).setView([-23.45, -46.53], 13);
+        mapaEntregaAtivaMapa = mapa;
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          maxZoom: 19, attribution: "© OpenStreetMap contributors"
+        }).addTo(mapa);
+        statusElemento.textContent = "Buscando os endereços da entrega...";
+        const consulta = await bancoEntregador.rpc("ligfood_dados_rota_oferta_entregador", { p_pedido_id: pedido.id });
+        if (consulta.error) throw consulta.error;
+        const dados = consulta.data;
+        if (!dados || !dados.endereco_restaurante || !dados.endereco_cliente) {
+          throw new Error("Não foi possível obter os endereços do restaurante e do cliente.");
+        }
+        statusElemento.textContent = "Localizando restaurante e cliente no mapa...";
+        const restaurante = await localizarEnderecoRota(dados.endereco_restaurante);
+        await new Promise(resolve => setTimeout(resolve, 1100));
+        const cliente = await localizarEnderecoRota(dados.endereco_cliente);
+        const payload = {
+          locations: [{ lat: restaurante.lat, lon: restaurante.lon }, { lat: cliente.lat, lon: cliente.lon }],
+          costing: "motorcycle",
+          costing_options: { motorcycle: { top_speed: 100, use_highways: 0.35, use_trails: 0 } },
+          units: "kilometers",
+          language: "pt-BR"
+        };
+        statusElemento.textContent = "Calculando o trajeto pelas ruas...";
+        const resposta = await fetchComTimeoutRota("https://valhalla1.openstreetmap.de/route?json=" + encodeURIComponent(JSON.stringify(payload)), { headers: { "Accept": "application/json" } }, 18000, "O cálculo do percurso");
+        if (!resposta.ok) throw new Error("O serviço de rotas está temporariamente indisponível.");
+        const resultado = await resposta.json();
+        const perna = resultado.trip && resultado.trip.legs && resultado.trip.legs[0];
+        if (!perna) throw new Error("Não foi possível traçar o trajeto desta entrega.");
+        L.polyline(decodificarRotaValhalla(perna.shape), { color: "#168a45", weight: 6 }).addTo(mapa);
+        L.marker([restaurante.lat, restaurante.lon]).addTo(mapa)
+          .bindPopup("Restaurante")
+          .bindTooltip("RESTAURANTE", { permanent: true, direction: "top", offset: [0, -12], className: "ligfood-ponto-mapa restaurante" });
+        L.marker([cliente.lat, cliente.lon]).addTo(mapa)
+          .bindPopup("Cliente")
+          .bindTooltip("CLIENTE", { permanent: true, direction: "top", offset: [0, -12], className: "ligfood-ponto-mapa cliente" });
+        const bounds = L.latLngBounds([[restaurante.lat, restaurante.lon], [cliente.lat, cliente.lon]]);
+        mapa.fitBounds(bounds, { padding: [28, 28] });
+        statusElemento.textContent = "Trajeto carregado. " + Number(perna.summary.length).toFixed(1).replace(".", ",") + " km · " + formatarTempoRota(perna.summary.time) + ".";
+        if (pedido.status === "out_for_delivery" && String(pedido.etapa_entrega || "") === "saiu_para_entrega") {
+          botaoGps.hidden = false;
+          botaoGps.disabled = false;
+          botaoGps.textContent = "ATIVAR ACOMPANHAMENTO GPS";
+          botaoGps.onclick = function() { iniciarGpsEntregaAtiva(botaoGps); };
+        } else {
+          botaoGps.hidden = true;
+          statusElemento.textContent += " O GPS será liberado quando você confirmar a saída para entrega.";
+        }
+        setTimeout(function() { mapa.invalidateSize(true); }, 200);
+      } catch (erro) {
+        console.error("Erro ao preparar o mapa da entrega ativa:", erro);
+        statusElemento.textContent = "Não foi possível carregar o trajeto: " + (erro.message || String(erro));
+        botaoGps.hidden = true;
+      } finally {
+        mapaEntregaAtivaIniciando = false;
+      }
+    }
+
+    function preservarMapaEntregaAtiva(pedidos) {
+      const ativa = (pedidos || []).find(function(p) {
+        return String(p.status_aceite_entregador || "").toLowerCase() === "accepted" &&
+          !["delivered", "cancelled"].includes(String(p.status || "").toLowerCase()) &&
+          !["entregue", "delivered", "cancelled"].includes(String(p.etapa_entrega || "").toLowerCase());
+      });
+      if (!ativa) {
+        if (mapaEntregaAtivaPedidoId !== null) encerrarMapaEntregaAtiva();
+        return false;
+      }
+      const id = String(ativa.id);
+      const status = String(ativa.status || "");
+      const etapa = String(ativa.etapa_entrega || "");
+      if (mapaEntregaAtivaPedidoId === id && mapaEntregaAtivaStatus === status &&
+          mapaEntregaAtivaEtapa === etapa && mapaEntregaAtivaElemento && mapaEntregaAtivaElemento.isConnected) {
+        return true;
+      }
+      if (mapaEntregaAtivaPedidoId !== null) encerrarMapaEntregaAtiva();
+      return false;
+    }
+
+    window.addEventListener("pagehide", encerrarMapaEntregaAtiva);
 
     /* ROTA DA OFERTA — consulta segura, sem aceitar/recusar nem alterar pedido */
     function normalizarEnderecoRota(valor) {
@@ -2156,6 +2317,28 @@
           respostaAceite.className = "resposta-entrega";
           respostaAceite.textContent = "✓ Entrega aceita por você.";
           cartao.appendChild(respostaAceite);
+
+          // Mapa da entrega aceita. O GPS só começa após toque do entregador
+          // e confirmação de saída; a localização não é enviada ao servidor.
+          const painelMapaAtivo = document.createElement("section");
+          painelMapaAtivo.style.cssText = "margin:12px 0;padding:12px;border:1px solid #dce9de;border-radius:14px;background:#f8fcf8;";
+          const tituloMapaAtivo = document.createElement("strong");
+          tituloMapaAtivo.textContent = "🗺️ MAPA DA SUA ENTREGA";
+          tituloMapaAtivo.style.cssText = "display:block;color:#145c31;font-size:13px;margin-bottom:8px;";
+          const mapaAtivo = document.createElement("div");
+          mapaAtivo.style.cssText = "width:100%;height:300px;min-height:260px;border-radius:10px;overflow:hidden;background:#e8efe8;";
+          const statusMapaAtivo = document.createElement("div");
+          statusMapaAtivo.style.cssText = "font-size:12px;line-height:1.45;color:#52675a;margin-top:9px;";
+          statusMapaAtivo.setAttribute("role", "status");
+          statusMapaAtivo.textContent = "Preparando o mapa...";
+          const botaoGpsAtivo = document.createElement("button");
+          botaoGpsAtivo.type = "button";
+          botaoGpsAtivo.className = "botao-status";
+          botaoGpsAtivo.style.marginTop = "9px";
+          botaoGpsAtivo.hidden = true;
+          painelMapaAtivo.append(tituloMapaAtivo, mapaAtivo, statusMapaAtivo, botaoGpsAtivo);
+          cartao.appendChild(painelMapaAtivo);
+          prepararMapaEntregaAtiva(pedido, mapaAtivo, statusMapaAtivo, botaoGpsAtivo);
 
           // Navegação externa: restaurante antes da saída; cliente depois da saída.
           if (pedido.endereco_entrega) {
