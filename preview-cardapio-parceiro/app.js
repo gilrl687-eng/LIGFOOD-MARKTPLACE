@@ -1,0 +1,387 @@
+(() => {
+"use strict";
+const $=id=>document.getElementById(id);
+document.addEventListener("click",event=>{const toggle=event.target.closest(".password-toggle");if(!toggle)return;const field=toggle.closest(".password-field");const input=field&&field.querySelector("input");if(!input)return;const show=input.type==="password";input.type=show?"text":"password";toggle.setAttribute("aria-label",show?"Ocultar senha":"Mostrar senha");toggle.title=show?"Ocultar senha":"Mostrar senha";toggle.innerHTML=show?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 10.6a2 2 0 002.8 2.8"/><path d="M9.9 5.2A10.8 10.8 0 0112 5c6.4 0 10 7 10 7a16 16 0 01-3.1 3.8M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7c1.2 0 2.3-.2 3.3-.6"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';});
+window.ligfoodTrocarAba=function(tab){
+ if(tab!=="login"&&tab!=="signup")return;
+ document.querySelectorAll("button[data-tab]").forEach(item=>{
+  const active=item.dataset.tab===tab;
+  item.classList.toggle("active",active);
+  item.setAttribute("aria-pressed",active?"true":"false");
+ });
+ $("loginForm").classList.toggle("hidden",tab!=="login");
+ $("signupForm").classList.toggle("hidden",tab!=="signup");
+ const message=$("authMessage");if(message){message.textContent="";message.style.color="";}
+};
+const tabs=document.querySelector(".tabs");
+if(tabs)tabs.addEventListener("click",event=>{
+ const tab=event.target.closest("button[data-tab]");
+ if(!tab)return;
+ event.preventDefault();
+ window.ligfoodTrocarAba(tab.dataset.tab);
+});
+const SUPABASE_URL="https://qhqueokgdvcsasnkasma.supabase.co";
+const SUPABASE_KEY="sb_publishable_uGmrlDRP7Ls6fuhobe0NZQ_os7NWSE2";
+window.ligfoodPortalDb=null;
+if(!window.supabase||typeof window.supabase.createClient!=="function"){
+ const message=$("authMessage");
+ if(message)message.textContent="O serviço de acesso não carregou. Recarregue a página para tentar novamente.";
+ return;
+}
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{storageKey:"ligfood-restaurante-pwa-auth",persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+window.ligfoodPortalDb=db;
+let currentUser=null, restaurantId=null, realtimeChannel=null, installPrompt=null;
+ let subcategoriesCache=[];
+const views=["authView","applicationView","pendingView","dashboardView"];
+function showView(id){views.forEach(v=>$(v).classList.toggle("hidden",v!==id));}
+function msg(id,text,error=false){$(id).textContent=text;$(id).style.color=error?"#b42318":"#116b3b";}
+function esc(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function money(v){return Number(v||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});}
+function statusLabel(s){return ({received:"Recebido",pending:"Pendente",preparing:"Em preparo",ready:"Pronto",out_for_delivery:"Saiu para entrega",delivered:"Entregue",cancelled:"Cancelado",cancelled_by_restaurant:"Cancelado"})[s]||s||"—";}
+async function start(){
+ const {data:{session}}=await db.auth.getSession();
+ if(!session){showView("authView");return;}
+ currentUser=session.user;
+ await routeUser();
+}
+async function routeUser(){
+ const {data:link,error:linkError}=await db.from("restaurante_usuarios").select("restaurante_id").eq("user_id",currentUser.id).maybeSingle();
+ if(linkError){showView("authView");msg("authMessage","Não foi possível verificar seu acesso: "+linkError.message,true);return;}
+ if(link){
+  restaurantId=link.restaurante_id;
+  const {data:shop,error}=await db.from("restaurantes").select("id,nome,endereco,telefone,ativo").eq("id",restaurantId).maybeSingle();
+  if(error||!shop){showView("authView");msg("authMessage","Não foi possível carregar os dados da loja.",true);return;}
+  $("shopName").textContent=shop.nome;$("shopAddress").textContent=shop.endereco||"";
+  showView("dashboardView");await Promise.all([loadOrders(),loadCategories(),loadProducts()]);subscribeOrders();return;
+ }
+ const {data:request,error}=await db.from("ligfood_restaurante_solicitacoes_pwa").select("*").eq("user_id",currentUser.id).order("criado_em",{ascending:false}).limit(1).maybeSingle();
+ if(error){showView("authView");msg("authMessage","Acesso não localizado. Tente novamente. "+error.message,true);return;}
+ if(!request){showView("applicationView");return;}
+ if(request.status==="pendente"){showView("pendingView");$("pendingText").textContent="Solicitação de "+request.nome_restaurante+" recebida. Assim que a equipe analisar, o acesso será liberado aqui.";return;}
+ if(request.status==="recusado"){showView("applicationView");msg("applicationMessage","Sua solicitação anterior não foi aprovada. Entre em contato com a equipe LIGFOOD para orientação.",true);return;}
+ showView("authView");msg("authMessage","Cadastro aprovado, mas o vínculo da loja ainda não foi localizado. Fale com o suporte.",true);
+}
+$("loginForm").addEventListener("submit",async e=>{e.preventDefault();const f=new FormData(e.currentTarget);const b=e.currentTarget.querySelector("button");b.disabled=true;b.textContent="Entrando…";msg("authMessage","Verificando seu acesso…");try{const {data,error}=await db.auth.signInWithPassword({email:f.get("email"),password:f.get("password")});if(error)throw error;currentUser=data.user;await routeUser();}catch(error){console.error("Erro ao entrar no Portal do Parceiro:",error);showView("authView");msg("authMessage","Não foi possível entrar: "+(error.message||"erro inesperado. Confira seu e-mail e sua senha."),true);}finally{b.disabled=false;b.textContent="Entrar no painel";}});
+$("signupForm").addEventListener("submit",async e=>{e.preventDefault();const f=new FormData(e.currentTarget);const password=f.get("password"),confirmPassword=f.get("confirmPassword");if(password!==confirmPassword){msg("authMessage","As senhas não são iguais. Confira os dois campos e tente novamente.",true);f.get("confirmPassword")&&$("signupForm").elements.confirmPassword.focus();return;}const b=e.currentTarget.querySelector("button");b.disabled=true;b.textContent="Criando conta…";try{const {data,error}=await db.auth.signUp({email:f.get("email"),password});if(error)throw error;if(data.session){currentUser=data.user;await routeUser();}else msg("authMessage","Conta criada. Confirme seu e-mail, se solicitado, e depois entre com sua senha.");}catch(error){console.error("Erro ao criar acesso do parceiro:",error);msg("authMessage","Não foi possível criar a conta: "+(error.message||"erro inesperado."),true);}finally{b.disabled=false;b.textContent="Criar minha conta";}});
+$("applicationForm").addEventListener("submit",async e=>{e.preventDefault();const f=new FormData(e.currentTarget);const payload={user_id:currentUser.id,nome_restaurante:f.get("nome_restaurante").trim(),nome_responsavel:f.get("nome_responsavel").trim(),email:currentUser.email,telefone:f.get("telefone").trim(),categoria:f.get("categoria"),descricao:f.get("descricao").trim(),endereco:f.get("endereco").trim(),cidade:f.get("cidade").trim(),uf:f.get("uf").trim().toUpperCase(),cep:f.get("cep").trim(),status:"pendente"};const b=e.currentTarget.querySelector("button");b.disabled=true;b.textContent="Enviando…";const {error}=await db.from("ligfood_restaurante_solicitacoes_pwa").insert(payload);b.disabled=false;b.textContent="Enviar para análise";if(error){msg("applicationMessage",error.message,true);return;}await routeUser();});
+async function loadOrders(){
+ const {data,error}=await db.from("pedidos").select("id,nome_cliente,telefone_cliente,endereco_entrega,itens,subtotal,taxa_entrega,desconto,total,forma_pagamento,observacoes,status,criado_em").eq("restaurante_id",restaurantId).order("criado_em",{ascending:false}).limit(30);
+ if(error){$("ordersList").innerHTML='<p class="muted">Não foi possível carregar pedidos.</p>';return;}
+ const orders=data||[];$("statOrders").textContent=orders.length;$("statOpen").textContent=orders.filter(o=>!["delivered","cancelled","cancelled_by_restaurant"].includes(o.status)).length;
+ $("ordersList").innerHTML=orders.length?orders.map(o=>{
+  const items=Array.isArray(o.itens)?o.itens.map(i=>esc(i.nome||i.name||"Item")+" × "+esc(i.quantidade||i.quantity||1)).join(", "):"Itens do pedido";
+  const next=({pending:"received",received:"preparing",preparing:"ready"})[o.status];
+  const labels={received:"Aceitar pedido",preparing:"Iniciar preparo",ready:"Marcar pronto"};
+  const action=next?'<button class="btn btn-primary order-action" data-order="'+esc(o.id)+'" data-status="'+next+'">'+labels[next]+'</button>':"";
+  const cancel=!["delivered","cancelled","cancelled_by_restaurant","out_for_delivery"].includes(o.status)?'<button class="btn btn-light order-cancel" data-order="'+esc(o.id)+'">Cancelar</button>':"";
+  return '<article class="order-item"><div class="order-top"><span>Pedido #'+esc(o.id)+' · '+esc(o.nome_cliente)+'</span><span class="order-status">'+esc(statusLabel(o.status))+'</span></div><p>'+items+'</p><p>'+esc(o.endereco_entrega||"Endereço não informado")+'</p><div class="order-top"><span class="order-total">'+money(o.total)+'</span><small>'+new Date(o.criado_em).toLocaleString("pt-BR")+'</small></div><div class="order-actions">'+action+cancel+'</div></article>';
+ }).join(""):'<p class="muted">Nenhum pedido encontrado para esta loja.</p>';
+}
+
+let categoriesCache=[];
+const categoryPicker=$("categoryPicker"),categoryPickerTrigger=$("categoryPickerTrigger"),categoryPickerValue=$("categoryPickerValue"),categoryPickerOptions=$("categoryPickerOptions"),categoryPickerInput=$("productCategory");
+function closeCategoryPicker(){if(!categoryPicker)return;categoryPickerOptions.classList.add("hidden");categoryPickerTrigger.setAttribute("aria-expanded","false");}
+function openCategoryPicker(focusFirst=false){if(!categoryPicker||categoryPickerTrigger.disabled)return;categoryPickerOptions.classList.remove("hidden");categoryPickerTrigger.setAttribute("aria-expanded","true");if(focusFirst){const first=categoryPickerOptions.querySelector('[role="option"]');if(first)first.focus();}}
+function renderCategoryPicker(){
+ if(!categoryPicker)return;
+ const active=categoriesCache.filter(c=>c.ativo);
+ const selected=active.find(c=>String(c.id)===String(categoryPickerInput.value));
+ categoryPickerValue.textContent=selected?selected.nome:(active.length?"Selecione a categoria":"Cadastre uma categoria acima");
+ categoryPickerTrigger.disabled=active.length===0;
+ categoryPickerOptions.innerHTML=active.map(c=>'<button type="button" class="category-picker-option" role="option" aria-selected="'+(selected&&String(selected.id)===String(c.id)?"true":"false")+'" data-category-option="'+esc(c.id)+'">'+esc(c.nome)+'</button>').join("");
+ if(!active.length)closeCategoryPicker();
+}
+if(categoryPickerTrigger){
+ categoryPickerTrigger.addEventListener("click",()=>{if(categoryPickerTrigger.getAttribute("aria-expanded")==="true")closeCategoryPicker();else openCategoryPicker();});
+ categoryPickerOptions.addEventListener("click",event=>{
+  const option=event.target.closest("[data-category-option]");if(!option)return;
+  const selected=categoriesCache.find(c=>c.ativo&&String(c.id)===option.dataset.categoryOption);if(!selected)return;
+  categoryPickerInput.value=String(selected.id);renderCategoryPicker();closeCategoryPicker();renderSubcategoryPickers();categoryPickerTrigger.focus();
+ });
+ categoryPickerTrigger.addEventListener("keydown",event=>{if(event.key==="ArrowDown"){event.preventDefault();openCategoryPicker(true);}});
+ categoryPickerOptions.addEventListener("keydown",event=>{
+  const options=[...categoryPickerOptions.querySelectorAll('[role="option"]')],index=options.indexOf(document.activeElement);
+  if(event.key==="Escape"){event.preventDefault();closeCategoryPicker();categoryPickerTrigger.focus();}
+  else if(event.key==="ArrowDown"&&options.length){event.preventDefault();options[(index+1)%options.length].focus();}
+  else if(event.key==="ArrowUp"&&options.length){event.preventDefault();options[(index-1+options.length)%options.length].focus();}
+  else if(event.key==="Tab")closeCategoryPicker();
+ });
+ document.addEventListener("click",event=>{if(!categoryPicker.contains(event.target))closeCategoryPicker();});
+ const productFormElement=$("productForm");
+ if(productFormElement)productFormElement.addEventListener("reset",()=>{categoryPickerInput.value="";closeCategoryPicker();setTimeout(()=>{renderCategoryPicker();renderSubcategoryPickers();},0);});
+}
+async function loadCategories(){
+ const {data,error}=await db.from("ligfood_categorias").select("id,nome,ordem,ativo").eq("restaurante_id",restaurantId).order("ordem").order("nome");
+ if(error){$("categoriesList").innerHTML='<p class="muted">Não foi possível carregar categorias.</p>';msg("categoryMessage","Erro ao carregar categorias: "+error.message,true);return;}
+ categoriesCache=data||[];
+ renderCategoryPicker();
+ renderCategories();
+ await loadSubcategories();
+}
+
+function renderSubcategoryPickers(){
+ const parent=$("subcategoryParent"),product=$("productSubcategory");
+ const activeCats=categoriesCache.filter(c=>c.ativo);
+ if(parent){const prev=parent.value;parent.innerHTML='<option value="">Selecione uma categoria</option>'+activeCats.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.nome)+'</option>').join("");if(activeCats.some(c=>String(c.id)===prev))parent.value=prev;}
+ if(product){const parentId=$("productCategory")?.value||"",prev=product.value;const choices=subcategoriesCache.filter(s=>s.ativo&&String(s.categoria_id)===String(parentId));product.innerHTML='<option value="">Sem subcategoria</option>'+choices.map(s=>'<option value="'+esc(s.id)+'">'+esc(s.nome)+'</option>').join("");if(choices.some(s=>String(s.id)===prev))product.value=prev;}
+}
+async function loadSubcategories(){
+ const {data,error}=await db.from("ligfood_subcategorias").select("id,categoria_id,nome,ordem,ativo").eq("restaurante_id",restaurantId).order("ordem").order("nome");
+ if(error){$("subcategoriesList").innerHTML='<p class="muted">Não foi possível carregar subcategorias.</p>';msg("subcategoryMessage","Erro ao carregar subcategorias: "+error.message,true);return;}
+ subcategoriesCache=data||[];renderSubcategoryPickers();renderSubcategories();
+}
+function renderSubcategories(){
+ const root=$("subcategoriesList");if(!root)return;
+ if(!subcategoriesCache.length){root.innerHTML='<p class="muted">Nenhuma subcategoria cadastrada ainda.</p>';return;}
+ root.innerHTML=categoriesCache.map(cat=>{const items=subcategoriesCache.filter(s=>String(s.categoria_id)===String(cat.id));if(!items.length)return "";return '<section class="subcategory-group"><strong>'+esc(cat.nome)+'</strong>'+items.map(s=>'<div class="subcategory-row"><span>'+esc(s.nome)+'</span><span class="category-state '+(s.ativo?'category-state-on':'category-state-off')+'">'+(s.ativo?'Ativa':'Inativa')+'</span><div class="category-actions"><button type="button" class="btn btn-light" data-subcategory-rename="'+esc(s.id)+'">Renomear</button><button type="button" class="btn btn-light" data-subcategory-toggle="'+esc(s.id)+'" data-active="'+(s.ativo?'true':'false')+'">'+(s.ativo?'Desativar':'Ativar')+'</button></div></div>').join("")+'</section>';}).join("")||'<p class="muted">Nenhuma subcategoria cadastrada ainda.</p>';
+}
+$("subcategoryParent")?.addEventListener("change",renderSubcategoryPickers);
+$("productCategory")?.addEventListener("change",renderSubcategoryPickers);
+$("categoryPickerOptions")?.addEventListener("click",()=>setTimeout(renderSubcategoryPickers,0));
+$("subcategoryForm")?.addEventListener("submit",async e=>{
+ e.preventDefault();const form=e.currentTarget,f=new FormData(form),categoryId=String(f.get("categoria_id")||""),name=String(f.get("nome")||"").trim(),button=form.querySelector('button[type="submit"]'),parent=categoriesCache.find(c=>String(c.id)===categoryId&&c.ativo);
+ if(!parent||!name){msg("subcategoryMessage","Selecione uma categoria ativa e informe o nome.",true);return;}
+ if(subcategoriesCache.some(s=>String(s.categoria_id)===categoryId&&s.nome.trim().toLocaleLowerCase("pt-BR")===name.toLocaleLowerCase("pt-BR"))){msg("subcategoryMessage","Essa subcategoria já existe nesta categoria.",true);return;}
+ button.disabled=true;button.textContent="Criando…";
+ try{const ordem=subcategoriesCache.filter(s=>String(s.categoria_id)===categoryId).reduce((max,s)=>Math.max(max,Number(s.ordem)||0),-1)+1;const {error}=await db.from("ligfood_subcategorias").insert({restaurante_id:restaurantId,categoria_id:Number(categoryId),nome:name,ordem,ativo:true});if(error)throw error;form.elements.nome.value="";await loadSubcategories();msg("subcategoryMessage","Subcategoria criada com sucesso!");}
+ catch(error){msg("subcategoryMessage","Não foi possível criar: "+(error.message||"erro inesperado"),true);}
+ finally{button.disabled=false;button.textContent="Criar subcategoria";}
+});
+$("subcategoriesList")?.addEventListener("click",async e=>{
+ const rename=e.target.closest("[data-subcategory-rename]"),toggle=e.target.closest("[data-subcategory-toggle]");
+ if(rename){const item=subcategoriesCache.find(s=>String(s.id)===rename.dataset.subcategoryRename);if(!item)return;const value=prompt("Novo nome da subcategoria:",item.nome);if(value===null)return;const name=value.trim();if(!name){alert("O nome não pode ficar vazio.");return;}if(subcategoriesCache.some(s=>String(s.id)!==String(item.id)&&String(s.categoria_id)===String(item.categoria_id)&&s.nome.trim().toLocaleLowerCase("pt-BR")===name.toLocaleLowerCase("pt-BR"))){alert("Essa subcategoria já existe nesta categoria.");return;}const {error}=await db.from("ligfood_subcategorias").update({nome:name}).eq("id",item.id).eq("restaurante_id",restaurantId);if(error){alert("Não foi possível renomear: "+error.message);return;}await loadSubcategories();msg("subcategoryMessage","Subcategoria renomeada.");}
+ if(toggle){const item=subcategoriesCache.find(s=>String(s.id)===toggle.dataset.subcategoryToggle);if(!item)return;const {error}=await db.from("ligfood_subcategorias").update({ativo:toggle.dataset.active!=="true"}).eq("id",item.id).eq("restaurante_id",restaurantId);if(error){alert("Não foi possível alterar: "+error.message);return;}await loadSubcategories();msg("subcategoryMessage",item.ativo?"Subcategoria desativada.":"Subcategoria ativada.");}
+});
+
+function renderCategories(){
+ const term=String($("categorySearch")?.value||"").trim().toLocaleLowerCase("pt-BR");
+ const filtered=categoriesCache.filter(c=>String(c.nome||"").toLocaleLowerCase("pt-BR").includes(term));
+ if(!categoriesCache.length){$("categoriesList").innerHTML='<p class="muted">Nenhuma categoria criada ainda. Crie a primeira acima.</p>';return;}
+ if(!filtered.length){$("categoriesList").innerHTML='<p class="muted">Nenhuma categoria encontrada com essa busca.</p>';return;}
+ const groups=[{active:true,title:"Categorias ativas"},{active:false,title:"Categorias inativas"}];
+ $("categoriesList").innerHTML=groups.map(group=>{
+  const items=filtered.filter(c=>Boolean(c.ativo)===group.active);
+  if(!items.length)return "";
+  return '<details class="category-group"><summary class="category-group-title">'+group.title+' <span>'+items.length+'</span></summary><div class="category-group-content">'+items.map(c=>{
+   const i=categoriesCache.findIndex(x=>String(x.id)===String(c.id));
+   return '<details class="category-card"><summary class="category-card-heading"><span>'+esc(c.nome)+'</span><span class="category-state '+(c.ativo?'category-state-on':'category-state-off')+'">'+(c.ativo?'Ativa':'Inativa')+'</span></summary><div class="category-card-content"><div class="category-actions"><button type="button" class="btn btn-light" data-category-rename="'+esc(c.id)+'">Renomear</button><button type="button" class="btn btn-light" data-category-toggle="'+esc(c.id)+'" data-active="'+(c.ativo?'true':'false')+'">'+(c.ativo?'Desativar':'Ativar')+'</button><button type="button" class="btn btn-light" data-category-move="'+esc(c.id)+'" data-direction="-1" '+(i===0?'disabled':'')+'>↑ Subir</button><button type="button" class="btn btn-light" data-category-move="'+esc(c.id)+'" data-direction="1" '+(i===categoriesCache.length-1?'disabled':'')+'>↓ Descer</button></div></div></details>';
+  }).join("")+'</div></details>';
+ }).join("");
+}
+async function ensureCategory(nome){
+ const clean=String(nome||"").trim();if(!clean)throw new Error("Informe uma categoria.");
+ const found=categoriesCache.find(c=>c.nome.trim().toLocaleLowerCase("pt-BR")===clean.toLocaleLowerCase("pt-BR"));
+ if(found){if(!found.ativo)throw new Error("Essa categoria está desativada. Ative-a antes de cadastrar produtos.");return found;}
+ const ordem=categoriesCache.length?Math.max(...categoriesCache.map(c=>Number(c.ordem)||0))+1:0;
+ const {data,error}=await db.from("ligfood_categorias").insert({restaurante_id:restaurantId,nome:clean,ordem,ativo:true}).select("id,nome,ordem,ativo").single();
+ if(error)throw error;categoriesCache.push(data);return data;
+}
+$("categoryForm").addEventListener("submit",async e=>{
+ e.preventDefault();const form=e.currentTarget,name=form.elements.nome.value.trim(),button=form.querySelector("button[type=submit]");
+ if(!name){msg("categoryMessage","Informe o nome da categoria.",true);return;}
+ if(categoriesCache.some(c=>c.nome.trim().toLocaleLowerCase("pt-BR")===name.toLocaleLowerCase("pt-BR"))){msg("categoryMessage","Essa categoria já existe nesta loja.",true);return;}
+ button.disabled=true;button.textContent="Criando…";
+ try{await ensureCategory(name);form.reset();await loadCategories();msg("categoryMessage","Categoria criada com sucesso!");}
+ catch(error){msg("categoryMessage","Não foi possível criar: "+(error.message||"erro inesperado"),true);}
+ finally{button.disabled=false;button.textContent="Criar categoria";}
+});
+$("categorySearch").addEventListener("input",renderCategories);
+$("categoriesList").addEventListener("click",async e=>{
+ const rename=e.target.closest("[data-category-rename]"),toggle=e.target.closest("[data-category-toggle]"),move=e.target.closest("[data-category-move]");
+ if(rename){
+  const c=categoriesCache.find(x=>String(x.id)===rename.dataset.categoryRename);if(!c)return;
+  const value=prompt("Novo nome da categoria:",c.nome);if(value===null)return;const nome=value.trim();
+  if(!nome){alert("O nome não pode ficar vazio.");return;}
+  if(categoriesCache.some(x=>String(x.id)!==String(c.id)&&x.nome.trim().toLocaleLowerCase("pt-BR")===nome.toLocaleLowerCase("pt-BR"))){alert("Essa categoria já existe nesta loja.");return;}
+  rename.disabled=true;const {error}=await db.from("ligfood_categorias").update({nome}).eq("id",c.id).eq("restaurante_id",restaurantId);
+  if(error){alert("Não foi possível renomear: "+error.message);rename.disabled=false;return;}
+  const {error:pe}=await db.from("produtos").update({categoria:nome}).eq("categoria_id",c.id).eq("restaurante_id",restaurantId);
+  await Promise.all([loadCategories(),loadProducts()]);msg("categoryMessage",pe?"Categoria renomeada, mas alguns textos de produtos não foram atualizados.":"Categoria renomeada com sucesso.",!!pe);return;
+ }
+ if(toggle){
+  const id=toggle.dataset.categoryToggle,active=toggle.dataset.active==="true";toggle.disabled=true;
+  const {error}=await db.from("ligfood_categorias").update({ativo:!active}).eq("id",id).eq("restaurante_id",restaurantId);
+  if(error){alert("Não foi possível alterar a categoria: "+error.message);toggle.disabled=false;return;}
+  await loadCategories();msg("categoryMessage",active?"Categoria desativada. Produtos preservados.":"Categoria ativada.");return;
+ }
+ if(move){
+  const index=categoriesCache.findIndex(c=>String(c.id)===move.dataset.categoryMove),target=categoriesCache[index+Number(move.dataset.direction)];if(index<0||!target)return;
+  const current=categoriesCache[index];
+  const {error}=await db.from("ligfood_categorias").update({ordem:target.ordem}).eq("id",current.id).eq("restaurante_id",restaurantId);
+  if(error){alert("Não foi possível organizar: "+error.message);return;}
+  const {error:swap}=await db.from("ligfood_categorias").update({ordem:current.ordem}).eq("id",target.id).eq("restaurante_id",restaurantId);
+  if(swap){alert("A ordem foi atualizada parcialmente: "+swap.message);await loadCategories();return;}
+  await loadCategories();
+ }
+});
+
+function applyProductSearch(){
+ const term=String($("productSearch")?.value||"").trim().toLocaleLowerCase("pt-BR");
+ const cards=[...productsList.querySelectorAll("[data-product-card]")];
+ let visible=0;
+ cards.forEach(card=>{
+  const name=card.querySelector(".order-top span")?.textContent||"";
+  const match=name.toLocaleLowerCase("pt-BR").includes(term);
+  card.hidden=!match;
+  if(match)visible++;
+ });
+ productsList.querySelectorAll("[data-product-category]").forEach(group=>{
+  const hasVisible=[...group.querySelectorAll("[data-product-card]")].some(card=>!card.hidden);
+  group.hidden=!hasVisible;
+  if(term&&hasVisible)group.open=true;
+ });
+ const empty=$("productSearchEmpty");
+ if(empty)empty.classList.toggle("hidden",!term||visible>0);
+}
+async function loadProducts(){
+ const {data,error}=await db.from("produtos").select("id,nome,categoria,categoria_id,subcategoria_id,descricao,preco_app,preco,imagem_url,ativo").eq("restaurante_id",restaurantId).order("nome").limit(100);
+ if(error){$("productsList").innerHTML='<p class="muted">Não foi possível carregar o cardápio.</p>';return;}
+ const products=data||[];$("statProducts").textContent=products.filter(p=>p.ativo).length;$("statUnavailable").textContent=products.filter(p=>!p.ativo).length;
+const categoryGroups=new Map();
+  categoriesCache.forEach(c=>categoryGroups.set(String(c.id),{id:String(c.id),name:c.nome,order:Number(c.ordem)||0,products:[]}));
+  const uncategorized={id:"uncategorized",name:"Sem categoria",order:Number.MAX_SAFE_INTEGER,products:[]};
+  products.forEach(p=>{
+   const key=p.categoria_id!=null?String(p.categoria_id):"";
+   const group=categoryGroups.get(key)||[...categoryGroups.values()].find(g=>g.name.trim().toLocaleLowerCase("pt-BR")===String(p.categoria||"").trim().toLocaleLowerCase("pt-BR"));
+   if(group)group.products.push(p);else uncategorized.products.push(p);
+  });
+  const groups=[...categoryGroups.values()].filter(g=>g.products.length).sort((a,b)=>a.order-b.order||a.name.localeCompare(b.name,"pt-BR"));
+  if(uncategorized.products.length)groups.push(uncategorized);
+  $("productsList").innerHTML=groups.length?groups.map(group=>'<details class="product-category-card" open data-product-category="'+esc(group.id)+'"><summary class="product-category-heading"><span>'+esc(group.name)+'</span><span class="product-category-count">'+group.products.length+' '+(group.products.length===1?'produto':'produtos')+'</span></summary><div class="product-category-content">'+group.products.map(p=>{return '<article class="product-item" data-product-card="'+esc(p.id)+'">'+(p.imagem_url?'<img class="product-photo" src="'+esc(p.imagem_url)+'" alt="Foto de '+esc(p.nome)+'" loading="lazy">':"")+'<div class="order-top"><span>'+esc(p.nome)+'</span><span class="order-total">'+money(p.preco_app??p.preco)+'</span></div><p>'+esc(p.categoria||"Sem categoria")+' · '+'<span class="product-status '+(p.ativo?"product-status-available":"product-status-unavailable")+'">'+(p.ativo?"Disponível":"Indisponível")+'</span>'+'</p>'+(p.descricao?'<p>'+esc(p.descricao)+'</p>':"")+'<div class="order-actions"><button type="button" class="btn product-availability" style="'+(p.ativo?"background-color:#168a45;color:#ffffff;border:1px solid #116b3b":"background-color:#c62828;color:#ffffff;border:1px solid #a51f1f")+'" data-toggle-product="'+esc(p.id)+'" data-next-active="'+(p.ativo?"false":"true")+'">'+(p.ativo?"Marcar indisponível":"Reativar produto")+'</button><button type="button" class="btn btn-light product-edit" data-edit-product="'+esc(p.id)+'">Editar produto</button></div><form class="product-edit-form hidden" data-product-edit-form="'+esc(p.id)+'"><label>Nome<input name="nome" required maxlength="120" value="'+esc(p.nome)+'"></label><label>Categoria<input name="categoria" required maxlength="80" value="'+esc(p.categoria||"")+'"></label><label>Descrição<textarea name="descricao" rows="3" maxlength="1000">'+esc(p.descricao||"")+'</textarea></label><label>Preço físico (R$)<input name="preco" type="number" min="0.01" step="0.01" required inputmode="decimal" value="'+esc(p.preco??"")+'"></label><p class="muted">O preço do aplicativo será recalculado automaticamente.</p><div class="order-actions"><button class="btn btn-primary" type="submit">Salvar alterações</button><button class="btn btn-light product-edit-cancel" type="button">Cancelar</button></div><p class="message" role="status"></p></form></article>';}).join("")+'</div></details>').join(""):'<p class="muted">Nenhum produto cadastrado ainda.</p>';
+  applyProductSearch();
+  applyProductSearch();
+}
+const productsList=$("productsList");
+const productSearchInput=$("productSearch");
+if(productSearchInput)productSearchInput.addEventListener("input",applyProductSearch);
+productsList.addEventListener("click",async e=>{
+ const availability=e.target.closest("[data-toggle-product]");
+ if(availability){
+  const productId=availability.dataset.toggleProduct;
+  const nextActive=availability.dataset.nextActive==="true";
+  availability.disabled=true;
+  availability.textContent="Atualizando…";
+  try{
+   const {data:updated,error}=await db.from("produtos").update({ativo:nextActive}).eq("id",productId).eq("restaurante_id",restaurantId).select("id").maybeSingle();
+   if(error)throw error;
+   if(!updated)throw new Error("Produto não foi alterado. Verifique o acesso da loja.");
+   await loadProducts();
+   msg("productMessage",nextActive?"Produto reativado e disponível!":"Produto marcado como indisponível.");
+  }catch(error){
+   availability.disabled=false;
+   availability.textContent=nextActive?"Reativar produto":"Marcar indisponível";
+   alert("Não foi possível alterar a disponibilidade: "+(error.message||"erro inesperado"));
+  }
+  return;
+ }
+ const edit=e.target.closest("[data-edit-product]");
+ if(edit){
+  const card=edit.closest("[data-product-card]");
+  const form=card&&card.querySelector("[data-product-edit-form]");
+  if(form){form.classList.remove("hidden");edit.classList.add("hidden");}
+  return;
+ }
+ if(e.target.closest(".product-edit-cancel")){
+  const form=e.target.closest("[data-product-edit-form]");
+  if(form){form.classList.add("hidden");const card=form.closest("[data-product-card]");const button=card&&card.querySelector("[data-edit-product]");if(button)button.classList.remove("hidden");}
+ }
+});
+productsList.addEventListener("submit",async e=>{
+ const form=e.target.closest("[data-product-edit-form]");
+ if(!form)return;
+ e.preventDefault();
+ const productId=form.dataset.productEditForm, data=new FormData(form);
+ const name=String(data.get("nome")||"").trim();
+  const categoriaProduto=String(data.get("categoria")||"").trim();
+ const price=Number(String(data.get("preco")||"").replace(",","."));
+ const button=form.querySelector('button[type="submit"]'),status=form.querySelector(".message");
+ if(!name||!categoriaProduto||!Number.isFinite(price)||price<=0){status.textContent="Informe nome, categoria e preço físico válido.";status.style.color="#b42318";return;}
+ button.disabled=true;button.textContent="Salvando…";status.textContent="Salvando alterações…";status.style.color="#116b3b";
+ try{
+  const categoriaRegistro=await ensureCategory(categoriaProduto);
+  const {data:updated,error}=await db.from("produtos").update({nome:name,categoria:categoriaProduto,categoria_id:categoriaRegistro.id,descricao:String(data.get("descricao")||"").trim(),preco:price}).eq("id",productId).eq("restaurante_id",restaurantId).select("id").maybeSingle();
+  if(error)throw error;
+  if(!updated)throw new Error("Produto não foi alterado. Verifique o acesso da loja.");
+  await loadProducts();
+  msg("productMessage","Produto atualizado com sucesso! O preço do aplicativo foi recalculado.");
+ }catch(error){status.textContent="Não foi possível salvar: "+(error.message||"erro inesperado");status.style.color="#b42318";}
+ finally{button.disabled=false;button.textContent="Salvar alterações";}
+});
+async function updateOrder(id,status){
+ const allowed=["received","preparing","ready","cancelled"];
+ if(!allowed.includes(status))return;
+ const {data,error}=await db.from("pedidos").update({status}).eq("id",id).eq("restaurante_id",restaurantId).not("status","in","(delivered,cancelled)").select("id,status").maybeSingle();
+ if(error){alert("Não foi possível atualizar o pedido: "+error.message);return;}
+ if(!data){alert("O pedido não foi alterado. Ele pode já ter sido finalizado.");return;}
+ await loadOrders();
+}
+$("ordersList").addEventListener("click",e=>{
+ const action=e.target.closest("[data-order]");if(!action)return;
+ if(action.classList.contains("order-action"))updateOrder(action.dataset.order,action.dataset.status);
+ if(action.classList.contains("order-cancel")&&confirm("Deseja realmente cancelar este pedido?"))updateOrder(action.dataset.order,"cancelled");
+});
+const productForm=$("productForm");
+if(productForm) productForm.addEventListener("submit",async e=>{
+ e.preventDefault();
+ const form=e.currentTarget, f=new FormData(form), button=form.querySelector('button[type="submit"]');
+ const name=String(f.get("nome")||"").trim(), categoryId=String(f.get("categoria")||"").trim(), categoryRecord=categoriesCache.find(c=>String(c.id)===categoryId&&c.ativo), category=categoryRecord?.nome||"";
+ const price=Number(String(f.get("preco")||"").replace(",","."));
+ const file=f.get("imagem");
+ if(!name||!category||!Number.isFinite(price)||price<=0){msg("productMessage","Informe nome, categoria e um preço válido.",true);return;}
+ if(file&&file.size>5*1024*1024){msg("productMessage","A foto deve ter no máximo 5 MB.",true);return;}
+ if(file&&file.size&&!["image/jpeg","image/png","image/webp"].includes(file.type)){msg("productMessage","Use uma foto JPG, PNG ou WEBP.",true);return;}
+ button.disabled=true;button.textContent="Cadastrando…";msg("productMessage","Preparando o cadastro…");
+ let imageUrl=null, imagePath=null, produtoCriado=false;
+ try{
+  if(!categoryRecord)throw new Error("Selecione uma categoria ativa cadastrada para esta loja.");
+  const categoriaRegistro=categoryRecord;
+  if(file&&file.size){
+   const ext=({"image/jpeg":"jpg","image/png":"png","image/webp":"webp"})[file.type];
+   imagePath=restaurantId+"/"+crypto.randomUUID()+"."+ext;
+   const upload=await db.storage.from("ligfood-produtos-parceiros").upload(imagePath,file,{contentType:file.type,upsert:false});
+   if(upload.error)throw upload.error;
+   imageUrl=db.storage.from("ligfood-produtos-parceiros").getPublicUrl(imagePath).data.publicUrl;
+  }
+  const subcategoryId=String(f.get("subcategoria_id")||"").trim();const selectedSubcategory=subcategoryId?subcategoriesCache.find(s=>String(s.id)===subcategoryId&&s.ativo&&String(s.categoria_id)===String(categoriaRegistro.id)):null;if(subcategoryId&&!selectedSubcategory)throw new Error("A subcategoria selecionada não pertence à categoria ou está inativa.");const {data:novoProduto,error}=await db.from("produtos").insert({restaurante_id:restaurantId,nome:name,categoria:category,categoria_id:categoriaRegistro.id,subcategoria_id:selectedSubcategory?selectedSubcategory.id:null,descricao:String(f.get("descricao")||"").trim(),preco:price,imagem_url:imageUrl,ativo:true}).select("id").single();
+  if(error)throw error;
+  produtoCriado=true;
+  if(novoProduto?.id&&typeof window.ligfoodSalvarGruposAvancados==="function")await window.ligfoodSalvarGruposAvancados(novoProduto.id);
+  form.reset();msg("productMessage","Produto cadastrado! O preço do aplicativo foi calculado automaticamente.");
+  await loadProducts();
+ }catch(error){
+  if(imagePath&&!produtoCriado)await db.storage.from("ligfood-produtos-parceiros").remove([imagePath]);
+  msg("productMessage",produtoCriado?"O produto foi criado, mas os complementos não foram salvos: "+(error.message||"erro inesperado")+". O produto permanece cadastrado; não o cadastre novamente.":"Não foi possível cadastrar: "+(error.message||"erro inesperado"),true);
+ }finally{button.disabled=false;button.textContent="Cadastrar produto";}
+});
+
+function subscribeOrders(){if(realtimeChannel)db.removeChannel(realtimeChannel);realtimeChannel=db.channel("restaurante-pwa-pedidos-"+restaurantId).on("postgres_changes",{event:"*",schema:"public",table:"pedidos",filter:"restaurante_id=eq."+restaurantId},()=>loadOrders()).subscribe();}
+function clearAuthFields(){
+ ["loginForm","signupForm"].forEach(id=>{
+  const form=$(id);if(!form)return;
+  form.reset();
+  form.querySelectorAll('input[type="password"],input[type="text"]').forEach(input=>{
+   if(input.closest(".password-field"))input.type="password";
+  });
+  form.querySelectorAll(".password-toggle").forEach(toggle=>{
+   toggle.setAttribute("aria-label","Mostrar senha");
+   toggle.title="Mostrar senha";
+   toggle.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
+  });
+ });
+ const message=$("authMessage");if(message){message.textContent="";message.style.color="";}
+}
+async function logout(){
+ if(realtimeChannel)await db.removeChannel(realtimeChannel);
+ await db.auth.signOut();
+ currentUser=null;restaurantId=null;
+ clearAuthFields();
+ window.ligfoodTrocarAba("login");
+ showView("authView");
+}
+["logoutApplication","logoutPending","logoutDashboard"].forEach(id=>$(id).addEventListener("click",logout));
+$("refreshStatus").addEventListener("click",routeUser);$("refreshOrders").addEventListener("click",loadOrders);
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;$("installBtn").classList.remove("hidden");});
+$("installBtn").addEventListener("click",async()=>{if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$("installBtn").classList.add("hidden");});
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(console.error));
+start().catch(e=>{console.error(e);showView("authView");msg("authMessage","Não foi possível iniciar o portal. Atualize a página e tente novamente.",true);});
+})();
