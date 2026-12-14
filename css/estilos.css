@@ -7435,3 +7435,13 @@ body:not(.master-aberto) #listaRestaurantes .cartao-restaurante > .cartao-conteu
 body:not(.master-aberto) #listaRestaurantes .cartao-restaurante {
   margin-bottom: 5px !important;
 }
+
+/* LIGFOOD — MOSTRAR DESCRIÇÕES DOS PRODUTOS NO CARDÁPIO DO CLIENTE */
+body:not(.master-aberto) .cardapio .grade-produtos .produto .descricao-produto {
+  display: block !important;
+  margin: 0 10px 10px;
+  color: #68736b;
+  font-size: 12px;
+  line-height: 1.45;
+  white-space: pre-line;
+}
