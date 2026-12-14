@@ -1538,9 +1538,15 @@
       }
       // Segunda fonte de geocodificação: evita bloquear o mapa quando o Nominatim não encontra a grafia do bairro.
       const consultasAlternativas = consultas.slice();
-      if (/ponte alta/i.test(busca)) {
+      if (/ponte alta/i.test(busca) || /jos[eé] rangel filho/i.test(busca)) {
+        // A Avenida José Rangel Filho tem referências de bairro e numeração
+        // inconsistentes em bases cartográficas. Tenta também o bairro oficial,
+        // o bairro de referência e o CEP da avenida, sem presumir o número exato.
         consultasAlternativas.push(rua + ", Jardim Ponte Alta I, Guarulhos, São Paulo, Brasil");
         consultasAlternativas.push(rua + ", Bonsucesso, Guarulhos, São Paulo, Brasil");
+        consultasAlternativas.push(rua + ", 07179-350, Guarulhos, São Paulo, Brasil");
+        consultasAlternativas.push("Avenida José Rangel Filho, Bonsucesso, Guarulhos, São Paulo, Brasil");
+        consultasAlternativas.push("Avenida José Rangel Filho, 07179-350, Guarulhos, São Paulo, Brasil");
       }
       for (let indice = 0; indice < consultasAlternativas.length; indice++) {
         const consulta = consultasAlternativas[indice];
