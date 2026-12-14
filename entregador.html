@@ -1515,21 +1515,25 @@
       const partes = busca.split(",").map(function(parte) { return parte.trim(); }).filter(Boolean);
       const numero = /^\d+[A-Za-z]?$/.test(partes[1] || "") ? partes[1] : "";
       const rua = partes[0] || busca;
-      // Todas as tentativas usam somente rua, número, cidade, estado e país.
-      const tentativas = [busca];
-      // Remove consultas repetidas sem alterar o endereço original do pedido.
-      const consultas = tentativas.filter(function(item, indice) { return tentativas.indexOf(item) === indice; });
+      // Primeiro procura o endereço completo. Se o número não estiver indexado
+      // no OpenStreetMap, tenta localizar a avenida/rua como referência aproximada.
+      const consultas = [busca, [rua, "Guarulhos", "SP", "Brasil"].join(", ")]
+        .filter(function(item, indice, lista) { return lista.indexOf(item) === indice; });
       let ultimoErro = null;
+
+      // Nominatim: tenta endereço completo e depois a rua sem número.
       for (let indice = 0; indice < consultas.length; indice++) {
         if (indice > 0) await new Promise(function(resolve) { setTimeout(resolve, 1100); });
-        const consulta = consultas[indice];
-        const url = "https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=1&countrycodes=br&q=" + encodeURIComponent(consulta);
         try {
+          const url = "https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=3&countrycodes=br&q=" + encodeURIComponent(consultas[indice]);
           const resposta = await fetchComTimeoutRota(url, { headers: { "Accept": "application/json", "Accept-Language": "pt-BR" } }, 10000, "A busca de endereços");
           if (!resposta.ok) throw new Error("O serviço de localização está temporariamente indisponível.");
           const resultados = await resposta.json();
           if (!resultados.length) continue;
-          const resultado = resultados[0];
+          // Prioriza resultado cujo número realmente corresponda ao solicitado.
+          const resultado = resultados.find(function(item) {
+            return numero && String((item.address || {}).house_number || "").trim().toLowerCase() === numero.toLowerCase();
+          }) || resultados[0];
           const endereco = resultado.address || {};
           const numeroEncontrado = String(endereco.house_number || "").trim();
           const precisaoExata = Boolean(numero && numeroEncontrado && numeroEncontrado.toLowerCase() === numero.toLowerCase());
@@ -1537,24 +1541,27 @@
             lat: Number(resultado.lat),
             lon: Number(resultado.lon),
             precisao: precisaoExata ? "exata" : "aproximada",
-            descricao: resultado.display_name || consulta
+            descricao: resultado.display_name || consultas[indice]
           };
         } catch (erro) {
           ultimoErro = erro;
-          if (indice === 0 && consultas.length === 1) throw erro;
         }
       }
-      // A segunda fonte usa exatamente o mesmo endereço sem bairro ou complemento.
-      const consultasAlternativas = consultas.slice();
-      for (let indice = 0; indice < consultasAlternativas.length; indice++) {
-        const consulta = consultasAlternativas[indice];
+
+      // Photon recebe as mesmas duas tentativas; nunca acrescenta bairro do cadastro.
+      for (let indice = 0; indice < consultas.length; indice++) {
         try {
-          const urlPhoton = "https://photon.komoot.io/api/?limit=1&lang=pt&q=" + encodeURIComponent(consulta);
+          const urlPhoton = "https://photon.komoot.io/api/?limit=5&lang=pt&q=" + encodeURIComponent(consultas[indice]);
           const respostaPhoton = await fetchComTimeoutRota(urlPhoton, { headers: { "Accept": "application/json" } }, 10000, "A busca alternativa de endereços");
           if (!respostaPhoton.ok) continue;
           const dadosPhoton = await respostaPhoton.json();
-          const recurso = dadosPhoton.features && dadosPhoton.features[0];
-          if (!recurso || !recurso.geometry || !recurso.geometry.coordinates) continue;
+          const recursos = dadosPhoton.features || [];
+          if (!recursos.length) continue;
+          const recurso = recursos.find(function(item) {
+            const props = item.properties || {};
+            return numero && String(props.housenumber || "").trim().toLowerCase() === numero.toLowerCase();
+          }) || recursos[0];
+          if (!recurso.geometry || !recurso.geometry.coordinates) continue;
           const propriedades = recurso.properties || {};
           const numeroEncontrado = String(propriedades.housenumber || "").trim();
           const precisaoExata = Boolean(numero && numeroEncontrado && numeroEncontrado.toLowerCase() === numero.toLowerCase());
@@ -1562,12 +1569,13 @@
             lat: Number(recurso.geometry.coordinates[1]),
             lon: Number(recurso.geometry.coordinates[0]),
             precisao: precisaoExata ? "exata" : "aproximada",
-            descricao: [propriedades.name, propriedades.street, propriedades.district, propriedades.city].filter(Boolean).join(", ") || consulta
+            descricao: [propriedades.name, propriedades.street, propriedades.district, propriedades.city].filter(Boolean).join(", ") || consultas[indice]
           };
         } catch (erroPhoton) {
-          // Tenta a próxima forma de busca; o mapa ainda poderá ser calculado por referência aproximada.
+          ultimoErro = erroPhoton;
         }
       }
+
       if (ultimoErro && consultas.length === 1) throw ultimoErro;
       throw new Error("Não foi possível localizar esse endereço nos serviços de mapa. Confira o nome da rua, número e cidade e tente novamente.");
     }
