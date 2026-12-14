@@ -20,6 +20,7 @@
 <h2>1. Dados do produto</h2><p class="hint">Exemplo editável. O preço do aplicativo recebe 30% sobre o preço físico.</p>
 <label for="pName">Nome do produto</label><input id="pName" value="X-Tudo Especial">
 <label for="pDesc">Descrição</label><input id="pDesc" value="Hambúrguer artesanal com ingredientes selecionados">
+<label for="pCategory">Categoria</label><input id="pCategory" placeholder="Ex.: Refrigerantes" autocomplete="off">
 <div class="row"><div><label for="pPrice">Preço físico (R$)</label><input id="pPrice" type="number" min="0" step=".01" value="20"></div><div><label>Preço no app</label><input id="pApp" value="R$ 26,00" disabled></div></div>
 </div>
 <div class="card">
@@ -47,7 +48,7 @@
 </section>
 <section class="panel" id="clientPanel">
 <div class="card">
-<div class="previewProduct"><div class="fakephoto">🍔</div><div><span class="pill orange" id="promoTag" hidden>Promoção</span><h2 id="clientName">X-Tudo Especial</h2><div class="muted" id="clientDesc"></div><div class="price" id="clientBase"></div><div class="small">Preço inicial no aplicativo</div></div></div>
+<div class="previewProduct"><div class="fakephoto">🍔</div><div><span class="pill" id="clientCategory" hidden></span><span class="pill orange" id="promoTag" hidden>Promoção</span><h2 id="clientName">X-Tudo Especial</h2><div class="muted" id="clientDesc"></div><div class="price" id="clientBase"></div><div class="small">Preço inicial no aplicativo</div></div></div>
 </div>
 <div class="card"><h2 id="clientRequiredTitle">Escolha o tamanho</h2><p class="hint">Selecione uma opção para continuar.</p><div id="clientRequired"></div></div>
 <div class="card"><h2 id="clientFreeTitle">Salada e acompanhamentos</h2><p class="hint">Escolha os itens que deseja. São gratuitos.</p><div id="clientFree"></div></div>
@@ -100,6 +101,7 @@ label.append(input,name,price);root.append(label);
 });
 }
 function updateClient(){
+const category=$('pCategory').value.trim();$('clientCategory').textContent=category;$('clientCategory').hidden=!category;
 $('clientName').textContent=$('pName').value||'Produto sem nome';
 $('clientDesc').textContent=$('pDesc').value;
 $('clientBase').textContent=money(appPrice($('pPrice').value));
@@ -131,8 +133,8 @@ $('goClient').onclick=()=>{updateClient();showPanel('client');};
 $('tabConfig').onclick=()=>showPanel('config');$('tabClient').onclick=()=>{updateClient();showPanel('client');};
 $('fakeOrder').onclick=()=>{updateTotal();if($('validation').textContent)return;const req=selected('required').map(i=>data.required[i]?.name).filter(Boolean);const free=selected('free').map(i=>data.free[i]?.name).filter(Boolean);const paid=selected('paid').map(i=>data.paid[i]?.name).filter(Boolean);alert('Seleção simulada!\nObrigatório: '+req.join(', ')+'\nGrátis: '+(free.join(', ')||'nenhum')+'\nPagos: '+(paid.join(', ')||'nenhum')+'\nTotal: '+$('clientTotal').textContent+'\n\nNenhum pedido foi enviado.');};
 ['paidMin','paidMax'].forEach(id=>$(id).oninput=updateClient);
-['pName','pDesc','requiredTitle','freeTitle','paidTitle','availableHours','promo'].forEach(id=>$(id).addEventListener('change',()=>{if($('clientPanel').classList.contains('active'))updateClient();}));
-['pName','pDesc','requiredTitle','freeTitle','paidTitle','availableHours'].forEach(id=>$(id).addEventListener('input',()=>{if($('clientPanel').classList.contains('active'))updateClient();}));
+['pName','pDesc','pCategory','requiredTitle','freeTitle','paidTitle','availableHours','promo'].forEach(id=>$(id).addEventListener('change',()=>{if($('clientPanel').classList.contains('active'))updateClient();}));
+['pName','pDesc','pCategory','requiredTitle','freeTitle','paidTitle','availableHours'].forEach(id=>$(id).addEventListener('input',()=>{if($('clientPanel').classList.contains('active'))updateClient();}));
 renderEditor('required');renderEditor('free');renderEditor('paid');updateAppPrice();updateClient();
 })();
 </script>
