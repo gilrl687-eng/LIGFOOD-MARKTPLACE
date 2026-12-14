@@ -340,8 +340,9 @@ if(productForm) productForm.addEventListener("submit",async e=>{
    if(upload.error)throw upload.error;
    imageUrl=db.storage.from("ligfood-produtos-parceiros").getPublicUrl(imagePath).data.publicUrl;
   }
-  const subcategoryId=String(f.get("subcategoria_id")||"").trim();const selectedSubcategory=subcategoryId?subcategoriesCache.find(s=>String(s.id)===subcategoryId&&s.ativo&&String(s.categoria_id)===String(categoriaRegistro.id)):null;if(subcategoryId&&!selectedSubcategory)throw new Error("A subcategoria selecionada não pertence à categoria ou está inativa.");const {error}=await db.from("produtos").insert({restaurante_id:restaurantId,nome:name,categoria:category,categoria_id:categoriaRegistro.id,subcategoria_id:selectedSubcategory?selectedSubcategory.id:null,descricao:String(f.get("descricao")||"").trim(),preco:price,imagem_url:imageUrl,ativo:true});
+  const subcategoryId=String(f.get("subcategoria_id")||"").trim();const selectedSubcategory=subcategoryId?subcategoriesCache.find(s=>String(s.id)===subcategoryId&&s.ativo&&String(s.categoria_id)===String(categoriaRegistro.id)):null;if(subcategoryId&&!selectedSubcategory)throw new Error("A subcategoria selecionada não pertence à categoria ou está inativa.");const {data:novoProduto,error}=await db.from("produtos").insert({restaurante_id:restaurantId,nome:name,categoria:category,categoria_id:categoriaRegistro.id,subcategoria_id:selectedSubcategory?selectedSubcategory.id:null,descricao:String(f.get("descricao")||"").trim(),preco:price,imagem_url:imageUrl,ativo:true}).select("id").single();
   if(error)throw error;
+  if(novoProduto?.id)window.dispatchEvent(new CustomEvent("ligfood:produto-criado",{detail:{produtoId:novoProduto.id}}));
   form.reset();msg("productMessage","Produto cadastrado! O preço do aplicativo foi calculado automaticamente.");
   await loadProducts();
  }catch(error){
