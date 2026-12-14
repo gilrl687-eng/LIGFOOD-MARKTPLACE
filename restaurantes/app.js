@@ -123,10 +123,10 @@ function renderCategories(){
  $("categoriesList").innerHTML=groups.map(group=>{
   const items=filtered.filter(c=>Boolean(c.ativo)===group.active);
   if(!items.length)return "";
-  return '<section class="category-group"><h4 class="category-group-title">'+group.title+' <span>'+items.length+'</span></h4>'+items.map(c=>{
+  return '<details class="category-group"><summary class="category-group-title">'+group.title+' <span>'+items.length+'</span></summary><div class="category-group-content">'+items.map(c=>{
    const i=categoriesCache.findIndex(x=>String(x.id)===String(c.id));
    return '<details class="category-card"><summary class="category-card-heading"><span>'+esc(c.nome)+'</span><span class="category-state '+(c.ativo?'category-state-on':'category-state-off')+'">'+(c.ativo?'Ativa':'Inativa')+'</span></summary><div class="category-card-content"><div class="category-actions"><button type="button" class="btn btn-light" data-category-rename="'+esc(c.id)+'">Renomear</button><button type="button" class="btn btn-light" data-category-toggle="'+esc(c.id)+'" data-active="'+(c.ativo?'true':'false')+'">'+(c.ativo?'Desativar':'Ativar')+'</button><button type="button" class="btn btn-light" data-category-move="'+esc(c.id)+'" data-direction="-1" '+(i===0?'disabled':'')+'>↑ Subir</button><button type="button" class="btn btn-light" data-category-move="'+esc(c.id)+'" data-direction="1" '+(i===categoriesCache.length-1?'disabled':'')+'>↓ Descer</button></div></div></details>';
-  }).join("")+'</section>';
+  }).join("")+'</div></details>';
  }).join("");
 }
 async function ensureCategory(nome){
