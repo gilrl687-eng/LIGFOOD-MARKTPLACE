@@ -513,6 +513,17 @@ function mostrarCarrinhoLigfood() {
       dinheiroLigfood(preco) + " cada"
     ));
 
+    // OPÇÕES PERSONALIZADAS DO PRODUTO
+    if (Array.isArray(produto.opcoes) && produto.opcoes.length) {
+      const resumoOpcoes = criarElementoLigfood(
+        "p",
+        "opcoes-item-carrinho",
+        produto.opcoes.map(opcao => opcao.grupo + ": " + opcao.nome).join(" · ")
+      );
+      resumoOpcoes.style.cssText = "font-size:13px;color:#555;margin:4px 0;";
+      conteudo.appendChild(resumoOpcoes);
+    }
+
     // CONTROLES DE QUANTIDADE
     const controles = criarElementoLigfood(
       "div",
@@ -1215,7 +1226,164 @@ window.continuarCheckoutLigfood = continuarCheckoutLigfood;
    INÍCIO
    ========================================================= */
 
-function adicionarProdutoLigfood(produto, restaurante) {
+async function abrirPersonalizacaoProdutoLigfood(produto, restaurante) {
+  const banco = obterBancoLigfood();
+  if (!banco) {
+    alert("Não foi possível conectar ao cardápio. Tente novamente.");
+    return;
+  }
+
+  const { data: grupos, error: erroGrupos } = await banco
+    .from("ligfood_grupos_opcoes_produto")
+    .select("id,titulo,tipo,minimo_escolhas,maximo_escolhas,ordem")
+    .eq("produto_id", produto.id)
+    .eq("ativo", true)
+    .order("ordem", { ascending: true });
+
+  if (erroGrupos) {
+    console.error("LIGFOOD: erro ao carregar grupos do produto:", erroGrupos);
+    alert("Não foi possível carregar as opções deste produto. Tente novamente.");
+    return;
+  }
+
+  if (!grupos || grupos.length === 0) {
+    adicionarProdutoLigfood(produto, restaurante, []);
+    return;
+  }
+
+  const idsGrupos = grupos.map(grupo => grupo.id);
+  const { data: opcoes, error: erroOpcoes } = await banco
+    .from("ligfood_opcoes_produto")
+    .select("id,grupo_id,nome,preco_fisico,preco_app,ordem")
+    .in("grupo_id", idsGrupos)
+    .eq("ativo", true)
+    .order("ordem", { ascending: true });
+
+  if (erroOpcoes) {
+    console.error("LIGFOOD: erro ao carregar opções do produto:", erroOpcoes);
+    alert("Não foi possível carregar os complementos. Tente novamente.");
+    return;
+  }
+
+  const opcoesPorGrupo = new Map();
+  (opcoes || []).forEach(opcao => {
+    const chave = String(opcao.grupo_id);
+    if (!opcoesPorGrupo.has(chave)) opcoesPorGrupo.set(chave, []);
+    opcoesPorGrupo.get(chave).push(opcao);
+  });
+
+  const overlay = document.createElement("div");
+  overlay.className = "ligfood-personalizacao-overlay";
+  overlay.style.cssText = "position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto;";
+  const painel = document.createElement("section");
+  painel.setAttribute("role", "dialog");
+  painel.setAttribute("aria-modal", "true");
+  painel.setAttribute("aria-label", "Personalizar " + (produto.nome || "produto"));
+  painel.style.cssText = "width:100%;max-width:520px;max-height:92vh;overflow:auto;background:#fff;border-radius:18px;padding:20px;box-shadow:0 12px 40px rgba(0,0,0,.25);color:#222;";
+  const titulo = criarElementoLigfood("h2", "", produto.nome || "Personalizar produto");
+  titulo.style.cssText = "margin:0 0 6px;font-size:21px;";
+  painel.appendChild(titulo);
+  const base = Number(produto.preco_app ?? produto.preco ?? 0);
+  const precoBaseTexto = criarElementoLigfood("p", "", "A partir de " + dinheiroLigfood(base));
+  precoBaseTexto.style.cssText = "margin:0 0 16px;color:#555;";
+  painel.appendChild(precoBaseTexto);
+
+  const controles = [];
+  grupos.forEach(grupo => {
+    const lista = opcoesPorGrupo.get(String(grupo.id)) || [];
+    const bloco = document.createElement("fieldset");
+    bloco.style.cssText = "border:1px solid #e2e2e2;border-radius:12px;padding:12px;margin:12px 0;";
+    const legenda = document.createElement("legend");
+    legenda.textContent = grupo.titulo + (Number(grupo.minimo_escolhas || 0) > 0 ? " · escolha obrigatória" : " · opcional");
+    legenda.style.cssText = "font-weight:700;padding:0 5px;";
+    bloco.appendChild(legenda);
+
+    const tipoUnico = Number(grupo.maximo_escolhas) === 1;
+    lista.forEach(opcao => {
+      const precoOpcao = Number(opcao.preco_app ?? (Number(opcao.preco_fisico || 0) * 1.3));
+      const entrada = document.createElement("input");
+      entrada.type = tipoUnico ? "radio" : "checkbox";
+      entrada.name = "ligfood-grupo-" + grupo.id;
+      entrada.value = String(opcao.id);
+      entrada.dataset.nome = opcao.nome;
+      entrada.dataset.grupo = grupo.titulo;
+      entrada.dataset.preco = String(precoOpcao);
+      entrada.style.cssText = "width:19px;height:19px;accent-color:#168a45;flex:0 0 auto;";
+      const textoOpcao = document.createElement("span");
+      textoOpcao.textContent = opcao.nome + (precoOpcao > 0 ? "  +" + dinheiroLigfood(precoOpcao) : "  · Grátis");
+      textoOpcao.style.cssText = "flex:1;";
+      const linha = document.createElement("label");
+      linha.style.cssText = "display:flex;align-items:center;gap:10px;padding:10px 4px;cursor:pointer;";
+      linha.append(entrada, textoOpcao);
+      bloco.appendChild(linha);
+      controles.push({ grupo, entrada, opcao, preco: precoOpcao });
+    });
+
+    if (!lista.length) {
+      const vazio = criarElementoLigfood("p", "", "Nenhuma opção disponível no momento.");
+      vazio.style.color = "#777";
+      bloco.appendChild(vazio);
+    }
+    painel.appendChild(bloco);
+  });
+
+  const total = criarElementoLigfood("p", "", "Total do produto: " + dinheiroLigfood(base));
+  total.style.cssText = "font-size:19px;font-weight:800;text-align:right;margin:18px 0;";
+  painel.appendChild(total);
+
+  const atualizarTotal = () => {
+    const adicional = controles.reduce((soma, item) =>
+      soma + (item.entrada.checked ? item.preco : 0), 0);
+    total.textContent = "Total do produto: " + dinheiroLigfood(base + adicional);
+  };
+  controles.forEach(item => item.entrada.addEventListener("change", atualizarTotal));
+
+  const acoes = document.createElement("div");
+  acoes.style.cssText = "display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;";
+  const fechar = criarElementoLigfood("button", "botao-secundario", "Cancelar");
+  fechar.type = "button";
+  fechar.style.cssText = "padding:12px 16px;border:1px solid #bbb;border-radius:10px;background:#fff;";
+  fechar.addEventListener("click", () => overlay.remove());
+  const confirmar = criarElementoLigfood("button", "botao-principal", "ADICIONAR AO CARRINHO");
+  confirmar.type = "button";
+  confirmar.style.cssText = "padding:12px 16px;border:0;border-radius:10px;background:#168a45;color:#fff;font-weight:700;";
+  confirmar.addEventListener("click", () => {
+    for (const grupo of grupos) {
+      const selecionadas = controles.filter(item =>
+        String(item.grupo.id) === String(grupo.id) && item.entrada.checked
+      );
+      const minimo = Number(grupo.minimo_escolhas || 0);
+      const maximo = grupo.maximo_escolhas === null ? Infinity : Number(grupo.maximo_escolhas);
+      if (selecionadas.length < minimo) {
+        alert("Escolha pelo menos " + minimo + " opção(ões) em: " + grupo.titulo + ".");
+        return;
+      }
+      if (selecionadas.length > maximo) {
+        alert("Escolha no máximo " + maximo + " opção(ões) em: " + grupo.titulo + ".");
+        return;
+      }
+    }
+
+    const escolhidas = controles.filter(item => item.entrada.checked).map(item => ({
+      opcao_id: Number(item.opcao.id),
+      grupo: item.grupo.titulo,
+      nome: item.opcao.nome,
+      preco: item.preco
+    }));
+    adicionarProdutoLigfood(produto, restaurante, escolhidas);
+    overlay.remove();
+  });
+
+  acoes.append(fechar, confirmar);
+  painel.appendChild(acoes);
+  overlay.addEventListener("click", evento => {
+    if (evento.target === overlay) overlay.remove();
+  });
+  overlay.appendChild(painel);
+  document.body.appendChild(overlay);
+}
+
+function adicionarProdutoLigfood(produto, restaurante, opcoesSelecionadas = []) {
   if (!produto || !restaurante) return;
 
   const restauranteAtual = window.carrinhoLigfood.length
@@ -1236,9 +1404,16 @@ function adicionarProdutoLigfood(produto, restaurante) {
     window.carrinhoLigfood = [];
   }
 
-  const existente = window.carrinhoLigfood.find(item =>
-    String(item.id) === String(produto.id)
-  );
+  const idsNovos = opcoesSelecionadas.map(opcao => Number(opcao.opcao_id)).sort((a,b) => a-b);
+  const chaveNovasOpcoes = idsNovos.join(",");
+  const existente = window.carrinhoLigfood.find(item => {
+    const idsExistentes = (item.opcoes || []).map(opcao => Number(opcao.opcao_id)).sort((a,b) => a-b);
+    return String(item.id) === String(produto.id) && idsExistentes.join(",") === chaveNovasOpcoes;
+  });
+
+  const precoBase = Number(produto.preco_app ?? produto.preco ?? 0);
+  const precoOpcoes = opcoesSelecionadas.reduce((soma, opcao) => soma + Number(opcao.preco || 0), 0);
+  const precoFinal = Math.round((precoBase + precoOpcoes) * 100) / 100;
 
   if (existente) {
     existente.quantidade = Number(existente.quantidade || 1) + 1;
@@ -1249,7 +1424,9 @@ function adicionarProdutoLigfood(produto, restaurante) {
       restaurante_nome: restaurante.nome,
       nome: produto.nome,
       descricao: produto.descricao || "",
-      preco: Number(produto.preco || 0),
+      preco_base: precoBase,
+      preco: precoFinal,
+      opcoes: opcoesSelecionadas,
       quantidade: 1,
       imagem_url: produto.imagem_url || ""
     });
@@ -1490,7 +1667,10 @@ async function finalizarPedidoLigfood() {
   // O SUPABASE BUSCARÁ OS NOMES E PREÇOS VERDADEIROS
   const itens = window.carrinhoLigfood.map(produto => ({
     produto_id: produto.id,
-    quantidade: Number(produto.quantidade)
+    quantidade: Number(produto.quantidade),
+    opcoes: (produto.opcoes || []).map(opcao => ({
+      opcao_id: Number(opcao.opcao_id)
+    }))
   }));
 
   // GERAR UM CÓDIGO PRIVADO PARA O CLIENTE ACOMPANHAR ESTE PEDIDO
@@ -2066,7 +2246,7 @@ async function carregarRestaurantes() {
               return;
             }
 
-            adicionarProdutoLigfood(produto, restaurante);
+            abrirPersonalizacaoProdutoLigfood(produto, restaurante);
           });
 
           produtoCard.appendChild(adicionar);
