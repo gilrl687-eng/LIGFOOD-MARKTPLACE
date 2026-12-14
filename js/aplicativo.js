@@ -257,7 +257,7 @@ function atualizarBarraCarrinhoLigfood() {
 
   const subtotal = window.carrinhoLigfood.reduce(
     (soma, produto) =>
-      soma + Number(produto.preco || 0) * Number(produto.quantidade || 0),
+      soma + (Number(produto.preco || 0) + (produto.opcoes || []).reduce((extra, opcao) => extra + Number(opcao.preco || 0), 0)) * Number(produto.quantidade || 0),
     0
   );
 
@@ -469,7 +469,8 @@ function mostrarCarrinhoLigfood() {
       Number(produto.preco || 0)
     );
 
-    const totalProduto = preco * quantidade;
+    const totalUnitario = preco + (produto.opcoes || []).reduce((soma, opcao) => soma + Number(opcao.preco || 0), 0);
+    const totalProduto = totalUnitario * quantidade;
     subtotal += totalProduto;
 
     const item = criarElementoLigfood(
@@ -510,8 +511,13 @@ function mostrarCarrinhoLigfood() {
     conteudo.appendChild(criarElementoLigfood(
       "p",
       "preco-unitario-carrinho",
-      dinheiroLigfood(preco) + " cada"
+      dinheiroLigfood(totalUnitario) + " cada"
     ));
+
+    if (produto.opcoes?.length) {
+      conteudo.appendChild(criarElementoLigfood("p", "descricao-item-carrinho",
+        "Escolhas: " + produto.opcoes.map(opcao => opcao.nome).join(", ")));
+    }
 
     // CONTROLES DE QUANTIDADE
     const controles = criarElementoLigfood(
@@ -1490,7 +1496,8 @@ async function finalizarPedidoLigfood() {
   // O SUPABASE BUSCARÁ OS NOMES E PREÇOS VERDADEIROS
   const itens = window.carrinhoLigfood.map(produto => ({
     produto_id: produto.id,
-    quantidade: Number(produto.quantidade)
+    quantidade: Number(produto.quantidade),
+    opcoes: (produto.opcoes || []).map(opcao => ({ opcao_id: opcao.opcao_id }))
   }));
 
   // GERAR UM CÓDIGO PRIVADO PARA O CLIENTE ACOMPANHAR ESTE PEDIDO
