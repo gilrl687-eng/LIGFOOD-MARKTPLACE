@@ -38,3 +38,7 @@ button.btn.product-availability-disable{background-color:#fde8e7!important;color
 
 /* Campo de busca de produtos no Portal do Parceiro */
 .product-search-label{display:block;margin:10px 0 6px;font-weight:800;color:var(--green);font-size:13px}.product-search{display:block;width:100%;min-height:46px;padding:12px 14px;margin:0 0 12px;border:1px solid var(--line);border-radius:11px;background:#fff;color:var(--ink);font:inherit;box-sizing:border-box}.product-search:focus{outline:3px solid #168a4530;border-color:var(--green)}.product-search::placeholder{color:#89958d}
+
+
+/* Cartões recolhíveis de categorias na lista de produtos */
+.product-category-card{border:1px solid var(--line);border-radius:14px;background:#fff;margin:0 0 12px;overflow:hidden}.product-category-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 15px;background:#f1f8f2;color:var(--green);font-weight:800;cursor:pointer;list-style:none;touch-action:manipulation}.product-category-heading::-webkit-details-marker{display:none}.product-category-heading:after{content:"＋";font-size:18px;line-height:1;color:var(--green);margin-left:4px}.product-category-card[open]>.product-category-heading:after{content:"−"}.product-category-count{margin-left:auto;font-size:11px;font-weight:700;color:#68776d;white-space:nowrap}.product-category-content{display:grid;gap:10px;padding:10px}.product-category-content>.product-item{margin:0;min-width:0}.product-category-heading:focus-visible{outline:3px solid #168a4540;outline-offset:-3px}
