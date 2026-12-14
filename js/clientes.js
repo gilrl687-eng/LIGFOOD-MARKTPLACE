@@ -462,7 +462,9 @@
       nome: dados.nome,
       telefone: dados.telefone,
       email: usuario.email,
-      endereco: dados.endereco
+      ...(Object.prototype.hasOwnProperty.call(dados, "endereco")
+        ? { endereco: dados.endereco }
+        : (perfilCliente?.endereco ? { endereco: perfilCliente.endereco } : {}))
     };
 
     return Number(data);
