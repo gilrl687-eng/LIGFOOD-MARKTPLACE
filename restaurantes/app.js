@@ -29,6 +29,7 @@ if(!window.supabase||typeof window.supabase.createClient!=="function"){
 }
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{storageKey:"ligfood-restaurante-pwa-auth",persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 let currentUser=null, restaurantId=null, realtimeChannel=null, installPrompt=null;
+ let subcategoriesCache=[];
 const views=["authView","applicationView","pendingView","dashboardView"];
 function showView(id){views.forEach(v=>$(v).classList.toggle("hidden",v!==id));}
 function msg(id,text,error=false){$(id).textContent=text;$(id).style.color=error?"#b42318":"#116b3b";}
@@ -93,7 +94,7 @@ if(categoryPickerTrigger){
  categoryPickerOptions.addEventListener("click",event=>{
   const option=event.target.closest("[data-category-option]");if(!option)return;
   const selected=categoriesCache.find(c=>c.ativo&&String(c.id)===option.dataset.categoryOption);if(!selected)return;
-  categoryPickerInput.value=String(selected.id);renderCategoryPicker();closeCategoryPicker();categoryPickerTrigger.focus();
+  categoryPickerInput.value=String(selected.id);renderCategoryPicker();closeCategoryPicker();renderSubcategoryPickers();categoryPickerTrigger.focus();
  });
  categoryPickerTrigger.addEventListener("keydown",event=>{if(event.key==="ArrowDown"){event.preventDefault();openCategoryPicker(true);}});
  categoryPickerOptions.addEventListener("keydown",event=>{
@@ -105,7 +106,7 @@ if(categoryPickerTrigger){
  });
  document.addEventListener("click",event=>{if(!categoryPicker.contains(event.target))closeCategoryPicker();});
  const productFormElement=$("productForm");
- if(productFormElement)productFormElement.addEventListener("reset",()=>{categoryPickerInput.value="";closeCategoryPicker();setTimeout(renderCategoryPicker,0);});
+ if(productFormElement)productFormElement.addEventListener("reset",()=>{categoryPickerInput.value="";closeCategoryPicker();setTimeout(()=>{renderCategoryPicker();renderSubcategoryPickers();},0);});
 }
 async function loadCategories(){
  const {data,error}=await db.from("ligfood_categorias").select("id,nome,ordem,ativo").eq("restaurante_id",restaurantId).order("ordem").order("nome");
@@ -113,7 +114,43 @@ async function loadCategories(){
  categoriesCache=data||[];
  renderCategoryPicker();
  renderCategories();
+ await loadSubcategories();
 }
+
+function renderSubcategoryPickers(){
+ const parent=$("subcategoryParent"),product=$("productSubcategory");
+ const activeCats=categoriesCache.filter(c=>c.ativo);
+ if(parent){const prev=parent.value;parent.innerHTML='<option value="">Selecione uma categoria</option>'+activeCats.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.nome)+'</option>').join("");if(activeCats.some(c=>String(c.id)===prev))parent.value=prev;}
+ if(product){const parentId=$("productCategory")?.value||"",prev=product.value;const choices=subcategoriesCache.filter(s=>s.ativo&&String(s.categoria_id)===String(parentId));product.innerHTML='<option value="">Sem subcategoria</option>'+choices.map(s=>'<option value="'+esc(s.id)+'">'+esc(s.nome)+'</option>').join("");if(choices.some(s=>String(s.id)===prev))product.value=prev;}
+}
+async function loadSubcategories(){
+ const {data,error}=await db.from("ligfood_subcategorias").select("id,categoria_id,nome,ordem,ativo").eq("restaurante_id",restaurantId).order("ordem").order("nome");
+ if(error){$("subcategoriesList").innerHTML='<p class="muted">Não foi possível carregar subcategorias.</p>';msg("subcategoryMessage","Erro ao carregar subcategorias: "+error.message,true);return;}
+ subcategoriesCache=data||[];renderSubcategoryPickers();renderSubcategories();
+}
+function renderSubcategories(){
+ const root=$("subcategoriesList");if(!root)return;
+ if(!subcategoriesCache.length){root.innerHTML='<p class="muted">Nenhuma subcategoria cadastrada ainda.</p>';return;}
+ root.innerHTML=categoriesCache.map(cat=>{const items=subcategoriesCache.filter(s=>String(s.categoria_id)===String(cat.id));if(!items.length)return "";return '<section class="subcategory-group"><strong>'+esc(cat.nome)+'</strong>'+items.map(s=>'<div class="subcategory-row"><span>'+esc(s.nome)+'</span><span class="category-state '+(s.ativo?'category-state-on':'category-state-off')+'">'+(s.ativo?'Ativa':'Inativa')+'</span><div class="category-actions"><button type="button" class="btn btn-light" data-subcategory-rename="'+esc(s.id)+'">Renomear</button><button type="button" class="btn btn-light" data-subcategory-toggle="'+esc(s.id)+'" data-active="'+(s.ativo?'true':'false')+'">'+(s.ativo?'Desativar':'Ativar')+'</button></div></div>').join("")+'</section>';}).join("")||'<p class="muted">Nenhuma subcategoria cadastrada ainda.</p>';
+}
+$("subcategoryParent")?.addEventListener("change",renderSubcategoryPickers);
+$("productCategory")?.addEventListener("change",renderSubcategoryPickers);
+$("categoryPickerOptions")?.addEventListener("click",()=>setTimeout(renderSubcategoryPickers,0));
+$("subcategoryForm")?.addEventListener("submit",async e=>{
+ e.preventDefault();const form=e.currentTarget,f=new FormData(form),categoryId=String(f.get("categoria_id")||""),name=String(f.get("nome")||"").trim(),button=form.querySelector('button[type="submit"]'),parent=categoriesCache.find(c=>String(c.id)===categoryId&&c.ativo);
+ if(!parent||!name){msg("subcategoryMessage","Selecione uma categoria ativa e informe o nome.",true);return;}
+ if(subcategoriesCache.some(s=>String(s.categoria_id)===categoryId&&s.nome.trim().toLocaleLowerCase("pt-BR")===name.toLocaleLowerCase("pt-BR"))){msg("subcategoryMessage","Essa subcategoria já existe nesta categoria.",true);return;}
+ button.disabled=true;button.textContent="Criando…";
+ try{const ordem=subcategoriesCache.filter(s=>String(s.categoria_id)===categoryId).reduce((max,s)=>Math.max(max,Number(s.ordem)||0),-1)+1;const {error}=await db.from("ligfood_subcategorias").insert({restaurante_id:restaurantId,categoria_id:Number(categoryId),nome:name,ordem,ativo:true});if(error)throw error;form.elements.nome.value="";await loadSubcategories();msg("subcategoryMessage","Subcategoria criada com sucesso!");}
+ catch(error){msg("subcategoryMessage","Não foi possível criar: "+(error.message||"erro inesperado"),true);}
+ finally{button.disabled=false;button.textContent="Criar subcategoria";}
+});
+$("subcategoriesList")?.addEventListener("click",async e=>{
+ const rename=e.target.closest("[data-subcategory-rename]"),toggle=e.target.closest("[data-subcategory-toggle]");
+ if(rename){const item=subcategoriesCache.find(s=>String(s.id)===rename.dataset.subcategoryRename);if(!item)return;const value=prompt("Novo nome da subcategoria:",item.nome);if(value===null)return;const name=value.trim();if(!name){alert("O nome não pode ficar vazio.");return;}if(subcategoriesCache.some(s=>String(s.id)!==String(item.id)&&String(s.categoria_id)===String(item.categoria_id)&&s.nome.trim().toLocaleLowerCase("pt-BR")===name.toLocaleLowerCase("pt-BR"))){alert("Essa subcategoria já existe nesta categoria.");return;}const {error}=await db.from("ligfood_subcategorias").update({nome:name}).eq("id",item.id).eq("restaurante_id",restaurantId);if(error){alert("Não foi possível renomear: "+error.message);return;}await loadSubcategories();msg("subcategoryMessage","Subcategoria renomeada.");}
+ if(toggle){const item=subcategoriesCache.find(s=>String(s.id)===toggle.dataset.subcategoryToggle);if(!item)return;const {error}=await db.from("ligfood_subcategorias").update({ativo:toggle.dataset.active!=="true"}).eq("id",item.id).eq("restaurante_id",restaurantId);if(error){alert("Não foi possível alterar: "+error.message);return;}await loadSubcategories();msg("subcategoryMessage",item.ativo?"Subcategoria desativada.":"Subcategoria ativada.");}
+});
+
 function renderCategories(){
  const term=String($("categorySearch")?.value||"").trim().toLocaleLowerCase("pt-BR");
  const filtered=categoriesCache.filter(c=>String(c.nome||"").toLocaleLowerCase("pt-BR").includes(term));
@@ -195,7 +232,7 @@ function applyProductSearch(){
  if(empty)empty.classList.toggle("hidden",!term||visible>0);
 }
 async function loadProducts(){
- const {data,error}=await db.from("produtos").select("id,nome,categoria,categoria_id,descricao,preco_app,preco,imagem_url,ativo").eq("restaurante_id",restaurantId).order("nome").limit(100);
+ const {data,error}=await db.from("produtos").select("id,nome,categoria,categoria_id,subcategoria_id,descricao,preco_app,preco,imagem_url,ativo").eq("restaurante_id",restaurantId).order("nome").limit(100);
  if(error){$("productsList").innerHTML='<p class="muted">Não foi possível carregar o cardápio.</p>';return;}
  const products=data||[];$("statProducts").textContent=products.filter(p=>p.ativo).length;$("statUnavailable").textContent=products.filter(p=>!p.ativo).length;
 const categoryGroups=new Map();
@@ -303,7 +340,7 @@ if(productForm) productForm.addEventListener("submit",async e=>{
    if(upload.error)throw upload.error;
    imageUrl=db.storage.from("ligfood-produtos-parceiros").getPublicUrl(imagePath).data.publicUrl;
   }
-  const {error}=await db.from("produtos").insert({restaurante_id:restaurantId,nome:name,categoria:category,categoria_id:categoriaRegistro.id,descricao:String(f.get("descricao")||"").trim(),preco:price,imagem_url:imageUrl,ativo:true});
+  const subcategoryId=String(f.get("subcategoria_id")||"").trim();const selectedSubcategory=subcategoryId?subcategoriesCache.find(s=>String(s.id)===subcategoryId&&s.ativo&&String(s.categoria_id)===String(categoriaRegistro.id)):null;if(subcategoryId&&!selectedSubcategory)throw new Error("A subcategoria selecionada não pertence à categoria ou está inativa.");const {error}=await db.from("produtos").insert({restaurante_id:restaurantId,nome:name,categoria:category,categoria_id:categoriaRegistro.id,subcategoria_id:selectedSubcategory?selectedSubcategory.id:null,descricao:String(f.get("descricao")||"").trim(),preco:price,imagem_url:imageUrl,ativo:true});
   if(error)throw error;
   form.reset();msg("productMessage","Produto cadastrado! O preço do aplicativo foi calculado automaticamente.");
   await loadProducts();
