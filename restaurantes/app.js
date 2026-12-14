@@ -112,7 +112,23 @@ async function loadCategories(){
  if(error){$("categoriesList").innerHTML='<p class="muted">Não foi possível carregar categorias.</p>';msg("categoryMessage","Erro ao carregar categorias: "+error.message,true);return;}
  categoriesCache=data||[];
  renderCategoryPicker();
- $("categoriesList").innerHTML=categoriesCache.length?categoriesCache.map((c,i)=>'<article class="category-row"><div class="category-info"><strong>'+esc(c.nome)+'</strong><span class="category-state '+(c.ativo?'category-state-on':'category-state-off')+'">'+(c.ativo?'Ativa':'Inativa')+'</span></div><div class="category-actions"><button type="button" class="btn btn-light" data-category-rename="'+esc(c.id)+'">Renomear</button><button type="button" class="btn btn-light" data-category-toggle="'+esc(c.id)+'" data-active="'+(c.ativo?'true':'false')+'">'+(c.ativo?'Desativar':'Ativar')+'</button><button type="button" class="btn btn-light" data-category-move="'+esc(c.id)+'" data-direction="-1" '+(i===0?'disabled':'')+'>↑</button><button type="button" class="btn btn-light" data-category-move="'+esc(c.id)+'" data-direction="1" '+(i===categoriesCache.length-1?'disabled':'')+'>↓</button></div></article>').join(""):'<p class="muted">Nenhuma categoria criada ainda. Crie a primeira acima.</p>';
+ renderCategories();
+}
+function renderCategories(){
+ const term=String($("categorySearch")?.value||"").trim().toLocaleLowerCase("pt-BR");
+ const filtered=categoriesCache.filter(c=>String(c.nome||"").toLocaleLowerCase("pt-BR").includes(term));
+ if(!categoriesCache.length){$("categoriesList").innerHTML='<p class="muted">Nenhuma categoria criada ainda. Crie a primeira acima.</p>';return;}
+ if(!filtered.length){$("categoriesList").innerHTML='<p class="muted">Nenhuma categoria encontrada com essa busca.</p>';return;}
+ const groups=[{active:true,title:"Categorias ativas"},{active:false,title:"Categorias inativas"}];
+ $("categoriesList").innerHTML=groups.map(group=>{
+  const items=filtered.filter(c=>Boolean(c.ativo)===group.active);
+  if(!items.length)return "";
+  return '<section class="category-group"><h4 class="category-group-title">'+group.title+' <span>'+items.length+'</span></h4>'+items.map(c=>{
+   const i=categoriesCache.findIndex(x=>String(x.id)===String(c.id));
+   return '<details class="category-card"><summary class="category-card-heading"><span>'+esc(c.nome)+'</span><span class="category-state '+(c.ativo?'category-state-on':'category-state-off')+'">'+(c.ativo?'Ativa':'Inativa')+'</span></summary><div class="category-card-content"><div class="category-actions"><button type="button" class="btn btn-light" data-category-rename="'+esc(c.id)+'">Renomear</button><button type="button" class="btn btn-light" data-category-toggle="'+esc(c.id)+'" data-active="'+(c.ativo?'true':'false')+'">'+(c.ativo?'Desativar':'Ativar')+'</button><button type="button" class="btn btn-light" data-category-move="'+esc(c.id)+'" data-direction="-1" '+(i===0?'disabled':'')+'>↑ Subir</button><button type="button" class="btn btn-light" data-category-move="'+esc(c.id)+'" data-direction="1" '+(i===categoriesCache.length-1?'disabled':'')+'>↓ Descer</button></div></div></details>';
+  }).join("")+'</section>';
+ }).join("");
+}
 }
 async function ensureCategory(nome){
  const clean=String(nome||"").trim();if(!clean)throw new Error("Informe uma categoria.");
@@ -131,6 +147,7 @@ $("categoryForm").addEventListener("submit",async e=>{
  catch(error){msg("categoryMessage","Não foi possível criar: "+(error.message||"erro inesperado"),true);}
  finally{button.disabled=false;button.textContent="Criar categoria";}
 });
+$("categorySearch").addEventListener("input",renderCategories);
 $("categoriesList").addEventListener("click",async e=>{
  const rename=e.target.closest("[data-category-rename]"),toggle=e.target.closest("[data-category-toggle]"),move=e.target.closest("[data-category-move]");
  if(rename){
