@@ -1478,15 +1478,24 @@
 
     /* ROTA DA OFERTA — consulta segura, sem aceitar/recusar nem alterar pedido */
     function normalizarEnderecoRota(valor) {
-      let texto = String(valor || "").trim();
-      texto = texto.replace(/^Rua:\s*/i, "");
-      texto = texto.replace(/\s*\|\s*N[ºo°.]?\s*/i, ", ");
-      texto = texto.replace(/\s*\|\s*Bairro:\s*/i, ", ");
-      texto = texto.replace(/\bBairro:\s*/i, ", ");
-      texto = texto.replace(/\s+/g, " ").replace(/,\s*,/g, ",").trim();
-      if (!/Guarulhos/i.test(texto)) texto += ", Guarulhos, São Paulo, Brasil";
-      else if (!/São Paulo/i.test(texto)) texto += ", São Paulo, Brasil";
-      return texto;
+      const partes = String(valor || "").split("|").map(function(parte) { return parte.trim(); }).filter(Boolean);
+      let rua = "";
+      let numero = "";
+      partes.forEach(function(parte) {
+        if (/^Rua:\s*/i.test(parte)) rua = parte.replace(/^Rua:\s*/i, "").trim();
+        else if (/^N[ºo°.]?\s*/i.test(parte)) numero = parte.replace(/^N[ºo°.]?\s*/i, "").trim();
+      });
+      // Compatibilidade com endereços antigos: extrai rua e número sem usar bairro/complemento.
+      if (!rua) {
+        const primeiro = String(valor || "").split("|")[0].trim();
+        rua = primeiro.replace(/^Rua:\s*/i, "").replace(/,\s*\d+[A-Za-z]?\s*$/, "").trim();
+      }
+      if (!numero) {
+        const achado = String(valor || "").match(/(?:N[ºo°.]?\s*|,\s*)(\d+[A-Za-z]?)(?=\s*(?:\||,|$))/i);
+        if (achado) numero = achado[1];
+      }
+      // Bairro e complemento ficam no cadastro e no cálculo da taxa; nunca são enviados ao mapa.
+      return [rua, numero, "Guarulhos", "SP", "Brasil"].filter(Boolean).join(", ");
     }
 
     // Limita o tempo das consultas para o mapa não ficar preso indefinidamente.
@@ -1504,23 +1513,10 @@
     async function localizarEnderecoRota(valor) {
       const busca = normalizarEnderecoRota(valor);
       const partes = busca.split(",").map(function(parte) { return parte.trim(); }).filter(Boolean);
-      // Aceita número em segmento próprio ("Rua, 239, Bairro") ou no fim da rua ("Rua 239, Bairro").
-      let numero = "";
-      let rua = partes[0] || busca;
-      if (partes.length > 1 && /^\d+[A-Za-z]?$/.test(partes[1])) {
-        numero = partes[1];
-      } else {
-        const numeroNoFim = rua.match(/\s+(\d+[A-Za-z]?)\s*$/);
-        if (numeroNoFim) {
-          numero = numeroNoFim[1];
-          rua = rua.slice(0, numeroNoFim.index).trim();
-        }
-      }
-      const bairro = numero && partes.length > 2 && /^\d+[A-Za-z]?$/.test(partes[1]) ? partes[2] : partes[1];
-      const cidade = partes.slice(numero && partes.length > 1 && /^\d+[A-Za-z]?$/.test(partes[1]) ? 3 : 2).join(", ") || "Guarulhos, São Paulo, Brasil";
+      const numero = /^\d+[A-Za-z]?$/.test(partes[1] || "") ? partes[1] : "";
+      const rua = partes[0] || busca;
+      // Todas as tentativas usam somente rua, número, cidade, estado e país.
       const tentativas = [busca];
-      if (numero && bairro) tentativas.push(rua + ", " + bairro + ", " + cidade);
-      if (bairro) tentativas.push(rua + ", " + cidade);
       // Remove consultas repetidas sem alterar o endereço original do pedido.
       const consultas = tentativas.filter(function(item, indice) { return tentativas.indexOf(item) === indice; });
       let ultimoErro = null;
@@ -1548,18 +1544,8 @@
           if (indice === 0 && consultas.length === 1) throw erro;
         }
       }
-      // Segunda fonte de geocodificação: evita bloquear o mapa quando o Nominatim não encontra a grafia do bairro.
+      // A segunda fonte usa exatamente o mesmo endereço sem bairro ou complemento.
       const consultasAlternativas = consultas.slice();
-      if (/ponte alta/i.test(busca) || /jos[eé] rangel filho/i.test(busca)) {
-        // A Avenida José Rangel Filho tem referências de bairro e numeração
-        // inconsistentes em bases cartográficas. Tenta também o bairro oficial,
-        // o bairro de referência e o CEP da avenida, sem presumir o número exato.
-        consultasAlternativas.push(rua + ", Jardim Ponte Alta I, Guarulhos, São Paulo, Brasil");
-        consultasAlternativas.push(rua + ", Bonsucesso, Guarulhos, São Paulo, Brasil");
-        consultasAlternativas.push(rua + ", 07179-350, Guarulhos, São Paulo, Brasil");
-        consultasAlternativas.push("Avenida José Rangel Filho, Bonsucesso, Guarulhos, São Paulo, Brasil");
-        consultasAlternativas.push("Avenida José Rangel Filho, 07179-350, Guarulhos, São Paulo, Brasil");
-      }
       for (let indice = 0; indice < consultasAlternativas.length; indice++) {
         const consulta = consultasAlternativas[indice];
         try {
@@ -1583,7 +1569,7 @@
         }
       }
       if (ultimoErro && consultas.length === 1) throw ultimoErro;
-      throw new Error("Não foi possível localizar esse endereço nos serviços de mapa. Confira o nome da rua, número e bairro e tente novamente.");
+      throw new Error("Não foi possível localizar esse endereço nos serviços de mapa. Confira o nome da rua, número e cidade e tente novamente.");
     }
 
     function decodificarRotaValhalla(shape) {
