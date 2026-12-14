@@ -359,6 +359,8 @@ function mostrarCarrinhoLigfood() {
   const idsCampos = [
     "clienteNome",
     "clienteTelefone",
+    "clienteCep",
+    "clienteEnderecoId",
     "clienteRua",
     "clienteNumero",
     "clienteBairro",
