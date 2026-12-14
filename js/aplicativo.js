@@ -1969,16 +1969,39 @@ async function carregarRestaurantes() {
       } else {
         let categoriaAnterior = null;
 
+        const categoriasOrdenadas = new Map(
+          (categoriasCardapio || []).map((categoria, indice) => [
+            String(categoria.id),
+            {
+              nome: categoria.nome,
+              ordem: Number.isFinite(Number(categoria.ordem))
+                ? Number(categoria.ordem)
+                : indice
+            }
+          ])
+        );
+
         const produtosOrdenados = [...produtosRestaurante].sort((a, b) => {
-          const categoriaA = nomesCategoriasCardapio.get(String(a.categoria_id)) || a.categoria || "Sem categoria";
-          const categoriaB = nomesCategoriasCardapio.get(String(b.categoria_id)) || b.categoria || "Sem categoria";
-          const ordemCategoria = categoriaA.localeCompare(categoriaB, "pt-BR");
-          return ordemCategoria || (a.nome || "").localeCompare(b.nome || "", "pt-BR");
+          const categoriaA = categoriasOrdenadas.get(String(a.categoria_id));
+          const categoriaB = categoriasOrdenadas.get(String(b.categoria_id));
+
+          const ordemA = categoriaA ? categoriaA.ordem : Number.MAX_SAFE_INTEGER;
+          const ordemB = categoriaB ? categoriaB.ordem : Number.MAX_SAFE_INTEGER;
+
+          if (ordemA !== ordemB) return ordemA - ordemB;
+
+          const nomeA = categoriaA?.nome || a.categoria || "Sem categoria";
+          const nomeB = categoriaB?.nome || b.categoria || "Sem categoria";
+          const comparacaoCategoria = nomeA.localeCompare(nomeB, "pt-BR");
+
+          return comparacaoCategoria ||
+            (a.nome || "").localeCompare(b.nome || "", "pt-BR");
         });
 
         produtosOrdenados.forEach(produto => {
+          const categoriaProduto = categoriasOrdenadas.get(String(produto.categoria_id));
           const nomeCategoria =
-            nomesCategoriasCardapio.get(String(produto.categoria_id)) ||
+            categoriaProduto?.nome ||
             produto.categoria ||
             "Sem categoria";
 
@@ -2009,6 +2032,14 @@ async function carregarRestaurantes() {
             "produto-titulo",
             produto.nome
           ));
+
+          if (produto.descricao && String(produto.descricao).trim()) {
+            produtoCard.appendChild(criarElementoLigfood(
+              "p",
+              "descricao-produto",
+              String(produto.descricao).trim()
+            ));
+          }
 
           produtoCard.appendChild(criarElementoLigfood(
             "strong",
