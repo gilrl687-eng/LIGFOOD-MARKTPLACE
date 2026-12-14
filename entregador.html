@@ -62,6 +62,15 @@
     .mapa-parque{position:absolute;width:90px;height:54px;left:12%;top:39%;background:#c8e2c8;border-radius:18px;transform:rotate(-17deg);z-index:0}
     .mapa-pino{position:absolute;z-index:2;left:52%;top:34%;width:42px;height:42px;display:grid;place-items:center;background:#fff;border:3px solid #168a45;border-radius:50% 50% 50% 8px;transform:rotate(-45deg);box-shadow:0 5px 14px #173b2930;font-size:19px}
     .mapa-legenda{position:absolute;z-index:3;left:12px;right:12px;bottom:10px;background:#ffffffed;border:1px solid #dce7dc;border-radius:9px;padding:8px;text-align:center;color:#52675a;font-size:10px;font-weight:750}
+    /* RÓTULOS VISÍVEIS DOS PONTOS NO MAPA DA ENTREGA */
+    .ligfood-ponto-mapa{background:#173b29;color:#fff;border:2px solid #fff;border-radius:7px;padding:4px 7px;font-size:10px;font-weight:950;letter-spacing:.35px;box-shadow:0 2px 9px #0004;white-space:nowrap}
+    .ligfood-ponto-mapa:before{border-top-color:#173b29}
+    .ligfood-ponto-mapa.voce{background:#e58a19;color:#241805}
+    .ligfood-ponto-mapa.voce:before{border-top-color:#e58a19}
+    .ligfood-ponto-mapa.restaurante{background:#168a45}
+    .ligfood-ponto-mapa.restaurante:before{border-top-color:#168a45}
+    .ligfood-ponto-mapa.cliente{background:#2456a6}
+    .ligfood-ponto-mapa.cliente:before{border-top-color:#2456a6}
     .painel-disponibilidade{margin-top:22px;margin-bottom:0}
     @media(max-width:700px){.area-mapa{padding:13px;border-radius:16px}.mapa-reservado{height:165px}.mapa-cabecalho{align-items:flex-start}.mapa-cabecalho h2{font-size:16px}.mapa-em-breve{font-size:8px;padding:6px 7px}.painel-disponibilidade{margin-top:18px}}
     /* FIM — NOVA ORGANIZAÇÃO: MAPA, PEDIDOS E DISPONIBILIDADE */
@@ -1753,7 +1762,9 @@
             ];
         if (entregador) {
           mapa.setView([entregador.lat, entregador.lon], 14);
-          L.marker([entregador.lat, entregador.lon]).addTo(mapa).bindPopup("Sua localização (GPS)");
+          L.marker([entregador.lat, entregador.lon]).addTo(mapa)
+            .bindPopup("Sua localização (GPS)")
+            .bindTooltip("VOCÊ", { permanent: true, direction: "top", offset: [0, -12], className: "ligfood-ponto-mapa voce" });
         } else {
           mapa.setView([restaurante.lat, restaurante.lon], 13);
         }
@@ -1840,8 +1851,12 @@
           const pontos = decodificarRotaValhalla(perna.shape);
           return L.polyline(pontos, { color: indice === 0 && entregador ? "#e58a19" : "#168a45", weight: 6 }).addTo(mapa);
         });
-        L.marker([restaurante.lat, restaurante.lon]).addTo(mapa).bindPopup("Restaurante");
-        L.marker([cliente.lat, cliente.lon]).addTo(mapa).bindPopup("Cliente");
+        L.marker([restaurante.lat, restaurante.lon]).addTo(mapa)
+          .bindPopup("Restaurante")
+          .bindTooltip("RESTAURANTE", { permanent: true, direction: "top", offset: [0, -12], className: "ligfood-ponto-mapa restaurante" });
+        L.marker([cliente.lat, cliente.lon]).addTo(mapa)
+          .bindPopup("Cliente")
+          .bindTooltip("CLIENTE", { permanent: true, direction: "top", offset: [0, -12], className: "ligfood-ponto-mapa cliente" });
         const todosPontos = linhasRota[0].getBounds();
         linhasRota.slice(1).forEach(function(linha) { todosPontos.extend(linha.getBounds()); });
         mapaElemento._ligfoodMap = mapa;
