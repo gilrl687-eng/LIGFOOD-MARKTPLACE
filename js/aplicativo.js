@@ -3515,6 +3515,58 @@ function prepararMenuMasterLigfood() {
   formularioEntregador.append(campoNome, campoTelefone, campoEmail, botaoCadastrar, ajudaNovoAcesso, botaoGerarAcesso, mensagem, linkGerado, botaoCopiarLink);
   areaEntregadores.append(botaoVoltarEntregadores, tituloEntregadores, textoEntregadores, formularioEntregador);
 
+  // TESTE PUSH EXCLUSIVO DO ENTREGADOR ID 1 — separado de avisos aos restaurantes.
+  const botaoTestePushEntregador = criarElementoLigfood("button", "botao-principal", "🔔 Testar notificação do entregador (ID 1)");
+  botaoTestePushEntregador.id = "botaoTestePushEntregadorMaster";
+  botaoTestePushEntregador.type = "button";
+  botaoTestePushEntregador.style.minHeight = "48px";
+  botaoTestePushEntregador.style.maxWidth = "520px";
+  botaoTestePushEntregador.style.marginTop = "8px";
+  const mensagemTestePushEntregador = criarElementoLigfood("p", "", "O teste envia uma notificação somente aos dispositivos inscritos do entregador ID 1.");
+  mensagemTestePushEntregador.setAttribute("role", "status");
+  mensagemTestePushEntregador.style.lineHeight = "1.5";
+  mensagemTestePushEntregador.style.fontWeight = "700";
+  areaEntregadores.append(botaoTestePushEntregador, mensagemTestePushEntregador);
+
+  botaoTestePushEntregador.addEventListener("click", async () => {
+    const banco = obterBancoLigfood();
+    if (!banco) {
+      mensagemTestePushEntregador.textContent = "Conexão indisponível. Atualize a página e tente novamente.";
+      mensagemTestePushEntregador.style.color = "#b42318";
+      return;
+    }
+
+    botaoTestePushEntregador.disabled = true;
+    botaoTestePushEntregador.textContent = "ENVIANDO TESTE...";
+    mensagemTestePushEntregador.textContent = "Validando a sessão Master e enviando o teste somente ao entregador ID 1...";
+    mensagemTestePushEntregador.style.color = "#555";
+
+    try {
+      const resultado = await banco.functions.invoke("ligfood-teste-notificacao-entregador", {
+        body: { entregador_id: 1 }
+      });
+      if (resultado.error) {
+        let detalhe = resultado.error.message || "Não foi possível enviar o teste.";
+        try {
+          const resposta = await resultado.error.context?.clone?.().json?.();
+          if (resposta?.erro) detalhe = resposta.erro;
+        } catch (_) {}
+        throw new Error(detalhe);
+      }
+      const dados = resultado.data;
+      if (!dados?.sucesso) throw new Error(dados?.erro || "O servidor não confirmou o envio.");
+      mensagemTestePushEntregador.textContent = "Teste enviado: " + dados.enviados + " dispositivo(s) do entregador ID 1. Confira o celular.";
+      mensagemTestePushEntregador.style.color = "#16703a";
+    } catch (erro) {
+      console.error("Erro no teste de notificação do entregador:", erro);
+      mensagemTestePushEntregador.textContent = "Teste não concluído: " + (erro.message || "verifique a sessão e tente novamente.");
+      mensagemTestePushEntregador.style.color = "#b42318";
+    } finally {
+      botaoTestePushEntregador.disabled = false;
+      botaoTestePushEntregador.textContent = "🔔 Testar notificação do entregador (ID 1)";
+    }
+  });
+
   botaoGerarAcesso.addEventListener("click", async () => {
     const banco = obterBancoLigfood();
     const email = campoEmail.value.trim().toLowerCase();
