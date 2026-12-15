@@ -1692,10 +1692,10 @@
         mapaEntregaAtivaCliente = { lat: cliente.lat, lon: cliente.lon };
         mostrarInstrucaoEntregaAtiva(perna);
         L.marker([restaurante.lat, restaurante.lon]).addTo(mapa)
-          .bindPopup("Restaurante")
+          .bindPopup("<strong>RESTAURANTE — RETIRADA</strong><br>" + String(dados.endereco_restaurante).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"))
           .bindTooltip("RESTAURANTE", { permanent: true, direction: "top", offset: [0, -12], className: "ligfood-ponto-mapa restaurante" });
         L.marker([cliente.lat, cliente.lon]).addTo(mapa)
-          .bindPopup("Cliente")
+          .bindPopup("<strong>CLIENTE — ENTREGA</strong><br>" + String(dados.endereco_cliente).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"))
           .bindTooltip("CLIENTE", { permanent: true, direction: "top", offset: [0, -12], className: "ligfood-ponto-mapa cliente" });
         const bounds = L.latLngBounds([[restaurante.lat, restaurante.lon], [cliente.lat, cliente.lon]]);
         mapa.fitBounds(bounds, { padding: [28, 28] });
@@ -1988,6 +1988,25 @@
         if (!dados || !dados.endereco_restaurante || !dados.endereco_cliente) {
           throw new Error("Não foi possível obter os dois endereços desta oferta. Confira o cadastro do restaurante e o endereço do cliente.");
         }
+
+        // Mostra os endereços completos na oferta, antes da decisão do entregador.
+        metricas.replaceChildren();
+        const criarEnderecoOferta = function(rotulo, endereco, icone) {
+          const bloco = document.createElement("div");
+          bloco.style.cssText = "grid-column:1/-1;background:#fff;border:1px solid #dce8df;border-radius:11px;padding:11px;";
+          const titulo = document.createElement("strong");
+          titulo.style.cssText = "display:block;color:#145b30;font-size:12px;margin-bottom:5px;";
+          titulo.textContent = icone + " " + rotulo;
+          const textoEndereco = document.createElement("div");
+          textoEndereco.style.cssText = "color:#263b2e;font-size:13px;line-height:1.5;overflow-wrap:anywhere;";
+          textoEndereco.textContent = String(endereco);
+          bloco.append(titulo, textoEndereco);
+          metricas.appendChild(bloco);
+        };
+        criarEnderecoOferta("LOCAL DE RETIRADA — RESTAURANTE", dados.endereco_restaurante, "🍽️");
+        criarEnderecoOferta("LOCAL DE ENTREGA — CLIENTE", dados.endereco_cliente, "📍");
+        metricas.hidden = false;
+
         statusRota.textContent = "Localizando rua e número do restaurante...";
         const restaurante = await localizarEnderecoRota(dados.endereco_restaurante);
         await new Promise(resolve => setTimeout(resolve, 1100));
