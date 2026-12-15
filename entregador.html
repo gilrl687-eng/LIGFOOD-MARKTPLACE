@@ -650,6 +650,20 @@
     #aviso-resposta-master-ligfood .aviso-fechar{background:#ffffff20;color:#fff;border:1px solid #ffffff55}
     @keyframes ligfoodAvisoEntrar{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:translateY(0)}}
 
+
+    /* SELETORES PERSONALIZADOS — IDENTIDADE LIGFOOD */
+    .central-ocorrencias select.seletor-nativo-oculto{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+    .ligfood-seletor{position:relative;width:100%;margin:0}
+    .ligfood-seletor-botao{width:100%;min-height:49px;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;background:linear-gradient(180deg,#fff,#f7fbf8);border:1.5px solid #b9d4c1;border-radius:12px;padding:12px 14px;color:#234632;font-size:14px;font-weight:750;box-shadow:0 3px 10px #173b290c}
+    .ligfood-seletor-botao:after{content:"⌄";font-size:21px;color:#168a45;line-height:1}
+    .ligfood-seletor.aberto .ligfood-seletor-botao{border-color:#168a45;box-shadow:0 0 0 3px #168a4518}
+    .ligfood-seletor-opcoes{display:none;position:absolute;z-index:1000;top:calc(100% + 6px);left:0;right:0;max-height:260px;overflow-y:auto;background:#fff;border:1px solid #cfe1d3;border-radius:13px;padding:6px;box-shadow:0 12px 28px #102d2228}
+    .ligfood-seletor.aberto .ligfood-seletor-opcoes{display:block}
+    .ligfood-seletor-opcao{display:block;width:100%;border:0;border-radius:9px;background:#fff;color:#294a35;text-align:left;padding:12px;font-size:13px;font-weight:650}
+    .ligfood-seletor-opcao+ .ligfood-seletor-opcao{margin-top:3px}
+    .ligfood-seletor-opcao:active,.ligfood-seletor-opcao.selecionada{background:#e8f5eb;color:#126b35;font-weight:900}
+    .ligfood-seletor-opcao:disabled{opacity:.55}
+
   </style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
 </head>
@@ -3263,6 +3277,69 @@
       }
     });
 
+
+
+    function inicializarSeletorPersonalizadoLigfood(id) {
+      const select = el(id);
+      if (!select || select.dataset.seletorPersonalizado === "sim") return;
+      select.dataset.seletorPersonalizado = "sim";
+      select.classList.add("seletor-nativo-oculto");
+      const caixa = document.createElement("div");
+      caixa.className = "ligfood-seletor";
+      const botao = document.createElement("button");
+      botao.type = "button";
+      botao.className = "ligfood-seletor-botao";
+      botao.setAttribute("aria-haspopup", "listbox");
+      botao.setAttribute("aria-expanded", "false");
+      const opcoes = document.createElement("div");
+      opcoes.className = "ligfood-seletor-opcoes";
+      opcoes.setAttribute("role", "listbox");
+      caixa.append(botao, opcoes);
+      select.insertAdjacentElement("afterend", caixa);
+
+      function atualizar() {
+        const atual = select.options[select.selectedIndex];
+        botao.textContent = atual ? atual.textContent : "Selecione";
+        botao.appendChild(document.createElement("span")).textContent = "⌄";
+        opcoes.replaceChildren();
+        Array.from(select.options).forEach(function(item) {
+          const escolha = document.createElement("button");
+          escolha.type = "button";
+          escolha.className = "ligfood-seletor-opcao" + (item.value === select.value ? " selecionada" : "");
+          escolha.textContent = item.textContent;
+          escolha.setAttribute("role", "option");
+          escolha.setAttribute("aria-selected", item.value === select.value ? "true" : "false");
+          escolha.disabled = item.disabled;
+          escolha.addEventListener("click", function() {
+            select.value = item.value;
+            select.dispatchEvent(new Event("change", { bubbles: true }));
+            atualizar();
+            caixa.classList.remove("aberto");
+            botao.setAttribute("aria-expanded", "false");
+          });
+          opcoes.appendChild(escolha);
+        });
+      }
+      botao.addEventListener("click", function() {
+        const abrir = !caixa.classList.contains("aberto");
+        document.querySelectorAll(".ligfood-seletor.aberto").forEach(x => x.classList.remove("aberto"));
+        caixa.classList.toggle("aberto", abrir);
+        botao.setAttribute("aria-expanded", abrir ? "true" : "false");
+      });
+      document.addEventListener("click", function(evento) {
+        if (!caixa.contains(evento.target)) {
+          caixa.classList.remove("aberto");
+          botao.setAttribute("aria-expanded", "false");
+        }
+      });
+      select.addEventListener("change", atualizar);
+      new MutationObserver(atualizar).observe(select, { childList: true });
+      atualizar();
+      select._ligfoodAtualizarSeletor = atualizar;
+    }
+
+    inicializarSeletorPersonalizadoLigfood("ocorrencia-pedido");
+    inicializarSeletorPersonalizadoLigfood("ocorrencia-tipo");
 
     /* CENTRAL DE OCORRÊNCIAS — entregador registra e acompanha as próprias solicitações. */
     function atualizarPedidosDaOcorrencia() {
