@@ -2754,6 +2754,9 @@
         });
         if (error) throw error;
         if (data !== true) throw new Error("Não foi possível confirmar a saída. Confira se você já chegou ao restaurante e se o pedido continua atribuído a você.");
+        // Inicia o compartilhamento GPS imediatamente após o banco confirmar a saída,
+        // sem depender do tempo de recarga dos pedidos ou da preparação do mapa.
+        iniciarGpsEntregaAtiva();
         await carregarPedidos();
       } catch (erro) {
         console.error("Erro ao confirmar saída:", erro);
