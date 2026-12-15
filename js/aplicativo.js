@@ -1768,7 +1768,7 @@ async function finalizarPedidoLigfood() {
   const totalParaTroco = window.carrinhoLigfood.reduce(
     (soma, produto) => soma + Number(produto.preco || 0) * Number(produto.quantidade || 0),
     0
-  ) + Number(taxaEntregaConfirmada || 0);
+  ) + Number(window.ligfoodTarifaCheckoutAtual?.taxaCliente || 0);
   const avisoTroco = document.getElementById("avisoTrocoLigfood");
 
   if (pagamento === "Dinheiro" && precisaTroco &&
