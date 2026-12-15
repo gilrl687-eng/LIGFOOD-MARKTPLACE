@@ -3579,7 +3579,7 @@ function prepararMenuMasterLigfood() {
       lista.textContent="Carregando pagamentos...";
       const [resEntregas,resPedidos,resEntregadores]=await Promise.all([
         banco.from("entregas").select("id,pedido_id,entregador_id,status,valor_entrega,valor_taxa_cliente,valor_cobertura_ligfood,status_pagamento,pago_em,pago_por,criado_em").order("criado_em",{ascending:false}),
-        banco.from("pedidos").select("id,nome_cliente,status,taxa_entrega,entregador_id,criado_em").eq("status","delivered").order("criado_em",{ascending:false}).limit(100),
+        banco.from("pedidos").select("id,nome_cliente,status,taxa_entrega,valor_entregador,entregador_id,criado_em").eq("status","delivered").order("criado_em",{ascending:false}).limit(100),
         banco.from("entregadores").select("id,nome,ativo").eq("ativo",true).order("nome")
       ]);
       if(resEntregas.error) throw resEntregas.error;
@@ -3593,7 +3593,7 @@ function prepararMenuMasterLigfood() {
       pedidoSelect.innerHTML='<option value="">Selecione um pedido entregue</option>';
       pedidosDisponiveis.forEach(p=>{
         const op=document.createElement("option"); op.value=String(p.id);
-        op.textContent="#"+p.id+" — "+(p.nome_cliente||"Cliente")+" — "+dinheiro(p.taxa_entrega)+" de taxa";
+        op.textContent="#"+p.id+" — "+(p.nome_cliente||"Cliente")+" — Cliente: "+dinheiro(p.taxa_entrega)+" | Entregador: "+dinheiro(p.valor_entregador);
         pedidoSelect.appendChild(op);
       });
       entregadorSelect.innerHTML='<option value="">Selecione um entregador</option>';
@@ -3676,6 +3676,7 @@ function prepararMenuMasterLigfood() {
     pedidoSelect.addEventListener("change",()=>{
       const pedido=pedidosDisponiveis.find(p=>String(p.id)===pedidoSelect.value);
       taxaClienteInput.value=pedido?Number(pedido.taxa_entrega||0).toFixed(2):"";
+      valorEntregadorInput.value=pedido && pedido.valor_entregador != null ? Number(pedido.valor_entregador).toFixed(2) : "";
     });
     formulario.addEventListener("submit",async evento=>{
       evento.preventDefault();
