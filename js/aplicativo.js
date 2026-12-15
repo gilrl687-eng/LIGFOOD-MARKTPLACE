@@ -933,9 +933,12 @@ function mostrarCarrinhoLigfood() {
     if (!restauranteId) throw new Error("Não foi possível identificar o restaurante para consultar os bairros.");
     const banco = obterBancoLigfood();
     if (!banco) throw new Error("Conexão com o sistema indisponível.");
+    // A lista de bairros vem dos bairros ativos cadastrados para ESTE restaurante.
+    // A tarifa geral "Todos os bairros" fica somente no cálculo e nunca aparece como bairro do cliente.
     const { data, error } = await banco
-      .from("ligfood_tarifas_entrega_km")
+      .from("ligfood_taxas_entrega_bairro")
       .select("bairro")
+      .eq("restaurante_id", restauranteId)
       .eq("ativo", true)
       .order("bairro", { ascending: true });
     if (error) throw error;
