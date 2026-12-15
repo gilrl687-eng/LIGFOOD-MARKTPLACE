@@ -3649,7 +3649,7 @@ function prepararMenuMasterLigfood() {
           const pagar=criarElementoLigfood("button","botao-principal","Confirmar pagamento realizado");
           pagar.type="button"; pagar.style.minHeight="44px";
           pagar.addEventListener("click",async()=>{
-            if(!confirm("Confirma que o entregador do pedido #"+e.pedido_id já recebeu "+dinheiro(e.valor_entrega)+"?")) return;
+            if(!confirm("Confirma que o entregador do pedido #"+e.pedido_id+" já recebeu "+dinheiro(e.valor_entrega)+"?")) return;
             pagar.disabled=true; pagar.textContent="Confirmando...";
             try {
               const {data:sessaoDados,error:erroSessao}=await banco.auth.getSession();
