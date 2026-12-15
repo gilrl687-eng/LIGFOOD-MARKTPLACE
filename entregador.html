@@ -1579,11 +1579,19 @@
     }
 
     function mostrarInstrucaoEntregaAtiva(perna) {
-      if (!mapaEntregaAtivaInstrucaoElemento || !perna) return;
-      const manobras = Array.isArray(perna.maneuvers) ? perna.maneuvers : [];
-      const proxima = manobras[0];
+      // Recupera o quadro diretamente do cartão do mapa caso a referência global tenha se perdido.
+      if (!mapaEntregaAtivaInstrucaoElemento && mapaEntregaAtivaElemento &&
+          mapaEntregaAtivaElemento.parentElement && mapaEntregaAtivaElemento.parentElement.children[1]) {
+        mapaEntregaAtivaInstrucaoElemento = mapaEntregaAtivaElemento.parentElement.children[1];
+      }
+      if (!mapaEntregaAtivaInstrucaoElemento) return;
+      const manobras = perna && Array.isArray(perna.maneuvers) ? perna.maneuvers : [];
+      const proxima = manobras.find(function(item) {
+        return item && (item.instruction || Number(item.length) > 0);
+      });
       if (!proxima) {
-        mapaEntregaAtivaInstrucaoElemento.textContent = "Siga pela rota verde até o cliente.";
+        mapaEntregaAtivaInstrucaoElemento.textContent =
+          "Siga pela linha verde até o ponto CLIENTE. A rota está carregada.";
         return;
       }
       const metros = Math.max(0, Math.round(Number(proxima.length || 0) * 1000));
@@ -1591,7 +1599,8 @@
         ? (metros / 1000).toFixed(1).replace(".", ",") + " km"
         : metros + " m";
       mapaEntregaAtivaInstrucaoElemento.textContent =
-        (proxima.instruction || "Continue seguindo a rota verde") + " · próxima orientação em " + distancia + ".";
+        (proxima.instruction || "Continue seguindo pela rota verde") +
+        (metros > 0 ? " · próxima orientação em " + distancia + "." : ".");
     }
 
     // Recalcula a rota no próprio aparelho: origem = GPS atual; destino = cliente.
