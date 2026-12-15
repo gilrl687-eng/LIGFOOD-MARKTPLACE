@@ -145,7 +145,7 @@
   function iniciarAcompanhamentoMapaCliente(pedidos) {
     const ativo = (pedidos || []).find(p =>
       p.status === "out_for_delivery" &&
-      p.etapa_entrega === "saiu_para_entrega" &&
+      ["saiu_para_entrega", "chegou_cliente"].includes(p.etapa_entrega) &&
       p.entregador_id != null
     );
     if (!ativo) {
