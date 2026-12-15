@@ -2027,6 +2027,19 @@
         statusRota.textContent = "Localizando rua e número do cliente, sem bairro...";
         const cliente = await localizarEnderecoRota(dados.endereco_cliente);
 
+        // Mostra os dois pontos assim que os endereços forem localizados.
+        // Os marcadores não dependem do serviço externo que calcula a rota.
+        const marcadorRestaurante = L.marker([restaurante.lat, restaurante.lon]).addTo(mapa)
+          .bindPopup("<strong>RESTAURANTE — RETIRADA</strong><br>" + String(dados.endereco_restaurante).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"))
+          .bindTooltip("RESTAURANTE", { permanent: true, direction: "top", offset: [0, -12], className: "ligfood-ponto-mapa restaurante" });
+        const marcadorCliente = L.marker([cliente.lat, cliente.lon]).addTo(mapa)
+          .bindPopup("<strong>CLIENTE — ENTREGA</strong><br>" + String(dados.endereco_cliente).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"))
+          .bindTooltip("CLIENTE", { permanent: true, direction: "top", offset: [0, -12], className: "ligfood-ponto-mapa cliente" });
+        const limitesPontos = L.featureGroup([marcadorRestaurante, marcadorCliente]).getBounds();
+        mapa.fitBounds(limitesPontos, { padding: [28, 28], maxZoom: 16 });
+        mapaElemento._ligfoodBounds = limitesPontos;
+        setTimeout(function() { mapa.invalidateSize(true); mapa.fitBounds(limitesPontos, { padding: [28, 28], maxZoom: 16 }); }, 250);
+
         // A oferta só pode ser aceita depois de calcular a distância desde o GPS do entregador.
         // Sem localização, não mostramos uma distância incompleta como se fosse o percurso total.
         let entregador = null;
@@ -2134,12 +2147,6 @@
           const pontos = decodificarRotaValhalla(perna.shape);
           return L.polyline(pontos, { color: indice === 0 && entregador ? "#e58a19" : "#168a45", weight: 6 }).addTo(mapa);
         });
-        L.marker([restaurante.lat, restaurante.lon]).addTo(mapa)
-          .bindPopup("Restaurante")
-          .bindTooltip("RESTAURANTE", { permanent: true, direction: "top", offset: [0, -12], className: "ligfood-ponto-mapa restaurante" });
-        L.marker([cliente.lat, cliente.lon]).addTo(mapa)
-          .bindPopup("Cliente")
-          .bindTooltip("CLIENTE", { permanent: true, direction: "top", offset: [0, -12], className: "ligfood-ponto-mapa cliente" });
         const todosPontos = linhasRota[0].getBounds();
         linhasRota.slice(1).forEach(function(linha) { todosPontos.extend(linha.getBounds()); });
         mapaElemento._ligfoodMap = mapa;
