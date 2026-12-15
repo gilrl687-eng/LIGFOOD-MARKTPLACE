@@ -1531,15 +1531,13 @@
       mapaEntregaAtivaIniciando = false;
     }
 
-    function iniciarGpsEntregaAtiva(botao) {
+    function iniciarGpsEntregaAtiva() {
       if (!navigator.geolocation) {
-        if (mapaEntregaAtivaStatusElemento) mapaEntregaAtivaStatusElemento.textContent = "Este navegador não oferece GPS. O mapa e o trajeto continuam disponíveis.";
+        if (mapaEntregaAtivaStatusElemento) mapaEntregaAtivaStatusElemento.textContent = "Este navegador não oferece GPS. O mapa e o trajeto continuam disponíveis; use o Google Maps para navegar.";
         return;
       }
       if (mapaEntregaAtivaWatchId !== null) return;
-      botao.disabled = true;
-      botao.textContent = "SOLICITANDO GPS...";
-      if (mapaEntregaAtivaStatusElemento) mapaEntregaAtivaStatusElemento.textContent = "Aguardando autorização do GPS neste celular...";
+      if (mapaEntregaAtivaStatusElemento) mapaEntregaAtivaStatusElemento.textContent = "Iniciando acompanhamento GPS automaticamente. Autorize a localização se o celular solicitar...";
       mapaEntregaAtivaWatchId = navigator.geolocation.watchPosition(function(posicao) {
         if (!mapaEntregaAtivaMapa) return;
         const lat = Number(posicao.coords.latitude);
@@ -1557,25 +1555,18 @@
         atualizarRotaGpsEntregaAtiva(lat, lon);
         const centro = mapaEntregaAtivaMapa.getCenter();
         const distancia = mapaEntregaAtivaMapa.distance(centro, [lat, lon]);
-        // Só centraliza no entregador antes de existir uma rota desenhada.
-        // Depois disso, mantém origem e destino visíveis no enquadramento da rota.
         if (distancia > 500 && !mapaEntregaAtivaRotaLinha) {
           mapaEntregaAtivaMapa.panTo([lat, lon], { animate: true });
         }
-        botao.textContent = "✓ GPS ATIVO";
-        botao.disabled = true;
       }, function(erro) {
         mapaEntregaAtivaWatchId = null;
-        botao.disabled = false;
-        botao.textContent = "TENTAR ATIVAR GPS";
         const mensagens = {
-          1: "Permissão de localização negada. Autorize a localização para este site nas configurações do navegador.",
-          2: "O celular não conseguiu localizar o GPS. Confira se a localização está ligada e tente novamente.",
-          3: "O GPS demorou para responder. Tente novamente."
+          1: "O navegador não autorizou a localização. Ative a permissão de localização do Chrome para o LIGFOOD.",
+          2: "Não foi possível obter a localização. Confira se o GPS do celular está ligado.",
+          3: "O GPS demorou para responder. Mantenha a tela aberta e tente novamente na próxima atualização."
         };
-        if (mapaEntregaAtivaStatusElemento) mapaEntregaAtivaStatusElemento.textContent = mensagens[erro.code] || "Não foi possível iniciar o GPS.";
+        if (mapaEntregaAtivaStatusElemento) mapaEntregaAtivaStatusElemento.textContent = (mensagens[erro.code] || "Não foi possível iniciar o GPS automaticamente.") + " O mapa e o botão do Google Maps continuam disponíveis.";
       }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
-      if (mapaEntregaAtivaStatusElemento) mapaEntregaAtivaStatusElemento.textContent = "GPS solicitado. Autorize a localização quando o celular perguntar.";
     }
 
     function mostrarInstrucaoEntregaAtiva(perna) {
@@ -1710,13 +1701,10 @@
         mapa.fitBounds(bounds, { padding: [28, 28] });
         statusElemento.textContent = "Trajeto carregado. " + Number(perna.summary.length).toFixed(1).replace(".", ",") + " km · " + formatarTempoRota(perna.summary.time) + ".";
         if (pedido.status === "out_for_delivery" && String(pedido.etapa_entrega || "") === "saiu_para_entrega") {
-          botaoGps.hidden = false;
-          botaoGps.disabled = false;
-          botaoGps.textContent = "ATIVAR ACOMPANHAMENTO GPS";
-          botaoGps.onclick = function() { iniciarGpsEntregaAtiva(botaoGps); };
+          statusElemento.textContent = "Trajeto carregado. Iniciando o acompanhamento GPS automaticamente...";
+          iniciarGpsEntregaAtiva();
         } else {
-          botaoGps.hidden = true;
-          statusElemento.textContent += " O GPS será liberado quando você confirmar a saída para entrega.";
+          statusElemento.textContent += " O acompanhamento GPS será iniciado automaticamente quando você confirmar a saída para entrega.";
         }
         setTimeout(function() { mapa.invalidateSize(true); }, 200);
       } catch (erro) {
@@ -2440,14 +2428,9 @@
           statusMapaAtivo.style.cssText = "font-size:12px;line-height:1.45;color:#52675a;margin-top:9px;";
           statusMapaAtivo.setAttribute("role", "status");
           statusMapaAtivo.textContent = "Preparando o mapa...";
-          const botaoGpsAtivo = document.createElement("button");
-          botaoGpsAtivo.type = "button";
-          botaoGpsAtivo.className = "botao-status";
-          botaoGpsAtivo.style.marginTop = "9px";
-          botaoGpsAtivo.hidden = true;
-          painelMapaAtivo.append(tituloMapaAtivo, instrucaoMapaAtivo, mapaAtivo, statusMapaAtivo, botaoGpsAtivo);
+          painelMapaAtivo.append(tituloMapaAtivo, instrucaoMapaAtivo, mapaAtivo, statusMapaAtivo);
           cartao.appendChild(painelMapaAtivo);
-          prepararMapaEntregaAtiva(pedido, mapaAtivo, statusMapaAtivo, botaoGpsAtivo);
+          prepararMapaEntregaAtiva(pedido, mapaAtivo, statusMapaAtivo, null);
 
           // Navegação externa: restaurante antes da saída; cliente depois da saída.
           if (pedido.endereco_entrega) {
