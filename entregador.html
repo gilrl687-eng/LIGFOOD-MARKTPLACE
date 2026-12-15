@@ -2498,9 +2498,27 @@
           statusMapaAtivo.style.cssText = "font-size:12px;line-height:1.45;color:#52675a;margin-top:9px;";
           statusMapaAtivo.setAttribute("role", "status");
           statusMapaAtivo.textContent = "Preparando o mapa...";
-          painelMapaAtivo.append(tituloMapaAtivo, instrucaoMapaAtivo, mapaAtivo, statusMapaAtivo);
+          const botaoAtivarGpsCliente = document.createElement("button");
+          botaoAtivarGpsCliente.type = "button";
+          botaoAtivarGpsCliente.className = "botao-status";
+          botaoAtivarGpsCliente.textContent = "📍 ATIVAR GPS E COMPARTILHAR COM O CLIENTE";
+          botaoAtivarGpsCliente.style.cssText = "width:100%;margin-top:10px;background:#168a45;color:white;";
+          botaoAtivarGpsCliente.addEventListener("click", function() {
+            botaoAtivarGpsCliente.disabled = true;
+            botaoAtivarGpsCliente.textContent = "AGUARDANDO SINAL DO GPS...";
+            iniciarGpsEntregaAtiva();
+            setTimeout(function() {
+              if (mapaEntregaAtivaWatchId === null) {
+                botaoAtivarGpsCliente.disabled = false;
+                botaoAtivarGpsCliente.textContent = "📍 TENTAR ATIVAR GPS NOVAMENTE";
+              } else {
+                botaoAtivarGpsCliente.textContent = "✓ GPS SOLICITADO — COMPARTILHANDO LOCALIZAÇÃO";
+              }
+            }, 1200);
+          });
+          painelMapaAtivo.append(tituloMapaAtivo, instrucaoMapaAtivo, mapaAtivo, statusMapaAtivo, botaoAtivarGpsCliente);
           cartao.appendChild(painelMapaAtivo);
-          prepararMapaEntregaAtiva(pedido, mapaAtivo, statusMapaAtivo, null);
+          prepararMapaEntregaAtiva(pedido, mapaAtivo, statusMapaAtivo, botaoAtivarGpsCliente);
 
           // Navegação externa: restaurante antes da saída; cliente depois da saída.
           if (pedido.endereco_entrega) {
