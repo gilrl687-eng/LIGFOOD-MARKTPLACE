@@ -3408,7 +3408,7 @@
         const respostaAtual = (item.resposta_master || "").trim();
         const respostaAnterior = respostasMasterOcorrenciasConhecidas.get(String(item.id));
         if (!primeiraConsultaRespostasMaster && respostaAtual && respostaAtual !== respostaAnterior) {
-          mostrarAvisoRespostaMasterLigfood("Ocorrência #" + item.id + ": " + respostaAtual);
+          mostrarAvisoRespostaMasterLigfood((item.pedido_id ? "Pedido #" + item.pedido_id + " · " : "") + "Ocorrência #" + item.id + ": " + respostaAtual);
         }
         respostasMasterOcorrenciasConhecidas.set(String(item.id), respostaAtual);
         const bloco = document.createElement("div");
