@@ -1496,6 +1496,11 @@
     let mapaEntregaAtivaElemento = null;
     let mapaEntregaAtivaStatusElemento = null;
     let mapaEntregaAtivaIniciando = false;
+    let mapaEntregaAtivaRotaLinha = null;
+    let mapaEntregaAtivaCliente = null;
+    let mapaEntregaAtivaUltimaOrigem = null;
+    let mapaEntregaAtivaUltimaRotaEm = 0;
+    let mapaEntregaAtivaRotaSolicitando = false;
 
     function pararGpsEntregaAtiva() {
       if (mapaEntregaAtivaWatchId !== null && navigator.geolocation) {
@@ -1504,6 +1509,11 @@
       mapaEntregaAtivaWatchId = null;
       mapaEntregaAtivaMarker = null;
       mapaEntregaAtivaStatusElemento = null;
+      mapaEntregaAtivaRotaLinha = null;
+      mapaEntregaAtivaCliente = null;
+      mapaEntregaAtivaUltimaOrigem = null;
+      mapaEntregaAtivaUltimaRotaEm = 0;
+      mapaEntregaAtivaRotaSolicitando = false;
     }
 
     function encerrarMapaEntregaAtiva() {
@@ -1542,6 +1552,7 @@
         if (mapaEntregaAtivaStatusElemento) {
           mapaEntregaAtivaStatusElemento.textContent = "GPS ativo neste aparelho · precisão aproximada de " + Math.round(posicao.coords.accuracy || 0) + " m · atualizado às " + new Date().toLocaleTimeString("pt-BR");
         }
+        atualizarRotaGpsEntregaAtiva(lat, lon);
         const centro = mapaEntregaAtivaMapa.getCenter();
         const distancia = mapaEntregaAtivaMapa.distance(centro, [lat, lon]);
         if (distancia > 500) mapaEntregaAtivaMapa.panTo([lat, lon], { animate: true });
@@ -1559,6 +1570,54 @@
         if (mapaEntregaAtivaStatusElemento) mapaEntregaAtivaStatusElemento.textContent = mensagens[erro.code] || "Não foi possível iniciar o GPS.";
       }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
       if (mapaEntregaAtivaStatusElemento) mapaEntregaAtivaStatusElemento.textContent = "GPS solicitado. Autorize a localização quando o celular perguntar.";
+    }
+
+    // Recalcula a rota no próprio aparelho: origem = GPS atual; destino = cliente.
+    // Limite de segurança: só consulta novamente após deslocamento relevante e intervalo mínimo.
+    async function atualizarRotaGpsEntregaAtiva(lat, lon) {
+      if (!mapaEntregaAtivaMapa || !mapaEntregaAtivaCliente || !mapaEntregaAtivaRotaLinha ||
+          mapaEntregaAtivaRotaSolicitando) return;
+      const origem = L.latLng(lat, lon);
+      const agora = Date.now();
+      if (mapaEntregaAtivaUltimaOrigem) {
+        const deslocamento = mapaEntregaAtivaMapa.distance(mapaEntregaAtivaUltimaOrigem, origem);
+        if (deslocamento < 250 || agora - mapaEntregaAtivaUltimaRotaEm < 30000) return;
+      }
+      mapaEntregaAtivaRotaSolicitando = true;
+      try {
+        const payload = {
+          locations: [
+            { lat: Number(lat), lon: Number(lon) },
+            { lat: mapaEntregaAtivaCliente.lat, lon: mapaEntregaAtivaCliente.lon }
+          ],
+          costing: "motorcycle",
+          costing_options: { motorcycle: { top_speed: 100, use_highways: 0.35, use_trails: 0 } },
+          units: "kilometers",
+          language: "pt-BR"
+        };
+        const resposta = await fetchComTimeoutRota(
+          "https://valhalla1.openstreetmap.de/route?json=" + encodeURIComponent(JSON.stringify(payload)),
+          { headers: { "Accept": "application/json" } }, 18000, "A atualização da rota"
+        );
+        if (!resposta.ok) throw new Error("Serviço de rotas indisponível.");
+        const resultado = await resposta.json();
+        const perna = resultado.trip && resultado.trip.legs && resultado.trip.legs[0];
+        if (!perna || !perna.shape) throw new Error("Não foi possível atualizar o caminho.");
+        if (!mapaEntregaAtivaMapa || !mapaEntregaAtivaRotaLinha) return;
+        mapaEntregaAtivaRotaLinha.setLatLngs(decodificarRotaValhalla(perna.shape));
+        mapaEntregaAtivaUltimaOrigem = origem;
+        mapaEntregaAtivaUltimaRotaEm = Date.now();
+        if (mapaEntregaAtivaStatusElemento) {
+          mapaEntregaAtivaStatusElemento.textContent = "GPS ativo · rota atualizada a partir da sua posição · " +
+            Number(perna.summary.length).toFixed(1).replace(".", ",") + " km até o cliente · " +
+            formatarTempoRota(perna.summary.time) + ".";
+        }
+      } catch (erro) {
+        console.warn("Não foi possível atualizar a rota em movimento:", erro);
+        // Mantém a última rota válida e o GPS ativo; uma próxima posição tentará novamente.
+      } finally {
+        mapaEntregaAtivaRotaSolicitando = false;
+      }
     }
 
     async function prepararMapaEntregaAtiva(pedido, elemento, statusElemento, botaoGps) {
@@ -1600,7 +1659,8 @@
         const resultado = await resposta.json();
         const perna = resultado.trip && resultado.trip.legs && resultado.trip.legs[0];
         if (!perna) throw new Error("Não foi possível traçar o trajeto desta entrega.");
-        L.polyline(decodificarRotaValhalla(perna.shape), { color: "#168a45", weight: 6 }).addTo(mapa);
+        mapaEntregaAtivaRotaLinha = L.polyline(decodificarRotaValhalla(perna.shape), { color: "#168a45", weight: 6 }).addTo(mapa);
+        mapaEntregaAtivaCliente = { lat: cliente.lat, lon: cliente.lon };
         L.marker([restaurante.lat, restaurante.lon]).addTo(mapa)
           .bindPopup("Restaurante")
           .bindTooltip("RESTAURANTE", { permanent: true, direction: "top", offset: [0, -12], className: "ligfood-ponto-mapa restaurante" });
