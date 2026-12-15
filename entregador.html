@@ -1765,7 +1765,7 @@
       // Usa somente rua, número, cidade e UF. Bairro e complemento nunca entram na busca.
       if (!rua && campos.length === 1) {
         const itens = bruto.split(",").map(function(parte) { return parte.trim(); }).filter(Boolean);
-        rua = (itens[0] || "").replace(/^(Rua|Avenida|Av\\.?|Travessa|Alameda|Estrada|Rodovia)\\s+/i, "").trim();
+        rua = (itens[0] || "").trim(); // Preserva o tipo do logradouro (Rua/Avenida), importante para a busca no OpenStreetMap.
         if (!numero && /^\\d+[A-Za-z]?$/.test(itens[1] || "")) numero = itens[1];
         const cidadesConhecidas = ["Guarulhos", "São Paulo", "Arujá", "Itaquaquecetuba", "Mairiporã", "Santa Isabel"];
         cidade = cidadesConhecidas.find(function(nome) {
