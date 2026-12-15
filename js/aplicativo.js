@@ -11650,6 +11650,146 @@ function iniciarNotificacoesPushLigfood() {
    INÍCIO
    ========================================================= */
 
+
+/* =========================================================
+   LIGFOOD — GESTÃO DE TAXAS POR BAIRRO (MASTER)
+   ========================================================= */
+let taxasBairroMasterLigfoodIniciado = false;
+
+async function carregarTaxasBairroMasterLigfood() {
+  const banco = obterBancoLigfood();
+  const lista = document.getElementById("ligfood-lista-taxas-bairro");
+  if (!banco || !lista) return;
+
+  lista.textContent = "Carregando bairros...";
+  const { data, error } = await banco
+    .from("ligfood_taxas_entrega_bairro")
+    .select("id,restaurante_id,bairro,taxa,valor_entregador,ativo")
+    .order("restaurante_id", { ascending: true })
+    .order("bairro", { ascending: true });
+
+  if (error) {
+    lista.textContent = "Não foi possível carregar: " + error.message;
+    return;
+  }
+  lista.innerHTML = "";
+  if (!data?.length) {
+    lista.textContent = "Nenhum bairro cadastrado.";
+    return;
+  }
+
+  data.forEach(registro => {
+    const linha = document.createElement("div");
+    linha.style.cssText = "display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:8px;align-items:center;padding:10px;border-bottom:1px solid #e4ece6;";
+    const info = document.createElement("div");
+    info.innerHTML = "<strong></strong><small style='display:block;color:#64756a'></small>";
+    info.querySelector("strong").textContent = registro.bairro;
+    info.querySelector("small").textContent = "Restaurante #" + registro.restaurante_id + (registro.ativo ? " · Ativo" : " · Inativo");
+    const cliente = document.createElement("div");
+    cliente.innerHTML = "<small style='display:block;color:#64756a'>Cliente paga</small><strong></strong>";
+    cliente.querySelector("strong").textContent = dinheiroLigfood(registro.taxa);
+    const entregador = document.createElement("div");
+    entregador.innerHTML = "<small style='display:block;color:#64756a'>Entregador recebe</small><strong></strong>";
+    entregador.querySelector("strong").textContent = registro.valor_entregador == null ? "Não configurado" : dinheiroLigfood(registro.valor_entregador);
+    const editar = document.createElement("button");
+    editar.type = "button";
+    editar.textContent = "Editar";
+    editar.style.cssText = "border:0;border-radius:9px;padding:10px 12px;background:#eaf5ed;color:#176b39;font-weight:800;";
+    editar.addEventListener("click", () => {
+      document.getElementById("ligfood-taxa-id").value = registro.id;
+      document.getElementById("ligfood-taxa-restaurante").value = registro.restaurante_id;
+      document.getElementById("ligfood-taxa-bairro").value = registro.bairro;
+      document.getElementById("ligfood-taxa-cliente").value = Number(registro.taxa).toFixed(2);
+      document.getElementById("ligfood-taxa-entregador").value = registro.valor_entregador == null ? "" : Number(registro.valor_entregador).toFixed(2);
+      document.getElementById("ligfood-taxa-ativo").checked = registro.ativo;
+      document.getElementById("ligfood-taxa-salvar").textContent = "Salvar alterações";
+      document.getElementById("ligfood-taxas-bairro").scrollIntoView({behavior:"smooth",block:"center"});
+    });
+    linha.append(info, cliente, entregador, editar);
+    lista.appendChild(linha);
+  });
+}
+
+function iniciarTaxasBairroMasterLigfood() {
+  if (taxasBairroMasterLigfoodIniciado) {
+    carregarTaxasBairroMasterLigfood();
+    return;
+  }
+  const painel = document.getElementById("master-painel");
+  if (!painel) return;
+  taxasBairroMasterLigfoodIniciado = true;
+
+  const secao = document.createElement("section");
+  secao.id = "ligfood-taxas-bairro";
+  secao.style.cssText = "margin:24px 0;padding:18px;border:1px solid #dce8df;border-radius:16px;background:#fff;";
+  secao.innerHTML = `
+    <h3>📍 Entrega por bairro</h3>
+    <p style="color:#52665a;line-height:1.5">Defina separadamente quanto o cliente paga e quanto o entregador recebe. O valor do entregador será gravado no pedido no momento da compra.</p>
+    <input type="hidden" id="ligfood-taxa-id">
+    <label style="display:block;margin:9px 0 4px;font-weight:700">ID do restaurante</label>
+    <input id="ligfood-taxa-restaurante" type="number" min="1" placeholder="Ex.: 11" style="width:100%;padding:12px;border:1px solid #ccd9cf;border-radius:9px">
+    <label style="display:block;margin:9px 0 4px;font-weight:700">Nome do bairro</label>
+    <input id="ligfood-taxa-bairro" type="text" placeholder="Ex.: Ponte Alta" style="width:100%;padding:12px;border:1px solid #ccd9cf;border-radius:9px">
+    <label style="display:block;margin:9px 0 4px;font-weight:700">Valor cobrado do cliente (R$)</label>
+    <input id="ligfood-taxa-cliente" type="number" min="0" step="0.01" placeholder="4.90" style="width:100%;padding:12px;border:1px solid #ccd9cf;border-radius:9px">
+    <label style="display:block;margin:9px 0 4px;font-weight:700">Valor pago ao entregador (R$)</label>
+    <input id="ligfood-taxa-entregador" type="number" min="0" step="0.01" placeholder="7.90" style="width:100%;padding:12px;border:1px solid #ccd9cf;border-radius:9px">
+    <label style="display:flex;align-items:center;gap:8px;margin:12px 0"><input id="ligfood-taxa-ativo" type="checkbox" checked> Bairro disponível para pedidos</label>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button id="ligfood-taxa-salvar" type="button" style="border:0;border-radius:10px;padding:13px 16px;background:#168a45;color:#fff;font-weight:850">Cadastrar bairro</button>
+      <button id="ligfood-taxa-limpar" type="button" style="border:1px solid #d5e2d8;border-radius:10px;padding:13px 16px;background:#fff;color:#365342;font-weight:800">Limpar</button>
+    </div>
+    <p id="ligfood-taxa-msg" role="status" style="font-size:13px"></p>
+    <h4>Bairros cadastrados</h4>
+    <div id="ligfood-lista-taxas-bairro"></div>
+  `;
+  painel.appendChild(secao);
+
+  const limpar = () => {
+    ["ligfood-taxa-id","ligfood-taxa-restaurante","ligfood-taxa-bairro","ligfood-taxa-cliente","ligfood-taxa-entregador"].forEach(id => document.getElementById(id).value = "");
+    document.getElementById("ligfood-taxa-ativo").checked = true;
+    document.getElementById("ligfood-taxa-salvar").textContent = "Cadastrar bairro";
+  };
+  document.getElementById("ligfood-taxa-limpar").addEventListener("click", limpar);
+  document.getElementById("ligfood-taxa-salvar").addEventListener("click", async () => {
+    const banco = obterBancoLigfood();
+    const id = document.getElementById("ligfood-taxa-id").value;
+    const restauranteId = Number(document.getElementById("ligfood-taxa-restaurante").value);
+    const bairro = document.getElementById("ligfood-taxa-bairro").value.trim();
+    const taxa = Number(document.getElementById("ligfood-taxa-cliente").value);
+    const valorEntregador = Number(document.getElementById("ligfood-taxa-entregador").value);
+    const ativo = document.getElementById("ligfood-taxa-ativo").checked;
+    const msg = document.getElementById("ligfood-taxa-msg");
+    if (!restauranteId || !bairro || !Number.isFinite(taxa) || taxa < 0 ||
+        document.getElementById("ligfood-taxa-entregador").value === "" ||
+        !Number.isFinite(valorEntregador) || valorEntregador < 0) {
+      msg.style.color = "#b42318";
+      msg.textContent = "Preencha restaurante, bairro e os dois valores com números válidos.";
+      return;
+    }
+    const registro = { restaurante_id:restauranteId, bairro, taxa, valor_entregador:valorEntregador, ativo };
+    const botao = document.getElementById("ligfood-taxa-salvar");
+    botao.disabled = true;
+    msg.textContent = "Salvando...";
+    try {
+      const resposta = id
+        ? await banco.from("ligfood_taxas_entrega_bairro").update(registro).eq("id",Number(id))
+        : await banco.from("ligfood_taxas_entrega_bairro").insert(registro);
+      if (resposta.error) throw resposta.error;
+      msg.style.color = "#168a45";
+      msg.textContent = "✓ Tarifa salva. Pedidos novos usarão os valores atualizados; pedidos antigos permanecem iguais.";
+      limpar();
+      await carregarTaxasBairroMasterLigfood();
+    } catch (erro) {
+      msg.style.color = "#b42318";
+      msg.textContent = erro.message || "Não foi possível salvar a tarifa.";
+    } finally {
+      botao.disabled = false;
+    }
+  });
+  carregarTaxasBairroMasterLigfood();
+}
+
 let painelMasterIniciadoLigfood = false;
 
 function iniciarPainelMasterLigfood() {
@@ -11668,6 +11808,8 @@ function iniciarPainelMasterLigfood() {
   painelMasterIniciadoLigfood = true;
 
   prepararMenuMasterLigfood();
+
+  iniciarTaxasBairroMasterLigfood();
 
   iniciarCadastroRestauranteLigfood();
 
