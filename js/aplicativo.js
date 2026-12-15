@@ -104,7 +104,7 @@ async function buscarTaxaEntregaBairroLigfood(restauranteId, bairro) {
 }
 
 async function calcularTarifaEntregaKmLigfood(restauranteId, enderecoId) {
-  const banco = obterBancoLigfood();
+  const banco = window.bancoClientesLigfood || obterBancoLigfood();
   if (!banco) throw new Error("Conexão com o sistema indisponível.");
   if (!restauranteId || !enderecoId) throw new Error("Selecione um endereço validado.");
 
