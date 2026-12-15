@@ -11726,8 +11726,10 @@ function iniciarTaxasBairroMasterLigfood() {
     <h3>📍 Entrega por bairro</h3>
     <p style="color:#52665a;line-height:1.5">Defina separadamente quanto o cliente paga e quanto o entregador recebe. O valor do entregador será gravado no pedido no momento da compra.</p>
     <input type="hidden" id="ligfood-taxa-id">
-    <label style="display:block;margin:9px 0 4px;font-weight:700">ID do restaurante</label>
-    <input id="ligfood-taxa-restaurante" type="number" min="1" placeholder="Ex.: 11" style="width:100%;padding:12px;border:1px solid #ccd9cf;border-radius:9px">
+    <label style="display:block;margin:9px 0 4px;font-weight:700">Restaurante</label>
+    <select id="ligfood-taxa-restaurante" style="width:100%;padding:12px;border:1px solid #ccd9cf;border-radius:9px;background:#fff">
+      <option value="">Carregando restaurantes...</option>
+    </select>
     <label style="display:block;margin:9px 0 4px;font-weight:700">Nome do bairro</label>
     <input id="ligfood-taxa-bairro" type="text" placeholder="Ex.: Ponte Alta" style="width:100%;padding:12px;border:1px solid #ccd9cf;border-radius:9px">
     <label style="display:block;margin:9px 0 4px;font-weight:700">Valor cobrado do cliente (R$)</label>
@@ -11744,6 +11746,24 @@ function iniciarTaxasBairroMasterLigfood() {
     <div id="ligfood-lista-taxas-bairro"></div>
   `;
   painel.appendChild(secao);
+
+  (async function carregarRestaurantesTaxasMaster() {
+    const select = document.getElementById("ligfood-taxa-restaurante");
+    const { data, error } = await obterBancoLigfood()
+      .from("restaurantes").select("id,nome").eq("ativo", true).is("arquivado_em", null).order("nome");
+    if (error) {
+      select.innerHTML = '<option value="">Não foi possível carregar</option>';
+      document.getElementById("ligfood-taxa-msg").textContent = error.message;
+      return;
+    }
+    select.innerHTML = '<option value="">Selecione o restaurante</option>';
+    (data || []).forEach(restaurante => {
+      const op = document.createElement("option");
+      op.value = restaurante.id;
+      op.textContent = restaurante.nome + " (#" + restaurante.id + ")";
+      select.appendChild(op);
+    });
+  })();
 
   const limpar = () => {
     ["ligfood-taxa-id","ligfood-taxa-restaurante","ligfood-taxa-bairro","ligfood-taxa-cliente","ligfood-taxa-entregador"].forEach(id => document.getElementById(id).value = "");
