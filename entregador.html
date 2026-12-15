@@ -2076,10 +2076,11 @@
         }
         adicionarMetrica("DISTÂNCIA DO PERCURSO", kmTotal.toFixed(1).replace(".", ",") + " km");
         adicionarMetrica("TEMPO ESTIMADO", formatarTempoRota(minTotal));
-        adicionarMetrica("TAXA DE ENTREGA COBRADA DO CLIENTE", formatarMoeda(pedido.taxa_entrega || 0), "#168a45");
+        adicionarMetrica("TAXA COBRADA DO CLIENTE", formatarMoeda(pedido.taxa_entrega || 0), "#667085");
+        adicionarMetrica("VALOR QUE VOCÊ RECEBE", formatarMoeda(pedido.valor_entregador || 0), "#168a45");
         const notaTaxa = document.createElement("div");
         notaTaxa.className = "rota-oferta-aviso";
-        notaTaxa.textContent = "A taxa exibida é a cobrada do cliente; não representa automaticamente o valor recebido pelo entregador.";
+        notaTaxa.textContent = "Seu pagamento é o valor definido pelo Master para esta faixa de distância; ele é independente da taxa cobrada do cliente.";
         metricas.appendChild(notaTaxa);
         if (avisoGps) {
           const notaGps = document.createElement("div");
