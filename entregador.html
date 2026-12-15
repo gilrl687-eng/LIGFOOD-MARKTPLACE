@@ -1501,6 +1501,7 @@
     let mapaEntregaAtivaUltimaOrigem = null;
     let mapaEntregaAtivaUltimaRotaEm = 0;
     let mapaEntregaAtivaRotaSolicitando = false;
+    let mapaEntregaAtivaInstrucaoElemento = null;
 
     function pararGpsEntregaAtiva() {
       if (mapaEntregaAtivaWatchId !== null && navigator.geolocation) {
@@ -1514,6 +1515,7 @@
       mapaEntregaAtivaUltimaOrigem = null;
       mapaEntregaAtivaUltimaRotaEm = 0;
       mapaEntregaAtivaRotaSolicitando = false;
+      mapaEntregaAtivaInstrucaoElemento = null;
     }
 
     function encerrarMapaEntregaAtiva() {
@@ -1576,6 +1578,22 @@
       if (mapaEntregaAtivaStatusElemento) mapaEntregaAtivaStatusElemento.textContent = "GPS solicitado. Autorize a localização quando o celular perguntar.";
     }
 
+    function mostrarInstrucaoEntregaAtiva(perna) {
+      if (!mapaEntregaAtivaInstrucaoElemento || !perna) return;
+      const manobras = Array.isArray(perna.maneuvers) ? perna.maneuvers : [];
+      const proxima = manobras[0];
+      if (!proxima) {
+        mapaEntregaAtivaInstrucaoElemento.textContent = "Siga pela rota verde até o cliente.";
+        return;
+      }
+      const metros = Math.max(0, Math.round(Number(proxima.length || 0) * 1000));
+      const distancia = metros >= 1000
+        ? (metros / 1000).toFixed(1).replace(".", ",") + " km"
+        : metros + " m";
+      mapaEntregaAtivaInstrucaoElemento.textContent =
+        (proxima.instruction || "Continue seguindo a rota verde") + " · próxima orientação em " + distancia + ".";
+    }
+
     // Recalcula a rota no próprio aparelho: origem = GPS atual; destino = cliente.
     // Limite de segurança: só consulta novamente após deslocamento relevante e intervalo mínimo.
     async function atualizarRotaGpsEntregaAtiva(lat, lon) {
@@ -1614,6 +1632,7 @@
         mapaEntregaAtivaMapa.fitBounds(mapaEntregaAtivaRotaLinha.getBounds(), { padding: [36, 36], maxZoom: 16, animate: true });
         mapaEntregaAtivaUltimaOrigem = origem;
         mapaEntregaAtivaUltimaRotaEm = Date.now();
+        mostrarInstrucaoEntregaAtiva(perna);
         if (mapaEntregaAtivaStatusElemento) {
           mapaEntregaAtivaStatusElemento.textContent = "GPS ativo · rota atualizada a partir da sua posição · " +
             Number(perna.summary.length).toFixed(1).replace(".", ",") + " km até o cliente · " +
@@ -1668,6 +1687,7 @@
         if (!perna) throw new Error("Não foi possível traçar o trajeto desta entrega.");
         mapaEntregaAtivaRotaLinha = L.polyline(decodificarRotaValhalla(perna.shape), { color: "#168a45", weight: 6 }).addTo(mapa);
         mapaEntregaAtivaCliente = { lat: cliente.lat, lon: cliente.lon };
+        mostrarInstrucaoEntregaAtiva(perna);
         L.marker([restaurante.lat, restaurante.lon]).addTo(mapa)
           .bindPopup("Restaurante")
           .bindTooltip("RESTAURANTE", { permanent: true, direction: "top", offset: [0, -12], className: "ligfood-ponto-mapa restaurante" });
@@ -2398,6 +2418,10 @@
           const tituloMapaAtivo = document.createElement("strong");
           tituloMapaAtivo.textContent = "🗺️ MAPA DA SUA ENTREGA";
           tituloMapaAtivo.style.cssText = "display:block;color:#145c31;font-size:13px;margin-bottom:8px;";
+          const instrucaoMapaAtivo = document.createElement("div");
+          instrucaoMapaAtivo.style.cssText = "margin:0 0 9px;padding:11px 12px;border-radius:10px;background:#e8f5eb;color:#145c31;font-size:13px;line-height:1.4;font-weight:800;";
+          instrucaoMapaAtivo.textContent = "Aguardando a primeira orientação do trajeto...";
+          mapaEntregaAtivaInstrucaoElemento = instrucaoMapaAtivo;
           const mapaAtivo = document.createElement("div");
           mapaAtivo.style.cssText = "width:100%;height:300px;min-height:260px;border-radius:10px;overflow:hidden;background:#e8efe8;";
           const statusMapaAtivo = document.createElement("div");
@@ -2409,7 +2433,7 @@
           botaoGpsAtivo.className = "botao-status";
           botaoGpsAtivo.style.marginTop = "9px";
           botaoGpsAtivo.hidden = true;
-          painelMapaAtivo.append(tituloMapaAtivo, mapaAtivo, statusMapaAtivo, botaoGpsAtivo);
+          painelMapaAtivo.append(tituloMapaAtivo, instrucaoMapaAtivo, mapaAtivo, statusMapaAtivo, botaoGpsAtivo);
           cartao.appendChild(painelMapaAtivo);
           prepararMapaEntregaAtiva(pedido, mapaAtivo, statusMapaAtivo, botaoGpsAtivo);
 
