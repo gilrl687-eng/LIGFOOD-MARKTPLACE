@@ -1732,7 +1732,7 @@
         const bounds = L.latLngBounds([[restaurante.lat, restaurante.lon], [cliente.lat, cliente.lon]]);
         mapa.fitBounds(bounds, { padding: [28, 28] });
         statusElemento.textContent = "Trajeto carregado. " + Number(perna.summary.length).toFixed(1).replace(".", ",") + " km · " + formatarTempoRota(perna.summary.time) + ".";
-        if (pedido.status === "out_for_delivery" && String(pedido.etapa_entrega || "") === "saiu_para_entrega") {
+        if (pedido.status === "out_for_delivery" && ["saiu_para_entrega", "chegou_cliente"].includes(String(pedido.etapa_entrega || ""))) {
           statusElemento.textContent = "Trajeto carregado. Iniciando o acompanhamento GPS automaticamente...";
           iniciarGpsEntregaAtiva();
         } else {
