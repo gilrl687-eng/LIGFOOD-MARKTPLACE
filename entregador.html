@@ -96,6 +96,14 @@
     .taxa-card strong{display:block;color:#168a45;font-size:19px;font-weight:950;margin-top:7px;overflow-wrap:anywhere}
     .taxa-entrega{font-size:12px;font-weight:850;color:#168a45;background:#eaf6ed;border-radius:9px;padding:8px 10px;margin-top:10px;display:inline-block}
     .historico-nota{font-size:12px;color:#718078;margin:-5px 0 14px;line-height:1.5}
+    .filtros-historico{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:12px 0}
+    .filtro-historico{border:1px solid #d8e4da;background:#fff;color:#365342;border-radius:10px;padding:10px 5px;font-size:11px;font-weight:850;min-width:0}
+    .filtro-historico.ativo{background:#174b35;color:#fff;border-color:#174b35}
+    .resumo-historico{display:grid;grid-template-columns:1.4fr 1fr;gap:9px;margin:0 0 15px}
+    .resumo-historico>div{background:#eaf6ed;border:1px solid #d5ead9;border-radius:12px;padding:12px;min-width:0}
+    .resumo-historico small{display:block;color:#52705b;font-size:9px;font-weight:850;letter-spacing:.3px}
+    .resumo-historico strong{display:block;color:#176b36;font-size:19px;font-weight:950;margin-top:6px;overflow-wrap:anywhere}
+    @media(max-width:390px){.filtros-historico{gap:5px}.filtro-historico{font-size:10px;padding:9px 3px}.resumo-historico strong{font-size:17px}}
     @media(max-width:390px){.resumo-taxas{gap:6px}.taxa-card{padding:11px 7px}.taxa-card strong{font-size:16px}.taxa-card span{font-size:9px}}
 
     .secao-cabecalho h2{font-size:19px;margin:0;color:#203b2b}
@@ -751,6 +759,16 @@
         <details class="painel-recolhivel">
           <summary><span>📚 Histórico de entregas</span><small>Consulte seus pedidos anteriores</small></summary>
           <p class="historico-nota">Consulte aqui os pedidos atribuídos a você, inclusive os já concluídos.</p>
+          <div class="filtros-historico" role="group" aria-label="Filtrar histórico por período">
+            <button type="button" class="filtro-historico ativo" data-historico-periodo="hoje" aria-pressed="true">Hoje</button>
+            <button type="button" class="filtro-historico" data-historico-periodo="7dias" aria-pressed="false">7 dias</button>
+            <button type="button" class="filtro-historico" data-historico-periodo="30dias" aria-pressed="false">30 dias</button>
+            <button type="button" class="filtro-historico" data-historico-periodo="todos" aria-pressed="false">Todo histórico</button>
+          </div>
+          <div class="resumo-historico" aria-live="polite">
+            <div><small>GANHO BRUTO NO PERÍODO</small><strong id="historico-ganho-bruto">R$ 0,00</strong></div>
+            <div><small>ENTREGAS CONCLUÍDAS</small><strong id="historico-qtd-concluidas">0</strong></div>
+          </div>
           <div id="lista-historico" class="lista-pedidos"></div>
         </details>
       </section>
@@ -1486,6 +1504,20 @@
     }
 
     let visualizacaoEntregas = "atual";
+    let filtroHistoricoAtual = "hoje";
+    function atualizarFiltroHistorico(periodo) {
+      filtroHistoricoAtual = periodo;
+      document.querySelectorAll("[data-historico-periodo]").forEach(botao => {
+        const ativo = botao.dataset.historicoPeriodo === periodo;
+        botao.classList.toggle("ativo", ativo);
+        botao.setAttribute("aria-pressed", ativo ? "true" : "false");
+      });
+      desenharPedidos();
+    }
+    document.querySelectorAll("[data-historico-periodo]").forEach(botao => {
+      botao.addEventListener("click", () => atualizarFiltroHistorico(botao.dataset.historicoPeriodo));
+    });
+
     function trocarVisualizacaoEntregas(modo) {
       visualizacaoEntregas = modo;
       el("pagina-atual").hidden = modo !== "atual";
@@ -1544,7 +1576,22 @@
         ? "Você não tem uma entrega em andamento."
         : "Você não tem entregas disponíveis. Quando o Master atribuir uma nova entrega, ela aparecerá aqui.");
       desenharListaPedidos("lista-concluidas-dia", concluidosHoje, "As entregas finalizadas hoje aparecerão aqui.");
-      desenharListaPedidos("lista-historico", pedidosAtuais, "Ainda não há entregas no seu histórico.");
+      const inicioHojeHistorico = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate());
+      const inicioFiltroHistorico = new Date(inicioHojeHistorico);
+      if (filtroHistoricoAtual === "7dias") inicioFiltroHistorico.setDate(inicioFiltroHistorico.getDate() - 6);
+      if (filtroHistoricoAtual === "30dias") inicioFiltroHistorico.setDate(inicioFiltroHistorico.getDate() - 29);
+      const pedidosFiltradosHistorico = pedidosAtuais.filter(p => {
+        if (filtroHistoricoAtual === "todos") return true;
+        const referencia = p.status === "delivered" ? (p.entregue_em || p.criado_em) : p.criado_em;
+        if (!referencia) return false;
+        const data = new Date(referencia);
+        return !Number.isNaN(data.getTime()) && data >= inicioFiltroHistorico && data < new Date(inicioHojeHistorico.getTime() + 86400000);
+      }).sort(ordenarMaisRecentes);
+      const concluidosNoPeriodo = pedidosFiltradosHistorico.filter(p => p.status === "delivered");
+      const ganhoBrutoPeriodo = concluidosNoPeriodo.reduce((soma, p) => soma + Number(p.valor_entregador || 0), 0);
+      el("historico-ganho-bruto").textContent = formatarMoeda(ganhoBrutoPeriodo);
+      el("historico-qtd-concluidas").textContent = String(concluidosNoPeriodo.length);
+      desenharListaPedidos("lista-historico", pedidosFiltradosHistorico, filtroHistoricoAtual === "hoje" ? "Não há pedidos registrados hoje." : "Não há pedidos neste período.");
     }
 
     // Pausa somente o redesenho da lista enquanto o mapa da rota estiver em uso.
