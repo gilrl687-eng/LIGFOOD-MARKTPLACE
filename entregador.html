@@ -1994,26 +1994,21 @@
         statusRota.textContent = "Localizando rua e número do cliente, sem bairro...";
         const cliente = await localizarEnderecoRota(dados.endereco_cliente);
 
-        // O GPS melhora o percurso, mas não é obrigatório para consultar a oferta.
-        // Se o entregador negar a permissão ou o sinal falhar, mostramos restaurante → cliente.
+        // A oferta só pode ser aceita depois de calcular a distância desde o GPS do entregador.
+        // Sem localização, não mostramos uma distância incompleta como se fosse o percurso total.
         let entregador = null;
         let avisoGps = "";
-        statusRota.textContent = "Endereços encontrados. Tentando localizar o entregador...";
+        statusRota.textContent = "Endereços encontrados. Solicitando sua localização GPS...";
         try {
           entregador = await obterLocalizacaoAtualEntregador();
         } catch (erroGps) {
-          avisoGps = "A localização do celular não foi liberada. O mapa mostrará o percurso do restaurante até o cliente.";
+          throw new Error("Para ver a distância desde onde você está, permita a localização GPS do celular e toque em TENTAR NOVAMENTE. " + (erroGps.message || ""));
         }
-        const pontosRota = entregador
-          ? [
-              { lat: entregador.lat, lon: entregador.lon },
-              { lat: restaurante.lat, lon: restaurante.lon },
-              { lat: cliente.lat, lon: cliente.lon }
-            ]
-          : [
-              { lat: restaurante.lat, lon: restaurante.lon },
-              { lat: cliente.lat, lon: cliente.lon }
-            ];
+        const pontosRota = [
+          { lat: entregador.lat, lon: entregador.lon },
+          { lat: restaurante.lat, lon: restaurante.lon },
+          { lat: cliente.lat, lon: cliente.lon }
+        ];
         if (entregador) {
           mapa.setView([entregador.lat, entregador.lon], 14);
           L.marker([entregador.lat, entregador.lon]).addTo(mapa)
@@ -2311,10 +2306,10 @@
         if (aceite === "pending") {
           const painelRota = document.createElement("section");
           painelRota.className = "rota-oferta";
-          painelRota.dataset.rotaPronta = "true";
+          painelRota.dataset.rotaPronta = "false";
           painelRota.style.cssText = "padding:14px;border:1px solid #dce9de;border-radius:14px;background:#f8fcf8;";
           const tituloOferta = document.createElement("strong");
-          tituloOferta.textContent = "NOVA ENTREGA DISPONÍVEL";
+          tituloOferta.textContent = "NOVA ENTREGA — VEJA A ROTA ANTES DE DECIDIR";
           tituloOferta.style.cssText = "display:block;color:#173b29;font-size:14px;margin-bottom:10px;";
           const valorOferta = document.createElement("div");
           valorOferta.style.cssText = "padding:12px;border-radius:11px;background:#e8f6ec;color:#126b37;font-size:20px;font-weight:950;";
@@ -2325,11 +2320,33 @@
           const avisoBairroOferta = document.createElement("div");
           avisoBairroOferta.style.cssText = "margin-top:8px;color:#52665a;font-size:12px;";
           const trechoBairro = String(pedido.endereco_entrega || "").match(/Bairro:\\s*([^|]+)/i);
-          avisoBairroOferta.textContent = "Bairro: " + (trechoBairro ? trechoBairro[1].trim() : "ver endereço após aceitar");
-          const avisoRotaOferta = document.createElement("div");
-          avisoRotaOferta.style.cssText = "margin-top:9px;color:#64756a;font-size:11px;line-height:1.45;";
-          avisoRotaOferta.textContent = "O valor é fixo para este bairro. A rota detalhada não é necessária para aceitar esta oferta.";
-          painelRota.append(tituloOferta, valorOferta, taxaClienteOferta, avisoBairroOferta, avisoRotaOferta);
+          avisoBairroOferta.textContent = "Destino: " + (trechoBairro ? trechoBairro[1].trim() : "endereço do cliente");
+          const statusRotaOferta = document.createElement("div");
+          statusRotaOferta.className = "rota-oferta-status";
+          statusRotaOferta.setAttribute("role", "status");
+          statusRotaOferta.textContent = "Preparando mapa e distância desde sua localização...";
+          const metricasRotaOferta = document.createElement("div");
+          metricasRotaOferta.className = "rota-oferta-metricas";
+          metricasRotaOferta.hidden = true;
+          const mapaRotaOferta = document.createElement("div");
+          mapaRotaOferta.className = "rota-oferta-mapa";
+          mapaRotaOferta.hidden = true;
+          const mapaFallbackOferta = document.createElement("iframe");
+          mapaFallbackOferta.title = "Mapa de localização da entrega";
+          mapaFallbackOferta.loading = "lazy";
+          mapaFallbackOferta.style.cssText = "display:none;width:100%;height:250px;border:0;border-radius:12px;margin-top:10px;";
+          const botaoCalcularRota = document.createElement("button");
+          botaoCalcularRota.type = "button";
+          botaoCalcularRota.className = "rota-oferta-botao";
+          botaoCalcularRota.textContent = "CALCULANDO MAPA E DISTÂNCIA...";
+          botaoCalcularRota.addEventListener("click", function() {
+            painelRota.dataset.rotaPronta = "false";
+            calcularRotaOfertaEntregador(pedido, painelRota, botaoCalcularRota);
+          });
+          painelRota._ligfoodMapaElemento = mapaRotaOferta;
+          painelRota._ligfoodMapaFallback = mapaFallbackOferta;
+          painelRota.append(tituloOferta, valorOferta, taxaClienteOferta, avisoBairroOferta,
+            statusRotaOferta, metricasRotaOferta, mapaRotaOferta, mapaFallbackOferta, botaoCalcularRota);
           cartao.insertBefore(painelRota, cartao.firstChild);
 
           const acoesAceite = document.createElement("div");
@@ -2337,7 +2354,8 @@
           const botaoAceitar = document.createElement("button");
           botaoAceitar.type = "button";
           botaoAceitar.className = "botao-aceite";
-          botaoAceitar.textContent = "ACEITAR ENTREGA";
+          botaoAceitar.textContent = "AGUARDE O MAPA E A DISTÂNCIA";
+          botaoAceitar.disabled = true;
           botaoAceitar.addEventListener("click", function() {
             responderEntregaEntregador(pedido.id, true, botaoAceitar);
           });
@@ -2353,8 +2371,10 @@
 
           const ajuda = document.createElement("p");
           ajuda.className = "ajuda-aceite";
-          ajuda.textContent = "CANCELAR significa recusar esta entrega. O pedido do cliente não será cancelado.";
+          ajuda.textContent = "Você só poderá aceitar depois que o mapa e a distância desde sua localização forem calculados. Recusar não cancela o pedido do cliente.";
           cartao.appendChild(ajuda);
+          // Calcula automaticamente a rota antes de liberar o botão ACEITAR.
+          calcularRotaOfertaEntregador(pedido, painelRota, botaoCalcularRota);
         } else if (aceite === "accepted") {
           const respostaAceite = document.createElement("div");
           respostaAceite.className = "resposta-entrega";
