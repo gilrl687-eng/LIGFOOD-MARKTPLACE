@@ -1369,11 +1369,8 @@
        ===================================================== */
     async function carregarPedidos() {
       if (!entregadorAtual) return;
-      const resposta = await bancoEntregador
-        .from("pedidos")
-        .select("*")
-        .eq("entregador_id", entregadorAtual.id)
-        .order("criado_em", { ascending: false });
+      // O banco oculta dados pessoais do cliente até o entregador confirmar a saída.
+      const resposta = await bancoEntregador.rpc("ligfood_listar_pedidos_entregador");
 
       if (resposta.error) {
         console.error("Erro ao buscar pedidos do entregador:", resposta.error);
