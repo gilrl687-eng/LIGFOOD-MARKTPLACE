@@ -1744,21 +1744,35 @@
       const partes = String(valor || "").split("|").map(function(parte) { return parte.trim(); }).filter(Boolean);
       let rua = "";
       let numero = "";
+      let cidade = "";
+      let estado = "SP";
       partes.forEach(function(parte) {
-        if (/^Rua:\s*/i.test(parte)) rua = parte.replace(/^Rua:\s*/i, "").trim();
-        else if (/^N[ºo°.]?\s*/i.test(parte)) numero = parte.replace(/^N[ºo°.]?\s*/i, "").trim();
+        if (/^(Rua|Avenida|Av\.?|Travessa|Alameda|Estrada|Rodovia):\s*/i.test(parte)) {
+          rua = parte.replace(/^(Rua|Avenida|Av\.?|Travessa|Alameda|Estrada|Rodovia):\s*/i, "").trim();
+        } else if (/^N[ºo°.]?\s*/i.test(parte)) {
+          numero = parte.replace(/^N[ºo°.]?\s*/i, "").trim();
+        } else if (/^(Cidade|Munic[ií]pio):\s*/i.test(parte)) {
+          cidade = parte.replace(/^(Cidade|Munic[ií]pio):\s*/i, "").trim();
+        } else if (/^(Estado|UF):\s*/i.test(parte)) {
+          estado = parte.replace(/^(Estado|UF):\s*/i, "").trim() || "SP";
+        }
+        // Bairro e complemento são deliberadamente ignorados na busca do mapa.
       });
-      // Compatibilidade com endereços antigos: extrai rua e número sem usar bairro/complemento.
+      // Compatibilidade com endereços antigos: extrai rua e número, sem incluir bairro.
       if (!rua) {
-        const primeiro = String(valor || "").split("|")[0].trim();
-        rua = primeiro.replace(/^Rua:\s*/i, "").replace(/,\s*\d+[A-Za-z]?\s*$/, "").trim();
+        const primeiro = partes.find(function(parte) {
+          return !/^(Bairro|Complemento|Cidade|Munic[ií]pio|Estado|UF):/i.test(parte) &&
+            !/^N[ºo°.]?\s*/i.test(parte);
+        }) || "";
+        rua = primeiro.replace(/^(Rua|Avenida|Av\.?|Travessa|Alameda|Estrada|Rodovia):\s*/i, "")
+          .replace(/,\s*\d+[A-Za-z]?\s*$/, "").trim();
       }
       if (!numero) {
         const achado = String(valor || "").match(/(?:N[ºo°.]?\s*|,\s*)(\d+[A-Za-z]?)(?=\s*(?:\||,|$))/i);
         if (achado) numero = achado[1];
       }
-      // Bairro e complemento ficam no cadastro e no cálculo da taxa; nunca são enviados ao mapa.
-      return [rua, numero, "Guarulhos", "SP", "Brasil"].filter(Boolean).join(", ");
+      // Se o cadastro antigo não tiver cidade identificada, usa Guarulhos como padrão do projeto.
+      return [rua, numero, cidade || "Guarulhos", estado, "Brasil"].filter(Boolean).join(", ");
     }
 
     // Limita o tempo das consultas para o mapa não ficar preso indefinidamente.
