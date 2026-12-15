@@ -11811,6 +11811,166 @@ function iniciarTaxasBairroMasterLigfood() {
   carregarTaxasBairroMasterLigfood();
 }
 
+
+let eventosCentralOcorrenciasMasterLigfood = false;
+
+function rotuloTipoOcorrenciaMasterLigfood(tipo) {
+  const tipos = {
+    cliente_nao_atende: "Cliente não atende",
+    endereco_incorreto: "Endereço incorreto",
+    restaurante_atrasado: "Restaurante atrasado",
+    problema_pedido: "Problema com o pedido",
+    problema_veiculo: "Problema com o veículo",
+    acidente_emergencia: "Acidente / emergência",
+    outro: "Outro problema"
+  };
+  return tipos[tipo] || "Ocorrência";
+}
+
+function rotuloStatusOcorrenciaMasterLigfood(status) {
+  const estados = {
+    aberta: "Aberta",
+    em_analise: "Em análise",
+    resolvida: "Resolvida",
+    cancelada: "Cancelada"
+  };
+  return estados[status] || status || "—";
+}
+
+async function carregarOcorrenciasMasterLigfood() {
+  const banco = obterBancoLigfood();
+  const lista = document.getElementById("master-ocorrencias-lista");
+  const mensagem = document.getElementById("master-ocorrencias-mensagem");
+  if (!banco || !lista) return;
+
+  lista.textContent = "Carregando ocorrências...";
+  if (mensagem) mensagem.textContent = "";
+
+  try {
+    const { data, error } = await banco
+      .from("ocorrencias_entregador")
+      .select("id,entregador_id,pedido_id,tipo,descricao,status,resposta_master,criado_em,atualizado_em")
+      .order("criado_em", { ascending: false })
+      .limit(100);
+
+    if (error) throw error;
+    lista.replaceChildren();
+
+    if (!data || !data.length) {
+      const vazio = document.createElement("p");
+      vazio.textContent = "Ainda não há ocorrências registradas.";
+      lista.appendChild(vazio);
+      return;
+    }
+
+    data.forEach(ocorrencia => {
+      const cartao = document.createElement("article");
+      cartao.style.cssText = "margin:12px 0;padding:15px;border:1px solid #dce8df;border-radius:12px;background:#fff;";
+      
+      const titulo = document.createElement("h4");
+      titulo.style.cssText = "margin:0 0 8px;color:#176b39;";
+      titulo.textContent = rotuloTipoOcorrenciaMasterLigfood(ocorrencia.tipo) + " • #" + ocorrencia.id;
+      
+      const meta = document.createElement("p");
+      meta.style.cssText = "margin:4px 0;color:#52645a;font-size:13px;";
+      const dataCriacao = ocorrencia.criado_em ? new Date(ocorrencia.criado_em).toLocaleString("pt-BR") : "Data não informada";
+      meta.textContent = "Entregador ID: " + ocorrencia.entregador_id +
+        (ocorrencia.pedido_id ? " • Pedido #" + ocorrencia.pedido_id : " • Sem pedido relacionado") +
+        " • " + dataCriacao;
+
+      const descricao = document.createElement("p");
+      descricao.style.cssText = "margin:10px 0;white-space:pre-wrap;overflow-wrap:anywhere;";
+      descricao.textContent = ocorrencia.descricao || "";
+
+      const statusLabel = document.createElement("label");
+      statusLabel.textContent = "Status da ocorrência";
+      statusLabel.style.cssText = "display:block;margin:10px 0 5px;font-weight:700;";
+      
+      const status = document.createElement("select");
+      status.style.cssText = "width:100%;max-width:360px;padding:10px;border:1px solid #cbd8ce;border-radius:8px;";
+      [
+        ["aberta","Aberta"],
+        ["em_analise","Em análise"],
+        ["resolvida","Resolvida"],
+        ["cancelada","Cancelada"]
+      ].forEach(([valor,texto]) => {
+        const opcao = document.createElement("option");
+        opcao.value = valor;
+        opcao.textContent = texto;
+        status.appendChild(opcao);
+      });
+      status.value = ocorrencia.status || "aberta";
+
+      const respostaLabel = document.createElement("label");
+      respostaLabel.textContent = "Resposta ao entregador";
+      respostaLabel.style.cssText = "display:block;margin:12px 0 5px;font-weight:700;";
+      
+      const resposta = document.createElement("textarea");
+      resposta.rows = 3;
+      resposta.maxLength = 1200;
+      resposta.placeholder = "Escreva uma orientação ou resposta para o entregador...";
+      resposta.value = ocorrencia.resposta_master || "";
+      resposta.style.cssText = "display:block;box-sizing:border-box;width:100%;padding:10px;border:1px solid #cbd8ce;border-radius:8px;resize:vertical;";
+
+      const botao = document.createElement("button");
+      botao.type = "button";
+      botao.textContent = "Salvar atendimento";
+      botao.style.cssText = "margin-top:10px;padding:11px 16px;border:0;border-radius:8px;background:#168a45;color:#fff;font-weight:700;";
+      const retorno = document.createElement("p");
+      retorno.setAttribute("role","status");
+      retorno.style.cssText = "margin:8px 0 0;font-size:13px;";
+
+      botao.addEventListener("click", async () => {
+        botao.disabled = true;
+        botao.textContent = "Salvando...";
+        retorno.textContent = "";
+        try {
+          const novoStatus = status.value;
+          const textoResposta = resposta.value.trim();
+          const atualizacao = {
+            status: novoStatus,
+            resposta_master: textoResposta || null,
+            atualizado_em: new Date().toISOString(),
+            resolvido_em: novoStatus === "resolvida" ? new Date().toISOString() : null
+          };
+          const { error: erroAtualizacao } = await banco
+            .from("ocorrencias_entregador")
+            .update(atualizacao)
+            .eq("id", ocorrencia.id);
+          if (erroAtualizacao) throw erroAtualizacao;
+          retorno.style.color = "#168a45";
+          retorno.textContent = "✓ Atendimento salvo.";
+          ocorrencia.status = novoStatus;
+          ocorrencia.resposta_master = textoResposta;
+        } catch (erro) {
+          console.error("Erro ao atualizar ocorrência:", erro);
+          retorno.style.color = "#b42318";
+          retorno.textContent = erro.message || "Não foi possível salvar o atendimento.";
+        } finally {
+          botao.disabled = false;
+          botao.textContent = "Salvar atendimento";
+        }
+      });
+
+      cartao.append(titulo, meta, descricao, statusLabel, status, respostaLabel, resposta, botao, retorno);
+      lista.appendChild(cartao);
+    });
+  } catch (erro) {
+    console.error("Erro ao carregar ocorrências Master:", erro);
+    lista.textContent = "Não foi possível carregar as ocorrências. Confira sua conexão e tente atualizar.";
+    if (mensagem) mensagem.textContent = erro.message || "Acesso às ocorrências indisponível.";
+  }
+}
+
+function iniciarCentralOcorrenciasMasterLigfood() {
+  const botao = document.getElementById("master-ocorrencias-atualizar");
+  if (botao && !eventosCentralOcorrenciasMasterLigfood) {
+    eventosCentralOcorrenciasMasterLigfood = true;
+    botao.addEventListener("click", carregarOcorrenciasMasterLigfood);
+  }
+  carregarOcorrenciasMasterLigfood();
+}
+
 let painelMasterIniciadoLigfood = false;
 
 function iniciarPainelMasterLigfood() {
@@ -11837,6 +11997,8 @@ function iniciarPainelMasterLigfood() {
   iniciarBotaoTesteSomLigfood();
 
   iniciarNotificacoesPushLigfood();
+
+  iniciarCentralOcorrenciasMasterLigfood();
 
   iniciarAtualizacaoPedidosLigfood();
 
