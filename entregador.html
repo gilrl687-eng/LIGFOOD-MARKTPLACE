@@ -1585,11 +1585,7 @@
           mapaEntregaAtivaStatusElemento.textContent = "GPS ativo neste aparelho · precisão aproximada de " + Math.round(posicao.coords.accuracy || 0) + " m · atualizado às " + new Date().toLocaleTimeString("pt-BR");
         }
         atualizarRotaGpsEntregaAtiva(lat, lon);
-        const centro = mapaEntregaAtivaMapa.getCenter();
-        const distancia = mapaEntregaAtivaMapa.distance(centro, [lat, lon]);
-        if (distancia > 500 && !mapaEntregaAtivaRotaLinha) {
-          mapaEntregaAtivaMapa.panTo([lat, lon], { animate: true });
-        }
+        // A posição da moto é atualizada sem mover automaticamente o mapa.
       }, function(erro) {
         mapaEntregaAtivaWatchId = null;
         const mensagens = {
@@ -1661,7 +1657,7 @@
         mapaEntregaAtivaRotaLinha.setLatLngs(decodificarRotaValhalla(perna.shape));
         mapaEntregaAtivaRotaLinha.setStyle({ color: "#168a45", weight: 7, opacity: 0.95 });
         mapaEntregaAtivaRotaLinha.bringToFront();
-        mapaEntregaAtivaMapa.fitBounds(mapaEntregaAtivaRotaLinha.getBounds(), { padding: [36, 36], maxZoom: 16, animate: true });
+        // A atualização da rota não deve mover o mapa nem alterar o zoom escolhido pelo entregador.
         mapaEntregaAtivaUltimaOrigem = origem;
         mapaEntregaAtivaUltimaRotaEm = Date.now();
         mostrarInstrucaoEntregaAtiva(perna);
@@ -1691,7 +1687,7 @@
       mapaEntregaAtivaStatusElemento = statusElemento;
       try {
         if (!window.L || typeof L.map !== "function") throw new Error("A biblioteca do mapa não carregou. Atualize a página com internet.");
-        const mapa = L.map(elemento, { zoomControl: true }).setView([-23.45, -46.53], 13);
+        const mapa = L.map(elemento, { zoomControl: true, zoomSnap: 1, zoomDelta: 1 }).setView([-23.45, -46.53], 13);
         mapaEntregaAtivaMapa = mapa;
         L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
           maxZoom: 19, attribution: "© OpenStreetMap contributors"
@@ -2494,6 +2490,17 @@
           mapaEntregaAtivaInstrucaoElemento = instrucaoMapaAtivo;
           const mapaAtivo = document.createElement("div");
           mapaAtivo.style.cssText = "width:100%;height:300px;min-height:260px;border-radius:10px;overflow:hidden;background:#e8efe8;";
+          const botaoCentralizarMapa = document.createElement("button");
+          botaoCentralizarMapa.type = "button";
+          botaoCentralizarMapa.textContent = "🎯 CENTRALIZAR NA MINHA MOTO";
+          botaoCentralizarMapa.style.cssText = "width:100%;margin-top:9px;padding:12px;border:1px solid #168a45;border-radius:10px;background:#eaf6ed;color:#145c31;font-size:12px;font-weight:900;";
+          botaoCentralizarMapa.addEventListener("click", function() {
+            if (!mapaEntregaAtivaMapa || !mapaEntregaAtivaMarker) {
+              statusMapaAtivo.textContent = "Aguardando a primeira localização do GPS para centralizar na moto.";
+              return;
+            }
+            mapaEntregaAtivaMapa.setView(mapaEntregaAtivaMarker.getLatLng(), 16, { animate: true });
+          });
           const statusMapaAtivo = document.createElement("div");
           statusMapaAtivo.style.cssText = "font-size:12px;line-height:1.45;color:#52675a;margin-top:9px;";
           statusMapaAtivo.setAttribute("role", "status");
@@ -2516,7 +2523,7 @@
               }
             }, 1200);
           });
-          painelMapaAtivo.append(tituloMapaAtivo, instrucaoMapaAtivo, mapaAtivo, statusMapaAtivo, botaoAtivarGpsCliente);
+          painelMapaAtivo.append(tituloMapaAtivo, instrucaoMapaAtivo, mapaAtivo, botaoCentralizarMapa, statusMapaAtivo, botaoAtivarGpsCliente);
           cartao.appendChild(painelMapaAtivo);
           prepararMapaEntregaAtiva(pedido, mapaAtivo, statusMapaAtivo, botaoAtivarGpsCliente);
 
