@@ -664,12 +664,24 @@
         <p id="estado-push-entregador" style="margin:9px 0 0;color:#53645a;line-height:1.5;font-size:.82rem">Ative para receber avisos de novas entregas mesmo quando não estiver com esta página aberta.</p>
       </section>
 
-      <!-- Elementos internos mantidos para atualização dos indicadores pelo JavaScript, sem exibição na tela. -->
-      <div hidden aria-hidden="true">
-        <span id="total-pedidos">0</span>
-        <span id="entregues-hoje">0</span>
-        <span id="em-andamento">0</span>
-      </div>
+      <!-- RESUMO INICIAL — usa os mesmos identificadores atualizados pelo JavaScript existente. -->
+      <section class="grade-indicadores" aria-label="Resumo das entregas">
+        <article class="indicador">
+          <div class="indicador-topo"><span>Meus pedidos</span><span class="indicador-icone">📦</span></div>
+          <div class="indicador-numero" id="total-pedidos">0</div>
+          <div class="indicador-legenda">Pedidos atribuídos</div>
+        </article>
+        <article class="indicador">
+          <div class="indicador-topo"><span>Concluídas hoje</span><span class="indicador-icone">✅</span></div>
+          <div class="indicador-numero" id="entregues-hoje">0</div>
+          <div class="indicador-legenda">Entregas finalizadas</div>
+        </article>
+        <article class="indicador">
+          <div class="indicador-topo"><span>Em andamento</span><span class="indicador-icone">🛵</span></div>
+          <div class="indicador-numero" id="em-andamento">0</div>
+          <div class="indicador-legenda">Entregas ativas</div>
+        </article>
+      </section>
 
 <nav class="navegacao-entregas" aria-label="Visualização das entregas">
         <button id="aba-atual" class="aba-entregas ativa" type="button">🛵 EM ANDAMENTO</button>
