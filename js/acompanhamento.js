@@ -10,6 +10,10 @@
   const CHAVE_PUBLICA = "sb_publishable_uGmrlDRP7Ls6fuhobe0NZQ_os7NWSE2";
   let banco = null;
   let intervalo = null;
+  let intervaloLocalizacao = null;
+  let mapaAcompanhamentoCliente = null;
+  let marcadorEntregadorCliente = null;
+  let pedidoRastreadoCliente = null;
 
   const el = id => document.getElementById(id);
   function dinheiro(valor) {
@@ -65,6 +69,7 @@
   }
 
   function mostrarSessao(usuario) {
+    if (!usuario) pararAcompanhamentoMapaCliente();
     el("acesso").hidden = !!usuario;
     el("conta").hidden = !usuario;
     el("email-atual").textContent = usuario?.email || "";
@@ -74,6 +79,88 @@
       el("lista").textContent = "Entre na sua conta para consultar seus pedidos.";
       if (intervalo) clearInterval(intervalo);
       intervalo = null;
+    }
+  }
+
+  function pararAcompanhamentoMapaCliente() {
+    if (intervaloLocalizacao) clearInterval(intervaloLocalizacao);
+    intervaloLocalizacao = null;
+    pedidoRastreadoCliente = null;
+    const secao = el("painel-mapa-entregador");
+    if (secao) secao.hidden = true;
+    if (mapaAcompanhamentoCliente) {
+      try { mapaAcompanhamentoCliente.remove(); } catch (_) {}
+    }
+    mapaAcompanhamentoCliente = null;
+    marcadorEntregadorCliente = null;
+  }
+
+  async function atualizarLocalizacaoEntregadorCliente() {
+    if (!pedidoRastreadoCliente) return;
+    const statusGps = el("status-mapa-entregador");
+    try {
+      const { data, error } = await iniciarBanco()
+        .from("localizacoes_entregadores")
+        .select("latitude,longitude,precisao_metros,online,atualizado_em")
+        .eq("entregador_id", pedidoRastreadoCliente.entregador_id)
+        .maybeSingle();
+      if (error) throw error;
+      if (!data || !data.online) {
+        statusGps.textContent = "Aguardando o sinal GPS do entregador...";
+        return;
+      }
+      const latitude = Number(data.latitude);
+      const longitude = Number(data.longitude);
+      if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+        statusGps.textContent = "Aguardando uma localização válida...";
+        return;
+      }
+      const atualizado = new Date(data.atualizado_em);
+      const segundos = Math.max(0, Math.round((Date.now() - atualizado.getTime()) / 1000));
+      statusGps.textContent = segundos > 45
+        ? "Última posição recebida há " + Math.floor(segundos / 60) + " min. Aguardando atualização do GPS."
+        : "● Entregador localizado · atualizado há " + segundos + " s · precisão aproximada " + Math.round(Number(data.precisao_metros || 0)) + " m";
+      const ponto = [latitude, longitude];
+      if (!mapaAcompanhamentoCliente) {
+        mapaAcompanhamentoCliente = L.map("mapa-entregador-cliente", { zoomControl: true }).setView(ponto, 16);
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          maxZoom: 19,
+          attribution: "&copy; OpenStreetMap"
+        }).addTo(mapaAcompanhamentoCliente);
+      }
+      if (!marcadorEntregadorCliente) {
+        marcadorEntregadorCliente = L.marker(ponto).addTo(mapaAcompanhamentoCliente)
+          .bindPopup("🛵 Seu entregador");
+      } else {
+        marcadorEntregadorCliente.setLatLng(ponto);
+      }
+      mapaAcompanhamentoCliente.panTo(ponto, { animate: true });
+      setTimeout(() => mapaAcompanhamentoCliente && mapaAcompanhamentoCliente.invalidateSize(), 100);
+    } catch (erro) {
+      console.warn("LIGFOOD: erro ao consultar GPS do entregador:", erro);
+      statusGps.textContent = "Não foi possível atualizar o mapa agora. Tentaremos novamente.";
+    }
+  }
+
+  function iniciarAcompanhamentoMapaCliente(pedidos) {
+    const ativo = (pedidos || []).find(p =>
+      p.status === "out_for_delivery" &&
+      p.etapa_entrega === "saiu_para_entrega" &&
+      p.entregador_id != null
+    );
+    if (!ativo) {
+      pararAcompanhamentoMapaCliente();
+      return;
+    }
+    const secao = el("painel-mapa-entregador");
+    secao.hidden = false;
+    if (!pedidoRastreadoCliente || pedidoRastreadoCliente.id !== String(ativo.id)) {
+      pararAcompanhamentoMapaCliente();
+      pedidoRastreadoCliente = { id: String(ativo.id), entregador_id: ativo.entregador_id };
+      secao.hidden = false;
+      el("status-mapa-entregador").textContent = "Conectando ao GPS do entregador...";
+      atualizarLocalizacaoEntregadorCliente();
+      intervaloLocalizacao = setInterval(atualizarLocalizacaoEntregadorCliente, 5000);
     }
   }
 
@@ -288,6 +375,7 @@
       } else {
         pedidos.forEach(p => lista.appendChild(montarPedido(p)));
       }
+      iniciarAcompanhamentoMapaCliente(pedidos);
       mensagem(pedidos.length
         ? pedidos.length + " pedido(s) encontrado(s). Atualização automática a cada 15 segundos."
         : "Consulta concluída. Nenhum pedido encontrado nesta conta.");
