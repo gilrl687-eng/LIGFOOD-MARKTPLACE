@@ -129,7 +129,13 @@
         }).addTo(mapaAcompanhamentoCliente);
       }
       if (!marcadorEntregadorCliente) {
-        marcadorEntregadorCliente = L.marker(ponto).addTo(mapaAcompanhamentoCliente)
+        const iconeEntregador = L.divIcon({
+          className: "ligfood-icone-entregador",
+          html: '<div style="width:42px;height:42px;display:flex;align-items:center;justify-content:center;background:#168a45;border:3px solid #fff;border-radius:50%;box-shadow:0 2px 8px #0005;font-size:23px;">🛵</div>',
+          iconSize: [42, 42],
+          iconAnchor: [21, 21]
+        });
+        marcadorEntregadorCliente = L.marker(ponto, { icon: iconeEntregador }).addTo(mapaAcompanhamentoCliente)
           .bindPopup("🛵 Seu entregador");
       } else {
         marcadorEntregadorCliente.setLatLng(ponto);
@@ -412,6 +418,15 @@
       el("entrar").addEventListener("click", entrar);
       el("senha").addEventListener("keydown", e => { if(e.key === "Enter") entrar(); });
       el("atualizar").addEventListener("click", carregarPedidos);
+      const botaoCentralizar = el("centralizar-mapa-entregador");
+      if (botaoCentralizar) botaoCentralizar.addEventListener("click", () => {
+        if (mapaAcompanhamentoCliente && marcadorEntregadorCliente) {
+          mapaAcompanhamentoCliente.setView(marcadorEntregadorCliente.getLatLng(), 17, { animate: true });
+          marcadorEntregadorCliente.openPopup();
+        } else {
+          mensagem("Aguardando a primeira localização do entregador.");
+        }
+      });
       const { data, error } = await client.auth.getSession();
       if (error) throw error;
       const usuario = data.session?.user || null;
