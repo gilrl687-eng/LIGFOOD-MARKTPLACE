@@ -622,6 +622,19 @@
       .painel-disponibilidade .botao-disp{min-width:305px;min-height:52px;width:auto!important;max-width:100%;padding:10px 14px}
     }
 
+
+    .central-ocorrencias{margin:18px 0;padding:18px;background:#fff;border:1px solid #dce9df;border-radius:16px;box-shadow:0 4px 14px #102d220d}
+    .central-ocorrencias h2{margin:0 0 6px;font-size:1.15rem;color:#173b2a}
+    .central-ocorrencias .ocorrencia-ajuda{margin:0 0 14px;color:#64746a;font-size:.9rem;line-height:1.45}
+    .central-ocorrencias label{display:block;margin:12px 0 6px;font-size:.8rem;font-weight:800;color:#34483b}
+    .central-ocorrencias select,.central-ocorrencias textarea{width:100%;border:1px solid #cfdcd2;border-radius:10px;padding:12px;background:#fff;color:#203128}
+    .central-ocorrencias textarea{min-height:92px;resize:vertical}
+    .central-ocorrencias .botao-ocorrencia{width:100%;margin-top:14px;border:0;border-radius:11px;background:#168a45;color:#fff;font-weight:800;padding:14px;min-height:48px}
+    .central-ocorrencias .botao-ocorrencia:disabled{opacity:.6}
+    .ocorrencia-mensagem{margin:10px 0 0;font-size:.88rem}
+    .ocorrencia-item{padding:12px 0;border-top:1px solid #e8eee9;font-size:.88rem;line-height:1.45}
+    .ocorrencia-item strong{color:#244b34}
+
   </style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
 </head>
@@ -735,6 +748,33 @@
         <div id="lista-pedidos" class="lista-pedidos">
           <div class="vazio"><div class="vazio-icone">📦</div><strong>Buscando seus pedidos</strong>Um instante, estamos organizando sua área.</div>
         </div>
+        <section class="central-ocorrencias" aria-labelledby="titulo-central-ocorrencias">
+          <h2 id="titulo-central-ocorrencias">🆘 Central de Ocorrências</h2>
+          <p class="ocorrencia-ajuda">Teve algum problema durante a entrega? Registre aqui para o Master acompanhar e ajudar.</p>
+          <form id="form-ocorrencia-entregador">
+            <label for="ocorrencia-pedido">PEDIDO RELACIONADO (OPCIONAL)</label>
+            <select id="ocorrencia-pedido"><option value="">Sem pedido específico</option></select>
+            <label for="ocorrencia-tipo">TIPO DE OCORRÊNCIA</label>
+            <select id="ocorrencia-tipo" required>
+              <option value="">Selecione o problema</option>
+              <option value="cliente_nao_atende">Cliente não atende</option>
+              <option value="endereco_incorreto">Endereço incorreto</option>
+              <option value="restaurante_atrasado">Restaurante atrasado</option>
+              <option value="problema_pedido">Problema com o pedido</option>
+              <option value="problema_veiculo">Problema com a moto/veículo</option>
+              <option value="acidente_emergencia">Acidente ou emergência</option>
+              <option value="outro">Outro problema</option>
+            </select>
+            <label for="ocorrencia-descricao">CONTE O QUE ACONTECEU</label>
+            <textarea id="ocorrencia-descricao" minlength="5" maxlength="1200" required placeholder="Descreva o problema para o Master entender e ajudar."></textarea>
+            <button id="botao-enviar-ocorrencia" class="botao-ocorrencia" type="submit">ENVIAR OCORRÊNCIA AO MASTER</button>
+            <p id="mensagem-ocorrencia" class="ocorrencia-mensagem" role="status" aria-live="polite"></p>
+          </form>
+          <div style="margin-top:18px">
+            <strong>Minhas ocorrências</strong>
+            <div id="lista-minhas-ocorrencias" style="margin-top:8px;color:#718078;font-size:.88rem">Carregando...</div>
+          </div>
+        </section>
       </section>
 
       <section id="pagina-dia" hidden>
@@ -1382,6 +1422,8 @@
       identificarNovosPedidosAtribuidos(resposta.data || []);
       const novosProntos = identificarPedidosQueFicaramProntos(resposta.data || []);
       pedidosAtuais = resposta.data || [];
+      atualizarPedidosDaOcorrencia();
+      carregarMinhasOcorrencias();
       if (novosProntos.length) mostrarAvisoPedidosProntos(novosProntos);
       desenharIndicadores();
       atualizarResumoTaxas();
@@ -3188,6 +3230,108 @@
         botaoSair.disabled = false;
       }
     });
+
+
+    /* CENTRAL DE OCORRÊNCIAS — entregador registra e acompanha as próprias solicitações. */
+    function atualizarPedidosDaOcorrencia() {
+      const campo = el("ocorrencia-pedido");
+      if (!campo) return;
+      const selecionado = campo.value;
+      campo.innerHTML = '<option value="">Sem pedido específico</option>';
+      (pedidosAtuais || []).forEach(function(pedido) {
+        const opcao = document.createElement("option");
+        opcao.value = String(pedido.id);
+        opcao.textContent = "#" + pedido.id + " — " + (pedido.status === "delivered" ? "Concluído" : "Em andamento");
+        campo.appendChild(opcao);
+      });
+      if (selecionado && Array.from(campo.options).some(o => o.value === selecionado)) campo.value = selecionado;
+    }
+
+    async function carregarMinhasOcorrencias() {
+      if (!entregadorAtual) return;
+      const lista = el("lista-minhas-ocorrencias");
+      if (!lista) return;
+      const { data, error } = await bancoEntregador
+        .from("ocorrencias_entregador")
+        .select("id,pedido_id,tipo,descricao,status,resposta_master,criado_em")
+        .eq("entregador_id", entregadorAtual.id)
+        .order("criado_em", { ascending: false })
+        .limit(10);
+      if (error) {
+        lista.textContent = "Não foi possível carregar suas ocorrências.";
+        console.warn("Erro ao carregar ocorrências:", error);
+        return;
+      }
+      lista.replaceChildren();
+      if (!data || !data.length) {
+        lista.textContent = "Você ainda não registrou ocorrências.";
+        return;
+      }
+      data.forEach(function(item) {
+        const bloco = document.createElement("div");
+        bloco.className = "ocorrencia-item";
+        const titulo = document.createElement("strong");
+        titulo.textContent = (item.pedido_id ? "Pedido #" + item.pedido_id + " · " : "") +
+          ({aberta:"Aberta",em_analise:"Em análise",resolvida:"Resolvida",cancelada:"Cancelada"}[item.status] || item.status);
+        const descricao = document.createElement("div");
+        descricao.textContent = item.descricao;
+        bloco.append(titulo, descricao);
+        if (item.resposta_master) {
+          const resposta = document.createElement("p");
+          resposta.style.margin = "6px 0 0";
+          resposta.textContent = "Resposta do Master: " + item.resposta_master;
+          bloco.appendChild(resposta);
+        }
+        const dataHora = document.createElement("small");
+        dataHora.style.color = "#718078";
+        dataHora.textContent = new Date(item.criado_em).toLocaleString("pt-BR");
+        bloco.appendChild(dataHora);
+        lista.appendChild(bloco);
+      });
+    }
+
+    const formOcorrenciaEntregador = el("form-ocorrencia-entregador");
+    if (formOcorrenciaEntregador) {
+      formOcorrenciaEntregador.addEventListener("submit", async function(evento) {
+        evento.preventDefault();
+        if (!entregadorAtual) return;
+        const botao = el("botao-enviar-ocorrencia");
+        const mensagem = el("mensagem-ocorrencia");
+        const pedidoValor = el("ocorrencia-pedido").value;
+        const tipo = el("ocorrencia-tipo").value;
+        const descricao = el("ocorrencia-descricao").value.trim();
+        if (!tipo || descricao.length < 5) {
+          mensagem.textContent = "Selecione o tipo e descreva o problema com pelo menos 5 caracteres.";
+          mensagem.style.color = "#b42318";
+          return;
+        }
+        botao.disabled = true;
+        botao.textContent = "ENVIANDO...";
+        mensagem.textContent = "";
+        try {
+          const registro = {
+            entregador_id: entregadorAtual.id,
+            pedido_id: pedidoValor ? Number(pedidoValor) : null,
+            tipo: tipo,
+            descricao: descricao
+          };
+          const { error } = await bancoEntregador.from("ocorrencias_entregador").insert(registro);
+          if (error) throw error;
+          formOcorrenciaEntregador.reset();
+          mensagem.textContent = "Ocorrência enviada ao Master com sucesso.";
+          mensagem.style.color = "#168a45";
+          await carregarMinhasOcorrencias();
+        } catch (erro) {
+          console.error("Erro ao enviar ocorrência:", erro);
+          mensagem.textContent = erro.message || "Não foi possível enviar. Tente novamente.";
+          mensagem.style.color = "#b42318";
+        } finally {
+          botao.disabled = false;
+          botao.textContent = "ENVIAR OCORRÊNCIA AO MASTER";
+        }
+      });
+    }
+    /* FIM — CENTRAL DE OCORRÊNCIAS */
 
     async function iniciarAplicativoEntregador() {
       try {
