@@ -36,6 +36,17 @@
     .indicador-icone{width:34px;height:34px;border-radius:11px;background:#eaf5ed;display:grid;place-items:center;font-size:17px}
     .indicador-numero{font-size:29px;font-weight:850;margin-top:12px;color:#173b29}
     .indicador-legenda{font-size:11px;color:#87938b;margin-top:3px}
+    .painel-meta-diaria{background:#fff;border:1px solid var(--borda);border-radius:17px;padding:17px 18px;margin:-6px 0 22px;box-shadow:0 5px 18px #183d2408}
+    .meta-cabecalho{display:flex;justify-content:space-between;align-items:center;gap:10px}
+    .meta-titulo{font-size:13px;font-weight:850;color:#294b37}
+    .meta-valor{font-size:12px;color:#718078;font-weight:750}
+    .meta-ganhos{font-size:27px;font-weight:950;color:#168a45;margin-top:8px}
+    .meta-detalhe{font-size:11px;color:#718078;margin-top:3px}
+    .meta-trilho{height:11px;background:#e8eee9;border-radius:20px;overflow:hidden;margin-top:13px}
+    .meta-progresso{height:100%;width:0;background:linear-gradient(90deg,#168a45,#65bd78);border-radius:20px;transition:width .25s}
+    .meta-rodape{display:flex;justify-content:space-between;gap:8px;margin-top:8px;font-size:11px;color:#718078;font-weight:700}
+    .meta-rodape strong{color:#168a45}
+    @media(max-width:390px){.painel-meta-diaria{padding:14px}.meta-ganhos{font-size:24px}}
     .painel-disponibilidade{background:linear-gradient(120deg,#173e2d,#20583b);color:white;border-radius:19px;padding:20px 22px;display:flex;justify-content:space-between;align-items:center;gap:18px;margin-bottom:25px;box-shadow:0 9px 24px #153e2720}
     .disp-esquerda{display:flex;align-items:center;gap:14px}
     .disp-icone{width:48px;height:48px;border-radius:15px;background:#ffffff18;display:grid;place-items:center;font-size:23px}
@@ -681,6 +692,14 @@
           <div class="indicador-numero" id="em-andamento">0</div>
           <div class="indicador-legenda">Entregas ativas</div>
         </article>
+      </section>
+
+      <section class="painel-meta-diaria" aria-label="Desempenho diário">
+        <div class="meta-cabecalho"><span class="meta-titulo">🏁 Minha meta diária</span><span class="meta-valor">Meta: R$ 100,00</span></div>
+        <div class="meta-ganhos" id="ganhos-hoje-entregador">R$ 0,00</div>
+        <div class="meta-detalhe"><span id="quantidade-entregas-hoje">0 entregas concluídas</span> • ganhos das entregas finalizadas hoje</div>
+        <div class="meta-trilho" role="progressbar" aria-label="Progresso da meta diária" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="barra-meta-entregador"><div class="meta-progresso" id="progresso-meta-entregador"></div></div>
+        <div class="meta-rodape"><span id="texto-progresso-meta">0% da meta</span><strong id="falta-meta-entregador">Faltam R$ 100,00</strong></div>
       </section>
 
 <nav class="navegacao-entregas" aria-label="Visualização das entregas">
@@ -1331,6 +1350,7 @@
       if (novosProntos.length) mostrarAvisoPedidosProntos(novosProntos);
       desenharIndicadores();
       atualizarResumoTaxas();
+      atualizarMetaDiaria();
       // Mantém o cartão e o mapa no lugar enquanto o entregador consulta a rota.
       const manterMapaAtivo = preservarMapaEntregaAtiva(pedidosAtuais);
       if (!rotaOfertaEmConsulta && !manterMapaAtivo) desenharPedidos();
@@ -1410,6 +1430,27 @@
 
     function mesmaData(a, b) {
       return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+    }
+
+    function atualizarMetaDiaria() {
+      const agora = new Date();
+      const inicioHoje = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate());
+      const inicioAmanha = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate() + 1);
+      const concluidasHoje = pedidosAtuais.filter(p => {
+        if (p.status !== "delivered" || !p.entregue_em) return false;
+        const data = new Date(p.entregue_em);
+        return data >= inicioHoje && data < inicioAmanha;
+      });
+      const ganhos = concluidasHoje.reduce((total, p) => total + Number(p.valor_entregador || 0), 0);
+      const meta = 100;
+      const percentual = Math.min(100, Math.max(0, (ganhos / meta) * 100));
+      const falta = Math.max(0, meta - ganhos);
+      el("ganhos-hoje-entregador").textContent = formatarMoeda(ganhos);
+      el("quantidade-entregas-hoje").textContent = concluidasHoje.length + (concluidasHoje.length === 1 ? " entrega concluída" : " entregas concluídas");
+      el("progresso-meta-entregador").style.width = percentual + "%";
+      el("barra-meta-entregador").setAttribute("aria-valuenow", String(Math.round(percentual)));
+      el("texto-progresso-meta").textContent = Math.floor(percentual) + "% da meta";
+      el("falta-meta-entregador").textContent = falta > 0 ? "Faltam " + formatarMoeda(falta) : "Meta alcançada! 🎉";
     }
 
     function atualizarResumoTaxas() {
