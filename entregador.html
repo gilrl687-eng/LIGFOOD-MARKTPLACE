@@ -96,6 +96,16 @@
     .taxa-card strong{display:block;color:#168a45;font-size:19px;font-weight:950;margin-top:7px;overflow-wrap:anywhere}
     .taxa-entrega{font-size:12px;font-weight:850;color:#168a45;background:#eaf6ed;border-radius:9px;padding:8px 10px;margin-top:10px;display:inline-block}
     .historico-nota{font-size:12px;color:#718078;margin:-5px 0 14px;line-height:1.5}
+    .desempenho-indicadores{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0 16px}
+    .desempenho-indicadores .taxa-card:last-child{grid-column:1/-1}
+    .desempenho-titulo{font-size:12px;font-weight:900;color:#365342;margin:16px 0 10px}
+    .desempenho-semana{display:grid;gap:9px}
+    .desempenho-dia{display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:8px}
+    .desempenho-dia>span{font-size:10px;font-weight:850;color:#52675a}
+    .desempenho-barra-fundo{height:10px;background:#edf2ee;border-radius:20px;overflow:hidden}
+    .desempenho-barra{height:100%;background:linear-gradient(90deg,#168a45,#65bd78);border-radius:20px;min-width:0}
+    .desempenho-valor{font-size:10px;font-weight:850;color:#176b36;white-space:nowrap}
+    .desempenho-vazio{font-size:12px;color:#718078;padding:8px 0}
     .filtros-historico{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:12px 0}
     .filtro-historico{border:1px solid #d8e4da;background:#fff;color:#365342;border-radius:10px;padding:10px 5px;font-size:11px;font-weight:850;min-width:0}
     .filtro-historico.ativo{background:#174b35;color:#fff;border-color:#174b35}
@@ -746,6 +756,16 @@
                 <article class="taxa-card"><span>ESTA SEMANA</span><strong id="taxas-semana">R$ 0,00</strong><small class="historico-nota" id="qtd-ganhos-semana">0 entregas</small></article>
                 <article class="taxa-card"><span>ESTE MÊS</span><strong id="taxas-mes">R$ 0,00</strong><small class="historico-nota" id="qtd-ganhos-mes">0 entregas</small></article>
               </div>
+            </details>
+            <details class="painel-recolhivel">
+              <summary><span>📈 Meu desempenho</span><small>Média por entrega e evolução dos últimos 7 dias</small></summary>
+              <div class="desempenho-indicadores">
+                <article class="taxa-card"><span>MÉDIA POR ENTREGA</span><strong id="desempenho-media">R$ 0,00</strong></article>
+                <article class="taxa-card"><span>MELHOR DIA</span><strong id="desempenho-melhor-dia">—</strong><small id="desempenho-melhor-valor" class="historico-nota">Sem entregas concluídas</small></article>
+                <article class="taxa-card"><span>TOTAL CONCLUÍDAS</span><strong id="desempenho-total-entregas">0</strong></article>
+              </div>
+              <p class="desempenho-titulo">Entregas e ganhos por dia — últimos 7 dias</p>
+              <div id="desempenho-semana" class="desempenho-semana" aria-live="polite"></div>
             </details>
             <details class="painel-recolhivel">
               <summary><span>🏁 Entregas concluídas hoje</span><small>Pedidos finalizados no dia</small></summary>
@@ -1501,6 +1521,64 @@
       el("qtd-ganhos-hoje").textContent = amanha.quantidade + (amanha.quantidade === 1 ? " entrega concluída" : " entregas concluídas");
       el("qtd-ganhos-semana").textContent = semana.quantidade + (semana.quantidade === 1 ? " entrega concluída" : " entregas concluídas");
       el("qtd-ganhos-mes").textContent = mes.quantidade + (mes.quantidade === 1 ? " entrega concluída" : " entregas concluídas");
+
+      // Desempenho considera somente entregas efetivamente concluídas.
+      const totalBrutoGeral = concluidos.reduce((soma, p) => soma + Number(p.valor_entregador || 0), 0);
+      el("desempenho-media").textContent = formatarMoeda(concluidos.length ? totalBrutoGeral / concluidos.length : 0);
+      el("desempenho-total-entregas").textContent = String(concluidos.length);
+
+      const porDia = new Map();
+      concluidos.forEach(p => {
+        const data = new Date(p.entregue_em);
+        if (Number.isNaN(data.getTime())) return;
+        const chave = data.getFullYear() + "-" + data.getMonth() + "-" + data.getDate();
+        const atual = porDia.get(chave) || { data: new Date(data.getFullYear(), data.getMonth(), data.getDate()), total: 0, quantidade: 0 };
+        atual.total += Number(p.valor_entregador || 0);
+        atual.quantidade += 1;
+        porDia.set(chave, atual);
+      });
+      const diasComEntrega = Array.from(porDia.values()).sort((a, b) => b.total - a.total || b.data - a.data);
+      if (diasComEntrega.length) {
+        const melhor = diasComEntrega[0];
+        el("desempenho-melhor-dia").textContent = melhor.data.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+        el("desempenho-melhor-valor").textContent = formatarMoeda(melhor.total) + " · " + melhor.quantidade + (melhor.quantidade === 1 ? " entrega" : " entregas");
+      } else {
+        el("desempenho-melhor-dia").textContent = "—";
+        el("desempenho-melhor-valor").textContent = "Sem entregas concluídas";
+      }
+
+      const inicioSeteDias = new Date(inicioHoje);
+      inicioSeteDias.setDate(inicioSeteDias.getDate() - 6);
+      const dadosSeteDias = [];
+      for (let i = 0; i < 7; i++) {
+        const data = new Date(inicioSeteDias);
+        data.setDate(data.getDate() + i);
+        const chave = data.getFullYear() + "-" + data.getMonth() + "-" + data.getDate();
+        const registro = porDia.get(chave) || { total: 0, quantidade: 0 };
+        dadosSeteDias.push({ data, total: registro.total, quantidade: registro.quantidade });
+      }
+      const maiorGanhoSemana = Math.max(0, ...dadosSeteDias.map(d => d.total));
+      const areaDesempenho = el("desempenho-semana");
+      areaDesempenho.replaceChildren();
+      dadosSeteDias.forEach(dia => {
+        const linha = document.createElement("div");
+        linha.className = "desempenho-dia";
+        const rotulo = document.createElement("span");
+        rotulo.textContent = dia.data.toLocaleDateString("pt-BR", { weekday: "short" }).replace(".", "");
+        const fundo = document.createElement("div");
+        fundo.className = "desempenho-barra-fundo";
+        fundo.setAttribute("role", "img");
+        fundo.setAttribute("aria-label", formatarMoeda(dia.total) + ", " + dia.quantidade + " entregas");
+        const barra = document.createElement("div");
+        barra.className = "desempenho-barra";
+        barra.style.width = (maiorGanhoSemana > 0 ? dia.total / maiorGanhoSemana * 100 : 0) + "%";
+        fundo.appendChild(barra);
+        const valor = document.createElement("strong");
+        valor.className = "desempenho-valor";
+        valor.textContent = formatarMoeda(dia.total) + " · " + dia.quantidade;
+        linha.append(rotulo, fundo, valor);
+        areaDesempenho.appendChild(linha);
+      });
     }
 
     let visualizacaoEntregas = "atual";
