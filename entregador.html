@@ -1503,6 +1503,37 @@
     let mapaEntregaAtivaRotaSolicitando = false;
     let mapaEntregaAtivaInstrucaoElemento = null;
 
+    let ultimaPublicacaoGpsClienteEm = 0;
+    let publicacaoGpsClienteEmAndamento = false;
+
+    async function publicarGpsEntregadorParaCliente(posicao) {
+      if (!entregadorAtual || !posicao) return;
+      const agora = Date.now();
+      if (publicacaoGpsClienteEmAndamento || agora - ultimaPublicacaoGpsClienteEm < 4000) return;
+      publicacaoGpsClienteEmAndamento = true;
+      ultimaPublicacaoGpsClienteEm = agora;
+      try {
+        const { error } = await bancoEntregador
+          .from("localizacoes_entregadores")
+          .upsert({
+            entregador_id: entregadorAtual.id,
+            latitude: Number(posicao.coords.latitude),
+            longitude: Number(posicao.coords.longitude),
+            precisao_metros: Number(posicao.coords.accuracy || 0),
+            direcao_graus: Number.isFinite(Number(posicao.coords.heading)) ? Number(posicao.coords.heading) : null,
+            velocidade_m_s: Number.isFinite(Number(posicao.coords.speed)) ? Number(posicao.coords.speed) : null,
+            online: true,
+            atualizado_em: new Date().toISOString()
+          }, { onConflict: "entregador_id" });
+        if (error) throw error;
+      } catch (erro) {
+        console.warn("LIGFOOD: não foi possível compartilhar a posição com o cliente:", erro);
+        ultimaPublicacaoGpsClienteEm = 0;
+      } finally {
+        publicacaoGpsClienteEmAndamento = false;
+      }
+    }
+
     function pararGpsEntregaAtiva() {
       if (mapaEntregaAtivaWatchId !== null && navigator.geolocation) {
         navigator.geolocation.clearWatch(mapaEntregaAtivaWatchId);
@@ -1539,6 +1570,7 @@
       if (mapaEntregaAtivaWatchId !== null) return;
       if (mapaEntregaAtivaStatusElemento) mapaEntregaAtivaStatusElemento.textContent = "Iniciando acompanhamento GPS automaticamente. Autorize a localização se o celular solicitar...";
       mapaEntregaAtivaWatchId = navigator.geolocation.watchPosition(function(posicao) {
+        publicarGpsEntregadorParaCliente(posicao);
         if (!mapaEntregaAtivaMapa) return;
         const lat = Number(posicao.coords.latitude);
         const lon = Number(posicao.coords.longitude);
@@ -2770,6 +2802,11 @@
         const { data, error } = await bancoEntregador.rpc("ligfood_confirmar_entrega_por_telefone", { p_pedido_id: pedidoId, p_ultimos_digitos: digitos });
         if (error) throw error;
         if (data !== true) throw new Error("Código incorreto ou etapa ainda não autorizada. Confira os quatro dígitos com o cliente.");
+        try {
+          await bancoEntregador.rpc("ligfood_encerrar_localizacao_entregador");
+        } catch (erroLocalizacao) {
+          console.warn("LIGFOOD: não foi possível encerrar o compartilhamento GPS:", erroLocalizacao);
+        }
         await carregarPedidos();
       } catch (erro) {
         console.error("Erro ao confirmar entrega:", erro);
@@ -2904,6 +2941,9 @@
       const botaoSair = el("botao-sair");
       botaoSair.disabled = true;
       try {
+        try { await bancoEntregador.rpc("ligfood_encerrar_localizacao_entregador"); } catch (erroLocalizacao) {
+          console.warn("LIGFOOD: não foi possível encerrar o GPS antes de sair:", erroLocalizacao);
+        }
         const { error } = await bancoEntregador.auth.signOut();
         if (error) throw error;
         if (temporizadorPedidos) clearInterval(temporizadorPedidos);
