@@ -1950,6 +1950,9 @@
 
     async function calcularRotaOfertaEntregador(pedido, painel, botao) {
       if (painel._ligfoodCalculando || painel.dataset.rotaPronta === "true") return;
+      // Pausa o redesenho automático durante todo o cálculo e mantém o mapa após a conclusão.
+      // O polling continua buscando dados, mas não destrói a oferta nem recria a rota a cada 5 segundos.
+      rotaOfertaEmConsulta = true;
       painel._ligfoodCalculando = true;
       painel.dataset.rotaPronta = "false";
       botao.hidden = false;
