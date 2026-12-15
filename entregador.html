@@ -732,11 +732,11 @@
           <summary><span>📊 Relatórios de entregas</span><small>Ganhos e entregas concluídas</small></summary>
           <div class="relatorios-entregador">
             <details class="painel-recolhivel">
-              <summary><span>💰 Taxas de entrega</span><small>Hoje, semana e mês</small></summary>
-              <div class="resumo-taxas" aria-label="Ganhos com taxas de entrega">
-              <article class="taxa-card"><span>HOJE</span><strong id="taxas-hoje">R$ 0,00</strong></article>
-              <article class="taxa-card"><span>ESTA SEMANA</span><strong id="taxas-semana">R$ 0,00</strong></article>
-              <article class="taxa-card"><span>ESTE MÊS</span><strong id="taxas-mes">R$ 0,00</strong></article>
+              <summary><span>💰 Meus ganhos</span><small>Valores recebidos e entregas concluídas</small></summary>
+              <div class="resumo-taxas" aria-label="Ganhos reais do entregador">
+                <article class="taxa-card"><span>HOJE</span><strong id="taxas-hoje">R$ 0,00</strong><small class="historico-nota" id="qtd-ganhos-hoje">0 entregas</small></article>
+                <article class="taxa-card"><span>ESTA SEMANA</span><strong id="taxas-semana">R$ 0,00</strong><small class="historico-nota" id="qtd-ganhos-semana">0 entregas</small></article>
+                <article class="taxa-card"><span>ESTE MÊS</span><strong id="taxas-mes">R$ 0,00</strong><small class="historico-nota" id="qtd-ganhos-mes">0 entregas</small></article>
               </div>
             </details>
             <details class="painel-recolhivel">
@@ -1455,22 +1455,34 @@
 
     function atualizarResumoTaxas() {
       const agora = new Date();
-      const inicioSemana = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate());
+      const inicioHoje = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate());
+      const inicioAmanha = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate() + 1);
+      const inicioSemana = new Date(inicioHoje);
       const diaSemana = (inicioSemana.getDay() + 6) % 7;
       inicioSemana.setDate(inicioSemana.getDate() - diaSemana);
-      inicioSemana.setHours(0, 0, 0, 0);
       const inicioMes = new Date(agora.getFullYear(), agora.getMonth(), 1);
-      const concluidos = pedidosAtuais.filter(p => p.status === "delivered" && p.criado_em);
-      const somar = (inicio, fim) => concluidos.reduce((total, p) => {
-        const data = new Date(p.criado_em);
-        return data >= inicio && data < fim ? total + Number(p.taxa_entrega || 0) : total;
-      }, 0);
-      const amanha = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate() + 1);
+      const concluidos = pedidosAtuais.filter(p => p.status === "delivered" && p.entregue_em);
+      const resumir = (inicio, fim) => {
+        const entregas = concluidos.filter(p => {
+          const data = new Date(p.entregue_em);
+          return data >= inicio && data < fim;
+        });
+        return {
+          total: entregas.reduce((soma, p) => soma + Number(p.valor_entregador || 0), 0),
+          quantidade: entregas.length
+        };
+      };
+      const amanha = resumir(inicioHoje, inicioAmanha);
       const proximaSemana = new Date(inicioSemana); proximaSemana.setDate(proximaSemana.getDate() + 7);
       const proximoMes = new Date(agora.getFullYear(), agora.getMonth() + 1, 1);
-      el("taxas-hoje").textContent = formatarMoeda(somar(new Date(agora.getFullYear(), agora.getMonth(), agora.getDate()), amanha));
-      el("taxas-semana").textContent = formatarMoeda(somar(inicioSemana, proximaSemana));
-      el("taxas-mes").textContent = formatarMoeda(somar(inicioMes, proximoMes));
+      const semana = resumir(inicioSemana, proximaSemana);
+      const mes = resumir(inicioMes, proximoMes);
+      el("taxas-hoje").textContent = formatarMoeda(amanha.total);
+      el("taxas-semana").textContent = formatarMoeda(semana.total);
+      el("taxas-mes").textContent = formatarMoeda(mes.total);
+      el("qtd-ganhos-hoje").textContent = amanha.quantidade + (amanha.quantidade === 1 ? " entrega concluída" : " entregas concluídas");
+      el("qtd-ganhos-semana").textContent = semana.quantidade + (semana.quantidade === 1 ? " entrega concluída" : " entregas concluídas");
+      el("qtd-ganhos-mes").textContent = mes.quantidade + (mes.quantidade === 1 ? " entrega concluída" : " entregas concluídas");
     }
 
     let visualizacaoEntregas = "atual";
