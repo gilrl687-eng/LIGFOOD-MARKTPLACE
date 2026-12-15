@@ -1555,7 +1555,11 @@
         atualizarRotaGpsEntregaAtiva(lat, lon);
         const centro = mapaEntregaAtivaMapa.getCenter();
         const distancia = mapaEntregaAtivaMapa.distance(centro, [lat, lon]);
-        if (distancia > 500) mapaEntregaAtivaMapa.panTo([lat, lon], { animate: true });
+        // Só centraliza no entregador antes de existir uma rota desenhada.
+        // Depois disso, mantém origem e destino visíveis no enquadramento da rota.
+        if (distancia > 500 && !mapaEntregaAtivaRotaLinha) {
+          mapaEntregaAtivaMapa.panTo([lat, lon], { animate: true });
+        }
         botao.textContent = "✓ GPS ATIVO";
         botao.disabled = true;
       }, function(erro) {
@@ -1605,6 +1609,9 @@
         if (!perna || !perna.shape) throw new Error("Não foi possível atualizar o caminho.");
         if (!mapaEntregaAtivaMapa || !mapaEntregaAtivaRotaLinha) return;
         mapaEntregaAtivaRotaLinha.setLatLngs(decodificarRotaValhalla(perna.shape));
+        mapaEntregaAtivaRotaLinha.setStyle({ color: "#168a45", weight: 7, opacity: 0.95 });
+        mapaEntregaAtivaRotaLinha.bringToFront();
+        mapaEntregaAtivaMapa.fitBounds(mapaEntregaAtivaRotaLinha.getBounds(), { padding: [36, 36], maxZoom: 16, animate: true });
         mapaEntregaAtivaUltimaOrigem = origem;
         mapaEntregaAtivaUltimaRotaEm = Date.now();
         if (mapaEntregaAtivaStatusElemento) {
