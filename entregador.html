@@ -1529,10 +1529,16 @@
       botao.textContent = "SOLICITANDO GPS...";
       if (mapaEntregaAtivaStatusElemento) mapaEntregaAtivaStatusElemento.textContent = "Aguardando autorização do GPS neste celular...";
       mapaEntregaAtivaWatchId = navigator.geolocation.watchPosition(function(posicao) {
-        if (!mapaEntregaAtivaMarker || !mapaEntregaAtivaMapa) return;
+        if (!mapaEntregaAtivaMapa) return;
         const lat = Number(posicao.coords.latitude);
         const lon = Number(posicao.coords.longitude);
-        mapaEntregaAtivaMarker.setLatLng([lat, lon]);
+        if (mapaEntregaAtivaMarker) {
+          mapaEntregaAtivaMarker.setLatLng([lat, lon]);
+        } else {
+          mapaEntregaAtivaMarker = L.marker([lat, lon], { title: "VOCÊ" }).addTo(mapaEntregaAtivaMapa)
+            .bindPopup("Sua localização atual")
+            .bindTooltip("VOCÊ", { permanent: true, direction: "top", offset: [0, -12], className: "ligfood-ponto-mapa voce" });
+        }
         if (mapaEntregaAtivaStatusElemento) {
           mapaEntregaAtivaStatusElemento.textContent = "GPS ativo neste aparelho · precisão aproximada de " + Math.round(posicao.coords.accuracy || 0) + " m · atualizado às " + new Date().toLocaleTimeString("pt-BR");
         }
