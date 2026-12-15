@@ -1653,6 +1653,9 @@
       mapaEntregaAtivaStatus = String(pedido.status || "");
       mapaEntregaAtivaEtapa = String(pedido.etapa_entrega || "");
       mapaEntregaAtivaElemento = elemento;
+      // O painel de instrução fica imediatamente antes do elemento do mapa.
+      // Recupera a referência aqui também para evitar que uma atualização da tela a deixe nula.
+      mapaEntregaAtivaInstrucaoElemento = elemento.previousElementSibling;
       mapaEntregaAtivaStatusElemento = statusElemento;
       try {
         if (!window.L || typeof L.map !== "function") throw new Error("A biblioteca do mapa não carregou. Atualize a página com internet.");
