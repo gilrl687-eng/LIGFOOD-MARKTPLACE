@@ -2929,16 +2929,17 @@ function prepararMenuMasterLigfood() {
   const botaoFundoCentral = criarElementoLigfood("button", "botao-principal", "🏦 Fundo Central");
   const botaoCampanhas = criarElementoLigfood("button", "botao-principal", "🎯 Campanhas");
   const botaoTaxasBairro = criarElementoLigfood("button", "botao-principal", "🛵 Taxas por bairro");
+  const botaoPagamentosEntregadores = criarElementoLigfood("button", "botao-principal", "💸 Pagamentos dos entregadores");
   const botaoIndicacoes = criarElementoLigfood("button", "botao-principal", "🤝 Indicações");
   const botaoCarteiras = criarElementoLigfood("button", "botao-principal", "🎁 Carteiras");
   const botaoEntregadores = criarElementoLigfood("button", "botao-principal", "🛵 Entregadores");
   const botaoMapaEntregadores = criarElementoLigfood("button", "botao-principal", "📍 Mapa dos entregadores");
-  [botaoVisaoGeral, botaoPedidos, botaoRestaurantes, botaoEntregadores, botaoMapaEntregadores, botaoFinanceiro, botaoFundoCentral, botaoCampanhas, botaoTaxasBairro, botaoIndicacoes, botaoCarteiras].forEach(botao => {
+  [botaoVisaoGeral, botaoPedidos, botaoRestaurantes, botaoEntregadores, botaoMapaEntregadores, botaoFinanceiro, botaoFundoCentral, botaoCampanhas, botaoTaxasBairro, botaoPagamentosEntregadores, botaoIndicacoes, botaoCarteiras].forEach(botao => {
     botao.type = "button";
     botao.style.margin = "5px";
     botao.style.minHeight = "46px";
   });
-  botoes.append(botaoVisaoGeral, botaoPedidos, botaoRestaurantes, botaoEntregadores, botaoMapaEntregadores, botaoFinanceiro, botaoFundoCentral, botaoCampanhas, botaoTaxasBairro, botaoIndicacoes, botaoCarteiras);
+  botoes.append(botaoVisaoGeral, botaoPedidos, botaoRestaurantes, botaoEntregadores, botaoMapaEntregadores, botaoFinanceiro, botaoFundoCentral, botaoCampanhas, botaoTaxasBairro, botaoPagamentosEntregadores, botaoIndicacoes, botaoCarteiras);
   menu.append(titulo, descricao, botoes);
 
   const areaPedidos = criarElementoLigfood("div", "master-subarea");
@@ -2959,6 +2960,8 @@ function prepararMenuMasterLigfood() {
   areaCampanhas.id = "master-area-campanhas";
   const areaTaxasBairro = criarElementoLigfood("div", "master-subarea");
   areaTaxasBairro.id = "master-area-taxas-bairro";
+  const areaPagamentosEntregadores = criarElementoLigfood("div", "master-subarea");
+  areaPagamentosEntregadores.id = "master-area-pagamentos-entregadores";
   const areaIndicacoes = criarElementoLigfood("div", "master-subarea");
   areaIndicacoes.id = "master-area-indicacoes";
   const areaCarteiras = criarElementoLigfood("div", "master-subarea");
@@ -3502,6 +3505,217 @@ function prepararMenuMasterLigfood() {
 
   prepararPainelTaxasBairro(areaTaxasBairro);
 
+  // CONTROLE DE PAGAMENTOS DOS ENTREGADORES — conectado à tabela entregas.
+  function prepararPainelPagamentosEntregadores(area) {
+    const voltar = criarElementoLigfood("button", "botao-secundario", "← Voltar ao menu");
+    voltar.type = "button";
+    voltar.style.cssText = "display:block;width:100%;min-height:48px;margin:0 0 16px;padding:12px 16px;background:#e8f5ec;color:#126b36;border:2px solid #168a45;border-radius:10px;font-size:16px;font-weight:700;";
+    voltar.addEventListener("click", mostrarMenu);
+
+    const titulo = criarElementoLigfood("h2", "", "💸 Pagamentos dos entregadores");
+    titulo.style.cssText = "margin:8px 0;color:#126b36;";
+    const descricao = criarElementoLigfood("p", "", "Registre quanto o entregador deve receber, confira a taxa cobrada do cliente e acompanhe a parte custeada pelo LIGFOOD.");
+    descricao.style.cssText = "line-height:1.55;color:#58665d;";
+    const aviso = criarElementoLigfood("div", "");
+    aviso.style.cssText = "padding:13px 15px;margin:14px 0;border:1px solid #cfe5d5;border-radius:12px;background:#f0f8f2;color:#245c36;line-height:1.55;";
+    aviso.textContent = "O registro só é criado quando o Master confirmar. Pedidos antigos/de teste não serão lançados automaticamente. Marcar como pago exige confirmação manual do Master.";
+
+    const resumo = criarElementoLigfood("div", "");
+    resumo.style.cssText = "display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:16px 0;";
+    const cardsResumo = {};
+    [["pendentes","Pagamentos pendentes"],["pagos","Pagamentos confirmados"],["total","Total devido ao entregador"],["cobertura","Cobertura LIGFOOD"]].forEach(([chave,label]) => {
+      const card = criarElementoLigfood("section", "");
+      card.style.cssText = "padding:14px;border:1px solid #dce8df;border-radius:12px;background:#fff;min-width:0;";
+      const rotulo = criarElementoLigfood("small","",label);
+      rotulo.style.cssText = "display:block;color:#68766d;font-weight:700;line-height:1.35;";
+      const valor = criarElementoLigfood("strong","","—");
+      valor.style.cssText = "display:block;margin-top:7px;color:#176b39;font-size:19px;overflow-wrap:anywhere;";
+      card.append(rotulo,valor); resumo.appendChild(card); cardsResumo[chave]=valor;
+    });
+
+    const tituloNovo = criarElementoLigfood("h3","","Registrar pagamento de uma entrega concluída");
+    tituloNovo.style.cssText = "margin:24px 0 10px;color:#176b39;";
+    const formulario = criarElementoLigfood("form","");
+    formulario.style.cssText = "display:grid;gap:10px;padding:15px;border:1px solid #dce8df;border-radius:14px;background:#fff;";
+    function campo(rotuloTexto, tag, tipo) {
+      const grupo = criarElementoLigfood("label","");
+      grupo.style.cssText = "display:grid;gap:6px;color:#34483a;font-weight:700;";
+      const rotulo = criarElementoLigfood("span","",rotuloTexto);
+      const el = document.createElement(tag);
+      el.style.cssText = "width:100%;box-sizing:border-box;min-height:46px;padding:10px;border:1px solid #cbd8ce;border-radius:9px;font-size:16px;background:#fff;";
+      if (tipo) el.type=tipo;
+      grupo.append(rotulo,el); formulario.appendChild(grupo); return el;
+    }
+    const pedidoSelect = campo("Pedido entregue","select");
+    const entregadorSelect = campo("Entregador responsável","select");
+    const taxaClienteInput = campo("Taxa cobrada do cliente (R$)","input","number");
+    taxaClienteInput.min="0"; taxaClienteInput.step="0.01"; taxaClienteInput.readOnly=true;
+    taxaClienteInput.style.background="#f2f5f3";
+    const valorEntregadorInput = campo("Valor que o entregador deve receber (R$)","input","number");
+    valorEntregadorInput.min="0.01"; valorEntregadorInput.step="0.01"; valorEntregadorInput.required=true;
+    valorEntregadorInput.placeholder="Ex.: 8,00";
+    const mensagem = criarElementoLigfood("p","");
+    mensagem.setAttribute("role","status");
+    mensagem.style.cssText="margin:0;font-weight:700;line-height:1.5;";
+    const botaoSalvar = criarElementoLigfood("button","botao-principal","Registrar valor da entrega");
+    botaoSalvar.type="submit"; botaoSalvar.style.minHeight="48px";
+    formulario.append(botaoSalvar,mensagem);
+
+    const tituloLista = criarElementoLigfood("h3","","Histórico de pagamentos");
+    tituloLista.style.cssText="margin:24px 0 10px;color:#176b39;";
+    const lista = criarElementoLigfood("div","");
+    lista.style.cssText="display:grid;gap:12px;";
+    area.append(voltar,titulo,descricao,aviso,resumo,tituloNovo,formulario,tituloLista,lista);
+
+    let pedidosDisponiveis=[];
+    let entregadoresAtivos=[];
+    const dinheiro = valor => Number(valor||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+    const textoData = valor => valor ? new Date(valor).toLocaleString("pt-BR") : "—";
+
+    async function carregarPainel() {
+      const banco=obterBancoLigfood();
+      if(!banco) throw new Error("Conexão com o banco indisponível.");
+      lista.textContent="Carregando pagamentos...";
+      const [resEntregas,resPedidos,resEntregadores]=await Promise.all([
+        banco.from("entregas").select("id,pedido_id,entregador_id,status,valor_entrega,valor_taxa_cliente,valor_cobertura_ligfood,status_pagamento,pago_em,pago_por,criado_em").order("criado_em",{ascending:false}),
+        banco.from("pedidos").select("id,nome_cliente,status,taxa_entrega,entregador_id,criado_em").eq("status","delivered").order("criado_em",{ascending:false}).limit(100),
+        banco.from("entregadores").select("id,nome,ativo").eq("ativo",true).order("nome")
+      ]);
+      if(resEntregas.error) throw resEntregas.error;
+      if(resPedidos.error) throw resPedidos.error;
+      if(resEntregadores.error) throw resEntregadores.error;
+      const entregas=resEntregas.data||[];
+      const pedidos=resPedidos.data||[];
+      entregadoresAtivos=resEntregadores.data||[];
+      const idsRegistrados=new Set(entregas.map(e=>String(e.pedido_id)));
+      pedidosDisponiveis=pedidos.filter(p=>!idsRegistrados.has(String(p.id)));
+      pedidoSelect.innerHTML='<option value="">Selecione um pedido entregue</option>';
+      pedidosDisponiveis.forEach(p=>{
+        const op=document.createElement("option"); op.value=String(p.id);
+        op.textContent="#"+p.id+" — "+(p.nome_cliente||"Cliente")+" — "+dinheiro(p.taxa_entrega)+" de taxa";
+        pedidoSelect.appendChild(op);
+      });
+      entregadorSelect.innerHTML='<option value="">Selecione um entregador</option>';
+      entregadoresAtivos.forEach(e=>{
+        const op=document.createElement("option"); op.value=String(e.id); op.textContent=e.nome;
+        entregadorSelect.appendChild(op);
+      });
+      pedidoSelect.disabled=!pedidosDisponiveis.length;
+      entregadorSelect.disabled=!entregadoresAtivos.length;
+      taxaClienteInput.value="";
+      if(!pedidosDisponiveis.length) {
+        mensagem.textContent="Não há pedidos entregues sem registro financeiro. Pedidos antigos não foram lançados automaticamente.";
+        mensagem.style.color="#68766d";
+      } else {
+        mensagem.textContent="Selecione um pedido concluído. A taxa do cliente será copiada do pedido, sem alterar a cobrança.";
+        mensagem.style.color="#245c36";
+      }
+      const pendentes=entregas.filter(e=>e.status_pagamento==="pendente");
+      const pagos=entregas.filter(e=>e.status_pagamento==="pago");
+      const soma=(arr,fn)=>arr.reduce((total,e)=>total+Number(fn(e)||0),0);
+      cardsResumo.pendentes.textContent=String(pendentes.length);
+      cardsResumo.pagos.textContent=String(pagos.length);
+      cardsResumo.total.textContent=dinheiro(soma(pendentes,e=>e.valor_entrega));
+      cardsResumo.cobertura.textContent=dinheiro(soma(entregas,e=>e.valor_cobertura_ligfood));
+      lista.innerHTML="";
+      if(!entregas.length) {
+        lista.appendChild(criarElementoLigfood("p","","Nenhum pagamento registrado ainda."));
+        return;
+      }
+      const idsPedidos=entregas.map(e=>e.pedido_id);
+      const idsEntregadores=[...new Set(entregas.map(e=>e.entregador_id).filter(Boolean))];
+      const [rp,re]=await Promise.all([
+        banco.from("pedidos").select("id,nome_cliente").in("id",idsPedidos),
+        idsEntregadores.length ? banco.from("entregadores").select("id,nome").in("id",idsEntregadores) : Promise.resolve({data:[],error:null})
+      ]);
+      if(rp.error) throw rp.error; if(re.error) throw re.error;
+      const mapaPedidos=new Map((rp.data||[]).map(p=>[String(p.id),p]));
+      const mapaEntregadores=new Map((re.data||[]).map(e=>[String(e.id),e]));
+      entregas.forEach(e=>{
+        const pedido=mapaPedidos.get(String(e.pedido_id));
+        const entregador=mapaEntregadores.get(String(e.entregador_id));
+        const cartao=criarElementoLigfood("section","");
+        cartao.style.cssText="padding:15px;border:1px solid #dce8df;border-radius:13px;background:#fff;display:grid;gap:7px;";
+        const cab=criarElementoLigfood("strong","","Pedido #"+e.pedido_id+" — "+(pedido?.nome_cliente||"Cliente"));
+        cab.style.color="#176b39";
+        const linha1=criarElementoLigfood("span","","Entregador: "+(entregador?.nome||"Não identificado"));
+        const linha2=criarElementoLigfood("span","","Taxa do cliente: "+dinheiro(e.valor_taxa_cliente)+" | Entregador recebe: "+dinheiro(e.valor_entrega));
+        const linha3=criarElementoLigfood("strong","","Cobertura LIGFOOD: "+dinheiro(e.valor_cobertura_ligfood));
+        linha3.style.color="#176b39";
+        const status=criarElementoLigfood("span","",e.status_pagamento==="pago"?"✅ Pago em "+textoData(e.pago_em):"🕒 Pagamento pendente");
+        status.style.fontWeight="700"; status.style.color=e.status_pagamento==="pago"?"#168a45":"#946200";
+        cartao.append(cab,linha1,linha2,linha3,status);
+        if(e.status_pagamento==="pendente") {
+          const pagar=criarElementoLigfood("button","botao-principal","Confirmar pagamento realizado");
+          pagar.type="button"; pagar.style.minHeight="44px";
+          pagar.addEventListener("click",async()=>{
+            if(!confirm("Confirma que o entregador do pedido #"+e.pedido_id já recebeu "+dinheiro(e.valor_entrega)+"?")) return;
+            pagar.disabled=true; pagar.textContent="Confirmando...";
+            try {
+              const {data:sessaoDados,error:erroSessao}=await banco.auth.getSession();
+              if(erroSessao) throw erroSessao;
+              const usuario=sessaoDados?.session?.user;
+              if(!usuario || !(await verificarMasterLigfood(usuario))) throw new Error("Sessão Master não autorizada.");
+              const {error}=await banco.from("entregas").update({
+                status_pagamento:"pago",pago_em:new Date().toISOString(),pago_por:usuario.id
+              }).eq("id",e.id).eq("status_pagamento","pendente");
+              if(error) throw error;
+              await carregarPainel();
+            } catch(erro) {
+              alert("Não foi possível confirmar o pagamento: "+erro.message);
+              pagar.disabled=false; pagar.textContent="Confirmar pagamento realizado";
+            }
+          });
+          cartao.appendChild(pagar);
+        }
+        lista.appendChild(cartao);
+      });
+    }
+
+    pedidoSelect.addEventListener("change",()=>{
+      const pedido=pedidosDisponiveis.find(p=>String(p.id)===pedidoSelect.value);
+      taxaClienteInput.value=pedido?Number(pedido.taxa_entrega||0).toFixed(2):"";
+    });
+    formulario.addEventListener("submit",async evento=>{
+      evento.preventDefault();
+      const banco=obterBancoLigfood();
+      const pedido=pedidosDisponiveis.find(p=>String(p.id)===pedidoSelect.value);
+      const entregadorId=Number(entregadorSelect.value);
+      const valor=Number(valorEntregadorInput.value);
+      if(!pedido||!entregadorId||!Number.isFinite(valor)||valor<=0) {
+        mensagem.textContent="Selecione o pedido, o entregador e informe um valor maior que zero.";
+        mensagem.style.color="#b42318"; return;
+      }
+      if(!confirm("Registrar para o pedido #"+pedido.id+" o pagamento de "+dinheiro(valor)+" ao entregador? A taxa do cliente será "+dinheiro(pedido.taxa_entrega)+". Esta ação cria o controle financeiro, mas não transfere dinheiro.")) return;
+      botaoSalvar.disabled=true; botaoSalvar.textContent="Registrando...";
+      try {
+        const {error}=await banco.from("entregas").insert({
+          pedido_id:pedido.id,entregador_id:entregadorId,status:"delivered",
+          valor_entrega:valor,valor_taxa_cliente:Number(pedido.taxa_entrega||0),
+          status_pagamento:"pendente"
+        });
+        if(error) throw error;
+        valorEntregadorInput.value="";
+        mensagem.textContent="Registro criado. O pagamento ficou pendente até o Master confirmar que foi realizado.";
+        mensagem.style.color="#168a45";
+        await carregarPainel();
+      } catch(erro) {
+        mensagem.textContent="Não foi possível registrar: "+erro.message;
+        mensagem.style.color="#b42318";
+      } finally {
+        botaoSalvar.disabled=false; botaoSalvar.textContent="Registrar valor da entrega";
+      }
+    });
+    carregarPainel().catch(erro=>{
+      lista.textContent="Erro ao carregar pagamentos: "+erro.message;
+      mensagem.textContent="Confira a conexão e a autorização Master.";
+      mensagem.style.color="#b42318";
+    });
+    return carregarPainel;
+  }
+  const atualizarPainelPagamentosEntregadores = prepararPainelPagamentosEntregadores(areaPagamentosEntregadores);
+
+
   // Indicações — painel visual próprio, ainda sem operações conectadas.
   function prepararPainelIndicacoes(area) {
     const voltar = criarElementoLigfood("button", "botao-secundario", "← Voltar ao menu");
@@ -3991,6 +4205,7 @@ function prepararMenuMasterLigfood() {
   painel.insertBefore(areaFundoCentral, areaFinanceiro.nextSibling);
   painel.insertBefore(areaCampanhas, areaFundoCentral.nextSibling);
   painel.insertBefore(areaTaxasBairro, areaCampanhas.nextSibling);
+  painel.insertBefore(areaPagamentosEntregadores, areaTaxasBairro.nextSibling);
   painel.insertBefore(areaIndicacoes, areaTaxasBairro.nextSibling);
   painel.insertBefore(areaCarteiras, areaIndicacoes.nextSibling);
 
@@ -4259,7 +4474,7 @@ function prepararMenuMasterLigfood() {
   // FIM — MAPA AO VIVO DOS ENTREGADORES
 
   function ocultarTodasAreasMaster() {
-    [areaPedidos, areaRestaurantes, areaEntregadores, areaMapaEntregadores, areaVisaoGeral, areaFinanceiro, areaFundoCentral, areaCampanhas, areaTaxasBairro, areaIndicacoes, areaCarteiras]
+    [areaPedidos, areaRestaurantes, areaEntregadores, areaMapaEntregadores, areaVisaoGeral, areaFinanceiro, areaFundoCentral, areaCampanhas, areaTaxasBairro, areaPagamentosEntregadores, areaIndicacoes, areaCarteiras]
       .forEach(area => area.style.display = "none");
   }
   function mostrarMenu() {
@@ -4336,6 +4551,14 @@ function prepararMenuMasterLigfood() {
     areaTaxasBairro.style.display = "block";
     pararAtualizacaoMapaMaster();
   }
+  function mostrarPagamentosEntregadores() {
+    salvarSecao("pagamentos-entregadores");
+    menu.style.display = "none";
+    ocultarTodasAreasMaster();
+    areaPagamentosEntregadores.style.display = "block";
+    pararAtualizacaoMapaMaster();
+    atualizarPainelPagamentosEntregadores().catch(erro => console.error("Erro ao atualizar pagamentos dos entregadores:", erro));
+  }
   function mostrarIndicacoes() {
     salvarSecao("indicacoes");
     menu.style.display = "none";
@@ -4361,6 +4584,7 @@ function prepararMenuMasterLigfood() {
   botaoFundoCentral.addEventListener("click", mostrarFundoCentral);
   botaoCampanhas.addEventListener("click", mostrarCampanhas);
   botaoTaxasBairro.addEventListener("click", mostrarTaxasBairro);
+  botaoPagamentosEntregadores.addEventListener("click", mostrarPagamentosEntregadores);
   botaoIndicacoes.addEventListener("click", mostrarIndicacoes);
   botaoCarteiras.addEventListener("click", mostrarCarteiras);
   botaoVoltarVisaoGeral.addEventListener("click", mostrarMenu);
@@ -4387,6 +4611,8 @@ function prepararMenuMasterLigfood() {
     mostrarCampanhas();
   } else if (secaoSalva === "taxas-bairro") {
     mostrarTaxasBairro();
+  } else if (secaoSalva === "pagamentos-entregadores") {
+    mostrarPagamentosEntregadores();
   } else if (secaoSalva === "indicacoes") {
     mostrarIndicacoes();
   } else if (secaoSalva === "carteiras") {
