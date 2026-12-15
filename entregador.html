@@ -1748,25 +1748,33 @@
       let cidade = "";
       let estado = "SP";
 
-      // Formato atual do cadastro do cliente: campos separados por |.
+      // Cadastro do cliente: "Rua: Avenida X | Nº 100 | Bairro: ... | Cidade: Guarulhos".
+      // "Rua:" é o rótulo do campo; o logradouro real pode começar por Avenida.
       campos.forEach(function(parte) {
-        if (/^(Rua|Avenida|Av\\.?|Travessa|Alameda|Estrada|Rodovia):\\s*/i.test(parte)) {
-          rua = parte.replace(/^(Rua|Avenida|Av\\.?|Travessa|Alameda|Estrada|Rodovia):\\s*/i, "").trim();
-        } else if (/^N[ºo°.]?\\s*/i.test(parte)) {
-          numero = parte.replace(/^N[ºo°.]?\\s*/i, "").trim();
-        } else if (/^(Cidade|Munic[ií]pio):\\s*/i.test(parte)) {
-          cidade = parte.replace(/^(Cidade|Munic[ií]pio):\\s*/i, "").trim();
-        } else if (/^(Estado|UF):\\s*/i.test(parte)) {
-          estado = parte.replace(/^(Estado|UF):\\s*/i, "").trim() || "SP";
+        let achado = parte.match(/^(?:Rua|Logradouro):\s*(.+)$/i);
+        if (achado) {
+          rua = achado[1].trim();
+          return;
         }
+        achado = parte.match(/^N[ºo°.]?\s*:\s*(.+)$/i) || parte.match(/^N[ºo°.]?\s+(.+)$/i);
+        if (achado) {
+          numero = achado[1].trim();
+          return;
+        }
+        achado = parte.match(/^(?:Cidade|Município):\s*(.+)$/i);
+        if (achado) {
+          cidade = achado[1].trim();
+          return;
+        }
+        achado = parte.match(/^(?:Estado|UF):\s*(.+)$/i);
+        if (achado) estado = achado[1].trim() || "SP";
       });
 
-      // Formato antigo do restaurante: "Rua, número, bairro, cidade, estado, país".
-      // Usa somente rua, número, cidade e UF. Bairro e complemento nunca entram na busca.
+      // Formato antigo do restaurante: "Avenida X, número, bairro, cidade, estado, país".
       if (!rua && campos.length === 1) {
         const itens = bruto.split(",").map(function(parte) { return parte.trim(); }).filter(Boolean);
-        rua = (itens[0] || "").trim(); // Preserva o tipo do logradouro (Rua/Avenida), importante para a busca no OpenStreetMap.
-        if (!numero && /^\\d+[A-Za-z]?$/.test(itens[1] || "")) numero = itens[1];
+        rua = (itens[0] || "").replace(/^(?:Rua|Logradouro):\s*/i, "").trim();
+        if (!numero && /^\d+[A-Za-z]?$/.test(itens[1] || "")) numero = itens[1];
         const cidadesConhecidas = ["Guarulhos", "São Paulo", "Arujá", "Itaquaquecetuba", "Mairiporã", "Santa Isabel"];
         cidade = cidadesConhecidas.find(function(nome) {
           return itens.some(function(item) { return item.toLowerCase() === nome.toLowerCase(); });
@@ -1775,20 +1783,20 @@
         if (uf) estado = uf;
       }
 
-      // Compatibilidade com formatos antigos sem rótulos.
+      // Compatibilidade com endereços antigos sem rótulos.
       if (!rua) {
         const primeiro = campos.find(function(parte) {
-          return !/^(Bairro|Complemento|Cidade|Munic[ií]pio|Estado|UF|Pa[ií]s):/i.test(parte) &&
-            !/^N[ºo°.]?\\s*/i.test(parte);
+          return !/^(Bairro|Complemento|Cidade|Município|Estado|UF|País):/i.test(parte) &&
+            !/^N[ºo°.]?\s*/i.test(parte);
         }) || "";
-        rua = primeiro.replace(/^(Rua|Avenida|Av\\.?|Travessa|Alameda|Estrada|Rodovia):\\s*/i, "").trim();
+        rua = primeiro.replace(/^(?:Rua|Logradouro):\s*/i, "").trim();
       }
       if (!numero) {
-        const achado = bruto.match(/(?:N[ºo°.]?\\s*|,\\s*)(\\d+[A-Za-z]?)(?=\\s*(?:\\||,|$))/i);
+        const achado = bruto.match(/(?:N[ºo°.]?\s*:\s*|N[ºo°.]?\s+|,\s*)(\d+[A-Za-z]?)(?=\s*(?:\||,|$))/i);
         if (achado) numero = achado[1];
       }
 
-      // Se a cidade não estiver identificada, usa a cidade padrão do projeto.
+      // Nunca envia bairro ou complemento ao geocodificador.
       return [rua, numero, cidade || "Guarulhos", estado, "Brasil"].filter(Boolean).join(", ");
     }
 
