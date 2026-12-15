@@ -635,10 +635,40 @@
     .ocorrencia-item{padding:12px 0;border-top:1px solid #e8eee9;font-size:.88rem;line-height:1.45}
     .ocorrencia-item strong{color:#244b34}
 
+
+    /* AVISO PERSONALIZADO DE RESPOSTA DO MASTER */
+    #aviso-resposta-master-ligfood{position:fixed;z-index:99999;top:12px;left:12px;right:12px;max-width:620px;margin:0 auto;background:linear-gradient(135deg,#102d22,#176b3a);color:#fff;border:1px solid #8bd49d;border-radius:16px;padding:15px 16px;box-shadow:0 12px 35px #071d1280;display:none;animation:ligfoodAvisoEntrar .25s ease-out}
+    #aviso-resposta-master-ligfood.visivel{display:block}
+    #aviso-resposta-master-ligfood .aviso-linha{display:flex;align-items:flex-start;gap:11px}
+    #aviso-resposta-master-ligfood .aviso-icone{font-size:25px;line-height:1}
+    #aviso-resposta-master-ligfood .aviso-conteudo{flex:1;min-width:0}
+    #aviso-resposta-master-ligfood .aviso-titulo{font-size:14px;font-weight:950;letter-spacing:.3px}
+    #aviso-resposta-master-ligfood .aviso-texto{font-size:13px;line-height:1.45;margin-top:5px;color:#effff2;overflow-wrap:anywhere}
+    #aviso-resposta-master-ligfood .aviso-acoes{display:flex;gap:8px;margin-top:12px}
+    #aviso-resposta-master-ligfood button{border:0;border-radius:9px;padding:10px 13px;font-size:12px;font-weight:900}
+    #aviso-resposta-master-ligfood .aviso-abrir{background:#fff;color:#14542e}
+    #aviso-resposta-master-ligfood .aviso-fechar{background:#ffffff20;color:#fff;border:1px solid #ffffff55}
+    @keyframes ligfoodAvisoEntrar{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:translateY(0)}}
+
   </style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
 </head>
 <body>
+
+  <aside id="aviso-resposta-master-ligfood" role="alert" aria-live="assertive">
+    <div class="aviso-linha">
+      <div class="aviso-icone">💬</div>
+      <div class="aviso-conteudo">
+        <div class="aviso-titulo">LIGFOOD — NOVA RESPOSTA DO MASTER</div>
+        <div id="aviso-resposta-master-texto" class="aviso-texto"></div>
+        <div class="aviso-acoes">
+          <button type="button" class="aviso-abrir" id="aviso-resposta-master-abrir">VER RESPOSTA</button>
+          <button type="button" class="aviso-fechar" id="aviso-resposta-master-fechar">FECHAR</button>
+        </div>
+      </div>
+    </div>
+  </aside>
+
   <!-- =====================================================
        INÍCIO — TELA DE ACESSO / CONVITE
        ===================================================== -->
@@ -993,6 +1023,8 @@
     let statusAnteriorPedidos = new Map();
     let primeiraCargaPedidos = true;
     let temporizadorPedidos = null;
+    const respostasMasterOcorrenciasConhecidas = new Map();
+    let primeiraConsultaRespostasMaster = true;
     let processando = false;
     let idsPedidosConhecidosEntregador = null;
     let audioContextoEntregador = null;
@@ -3247,6 +3279,34 @@
       if (selecionado && Array.from(campo.options).some(o => o.value === selecionado)) campo.value = selecionado;
     }
 
+    function mostrarAvisoRespostaMasterLigfood(texto) {
+      const aviso = el("aviso-resposta-master-ligfood");
+      const campo = el("aviso-resposta-master-texto");
+      if (!aviso || !campo) return;
+      campo.textContent = texto;
+      aviso.classList.add("visivel");
+      if (navigator.vibrate) {
+        try { navigator.vibrate([180, 90, 180]); } catch (erro) {}
+      }
+    }
+
+    const botaoAbrirAvisoMaster = el("aviso-resposta-master-abrir");
+    if (botaoAbrirAvisoMaster) {
+      botaoAbrirAvisoMaster.addEventListener("click", function() {
+        const aviso = el("aviso-resposta-master-ligfood");
+        if (aviso) aviso.classList.remove("visivel");
+        const central = document.querySelector(".central-ocorrencias");
+        if (central) central.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    }
+    const botaoFecharAvisoMaster = el("aviso-resposta-master-fechar");
+    if (botaoFecharAvisoMaster) {
+      botaoFecharAvisoMaster.addEventListener("click", function() {
+        const aviso = el("aviso-resposta-master-ligfood");
+        if (aviso) aviso.classList.remove("visivel");
+      });
+    }
+
     async function carregarMinhasOcorrencias() {
       if (!entregadorAtual) return;
       const lista = el("lista-minhas-ocorrencias");
@@ -3268,6 +3328,12 @@
         return;
       }
       data.forEach(function(item) {
+        const respostaAtual = (item.resposta_master || "").trim();
+        const respostaAnterior = respostasMasterOcorrenciasConhecidas.get(String(item.id));
+        if (!primeiraConsultaRespostasMaster && respostaAtual && respostaAtual !== respostaAnterior) {
+          mostrarAvisoRespostaMasterLigfood("Ocorrência #" + item.id + ": " + respostaAtual);
+        }
+        respostasMasterOcorrenciasConhecidas.set(String(item.id), respostaAtual);
         const bloco = document.createElement("div");
         bloco.className = "ocorrencia-item";
         const titulo = document.createElement("strong");
@@ -3288,6 +3354,7 @@
         bloco.appendChild(dataHora);
         lista.appendChild(bloco);
       });
+      primeiraConsultaRespostasMaster = false;
     }
 
     const formOcorrenciaEntregador = el("form-ocorrencia-entregador");
