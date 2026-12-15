@@ -2458,6 +2458,11 @@
         cartao.removeChild(cartao.lastChild);
         cartao.appendChild(rodape);
         cartao.appendChild(taxa);
+        if (pedido.status === "delivered") {
+          const ganhoBruto = criarLinha("💰", "VALOR BRUTO QUE VOCÊ RECEBEU: " + formatarMoeda(pedido.valor_entregador || 0));
+          ganhoBruto.style.cssText = "margin-top:9px;padding:10px 12px;border-radius:10px;background:#eaf6ed;color:#176b36;font-weight:900;";
+          cartao.appendChild(ganhoBruto);
+        }
 
         // INÍCIO — RESPOSTA DO ENTREGADOR À SOLICITAÇÃO
         const aceite = pedido.status_aceite_entregador || "pending";
