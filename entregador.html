@@ -1741,37 +1741,54 @@
 
     /* ROTA DA OFERTA — consulta segura, sem aceitar/recusar nem alterar pedido */
     function normalizarEnderecoRota(valor) {
-      const partes = String(valor || "").split("|").map(function(parte) { return parte.trim(); }).filter(Boolean);
+      const bruto = String(valor || "").trim();
+      const campos = bruto.split("|").map(function(parte) { return parte.trim(); }).filter(Boolean);
       let rua = "";
       let numero = "";
       let cidade = "";
       let estado = "SP";
-      partes.forEach(function(parte) {
-        if (/^(Rua|Avenida|Av\.?|Travessa|Alameda|Estrada|Rodovia):\s*/i.test(parte)) {
-          rua = parte.replace(/^(Rua|Avenida|Av\.?|Travessa|Alameda|Estrada|Rodovia):\s*/i, "").trim();
-        } else if (/^N[ºo°.]?\s*/i.test(parte)) {
-          numero = parte.replace(/^N[ºo°.]?\s*/i, "").trim();
-        } else if (/^(Cidade|Munic[ií]pio):\s*/i.test(parte)) {
-          cidade = parte.replace(/^(Cidade|Munic[ií]pio):\s*/i, "").trim();
-        } else if (/^(Estado|UF):\s*/i.test(parte)) {
-          estado = parte.replace(/^(Estado|UF):\s*/i, "").trim() || "SP";
+
+      // Formato atual do cadastro do cliente: campos separados por |.
+      campos.forEach(function(parte) {
+        if (/^(Rua|Avenida|Av\\.?|Travessa|Alameda|Estrada|Rodovia):\\s*/i.test(parte)) {
+          rua = parte.replace(/^(Rua|Avenida|Av\\.?|Travessa|Alameda|Estrada|Rodovia):\\s*/i, "").trim();
+        } else if (/^N[ºo°.]?\\s*/i.test(parte)) {
+          numero = parte.replace(/^N[ºo°.]?\\s*/i, "").trim();
+        } else if (/^(Cidade|Munic[ií]pio):\\s*/i.test(parte)) {
+          cidade = parte.replace(/^(Cidade|Munic[ií]pio):\\s*/i, "").trim();
+        } else if (/^(Estado|UF):\\s*/i.test(parte)) {
+          estado = parte.replace(/^(Estado|UF):\\s*/i, "").trim() || "SP";
         }
-        // Bairro e complemento são deliberadamente ignorados na busca do mapa.
       });
-      // Compatibilidade com endereços antigos: extrai rua e número, sem incluir bairro.
-      if (!rua) {
-        const primeiro = partes.find(function(parte) {
-          return !/^(Bairro|Complemento|Cidade|Munic[ií]pio|Estado|UF):/i.test(parte) &&
-            !/^N[ºo°.]?\s*/i.test(parte);
+
+      // Formato antigo do restaurante: "Rua, número, bairro, cidade, estado, país".
+      // Usa somente rua, número, cidade e UF. Bairro e complemento nunca entram na busca.
+      if (!rua && campos.length === 1) {
+        const itens = bruto.split(",").map(function(parte) { return parte.trim(); }).filter(Boolean);
+        rua = (itens[0] || "").replace(/^(Rua|Avenida|Av\\.?|Travessa|Alameda|Estrada|Rodovia)\\s+/i, "").trim();
+        if (!numero && /^\\d+[A-Za-z]?$/.test(itens[1] || "")) numero = itens[1];
+        const cidadesConhecidas = ["Guarulhos", "São Paulo", "Arujá", "Itaquaquecetuba", "Mairiporã", "Santa Isabel"];
+        cidade = cidadesConhecidas.find(function(nome) {
+          return itens.some(function(item) { return item.toLowerCase() === nome.toLowerCase(); });
         }) || "";
-        rua = primeiro.replace(/^(Rua|Avenida|Av\.?|Travessa|Alameda|Estrada|Rodovia):\s*/i, "")
-          .replace(/,\s*\d+[A-Za-z]?\s*$/, "").trim();
+        const uf = itens.find(function(item) { return /^[A-Z]{2}$/.test(item); });
+        if (uf) estado = uf;
+      }
+
+      // Compatibilidade com formatos antigos sem rótulos.
+      if (!rua) {
+        const primeiro = campos.find(function(parte) {
+          return !/^(Bairro|Complemento|Cidade|Munic[ií]pio|Estado|UF|Pa[ií]s):/i.test(parte) &&
+            !/^N[ºo°.]?\\s*/i.test(parte);
+        }) || "";
+        rua = primeiro.replace(/^(Rua|Avenida|Av\\.?|Travessa|Alameda|Estrada|Rodovia):\\s*/i, "").trim();
       }
       if (!numero) {
-        const achado = String(valor || "").match(/(?:N[ºo°.]?\s*|,\s*)(\d+[A-Za-z]?)(?=\s*(?:\||,|$))/i);
+        const achado = bruto.match(/(?:N[ºo°.]?\\s*|,\\s*)(\\d+[A-Za-z]?)(?=\\s*(?:\\||,|$))/i);
         if (achado) numero = achado[1];
       }
-      // Se o cadastro antigo não tiver cidade identificada, usa Guarulhos como padrão do projeto.
+
+      // Se a cidade não estiver identificada, usa a cidade padrão do projeto.
       return [rua, numero, cidade || "Guarulhos", estado, "Brasil"].filter(Boolean).join(", ");
     }
 
