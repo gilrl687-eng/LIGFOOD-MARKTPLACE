@@ -1011,6 +1011,52 @@ function mostrarCarrinhoLigfood() {
       .select("id,apelido,cep,rua,numero,bairro,cidade,estado,complemento,latitude,longitude,precisao")
       .eq("auth_user_id", usuario.id).eq("ativo", true).order("criado_em", { ascending: false });
     if (error) throw error;
+
+    // APROVEITAR ENDEREÇO JÁ SALVO NO CADASTRO ANTIGO DO CLIENTE.
+    // O cliente continua sendo identificado pela sessão autenticada; nenhum dado de outra conta é lido.
+    if (!data?.length && !campoEnderecoId.value) {
+      const { data: cadastro, error: erroCadastro } = await db
+        .from("clientes")
+        .select("endereco")
+        .eq("auth_user_id", usuario.id)
+        .maybeSingle();
+
+      if (erroCadastro) throw erroCadastro;
+
+      const enderecoAntigo = String(cadastro?.endereco || "");
+      if (enderecoAntigo) {
+        const partes = {};
+        enderecoAntigo.split("|").forEach(parte => {
+          const separador = parte.indexOf(":");
+          if (separador < 0) return;
+          const chave = normalizarCategoriaLigfood(parte.slice(0, separador)
+            .replace(/n[º°o]/gi, "numero"));
+          partes[chave] = parte.slice(separador + 1).trim();
+        });
+
+        const ruaAntiga = partes["rua"] || "";
+        const numeroAntigo = partes["numero"] || partes["n"] || "";
+        const bairroAntigo = partes["bairro"] || "";
+        const campoRua = document.getElementById("clienteRua");
+        const campoNumero = document.getElementById("clienteNumero");
+
+        if (ruaAntiga && numeroAntigo && bairroAntigo && campoRua && campoNumero) {
+          if (!campoRua.value) campoRua.value = ruaAntiga;
+          if (!campoNumero.value) campoNumero.value = numeroAntigo;
+          const opcaoBairro = Array.from(campoBairroSelect.options).find(op =>
+            normalizarCategoriaLigfood(op.value) === normalizarCategoriaLigfood(bairroAntigo)
+          );
+          if (opcaoBairro && !campoBairroSelect.value) {
+            campoBairroSelect.value = opcaoBairro.value;
+            campoBairroSelect.dispatchEvent(new Event("change", { bubbles: true }));
+          }
+          estadoValidacaoEndereco.textContent = opcaoBairro
+            ? "Encontramos seu endereço já cadastrado. Confira os dados e toque em VALIDAR E SALVAR ENDEREÇO para localizar no mapa."
+            : "Encontramos seu endereço cadastrado (" + bairroAntigo + "). Selecione o bairro na lista e toque em VALIDAR E SALVAR ENDEREÇO.";
+        }
+      }
+    }
+
     seletorEnderecoSalvo.innerHTML = "";
     const inicio = document.createElement("option");
     inicio.value = "";
