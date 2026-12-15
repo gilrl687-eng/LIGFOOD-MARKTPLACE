@@ -814,6 +814,13 @@
             <button id="botao-enviar-ocorrencia" class="botao-ocorrencia" type="submit">ENVIAR OCORRÊNCIA AO MASTER</button>
             <p id="mensagem-ocorrencia" class="ocorrencia-mensagem" role="status" aria-live="polite"></p>
           </form>
+          <div id="painel-historico-avisos" style="margin-top:18px;padding:14px;border:1px solid #dcebe1;border-radius:16px;background:#f7fcf8">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+              <strong>🔔 Histórico de avisos do Master</strong>
+              <span id="contador-historico-avisos" style="font-size:.78rem;color:#617568">0 avisos</span>
+            </div>
+            <div id="lista-historico-avisos" style="margin-top:10px;color:#718078;font-size:.88rem">Nenhum aviso recebido.</div>
+          </div>
           <div style="margin-top:18px">
             <strong>Minhas ocorrências</strong>
             <div id="lista-minhas-ocorrencias" style="margin-top:8px;color:#718078;font-size:.88rem">Carregando...</div>
@@ -1039,6 +1046,76 @@
     let temporizadorPedidos = null;
     const respostasMasterOcorrenciasConhecidas = new Map();
     let primeiraConsultaRespostasMaster = true;
+    let historicoAvisosMaster = [];
+    function chaveHistoricoAvisosMaster() {
+      return "ligfood_historico_avisos_entregador_" + (entregadorAtual ? entregadorAtual.id : "sem-id");
+    }
+    function carregarHistoricoAvisosMaster() {
+      try {
+        const salvo = localStorage.getItem(chaveHistoricoAvisosMaster());
+        historicoAvisosMaster = salvo ? JSON.parse(salvo) : [];
+        if (!Array.isArray(historicoAvisosMaster)) historicoAvisosMaster = [];
+      } catch (erro) {
+        historicoAvisosMaster = [];
+      }
+      desenharHistoricoAvisosMaster();
+    }
+    function salvarHistoricoAvisosMaster() {
+      try { localStorage.setItem(chaveHistoricoAvisosMaster(), JSON.stringify(historicoAvisosMaster)); }
+      catch (erro) { console.warn("Não foi possível salvar o histórico de avisos:", erro); }
+      desenharHistoricoAvisosMaster();
+    }
+    function registrarAvisoHistoricoMaster(item, resposta) {
+      const texto = (resposta || "").trim();
+      if (!texto) return;
+      const chave = String(item.id) + "|" + texto;
+      if (historicoAvisosMaster.some(aviso => aviso.chave === chave)) return;
+      historicoAvisosMaster.unshift({
+        chave: chave,
+        ocorrencia_id: item.id,
+        pedido_id: item.pedido_id || null,
+        resposta: texto,
+        criado_em: new Date().toISOString()
+      });
+      if (historicoAvisosMaster.length > 50) historicoAvisosMaster = historicoAvisosMaster.slice(0, 50);
+      salvarHistoricoAvisosMaster();
+    }
+    function limparAvisosDePedidosConcluidos() {
+      const concluidos = new Set((pedidosAtuais || [])
+        .filter(pedido => pedido.status === "delivered")
+        .map(pedido => String(pedido.id)));
+      if (!concluidos.size) return;
+      const antes = historicoAvisosMaster.length;
+      historicoAvisosMaster = historicoAvisosMaster.filter(aviso =>
+        !aviso.pedido_id || !concluidos.has(String(aviso.pedido_id))
+      );
+      if (historicoAvisosMaster.length !== antes) salvarHistoricoAvisosMaster();
+    }
+    function desenharHistoricoAvisosMaster() {
+      const lista = el("lista-historico-avisos");
+      const contador = el("contador-historico-avisos");
+      if (!lista || !contador) return;
+      contador.textContent = historicoAvisosMaster.length + (historicoAvisosMaster.length === 1 ? " aviso" : " avisos");
+      lista.replaceChildren();
+      if (!historicoAvisosMaster.length) {
+        lista.textContent = "Nenhum aviso recebido.";
+        return;
+      }
+      historicoAvisosMaster.forEach(aviso => {
+        const bloco = document.createElement("div");
+        bloco.style.cssText = "padding:10px;margin-top:8px;border:1px solid #e1eee5;border-radius:12px;background:#fff";
+        const titulo = document.createElement("strong");
+        titulo.textContent = (aviso.pedido_id ? "Pedido #" + aviso.pedido_id + " · " : "") + "Ocorrência #" + aviso.ocorrencia_id;
+        const mensagem = document.createElement("p");
+        mensagem.style.cssText = "margin:5px 0;color:#34483b;white-space:pre-wrap";
+        mensagem.textContent = aviso.resposta;
+        const data = document.createElement("small");
+        data.style.color = "#718078";
+        data.textContent = new Date(aviso.criado_em).toLocaleString("pt-BR");
+        bloco.append(titulo, mensagem, data);
+        lista.appendChild(bloco);
+      });
+    }
     let processando = false;
     let idsPedidosConhecidosEntregador = null;
     let audioContextoEntregador = null;
@@ -1359,6 +1436,7 @@
         throw new Error("Seu cadastro de entregador está inativo. Entre em contato com o administrador.");
       }
       entregadorAtual = resposta.data;
+      carregarHistoricoAvisosMaster();
       // Preserva o áudio já liberado durante o login. Após recarga, o navegador
       // recria a página e a recuperação automática será tentada na inicialização.
       somEntregadorAtivo = !!(audioContextoEntregador && audioContextoEntregador.state === "running");
@@ -1468,6 +1546,7 @@
       identificarNovosPedidosAtribuidos(resposta.data || []);
       const novosProntos = identificarPedidosQueFicaramProntos(resposta.data || []);
       pedidosAtuais = resposta.data || [];
+      limparAvisosDePedidosConcluidos();
       atualizarPedidosDaOcorrencia();
       carregarMinhasOcorrencias();
       if (novosProntos.length) mostrarAvisoPedidosProntos(novosProntos);
@@ -3408,6 +3487,7 @@
         const respostaAtual = (item.resposta_master || "").trim();
         const respostaAnterior = respostasMasterOcorrenciasConhecidas.get(String(item.id));
         if (!primeiraConsultaRespostasMaster && respostaAtual && respostaAtual !== respostaAnterior) {
+          registrarAvisoHistoricoMaster(item, respostaAtual);
           mostrarAvisoRespostaMasterLigfood((item.pedido_id ? "Pedido #" + item.pedido_id + " · " : "") + "Ocorrência #" + item.id + ": " + respostaAtual);
         }
         respostasMasterOcorrenciasConhecidas.set(String(item.id), respostaAtual);
