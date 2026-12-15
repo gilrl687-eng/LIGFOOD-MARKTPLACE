@@ -108,77 +108,37 @@ async function calcularTarifaEntregaKmLigfood(restauranteId, enderecoId) {
   if (!banco) throw new Error("Conexão com o sistema indisponível.");
   if (!restauranteId || !enderecoId) throw new Error("Selecione um endereço validado.");
 
-  const [restauranteRes, enderecoRes] = await Promise.all([
-    banco.from("restaurantes").select("id,endereco").eq("id", restauranteId).maybeSingle(),
-    banco.from("cliente_enderecos").select("id,bairro,latitude,longitude,precisao")
-      .eq("id", enderecoId).eq("ativo", true).maybeSingle()
-  ]);
-  if (restauranteRes.error) throw restauranteRes.error;
-  if (enderecoRes.error) throw enderecoRes.error;
-  if (!restauranteRes.data?.endereco) throw new Error("Cadastre o endereço do restaurante no Master.");
-  const cliente = enderecoRes.data;
-  if (!cliente || !Number.isFinite(Number(cliente.latitude)) || !Number.isFinite(Number(cliente.longitude))) {
-    throw new Error("O endereço do cliente não possui coordenadas validadas.");
+  // O servidor confirma a conta, os endereços, a rota e a tarifa.
+  // O navegador recebe apenas uma cotação temporária vinculada ao cliente.
+  const { data, error } = await banco.functions.invoke("ligfood-calcular-entrega", {
+    body: {
+      restaurante_id: Number(restauranteId),
+      endereco_id: Number(enderecoId)
+    }
+  });
+
+  if (error) {
+    let mensagem = error.message || "Não foi possível calcular a entrega.";
+    try {
+      const contexto = error.context;
+      if (contexto && typeof contexto.json === "function") {
+        const detalhe = await contexto.json();
+        if (detalhe?.error) mensagem = detalhe.error;
+      }
+    } catch (_) {}
+    throw new Error(mensagem);
   }
 
-  const bairro = String(cliente.bairro || "").trim();
-  if (!bairro) throw new Error("Não foi possível identificar o bairro do endereço.");
-
-  // O endereço do restaurante é geocodificado uma vez e guardado neste aparelho.
-  let restauranteCoord = null;
-  const chaveCache = "ligfood-coord-restaurante-" + restauranteId;
-  try {
-    const salvo = JSON.parse(localStorage.getItem(chaveCache) || "null");
-    if (salvo && Number.isFinite(Number(salvo.lat)) && Number.isFinite(Number(salvo.lon))) restauranteCoord = salvo;
-  } catch (_) {}
-
-  if (!restauranteCoord) {
-    const consulta = [restauranteRes.data.endereco, "Guarulhos", "São Paulo", "Brasil"].filter(Boolean).join(", ");
-    const urlGeo = "https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=5&countrycodes=br&q=" + encodeURIComponent(consulta);
-    const respostaGeo = await fetch(urlGeo, {headers:{"Accept":"application/json","Accept-Language":"pt-BR"}});
-    if (!respostaGeo.ok) throw new Error("O serviço de localização do restaurante está indisponível.");
-    const resultadosGeo = await respostaGeo.json();
-    const resultado = (resultadosGeo || []).find(item => {
-      const a=item.address||{};
-      const cidade=normalizarCategoriaLigfood(a.city||a.town||a.municipality||a.village||"");
-      const estado=normalizarCategoriaLigfood(a.state||"");
-      return cidade.includes("guarulhos") && (estado.includes("sao paulo") || estado==="sp");
-    }) || null;
-    if (!resultado) throw new Error("Não localizei o endereço do restaurante em Guarulhos. Confira o endereço cadastrado no Master.");
-    restauranteCoord={lat:Number(resultado.lat),lon:Number(resultado.lon)};
-    if (!Number.isFinite(restauranteCoord.lat)||!Number.isFinite(restauranteCoord.lon)) throw new Error("A localização do restaurante retornou inválida.");
-    try { localStorage.setItem(chaveCache,JSON.stringify(restauranteCoord)); } catch (_) {}
+  if (!data?.success || !data?.cotacao_id) {
+    throw new Error(data?.error || "O servidor não retornou uma cotação válida.");
   }
 
-  const rotaPayload={
-    locations:[
-      {lat:restauranteCoord.lat,lon:restauranteCoord.lon},
-      {lat:Number(cliente.latitude),lon:Number(cliente.longitude)}
-    ],
-    costing:"motorcycle",
-    costing_options:{motorcycle:{top_speed:100,use_highways:0.35,use_trails:0}},
-    units:"kilometers",
-    language:"pt-BR"
-  };
-  const respostaRota=await fetch("https://valhalla1.openstreetmap.de/route?json="+encodeURIComponent(JSON.stringify(rotaPayload)),{headers:{"Accept":"application/json"}});
-  if(!respostaRota.ok) throw new Error("O cálculo da rota está temporariamente indisponível.");
-  const dadosRota=await respostaRota.json();
-  const distancia=Number(dadosRota.trip?.legs?.[0]?.summary?.length);
-  if(!Number.isFinite(distancia)||distancia<=0) throw new Error("Não foi possível calcular a distância pelas ruas.");
-
-  const kmFaixa=Math.ceil(distancia);
-  const {data:tarifas,error:erroTarifas}=await banco.from("ligfood_tarifas_entrega_km")
-    .select("bairro,km,taxa_cliente,valor_entregador")
-    .eq("ativo",true).eq("km",kmFaixa);
-  if(erroTarifas) throw erroTarifas;
-  const tarifa=(tarifas||[]).find(t=>normalizarCategoriaLigfood(t.bairro)===normalizarCategoriaLigfood(bairro));
-  if(!tarifa) throw new Error("O Master ainda não cadastrou as tarifas de "+bairro+" para a faixa de "+kmFaixa+" km.");
   return {
-    bairro,
-    distanciaKm:Number(distancia.toFixed(3)),
-    kmFaixa,
-    taxaCliente:Number(tarifa.taxa_cliente),
-    valorEntregador:Number(tarifa.valor_entregador)
+    cotacaoId: data.cotacao_id,
+    bairro: String(data.bairro || ""),
+    distanciaKm: Number(data.distancia_km),
+    kmFaixa: Number(data.km_faixa),
+    taxaCliente: Number(data.taxa_cliente)
   };
 }
 
@@ -1740,6 +1700,7 @@ async function finalizarPedidoLigfood() {
   const restauranteIdParaTaxa = window.carrinhoLigfood[0]?.restaurante_id;
   let taxaEntregaConfirmada = null;
   let distanciaEntregaConfirmada = null;
+  let cotacaoEntregaIdConfirmada = null;
   if (bairro) {
     try {
       const cache=window.ligfoodTarifaCheckoutAtual;
@@ -1751,14 +1712,16 @@ async function finalizarPedidoLigfood() {
           : await calcularTarifaEntregaKmLigfood(restauranteIdParaTaxa,enderecoIdValidado);
       taxaEntregaConfirmada=Number(tarifa.taxaCliente);
       distanciaEntregaConfirmada=Number(tarifa.distanciaKm);
+      cotacaoEntregaIdConfirmada=tarifa.cotacaoId;
     } catch(erroConsultaTaxa) {
       console.error("LIGFOOD: falha ao confirmar tarifa por km:",erroConsultaTaxa);
       alert(erroConsultaTaxa.message||"Não foi possível confirmar a taxa e a distância desta entrega.");
       return;
     }
     if(!Number.isFinite(taxaEntregaConfirmada)||taxaEntregaConfirmada<0||
-       !Number.isFinite(distanciaEntregaConfirmada)||distanciaEntregaConfirmada<=0) {
-      alert("Não foi possível confirmar a distância e a tarifa desta entrega.");
+       !Number.isFinite(distanciaEntregaConfirmada)||distanciaEntregaConfirmada<=0||
+       !cotacaoEntregaIdConfirmada) {
+      alert("Não foi possível confirmar a cotação desta entrega. Atualize o valor e tente novamente.");
       return;
     }
   }
@@ -1912,7 +1875,7 @@ async function finalizarPedidoLigfood() {
     telefone_cliente: telefone,
     endereco_entrega: endereco,
     endereco_id: Number(enderecoIdValidado),
-    distancia_entrega_km: distanciaEntregaConfirmada,
+    cotacao_entrega_id: cotacaoEntregaIdConfirmada,
     itens: itens,
     cupom_codigo: document.getElementById("clienteCupom")?.value.trim() || null,
     subtotal: 0,
