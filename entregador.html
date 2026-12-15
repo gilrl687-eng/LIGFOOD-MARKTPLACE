@@ -2319,7 +2319,7 @@
           taxaClienteOferta.textContent = "Cliente paga: " + formatarMoeda(pedido.taxa_entrega || 0);
           const avisoBairroOferta = document.createElement("div");
           avisoBairroOferta.style.cssText = "margin-top:8px;color:#52665a;font-size:12px;";
-          const trechoBairro = String(pedido.endereco_entrega || "").match(/Bairro:\\s*([^|]+)/i);
+          const trechoBairro = String(pedido.endereco_entrega || "").match(/Bairro:\s*([^|]+)/i);
           avisoBairroOferta.textContent = "Destino: " + (trechoBairro ? trechoBairro[1].trim() : "endereço do cliente");
           const statusRotaOferta = document.createElement("div");
           statusRotaOferta.className = "rota-oferta-status";
