@@ -1499,7 +1499,7 @@
     }
 
     // INÍCIO — JANELAS PERSONALIZADAS DE AVISO E CONFIRMAÇÃO LIGFOOD
-    function abrirModalLigfood(titulo, mensagem, tipo = "aviso", textoConfirmar = "ENTENDI") {
+    function abrirModalLigfood(titulo, mensagem, tipo = "aviso", textoConfirmar = "ENTENDI", acaoExtra = null) {
       // Evita duas janelas simultâneas se o toque for recebido mais de uma vez.
       if (document.querySelector(".ligfood-modal-fundo")) return Promise.resolve(false);
       const confirmacao = tipo === "confirmacao";
@@ -1522,6 +1522,17 @@
         const acoes = fundo.querySelector(".ligfood-modal-acoes");
         if (!confirmacao) acoes.classList.add("somente-ok");
         if (confirmacao) {
+          if (acaoExtra && typeof acaoExtra.executar === "function") {
+            const botaoExtra = document.createElement("button");
+            botaoExtra.type = "button";
+            botaoExtra.className = "ligfood-modal-voltar";
+            botaoExtra.textContent = acaoExtra.texto || "ABRIR MAPA";
+            botaoExtra.style.cssText = "width:100%!important;min-height:48px!important;margin-bottom:8px!important;border:2px solid #168a45!important;color:#176b36!important;background:#eff9f1!important;font-weight:950!important;";
+            botaoExtra.addEventListener("click", function() {
+              acaoExtra.executar();
+            });
+            acoes.appendChild(botaoExtra);
+          }
           const voltar = document.createElement("button");
           voltar.type = "button"; voltar.className = "ligfood-modal-voltar"; voltar.textContent = "VOLTAR";
           voltar.addEventListener("click", () => fechar(false));
@@ -2901,10 +2912,25 @@
         botaoIndoCliente.textContent = "🛵 ESTOU INDO PARA O CLIENTE";
         botaoIndoCliente.style.cssText = "display:block!important;width:100%!important;min-height:64px!important;border:0!important;border-radius:13px!important;background:#168a45!important;color:#fff!important;font-size:16px!important;font-weight:1000!important;letter-spacing:.2px!important;box-shadow:0 4px 0 #096b35!important;margin:0 0 5px!important;";
         botaoIndoCliente.addEventListener("click", async function() {
-          const confirmouSaida = await confirmarAcaoLigfood(
-            "Confirma que está saindo do restaurante em direção ao cliente?",
-            "Ao confirmar, a saída será registrada e o acompanhamento da entrega será iniciado.",
-            "SIM, ESTOU INDO"
+          const destinoParaModal = String(dadosOferta && dadosOferta.enderecoCliente || "").trim();
+          const urlMapaParaModal = destinoParaModal
+            ? "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(destinoParaModal) + "&travelmode=driving&dir_action=navigate"
+            : "";
+          const confirmouSaida = await abrirModalLigfood(
+            "Antes de iniciar a próxima etapa",
+            "Confira o endereço do cliente. Se ainda não abriu a rota, toque em ABRIR GOOGLE MAPS. Você poderá voltar a esta tela e confirmar a saída depois.",
+            "confirmacao",
+            "SIM, ESTOU INDO",
+            {
+              texto: "🗺️ ABRIR GOOGLE MAPS",
+              executar: function() {
+                if (!urlMapaParaModal) {
+                  mostrarAvisoLigfood("O endereço do cliente não está disponível para abrir a navegação.", "aviso");
+                  return;
+                }
+                window.open(urlMapaParaModal, "_blank");
+              }
+            }
           );
           if (!confirmouSaida) return;
           confirmarSaidaEntrega(pedido.id, botaoIndoCliente, null, null, function() {
