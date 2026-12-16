@@ -51,7 +51,7 @@ self.addEventListener("push", evento => {
   const opcoes = {
     body: dados.body || "Uma nova entrega foi atribuída a você. Toque para abrir.",
     tag: dados.tag || ("ligfood-entrega-" + pedidoId),
-    renotify: true,
+    renotify: false,
     requireInteraction: true,
     icon: "./icons/ligfood-entregador.svg",
     badge: "./icons/ligfood-entregador.svg",
