@@ -3083,13 +3083,16 @@
             cartao.appendChild(botaoNavegacao);
           }
 
-          const etapa = pedido.etapa_entrega || "aguardando_entregador";
+          const etapa = String(pedido.etapa_entrega || "aguardando_entregador").toLowerCase();
+          const statusPedidoEtapa = String(pedido.status || "").toLowerCase();
+          const aceiteEtapa = String(pedido.status_aceite_entregador || "").toLowerCase();
+          const entregaAceitaEtapa = aceiteEtapa === "accepted";
           const acoes = document.createElement("div");
           acoes.className = "acoes-pedido";
 
           // ETAPA 1 — Aceitou: confirmar chegada ao restaurante.
-          if (["pending", "received", "accepted", "preparing", "ready"].includes(pedido.status) &&
-              !["chegou_restaurante", "saiu_para_entrega", "chegou_cliente", "entregue"].includes(etapa)) {
+          if (entregaAceitaEtapa && !["chegou_restaurante", "saiu_para_entrega", "chegou_cliente", "entregue"].includes(etapa) &&
+              statusPedidoEtapa !== "delivered" && statusPedidoEtapa !== "cancelled") {
             const botao = document.createElement("button");
             botao.type = "button"; botao.className = "botao-status";
             botao.textContent = "📍 CHEGUEI AO RESTAURANTE";
@@ -3097,10 +3100,8 @@
             acoes.appendChild(botao);
           }
           // ETAPA 2 — Saída com botão deslizante, sem bloquear se não estiver pronto.
-          else if (
-            ["pending", "received", "accepted", "preparing", "ready"].includes(pedido.status) &&
-            etapa === "chegou_restaurante"
-          ) {
+          else if (entregaAceitaEtapa && etapa === "chegou_restaurante" &&
+            statusPedidoEtapa !== "delivered" && statusPedidoEtapa !== "cancelled") {
             const trilho = document.createElement("div");
             trilho.className = "deslize-saida";
             const preenchimento = document.createElement("div");
@@ -3160,7 +3161,8 @@
             });
           }
           // ETAPA 3 — Chegada ao cliente.
-          else if (pedido.status === "out_for_delivery" && etapa === "saiu_para_entrega") {
+          else if (entregaAceitaEtapa && etapa === "saiu_para_entrega" &&
+            statusPedidoEtapa !== "delivered" && statusPedidoEtapa !== "cancelled") {
             const botao = document.createElement("button");
             botao.type = "button"; botao.className = "botao-status";
             botao.textContent = "📍 CHEGUEI AO CLIENTE";
@@ -3168,7 +3170,8 @@
             acoes.appendChild(botao);
           }
           // ETAPA 4 — Validar os quatro últimos dígitos do telefone com o cliente.
-          else if (pedido.status === "out_for_delivery" && etapa === "chegou_cliente") {
+          else if (entregaAceitaEtapa && etapa === "chegou_cliente" &&
+            statusPedidoEtapa !== "delivered" && statusPedidoEtapa !== "cancelled") {
             const ajuda = document.createElement("p");
             ajuda.className = "ajuda-aceite";
             ajuda.textContent = "Peça ao cliente os quatro últimos dígitos do telefone cadastrado no LIGFOOD.";
