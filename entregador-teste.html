@@ -4292,7 +4292,7 @@
     function aguardarPrimeiraInteracaoParaLiberarSomEntregador() {
       let tentando = false;
       async function liberarNoPrimeiroToque() {
-        if (tentando || somEntregadorAtivo) return;
+        if (tentando) return;
         tentando = true;
         try {
           const AudioContexto = window.AudioContext || window.webkitAudioContext;
@@ -4333,6 +4333,9 @@
     async function tentarRecuperarSomAutomaticamenteEntregador() {
       const estado = el("estado-som-entregador");
       const botao = el("botao-som-entregador");
+      // Registra a recuperação por gesto SEMPRE. Alguns Androids informam
+      // AudioContext como running após refresh, mas só liberam a saída após toque.
+      aguardarPrimeiraInteracaoParaLiberarSomEntregador();
       try {
         const AudioContexto = window.AudioContext || window.webkitAudioContext;
         if (!AudioContexto) throw new Error("Este navegador não oferece suporte ao áudio.");
@@ -4356,8 +4359,7 @@
         // obrigar o entregador a procurar o botão, qualquer toque normal na tela
         // tentará reativar o áudio automaticamente.
         if (botao) botao.style.display = "none";
-        if (estado) estado.textContent = "O som será reativado automaticamente no seu primeiro toque nesta tela.";
-        aguardarPrimeiraInteracaoParaLiberarSomEntregador();
+        if (estado) estado.textContent = "Toque uma vez em qualquer lugar da tela para liberar o som automaticamente.";
         console.warn("O navegador adiou a recuperação do som até o primeiro toque:", erro);
         atualizarDisponibilidadeVisual();
         if (botao) botao.style.display = "none";
