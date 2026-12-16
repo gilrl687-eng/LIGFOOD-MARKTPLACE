@@ -1,0 +1,1166 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#075b2d">
+  <meta name="description" content="Página experimental da tela de ofertas do entregador LIGFOOD.">
+  <link rel="manifest" href="manifest-entregador.json">
+  <link rel="icon" type="image/svg+xml" href="icons/ligfood-entregador.svg">
+  <title>LIGFOOD — Teste da Tela do Entregador</title>
+  <style>
+    /* =====================================================
+       LIGFOOD — PAINEL DO ENTREGADOR
+       INÍCIO — identidade visual e estrutura responsiva
+       ===================================================== */
+    :root{--verde:#168a45;--verde-escuro:#102d22;--verde-medio:#194633;--fundo:#f2f5f2;--texto:#203128;--suave:#718078;--borda:#e5ebe6;--branco:#fff;--laranja:#f3a640;--vermelho:#d9534f}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--fundo);color:var(--texto);font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+    button,input{font:inherit}
+    button{cursor:pointer}
+    [hidden]{display:none!important}
+    .topo{background:linear-gradient(135deg,#102d22,#174b35);color:white;padding:22px max(20px,calc((100% - 1120px)/2));}
+    .topo-linha{max-width:1120px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:16px}
+    .marca{display:flex;align-items:center;gap:12px}
+    .marca-icone{width:46px;height:46px;border-radius:15px;background:#ffffff18;display:grid;place-items:center;font-size:25px}
+    .marca-nome{font-weight:900;font-size:23px;letter-spacing:1px}.marca-sub{font-size:11px;color:#c8ddd0;letter-spacing:2px;margin-top:2px}
+    .selo{border:1px solid #ffffff35;color:#e1f4e7;border-radius:30px;padding:9px 13px;font-size:12px;font-weight:700}
+    .principal{max-width:1120px;margin:28px auto;padding:0 18px 40px}
+    .boas-vindas{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;margin-bottom:22px}
+    .boas-vindas h1{font-size:clamp(24px,4vw,32px);margin:0 0 6px;color:#19372a}
+    .boas-vindas p{margin:0;color:var(--suave)}
+    .data-hoje{display:block;margin-top:5px;font-size:10px;color:#fff;background:transparent;border:0;padding:0;border-radius:0;white-space:normal}
+    .grade-indicadores{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:22px}
+    .indicador{background:white;border:1px solid var(--borda);border-radius:17px;padding:18px;box-shadow:0 5px 18px #183d2408}
+    .indicador-topo{display:flex;align-items:center;justify-content:space-between;color:var(--suave);font-size:12px;font-weight:700}
+    .indicador-icone{width:34px;height:34px;border-radius:11px;background:#eaf5ed;display:grid;place-items:center;font-size:17px}
+    .indicador-numero{font-size:29px;font-weight:850;margin-top:12px;color:#173b29}
+    .indicador-legenda{font-size:11px;color:#87938b;margin-top:3px}
+    .painel-meta-diaria{background:#fff;border:1px solid var(--borda);border-radius:17px;padding:17px 18px;margin:-6px 0 22px;box-shadow:0 5px 18px #183d2408}
+    .meta-cabecalho{display:flex;justify-content:space-between;align-items:center;gap:10px}
+    .meta-titulo{font-size:13px;font-weight:850;color:#294b37}
+    .meta-valor{font-size:12px;color:#718078;font-weight:750}
+    .meta-ganhos{font-size:27px;font-weight:950;color:#168a45;margin-top:8px}
+    .meta-detalhe{font-size:11px;color:#718078;margin-top:3px}
+    .meta-trilho{height:11px;background:#e8eee9;border-radius:20px;overflow:hidden;margin-top:13px}
+    .meta-progresso{height:100%;width:0;background:linear-gradient(90deg,#168a45,#65bd78);border-radius:20px;transition:width .25s}
+    .meta-rodape{display:flex;justify-content:space-between;gap:8px;margin-top:8px;font-size:11px;color:#718078;font-weight:700}
+    .meta-rodape strong{color:#168a45}
+    @media(max-width:390px){.painel-meta-diaria{padding:14px}.meta-ganhos{font-size:24px}}
+    .painel-disponibilidade{background:linear-gradient(120deg,#173e2d,#20583b);color:white;border-radius:19px;padding:20px 22px;display:flex;justify-content:space-between;align-items:center;gap:18px;margin-bottom:25px;box-shadow:0 9px 24px #153e2720}
+    .disp-esquerda{display:flex;align-items:center;gap:14px}
+    .disp-icone{width:48px;height:48px;border-radius:15px;background:#ffffff18;display:grid;place-items:center;font-size:23px}
+    .disp-status-dot{display:block;width:19px;height:19px;border-radius:50%;background:#e34b4b;border:3px solid #ffffffb8;box-shadow:0 0 0 4px #e34b4b25;transition:background .2s,box-shadow .2s}
+    .disp-status-dot.online{background:#36dc75;box-shadow:0 0 0 4px #36dc7535}
+    .disp-titulo{font-size:16px;font-weight:800}.disp-texto{font-size:12px;color:#d1e3d6;margin-top:4px;line-height:1.4}
+    .botao-disp{border:0;border-radius:12px;background:#fff;color:#17442e;padding:18px 17px;font-size:13px;font-weight:850;min-width:145px}
+    .botao-disp.off{background:#f0b34e;color:#39280b}
+    /* INÍCIO — NOVA ORGANIZAÇÃO: MAPA, PEDIDOS E DISPONIBILIDADE */
+    .area-mapa{background:#fff;border:1px solid var(--borda);border-radius:19px;padding:17px;margin:0 0 20px;box-shadow:0 5px 18px #183d2408}
+    .mapa-cabecalho{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:13px}
+    .mapa-etiqueta{font-size:9px;letter-spacing:1.5px;font-weight:950;color:#168a45}
+    .mapa-cabecalho h2{font-size:18px;color:#203b2b;margin:4px 0}
+    .mapa-cabecalho p{font-size:11px;color:#718078;margin:0}
+    .mapa-em-breve{font-size:9px;font-weight:900;color:#7b652e;background:#fff4d9;border:1px solid #f0dfb6;border-radius:20px;padding:7px 9px;white-space:nowrap}
+    .mapa-reservado{height:190px;position:relative;overflow:hidden;border-radius:14px;background:linear-gradient(135deg,#e5f0e5,#dcebdd 48%,#eaf1e5)}
+    .mapa-reservado:before,.mapa-reservado:after{content:"";position:absolute;background:#fff;border:1px solid #d5e1d5;border-radius:30px;transform:rotate(-17deg)}
+    .mapa-reservado:before{width:130%;height:22px;left:-12%;top:45%}
+    .mapa-reservado:after{width:22px;height:150%;left:57%;top:-25%;transform:rotate(28deg)}
+    .mapa-rua{position:absolute;height:10px;background:#fff;border:1px solid #d5e1d5;border-radius:20px;z-index:1}
+    .mapa-rua-1{width:70%;top:20%;left:12%;transform:rotate(12deg)}
+    .mapa-rua-2{width:58%;bottom:17%;right:-5%;transform:rotate(-13deg)}
+    .mapa-rua-3{width:38%;top:68%;left:-7%;transform:rotate(34deg)}
+    .mapa-parque{position:absolute;width:90px;height:54px;left:12%;top:39%;background:#c8e2c8;border-radius:18px;transform:rotate(-17deg);z-index:0}
+    .mapa-pino{position:absolute;z-index:2;left:52%;top:34%;width:42px;height:42px;display:grid;place-items:center;background:#fff;border:3px solid #168a45;border-radius:50% 50% 50% 8px;transform:rotate(-45deg);box-shadow:0 5px 14px #173b2930;font-size:19px}
+    .mapa-legenda{position:absolute;z-index:3;left:12px;right:12px;bottom:10px;background:#ffffffed;border:1px solid #dce7dc;border-radius:9px;padding:8px;text-align:center;color:#52675a;font-size:10px;font-weight:750}
+    /* RÓTULOS VISÍVEIS DOS PONTOS NO MAPA DA ENTREGA */
+    .ligfood-ponto-mapa{background:#173b29;color:#fff;border:2px solid #fff;border-radius:7px;padding:4px 7px;font-size:10px;font-weight:950;letter-spacing:.35px;box-shadow:0 2px 9px #0004;white-space:nowrap}
+    .ligfood-ponto-mapa:before{border-top-color:#173b29}
+    .ligfood-ponto-mapa.voce{background:#e58a19;color:#241805}
+    .ligfood-ponto-mapa.voce:before{border-top-color:#e58a19}
+    .ligfood-ponto-mapa.restaurante{background:#168a45}
+    .ligfood-ponto-mapa.restaurante:before{border-top-color:#168a45}
+    .ligfood-ponto-mapa.cliente{background:#2456a6}
+    .ligfood-ponto-mapa.cliente:before{border-top-color:#2456a6}
+    .painel-disponibilidade{margin-top:22px;margin-bottom:0}
+    @media(max-width:700px){.area-mapa{padding:13px;border-radius:16px}.mapa-reservado{height:165px}.mapa-cabecalho{align-items:flex-start}.mapa-cabecalho h2{font-size:16px}.mapa-em-breve{font-size:8px;padding:6px 7px}.painel-disponibilidade{margin-top:18px}}
+    /* FIM — NOVA ORGANIZAÇÃO: MAPA, PEDIDOS E DISPONIBILIDADE */
+
+    .secao-cabecalho{display:flex;justify-content:space-between;align-items:center;margin:0 0 14px}
+    .navegacao-entregas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:0 0 16px}
+    .aba-entregas{border:1px solid #d8e4da;background:#fff;color:#365342;border-radius:13px;padding:14px 10px;font-size:12px;font-weight:900}
+    .aba-entregas.ativa{background:#174b35;color:#fff;border-color:#174b35;box-shadow:0 5px 14px #174b3525}
+    .resumo-taxas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:0 0 22px}
+    .taxa-card{background:#fff;border:1px solid var(--borda);border-radius:14px;padding:13px 10px;min-width:0}
+    .taxa-card span{display:block;color:#718078;font-size:10px;font-weight:800}
+    .taxa-card strong{display:block;color:#168a45;font-size:19px;font-weight:950;margin-top:7px;overflow-wrap:anywhere}
+    .taxa-entrega{font-size:12px;font-weight:850;color:#168a45;background:#eaf6ed;border-radius:9px;padding:8px 10px;margin-top:10px;display:inline-block}
+    .historico-nota{font-size:12px;color:#718078;margin:-5px 0 14px;line-height:1.5}
+    .desempenho-indicadores{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0 16px}
+    .desempenho-indicadores .taxa-card:last-child{grid-column:1/-1}
+    .desempenho-titulo{font-size:12px;font-weight:900;color:#365342;margin:16px 0 10px}
+    .desempenho-semana{display:grid;gap:9px}
+    .desempenho-dia{display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:8px}
+    .desempenho-dia>span{font-size:10px;font-weight:850;color:#52675a}
+    .desempenho-barra-fundo{height:10px;background:#edf2ee;border-radius:20px;overflow:hidden}
+    .desempenho-barra{height:100%;background:linear-gradient(90deg,#168a45,#65bd78);border-radius:20px;min-width:0}
+    .desempenho-valor{font-size:10px;font-weight:850;color:#176b36;white-space:nowrap}
+    .desempenho-vazio{font-size:12px;color:#718078;padding:8px 0}
+    .filtros-historico{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:12px 0}
+    .filtro-historico{border:1px solid #d8e4da;background:#fff;color:#365342;border-radius:10px;padding:10px 5px;font-size:11px;font-weight:850;min-width:0}
+    .filtro-historico.ativo{background:#174b35;color:#fff;border-color:#174b35}
+    .resumo-historico{display:grid;grid-template-columns:1.4fr 1fr;gap:9px;margin:0 0 15px}
+    .resumo-historico>div{background:#eaf6ed;border:1px solid #d5ead9;border-radius:12px;padding:12px;min-width:0}
+    .resumo-historico small{display:block;color:#52705b;font-size:9px;font-weight:850;letter-spacing:.3px}
+    .resumo-historico strong{display:block;color:#176b36;font-size:19px;font-weight:950;margin-top:6px;overflow-wrap:anywhere}
+    @media(max-width:390px){.filtros-historico{gap:5px}.filtro-historico{font-size:10px;padding:9px 3px}.resumo-historico strong{font-size:17px}}
+    @media(max-width:390px){.resumo-taxas{gap:6px}.taxa-card{padding:11px 7px}.taxa-card strong{font-size:16px}.taxa-card span{font-size:9px}}
+
+    .secao-cabecalho h2{font-size:19px;margin:0;color:#203b2b}
+    .atualizacao{font-size:11px;color:#87938b}
+    .painel-resumo-entrega{display:none;margin:0 0 16px;padding:16px;border:1px solid #cfe4d3;border-radius:17px;background:linear-gradient(135deg,#f4fbf5,#fff);box-shadow:0 6px 18px #183d2409}
+    .painel-resumo-entrega.visivel{display:block}
+    .resumo-entrega-topo{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+    .resumo-entrega-titulo{font-size:12px;font-weight:950;letter-spacing:.5px;color:#176b36}
+    .resumo-entrega-pedido{font-size:13px;font-weight:950;color:#173b29;background:#e5f4e8;border-radius:20px;padding:7px 10px;white-space:nowrap}
+    .resumo-entrega-grade{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+    .resumo-entrega-item{min-width:0;padding:11px;border:1px solid #e2eee4;border-radius:11px;background:#fff}
+    .resumo-entrega-item small{display:block;font-size:9px;font-weight:900;letter-spacing:.5px;color:#718078}
+    .resumo-entrega-item strong{display:block;margin-top:5px;font-size:13px;line-height:1.35;color:#244632;overflow-wrap:anywhere}
+    .resumo-entrega-proxima{margin-top:10px;padding:12px;border-radius:11px;background:#174b35;color:#fff;font-size:12px;line-height:1.45;font-weight:850}
+    .resumo-entrega-proxima small{display:block;color:#d4eadb;font-size:9px;letter-spacing:.5px;margin-bottom:4px}
+    .resumo-entrega-vazio{font-size:12px;color:#718078;line-height:1.5}
+    .resumo-entrega-linha-tempo{display:grid;gap:8px;margin-top:12px}
+    .resumo-entrega-marco{display:flex;align-items:center;gap:9px;min-width:0;font-size:11px;color:#718078}
+    .resumo-entrega-marco::before{content:"";width:9px;height:9px;flex:0 0 9px;border-radius:50%;background:#d6dfd8;border:2px solid #fff;box-shadow:0 0 0 1px #cbd7ce}
+    .resumo-entrega-marco.concluido{color:#176b36;font-weight:800}
+    .resumo-entrega-marco.concluido::before{background:#168a45;box-shadow:0 0 0 1px #168a45}
+    .resumo-entrega-marco span{min-width:0;overflow-wrap:anywhere}
+    .resumo-entrega-marco strong{margin-left:auto;white-space:nowrap;font-size:10px;color:#176b36}
+    @media(max-width:390px){.painel-resumo-entrega{padding:13px}.resumo-entrega-item{padding:9px}.resumo-entrega-item strong{font-size:12px}}
+    .aviso-etapa-entrega{display:none;margin:0 0 14px;padding:15px 16px;border:1px solid #b9ddc4;border-left:5px solid #168a45;border-radius:14px;background:#eff9f1;color:#1d5732;box-shadow:0 5px 16px #168a4510}.aviso-etapa-entrega.visivel{display:block}.aviso-etapa-entrega strong{display:block;font-size:14px;margin-bottom:4px}.aviso-etapa-entrega p{margin:0;font-size:12px;line-height:1.5}.aviso-etapa-entrega button{margin-top:10px;border:0;border-radius:9px;padding:8px 12px;background:#d9efdf;color:#1d5732;font-size:11px;font-weight:900}
+    .lista-pedidos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+    .aviso-pedido-pronto{margin:0 0 14px;padding:15px 16px;border:1px solid #e8c66e;border-left:5px solid #e3a52e;border-radius:14px;background:#fff8e6;color:#684b12;box-shadow:0 5px 16px #8b67120d}.aviso-pedido-pronto strong{display:block;font-size:14px;margin-bottom:4px}.aviso-pedido-pronto p{margin:0;font-size:12px;line-height:1.5}.aviso-pedido-pronto button{margin-top:10px;border:0;border-radius:9px;padding:8px 12px;background:#f0dfb6;color:#62470f;font-size:11px;font-weight:900}
+    /* INÍCIO — LINHA DO TEMPO RESPONSIVA */
+    .linha-tempo-trilho{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px 5px;margin-top:11px}
+    .linha-tempo-trilho>div{min-width:0}
+    .linha-tempo-trilho small{display:block;max-width:100%;overflow-wrap:anywhere}
+    @media(max-width:700px){.linha-tempo-trilho{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 6px}.linha-tempo-trilho small{font-size:10px!important}}
+    /* FIM — LINHA DO TEMPO RESPONSIVA */
+    .pedido{background:white;border:1px solid var(--borda);border-radius:17px;padding:18px;box-shadow:0 5px 18px #183d2408;min-width:0}
+    /* Antes do aceite, ocultar os dados do pedido e manter mapa e botões de decisão. */
+    .pedido.ligfood-oferta-pendente > :not(.rota-oferta):not(.oferta-mapa-acoes):not(.rota-mapa-fechar){display:none!important}
+    .pedido.pronto-retirada{border:2px solid #e2b34c;background:linear-gradient(180deg,#fffdf7,#fff 42%);box-shadow:0 8px 22px #b98a2518}.pedido-pronto-faixa{margin-top:12px;padding:11px 12px;border-radius:11px;background:#fff4d8;color:#76540f;font-size:12px;font-weight:850;line-height:1.5}.pedido-pronto-faixa span{display:block;font-size:10px;font-weight:650;margin-top:3px;color:#866b30}
+    .pedido-cabecalho{display:flex;justify-content:space-between;align-items:center;gap:10px;padding-bottom:13px;border-bottom:1px solid #edf1ed}
+    .pedido-numero{font-weight:900;color:#183d29;font-size:15px}
+    .status{border-radius:30px;padding:6px 10px;font-size:10px;font-weight:850;background:#fff2d9;color:#8a5a08;white-space:nowrap}
+    .status.preparing{background:#e8f0ff;color:#315b9a}.status.ready{background:#fff3d8;color:#875a08}.status.out_for_delivery{background:#e5f7ed;color:#16723c}.status.delivered{background:#e9eeee;color:#56645b}.status.cancelled{background:#ffebeb;color:#a52c2c}
+    .pedido-cliente{font-size:21px;font-weight:950;line-height:1.35;color:#173b29;margin:15px 0 12px;overflow-wrap:anywhere}.pedido-endereco{display:flex;gap:11px;align-items:flex-start;background:#fff;border:2px solid #d6e8da;border-radius:13px;padding:14px;margin-top:9px;color:#173b29;font-size:19px;font-weight:850;line-height:1.5;overflow-wrap:anywhere}.pedido-endereco .ico{font-size:22px;width:25px;flex:0 0 25px}
+    .linha-info{display:flex;gap:9px;align-items:flex-start;font-size:12px;color:#627067;line-height:1.5;margin:8px 0;overflow-wrap:anywhere}.dados-entrega-confirmacao .linha-info{display:none}
+    .linha-info .ico{width:17px;flex:0 0 17px}
+    .itens-pedido{background:#f6f8f6;border-radius:11px;padding:11px 12px;margin-top:12px;font-size:12px;color:#526158;line-height:1.65;white-space:pre-line;overflow-wrap:anywhere}
+    .pedido-rodape{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid #edf1ed;margin-top:13px;padding-top:13px}
+    .pagamento{font-size:11px;color:#718078}.valor{font-size:17px;font-weight:900;color:#168a45}
+    .botao-telefone{display:inline-block;text-decoration:none;color:#16743d;font-weight:800;font-size:11px;background:#eaf6ed;padding:8px 10px;border-radius:9px;margin-top:5px}
+    .dados-entrega-confirmacao{margin-top:12px;padding:16px;background:#eff9f1;border:2px solid #b8dfc2;border-radius:15px}.dados-entrega-titulo{font-size:13px;font-weight:950;color:#176b36;margin-bottom:10px;letter-spacing:.3px}.dados-entrega-aviso{font-size:12px;color:#526b59;line-height:1.5;margin-top:10px}
+    .acoes-pedido{display:flex;gap:9px;margin-top:13px}.botao-status{width:100%;border:0;border-radius:11px;padding:13px 12px;background:linear-gradient(120deg,#168a45,#116c37);color:#fff;font-size:12px;font-weight:900}.botao-status:disabled{opacity:.6;cursor:wait}
+    
+/* Botão deslizante para confirmar saída */
+.deslize-saida {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 56px;
+  margin-top: 12px;
+  overflow: hidden;
+  border: 1px solid #168a45;
+  border-radius: 14px;
+  background: #e8f3ec;
+  user-select: none;
+}
+
+.deslize-saida-preenchimento {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0;
+  background: linear-gradient(120deg, #168a45, #116c37);
+  pointer-events: none;
+}
+
+.deslize-saida-texto {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #116c37;
+  font-size: 12px;
+  font-weight: 900;
+  pointer-events: none;
+}
+
+.deslize-saida-alca {
+  position: absolute;
+  z-index: 2;
+  left: 4px;
+  top: 4px;
+  width: 46px;
+  height: 46px;
+  border: 0;
+  border-radius: 11px;
+  background: linear-gradient(120deg, #168a45, #116c37);
+  color: white;
+  font-size: 25px;
+  font-weight: 900;
+  touch-action: none;
+  user-select: none;
+}
+
+    .botao-aceite{flex:1;min-width:0;border:0;border-radius:11px;padding:13px 8px;background:linear-gradient(120deg,#168a45,#116c37);color:#fff;font-size:12px;font-weight:900}.botao-aceite.recusar{background:#fff0f0;color:#a52c2c;border:1px solid #f1cccc}.botao-aceite:disabled{opacity:.6;cursor:wait}.ajuda-aceite{margin:9px 0 0;color:#78847c;font-size:11px;line-height:1.45}.resposta-entrega{margin-top:12px;padding:11px 12px;border-radius:11px;background:#edf7ef;color:#24613a;font-size:12px;font-weight:750;line-height:1.5}.resposta-entrega.recusada{background:#fff2f0;color:#a33b32}
+    /* INÍCIO — MODAL PERSONALIZADO LIGFOOD */
+    .ligfood-modal-fundo{position:fixed;inset:0;z-index:9999;background:rgba(7,25,16,.72);display:grid;place-items:center;padding:20px;backdrop-filter:blur(4px);animation:ligfood-fade .18s ease-out}
+    .ligfood-modal{width:min(100%,420px);background:#fff;border-radius:24px;padding:26px 22px 20px;text-align:center;box-shadow:0 24px 80px #0005;animation:ligfood-pop .2s ease-out}
+    .ligfood-modal-icone{width:66px;height:66px;border-radius:20px;background:#eaf6ed;display:grid;place-items:center;margin:0 auto 15px;font-size:32px}
+    .ligfood-modal h2{font-size:21px;line-height:1.25;color:#173b29;margin:0 0 10px}
+    .ligfood-modal p{font-size:14px;line-height:1.6;color:#647269;margin:0}
+    .ligfood-modal-acoes{display:grid;grid-template-columns:1fr 1.25fr;gap:10px;margin-top:23px}.ligfood-modal-acoes.somente-ok{grid-template-columns:1fr}.ligfood-modal-icone.erro{background:#fff0ef}.ligfood-modal-icone.sucesso{background:#eaf6ed}
+    .ligfood-modal-acoes button{border:0;border-radius:12px;padding:14px 10px;font-size:12px;font-weight:900}
+    .ligfood-modal-voltar{background:#f0f3f1;color:#46554b}
+    .ligfood-modal-confirmar{background:linear-gradient(120deg,#168a45,#116c37);color:#fff;box-shadow:0 5px 12px #168a4530}
+    @keyframes ligfood-fade{from{opacity:0}to{opacity:1}}
+    @keyframes ligfood-pop{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+    /* FIM — MODAL PERSONALIZADO LIGFOOD */
+    .vazio{grid-column:1/-1;background:white;border:1px dashed #cbd8ce;border-radius:17px;padding:35px 20px;text-align:center;color:#718078}
+    .vazio-icone{font-size:34px;margin-bottom:9px}.vazio strong{display:block;color:#284333;margin-bottom:5px}
+    .rodape{margin-top:30px;text-align:center;color:#94a097;font-size:11px}
+    .tela-acesso{min-height:100vh;background:radial-gradient(circle at 15% 10%,#286346 0,#102d22 42%,#0c2119 100%);display:grid;place-items:center;padding:22px}
+    .cartao-acesso{width:100%;max-width:430px;background:white;border-radius:24px;padding:30px;box-shadow:0 22px 70px #0004}
+    .acesso-marca{text-align:center;color:var(--verde);font-size:27px;font-weight:950;letter-spacing:1px}
+    .acesso-icone{width:66px;height:66px;margin:18px auto 12px;border-radius:20px;background:#eaf5ed;display:grid;place-items:center;font-size:30px}
+    .cartao-acesso h1{text-align:center;font-size:23px;margin:0 0 8px;color:#1c3829}
+    .acesso-descricao{text-align:center;color:#77837b;font-size:13px;line-height:1.6;margin:0 0 22px}
+    .campo{margin:14px 0}.campo label{display:block;font-size:12px;font-weight:800;color:#405047;margin-bottom:7px}
+    .campo input{width:100%;padding:14px;border:1px solid #dce5dd;border-radius:11px;outline:none;font-size:15px;background:#fbfcfb}
+    .campo input:focus{border-color:#168a45;box-shadow:0 0 0 3px #168a4518}
+    .botao-principal{width:100%;border:0;border-radius:11px;background:linear-gradient(120deg,#168a45,#116c37);color:white;padding:15px;font-size:14px;font-weight:900;margin-top:8px}
+    .botao-principal:disabled,.botao-disp:disabled{opacity:.6;cursor:wait}
+    .mensagem{min-height:20px;text-align:center;font-size:12px;line-height:1.5;color:#68766d;margin:14px 0 0}
+    .mensagem.erro{color:#b43a35}.mensagem.sucesso{color:#168a45}
+    .nota-acesso{text-align:center;color:#9aa49d;font-size:11px;line-height:1.5;margin-top:20px}
+    .topo-acoes{display:flex;align-items:center;gap:10px}
+    .botao-sair{border:1px solid #ffffff40;background:#ffffff12;color:white;border-radius:10px;padding:9px 12px;font-size:12px;font-weight:800}
+    .saudacao-entregador{color:#fff;font-size:14px;font-weight:850;white-space:nowrap}
+    @media(max-width:700px){
+      .topo{padding:17px 16px}.marca-icone{width:40px;height:40px}.marca-nome{font-size:20px}.selo{font-size:10px;padding:8px 10px}
+      .principal{margin:22px auto;padding:0 13px 30px}.boas-vindas{align-items:flex-start;flex-direction:column}.data-hoje{align-self:flex-start}
+      .grade-indicadores{gap:8px}.indicador{padding:13px 11px;border-radius:14px}.indicador-topo{font-size:10px;gap:4px}.indicador-icone{width:28px;height:28px;font-size:14px}.indicador-numero{font-size:24px}
+      .painel-disponibilidade{padding:16px;border-radius:16px;align-items:flex-start;flex-direction:column}.botao-disp{width:100%}
+      .lista-pedidos{grid-template-columns:1fr}.secao-cabecalho h2{font-size:17px}
+      .topo-linha{align-items:flex-start}.topo-acoes{flex-direction:column;align-items:flex-end}
+    }
+    /* FIM — identidade visual e estrutura responsiva */
+  
+    /* ACESSIBILIDADE — melhor leitura dos textos pequenos, sem alterar o layout */
+    .principal { color: #24352b; }
+    .principal p,
+    .principal small,
+    .principal .linha-info,
+    .principal .itens-pedido,
+    .principal .atualizacao,
+    .principal .historico-nota,
+    .principal .indicador-topo,
+    .principal .indicador-legenda,
+    .principal .taxa-card span,
+    .principal .mapa-cabecalho p,
+    .principal .mapa-legenda {
+      color: #34443a;
+    }
+    .principal small,
+    .principal .indicador-legenda,
+    .principal .atualizacao,
+    .principal .taxa-card span,
+    .principal .mapa-cabecalho p,
+    .principal .mapa-legenda,
+    .principal .pedido-pronto-faixa span {
+      font-size: 12px !important;
+      line-height: 1.45;
+    }
+    .principal .linha-tempo-trilho small {
+      font-size: 12px !important;
+      color: #34443a !important;
+    }
+    .principal .mapa-etiqueta,
+    .principal .mapa-em-breve,
+    .principal .status {
+      font-size: 11px;
+    }
+
+    /* ORGANIZAÇÃO — painéis recolhíveis; ações da entrega continuam sempre visíveis */
+    .painel-recolhivel {
+      background:#fff; border:1px solid var(--borda); border-radius:16px;
+      margin:0 0 14px; padding:0 15px; box-shadow:0 4px 14px #183d2407;
+    }
+    .painel-recolhivel > summary {
+      min-height:58px; display:flex; align-items:center; justify-content:space-between;
+      gap:12px; cursor:pointer; list-style:none; color:#193b29; font-size:14px; font-weight:900;
+    }
+    .painel-recolhivel > summary::-webkit-details-marker { display:none; }
+    .painel-recolhivel > summary::after {
+      content:"+"; flex:0 0 28px; width:28px; height:28px; display:grid;
+      place-items:center; border-radius:9px; background:#eaf5ed; color:#168a45;
+      font-size:21px; line-height:1;
+    }
+    .painel-recolhivel[open] > summary::after { content:"−"; }
+    .painel-recolhivel > summary small {
+      margin-left:auto; color:#68786e; font-size:11px; font-weight:600; text-align:right;
+    }
+    .painel-meus-dados { margin-top:20px; }
+    .dados-entregador { padding:0 0 12px; color:#34443a; font-size:13px; overflow-wrap:anywhere; }
+    .dados-entregador p { margin:8px 0; }
+    @media(max-width:480px) {
+      .painel-recolhivel { padding-left:12px; padding-right:12px; }
+      .painel-recolhivel > summary { gap:8px; font-size:13px; }
+      .painel-recolhivel > summary small { font-size:10px; }
+    }
+
+
+    /* =====================================================
+       LIGFOOD ENTREGADOR — IDENTIDADE VISUAL PROFISSIONAL
+       Apenas apresentação e ordem visual. Sem alterar lógica.
+       ===================================================== */
+    :root{
+      --verde:#078b3d;
+      --verde-escuro:#063c21;
+      --verde-medio:#075c2e;
+      --laranja:#ff9418;
+      --fundo:#f1f5f1;
+      --borda:#dce8df;
+    }
+    body{
+      background:
+        radial-gradient(ellipse at 50% -12%,#d8f2dc 0,transparent 38%),
+        #f1f5f1;
+    }
+    .topo{
+      position:relative;
+      overflow:hidden;
+      background:
+        radial-gradient(ellipse at 88% 5%,#27b94d 0,transparent 35%),
+        linear-gradient(118deg,#042f19 0%,#075b2d 58%,#087b35 100%);
+      padding-top:19px;
+      padding-bottom:19px;
+      box-shadow:0 8px 28px #063c2126;
+    }
+    .topo:after{
+      content:"";
+      position:absolute;
+      width:190px;height:190px;
+      right:-65px;top:-112px;
+      border:1px solid #ffffff20;border-radius:50%;
+      box-shadow:0 0 0 22px #ffffff08,0 0 0 48px #ffffff06;
+      pointer-events:none;
+    }
+    .topo-linha{position:relative;z-index:1}
+    .marca{gap:13px}
+    .marca-icone{
+      width:52px;height:52px;border-radius:17px;
+      background:linear-gradient(145deg,#ffad31,#f27b00);
+      color:#fff;box-shadow:0 5px 16px #0003;
+      border:1px solid #ffffff65;
+    }
+    .marca-nome{font-size:25px;letter-spacing:.7px}
+    .marca-sub{font-size:10px;letter-spacing:2.1px}
+    .selo{background:#ffffff12;backdrop-filter:blur(8px)}
+    .botao-sair{background:#ffffff16;border-color:#ffffff50}
+    .principal{
+      display:flex;flex-direction:column;
+      gap:0;
+      max-width:900px;
+      margin:22px auto;
+      padding:0 16px 36px;
+    }
+    .boas-vindas{
+      order:1;
+      background:linear-gradient(120deg,#fff,#f5fbf6);
+      border:1px solid #dfebe1;border-left:5px solid var(--laranja);
+      border-radius:19px;padding:18px 19px;
+      margin-bottom:15px;
+      box-shadow:0 7px 22px #143b220b;
+    }
+    .boas-vindas h1{color:#0c4b27;font-size:clamp(23px,4vw,30px)}
+    .boas-vindas p{font-size:13px}
+    .data-hoje{background:none;border:0;color:#fff}
+    .principal > .painel-disponibilidade{
+      order:2;
+      margin:0 0 17px;
+      padding:17px 19px;
+      border:1px solid #49c86d;
+      border-radius:19px;
+      background:
+        radial-gradient(circle at 100% 0%,#188d43 0,transparent 42%),
+        linear-gradient(120deg,#063d20,#075b2d);
+      box-shadow:0 9px 24px #075b2d25;
+    }
+    .disp-icone{background:#ffffff12;border:1px solid #ffffff28}
+    .disp-titulo{font-size:17px;letter-spacing:.1px}
+    .disp-texto{font-size:12px}
+    .botao-disp{
+      min-height:48px;border-radius:13px;
+      background:linear-gradient(120deg,#ffad28,#ff8610);
+      color:#3b2607;box-shadow:0 5px 13px #0002;
+    }
+    .botao-disp.off{background:#fff;color:#17442e}
+    .principal > .navegacao-entregas{order:3}
+    .navegacao-entregas{
+      gap:8px;margin-bottom:13px;
+      padding:5px;background:#e5eee7;
+      border:1px solid #d7e4d9;border-radius:16px;
+    }
+    .aba-entregas{
+      min-height:48px;border-radius:12px;
+      padding:11px 7px;font-size:11px;
+      transition:background .18s,box-shadow .18s;
+    }
+    .aba-entregas.ativa{
+      background:linear-gradient(120deg,#087e38,#07552b);
+      border-color:#087e38;box-shadow:0 4px 12px #075b2d25;
+    }
+    #pagina-atual{order:4}
+    .secao-cabecalho{
+      align-items:flex-start;gap:10px;
+      margin:3px 2px 13px;
+    }
+    .secao-cabecalho h2{color:#104b29;font-size:20px}
+    .atualizacao{white-space:nowrap}
+    .lista-pedidos{gap:13px}
+    .pedido{
+      border:1px solid #dce8df;border-radius:20px;
+      padding:17px;
+      box-shadow:0 8px 22px #123c210d;
+    }
+    .pedido.pronto-retirada{
+      border:2px solid #f0a52c;
+      box-shadow:0 8px 24px #e59a231c;
+    }
+    .pedido-cabecalho{padding-bottom:12px}
+    .pedido-numero{color:#0b5129;font-size:14px}
+    .pedido-cliente{color:#0b5129;font-size:20px}
+    .pedido-endereco{
+      background:#f6fbf7;border:1px solid #d7e9da;
+      border-radius:14px;padding:13px;font-size:16px;
+    }
+    .pedido-rodape{border-color:#e7eee8}
+    .valor{color:#078b3d}
+    .botao-status{
+      min-height:52px;border-radius:14px;
+      background:linear-gradient(120deg,#ff9f1c,#f47b00);
+      color:#2d210d;font-size:13px;
+      box-shadow:0 5px 13px #e8861428;
+    }
+    .botao-aceite{min-height:49px;border-radius:13px}
+    .botao-aceite:not(.recusar){
+      background:linear-gradient(120deg,#078b3d,#075b2d);
+    }
+    .deslize-saida{height:60px;border-radius:15px}
+    .deslize-saida-alca{width:50px;height:50px;border-radius:12px}
+    .aviso-pedido-pronto{border-radius:15px}
+    .principal > .area-mapa{
+      order:5;
+      margin:17px 0 15px;
+      border-radius:19px;
+      border-color:#dce8df;
+      box-shadow:0 7px 20px #143b220a;
+    }
+    .mapa-cabecalho h2{color:#104b29}
+    .mapa-reservado{border:1px solid #d6e7d8}
+    .principal > details:not(.painel-meus-dados){order:6}
+    .principal > #pagina-dia,
+    .principal > #pagina-historico{order:7}
+    .principal > .painel-meus-dados{order:8}
+    .principal > .rodape{order:9}
+    /* Durante uma oferta pendente, a disponibilidade fica abaixo do pedido e do mapa. */
+    .principal.ligfood-oferta-aberta > .painel-disponibilidade{order:5;margin:16px 0 17px;}
+    .painel-recolhivel{
+      border-radius:16px;
+      border-color:#dce8df;
+      box-shadow:0 5px 17px #143b2209;
+    }
+    .painel-recolhivel > summary{color:#104b29}
+    .painel-recolhivel > summary::after{
+      background:#fff0dc;color:#d87500;
+    }
+    .indicador{border-radius:16px;border-color:#e0eae2}
+    .indicador-numero{color:#0b6b32}
+    .taxa-card{border-radius:14px}
+    .rodape{color:#718078;padding-top:8px}
+    @media(max-width:700px){
+      .topo{padding:15px 14px}
+      .marca-icone{width:44px;height:44px}
+      .marca-nome{font-size:22px}
+      .principal{margin:15px auto;padding:0 12px 28px}
+      .boas-vindas{padding:15px 14px;margin-bottom:12px}
+      .principal > .painel-disponibilidade{
+        padding:15px;border-radius:17px;margin-bottom:14px;
+      }
+      .principal > .painel-disponibilidade .disp-esquerda{gap:11px}
+      .principal > .painel-disponibilidade .botao-disp{width:100%}
+      .navegacao-entregas{gap:5px;padding:4px}
+      .aba-entregas{font-size:10px;min-height:46px;padding:9px 4px}
+      .secao-cabecalho{flex-direction:column;gap:4px}
+      .secao-cabecalho h2{font-size:18px}
+      .lista-pedidos{grid-template-columns:1fr}
+      .pedido{padding:15px;border-radius:18px}
+      .pedido-endereco{font-size:15px}
+      .principal > .area-mapa{margin-top:14px}
+    }
+    @media(max-width:370px){
+      .selo{display:none}
+      .marca-nome{font-size:20px}
+      .aba-entregas{font-size:9px}
+      .pedido-cliente{font-size:18px}
+    }
+    /* FIM — IDENTIDADE VISUAL PROFISSIONAL */
+
+
+    /* ROTA DA OFERTA — mapa real, somente consulta antes do aceite */
+    .rota-oferta{margin:13px 0;padding:13px;border:1px solid #cfe3d3;border-radius:14px;background:#f7fbf7}
+    .rota-oferta-titulo{display:block;color:#145b30;font-size:12px;font-weight:950;margin-bottom:8px}
+    .rota-oferta-botao{width:100%;border:0;border-radius:11px;padding:13px;background:#e5f4e9;color:#126333;font-size:12px;font-weight:950}
+    .rota-oferta-status{font-size:12px;line-height:1.45;color:#52675a;margin-top:9px}
+    .rota-oferta-metricas{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+    .rota-oferta-metrica{background:#fff;border:1px solid #e1ebe2;border-radius:10px;padding:10px}
+    .rota-oferta-metrica small{display:block;color:#68786e;font-size:10px;font-weight:800}
+    .rota-oferta-metrica strong{display:block;color:#168a45;font-size:19px;margin-top:4px}
+    .rota-oferta-mapa{position:relative;height:250px;margin-top:11px;border-radius:12px;overflow:hidden;background:#e8efe8}
+    .rota-mapa-abrir,.rota-mapa-fechar{border:0;border-radius:11px;padding:12px 14px;font-size:12px;font-weight:950}
+    .rota-mapa-abrir{display:block;width:100%;margin-top:10px;background:#174b35;color:#fff}
+    .rota-mapa-fechar{position:fixed;z-index:10002;top:max(14px,env(safe-area-inset-top));right:14px;background:#fff;color:#174b35;box-shadow:0 3px 15px #0004}
+    .rota-oferta-mapa.rota-mapa-tela-cheia{position:fixed!important;inset:0!important;z-index:10000!important;width:100vw!important;height:100vh!important;height:100dvh!important;margin:0!important;border-radius:0!important;overflow:hidden!important}
+    .rota-oferta-aviso{font-size:10px;line-height:1.45;color:#657369;margin-top:8px}
+
+    /* Ações da oferta permanecem no cartão normal do pedido. */
+    .oferta-mapa-acoes{display:flex;gap:10px;padding:12px 0;background:transparent;border-top:0;box-shadow:none}
+    .oferta-mapa-acoes .botao-aceite{min-height:52px;font-size:14px}
+
+    .botao-instalar-app{
+      border:1px solid #ffbd58;
+      background:linear-gradient(120deg,#ffb52e,#f47700);
+      color:#3a2608;border-radius:11px;
+      padding:10px 13px;font-size:12px;font-weight:900;
+      box-shadow:0 4px 12px #0002;
+    }
+    .botao-instalar-app[hidden]{display:none!important}
+    @media(max-width:700px){
+      .topo-acoes{flex-direction:row;flex-wrap:wrap;justify-content:flex-end}
+      .botao-instalar-app{padding:10px 11px;font-size:11px}
+    }
+
+  
+    /* AJUSTE — disponibilidade compacta, sem frase auxiliar */
+    .painel-disponibilidade{
+      justify-content:flex-start;
+      align-items:center;
+      gap:12px;
+    }
+    .painel-disponibilidade .disp-esquerda{
+      align-items:center;
+      gap:9px;
+      min-width:0;
+    }
+    .painel-disponibilidade .disp-icone{
+      width:34px;
+      height:34px;
+      flex:0 0 34px;
+      border-radius:11px;
+    }
+    .painel-disponibilidade .disp-status-dot{
+      width:14px;
+      height:14px;
+      border-width:2px;
+    }
+    .painel-disponibilidade .disp-texto{display:none}
+    .painel-disponibilidade .disp-titulo{
+      font-size:12px;
+      line-height:1.2;
+      white-space:nowrap;
+    }
+    .painel-disponibilidade .botao-disp{
+      width:auto;
+      min-width:0;
+      min-height:36px;
+      flex:0 0 auto;
+      padding:8px 11px;
+      border-radius:10px;
+      font-size:10px;
+      white-space:nowrap;
+    }
+    @media(max-width:700px){
+      .painel-disponibilidade{
+        flex-direction:row;
+        align-items:center;
+        padding:12px;
+        gap:9px;
+      }
+      .painel-disponibilidade .disp-esquerda{gap:7px}
+      .painel-disponibilidade .botao-disp{width:auto}
+    }
+
+  
+    /* AJUSTE FINO — evitar sobreposição do botão de disponibilidade */
+    .painel-disponibilidade .disp-esquerda{
+      flex:1 1 auto;
+      gap:6px;
+    }
+    .painel-disponibilidade .disp-icone{
+      width:30px;
+      height:30px;
+      flex-basis:30px;
+    }
+    .painel-disponibilidade .disp-titulo{
+      font-size:10px;
+    }
+    .painel-disponibilidade .botao-disp{
+      padding:6px 7px 6px 1px;
+      min-height:32px;
+      font-size:9px;
+      letter-spacing:-.2px;
+    }
+    /* AJUSTE — somente bolinha de status e botão maior */
+    .painel-disponibilidade{justify-content:space-between;gap:12px}
+    .painel-disponibilidade .disp-esquerda{flex:0 0 auto;gap:0}
+    .painel-disponibilidade .disp-esquerda > div:not(.disp-icone){display:none!important}
+    .painel-disponibilidade .botao-disp{
+      min-width:305px;
+      min-height:52px;
+      padding:10px 16px;
+      font-size:10px;
+      letter-spacing:0;
+      white-space:nowrap;
+    }
+    @media(max-width:700px){
+      .painel-disponibilidade{gap:10px;padding:10px}
+      .painel-disponibilidade .botao-disp{min-width:305px;min-height:52px;width:auto!important;max-width:100%;padding:10px 14px}
+    }
+
+
+    .central-ocorrencias{margin:18px 0;padding:18px;background:#fff;border:1px solid #dce9df;border-radius:16px;box-shadow:0 4px 14px #102d220d}
+    .central-ocorrencias h2{margin:0 0 6px;font-size:1.15rem;color:#173b2a}
+    .central-ocorrencias .ocorrencia-ajuda{margin:0 0 14px;color:#64746a;font-size:.9rem;line-height:1.45}
+    .central-ocorrencias label{display:block;margin:12px 0 6px;font-size:.8rem;font-weight:800;color:#34483b}
+    .central-ocorrencias select,.central-ocorrencias textarea{width:100%;border:1px solid #cfdcd2;border-radius:10px;padding:12px;background:#fff;color:#203128}
+    .central-ocorrencias textarea{min-height:92px;resize:vertical}
+    .central-ocorrencias .botao-ocorrencia{width:100%;margin-top:14px;border:0;border-radius:11px;background:#168a45;color:#fff;font-weight:800;padding:14px;min-height:48px}
+    .central-ocorrencias .botao-ocorrencia:disabled{opacity:.6}
+    .ocorrencia-mensagem{margin:10px 0 0;font-size:.88rem}
+    .ocorrencia-item{padding:12px 0;border-top:1px solid #e8eee9;font-size:.88rem;line-height:1.45}
+    .ocorrencia-item strong{color:#244b34}
+
+
+    /* AVISO PERSONALIZADO DE RESPOSTA DO MASTER */
+    #aviso-resposta-master-ligfood{position:fixed;z-index:99999;top:12px;left:12px;right:12px;max-width:620px;margin:0 auto;background:linear-gradient(135deg,#102d22,#176b3a);color:#fff;border:1px solid #8bd49d;border-radius:16px;padding:15px 16px;box-shadow:0 12px 35px #071d1280;display:none;animation:ligfoodAvisoEntrar .25s ease-out}
+    #aviso-resposta-master-ligfood.visivel{display:block}
+    #aviso-resposta-master-ligfood .aviso-linha{display:flex;align-items:flex-start;gap:11px}
+    #aviso-resposta-master-ligfood .aviso-icone{font-size:25px;line-height:1}
+    #aviso-resposta-master-ligfood .aviso-conteudo{flex:1;min-width:0}
+    #aviso-resposta-master-ligfood .aviso-titulo{font-size:14px;font-weight:950;letter-spacing:.3px}
+    #aviso-resposta-master-ligfood .aviso-texto{font-size:13px;line-height:1.45;margin-top:5px;color:#effff2;overflow-wrap:anywhere}
+    #aviso-resposta-master-ligfood .aviso-acoes{display:flex;gap:8px;margin-top:12px}
+    #aviso-resposta-master-ligfood button{border:0;border-radius:9px;padding:10px 13px;font-size:12px;font-weight:900}
+    #aviso-resposta-master-ligfood .aviso-abrir{background:#fff;color:#14542e}
+    #aviso-resposta-master-ligfood .aviso-fechar{background:#ffffff20;color:#fff;border:1px solid #ffffff55}
+    @keyframes ligfoodAvisoEntrar{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:translateY(0)}}
+
+
+    /* SELETORES PERSONALIZADOS — IDENTIDADE LIGFOOD */
+    .central-ocorrencias select.seletor-nativo-oculto{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+    .ligfood-seletor{position:relative;width:100%;margin:0}
+    .ligfood-seletor-botao{width:100%;min-height:49px;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;background:linear-gradient(180deg,#fff,#f7fbf8);border:1.5px solid #b9d4c1;border-radius:12px;padding:12px 14px;color:#234632;font-size:14px;font-weight:750;box-shadow:0 3px 10px #173b290c}
+    .ligfood-seletor-botao:after{content:"⌄";font-size:21px;color:#168a45;line-height:1}
+    .ligfood-seletor.aberto .ligfood-seletor-botao{border-color:#168a45;box-shadow:0 0 0 3px #168a4518}
+    .ligfood-seletor-opcoes{display:none;position:absolute;z-index:1000;top:calc(100% + 6px);left:0;right:0;max-height:260px;overflow-y:auto;background:#fff;border:1px solid #cfe1d3;border-radius:13px;padding:6px;box-shadow:0 12px 28px #102d2228}
+    .ligfood-seletor.aberto .ligfood-seletor-opcoes{display:block}
+    .ligfood-seletor-opcao{display:block;width:100%;border:0;border-radius:9px;background:#fff;color:#294a35;text-align:left;padding:12px;font-size:13px;font-weight:650}
+    .ligfood-seletor-opcao+ .ligfood-seletor-opcao{margin-top:3px}
+    .ligfood-seletor-opcao:active,.ligfood-seletor-opcao.selecionada{background:#e8f5eb;color:#126b35;font-weight:900}
+    .ligfood-seletor-opcao:disabled{opacity:.55}
+
+
+    /* MENU COMPACTO — organização da área do entregador */
+    .menu-entregador{order:3;position:relative;margin:0 0 16px;z-index:20}
+    .menu-entregador>summary{list-style:none;display:flex;align-items:center;gap:9px;width:max-content;max-width:100%;min-height:42px;padding:7px 13px;border:1px solid #d5e5d9;border-radius:12px;background:#fff;color:#145b30;font-size:12px;font-weight:950;cursor:pointer;box-shadow:0 3px 10px #173b290c}
+    .menu-entregador>summary::-webkit-details-marker{display:none}
+    .menu-botao-icone{font-size:18px;line-height:1}
+    .menu-entregador>summary small{margin-left:3px;color:#718078;font-size:10px;font-weight:650}
+    .menu-entregador[open]>summary{border-color:#168a45;background:#eff8f1}
+    .menu-entregador-conteudo{margin-top:9px;padding:12px;border:1px solid #dce8df;border-radius:16px;background:#fff;box-shadow:0 10px 28px #102d2214}
+    .menu-entregador .navegacao-entregas{display:grid;grid-template-columns:1fr;gap:7px;margin:0 0 12px;padding:0;background:transparent;border:0}
+    .menu-entregador .aba-entregas{min-height:42px;text-align:left;padding:10px 12px;font-size:12px}
+    .menu-ferramentas{padding-top:10px;border-top:1px solid #e8eee9}
+    .menu-ferramentas button{min-height:42px;padding:10px 12px!important;border-radius:10px!important;font-size:12px!important}
+    .menu-ferramentas p{font-size:11px!important;margin:6px 0 10px!important}
+    .principal>.menu-entregador{order:2}
+    .principal>.painel-disponibilidade{order:3}
+    .principal>#pagina-atual{order:4}
+    .principal>#pagina-dia,.principal>#pagina-historico{order:5}
+    #pagina-dia>.grade-indicadores{margin:0 0 12px;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+    #pagina-dia>.painel-meta-diaria{margin:0 0 14px}
+    .central-ocorrencias-menu{margin-top:16px}
+    @media(max-width:700px){.menu-entregador>summary{min-height:40px;padding:7px 11px}.menu-entregador>summary small{font-size:9px}#pagina-dia>.grade-indicadores{gap:6px}#pagina-dia>.grade-indicadores .indicador{padding:11px 8px}#pagina-dia>.grade-indicadores .indicador-numero{font-size:22px}}
+  
+    /* ORGANIZAÇÃO FINAL: menu no início e disponibilidade no fim */
+    #painel{
+      min-height:100vh;
+      display:flex;
+      flex-direction:column;
+    }
+    #painel > .principal{
+      flex:1 0 auto;
+    }
+    .principal > .menu-entregador{order:2 !important}
+    .principal > .painel-disponibilidade{
+      order:10 !important;
+      margin-top:auto !important;
+      margin-bottom:0 !important;
+    }
+    .principal > .rodape{
+      order:11 !important;
+      margin-top:12px !important;
+    }
+    .principal{padding-bottom:12px !important}
+
+    /* EXPERIMENTO — mapa em tela cheia somente na página de teste */
+    body.ligfood-teste-oferta{overflow:hidden}
+    .pedido.ligfood-oferta-pendente{
+      position:fixed!important;inset:0!important;z-index:9990!important;
+      width:100vw!important;height:100vh!important;height:100dvh!important;
+      margin:0!important;padding:0!important;border:0!important;border-radius:0!important;
+      background:transparent!important;box-shadow:none!important;pointer-events:none!important;
+    }
+    .pedido.ligfood-oferta-pendente .rota-oferta{
+      display:contents!important;margin:0!important;padding:0!important;border:0!important;background:transparent!important;
+    }
+    .pedido.ligfood-oferta-pendente .rota-oferta-mapa{
+      position:fixed!important;inset:0!important;z-index:9991!important;
+      width:100vw!important;height:100vh!important;height:100dvh!important;
+      min-height:100vh!important;max-height:none!important;margin:0!important;
+      border-radius:0!important;pointer-events:auto!important;
+    }
+    .pedido.ligfood-oferta-pendente .rota-oferta > strong,
+    .pedido.ligfood-oferta-pendente .rota-oferta-status,
+    .pedido.ligfood-oferta-pendente .rota-oferta-metricas,
+    .pedido.ligfood-oferta-pendente .rota-oferta-botao,
+    .pedido.ligfood-oferta-pendente .rota-oferta iframe{display:none!important}
+    .oferta-teste-resumo{
+      position:fixed!important;left:0!important;right:0!important;bottom:0!important;z-index:10010!important;
+      display:flex!important;flex-direction:column!important;gap:9px!important;
+      padding:14px 16px max(16px,env(safe-area-inset-bottom))!important;
+      background:#fff!important;border-radius:18px 18px 0 0!important;
+      box-shadow:0 -5px 24px #102d2230!important;pointer-events:auto!important;
+    }
+    .oferta-teste-linha{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .oferta-teste-restaurante{font-size:15px;font-weight:950;color:#173b29;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .oferta-teste-distancia{font-size:14px;font-weight:900;color:#168a45;white-space:nowrap}
+    .oferta-teste-valor{font-size:22px;font-weight:950;color:#126b37}
+    .oferta-teste-legenda{font-size:10px;font-weight:800;color:#718078;text-transform:uppercase}
+    .oferta-teste-resumo .oferta-mapa-acoes{position:static!important;width:100%!important;padding:0!important;margin:0!important}
+    .oferta-teste-resumo .botao-aceite{flex:1!important;min-height:50px!important}
+    .pedido.ligfood-oferta-pendente .rota-oferta-mapa{pointer-events:auto}
+    @media(max-width:420px){
+      .oferta-teste-resumo{padding-left:12px!important;padding-right:12px!important}
+      .oferta-teste-restaurante{font-size:13px}
+    }
+    /* FIM — EXPERIMENTO */
+
+  </style>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+</head>
+<body class="ligfood-teste-oferta">
+
+  <aside id="aviso-resposta-master-ligfood" role="alert" aria-live="assertive">
+    <div class="aviso-linha">
+      <div class="aviso-icone">💬</div>
+      <div class="aviso-conteudo">
+        <div class="aviso-titulo">LIGFOOD — NOVA RESPOSTA DO MASTER</div>
+        <div id="aviso-resposta-master-texto" class="aviso-texto"></div>
+        <div class="aviso-acoes">
+          <button type="button" class="aviso-abrir" id="aviso-resposta-master-abrir">VER RESPOSTA</button>
+          <button type="button" class="aviso-fechar" id="aviso-resposta-master-fechar">FECHAR</button>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- =====================================================
+       INÍCIO — TELA DE ACESSO / CONVITE
+       ===================================================== -->
+  <section id="tela-acesso" class="tela-acesso">
+    <main class="cartao-acesso">
+      <div class="acesso-marca">LIGFOOD</div>
+      <div class="acesso-icone">🛵</div>
+      <h1 id="titulo-acesso">Área do entregador</h1>
+      <p id="descricao-acesso" class="acesso-descricao">Entre com seu e-mail e senha para acessar suas entregas.</p>
+
+      <form id="form-login">
+        <div class="campo">
+          <label for="login-email">E-MAIL</label>
+          <input id="login-email" type="email" autocomplete="username" required placeholder="seuemail@exemplo.com">
+        </div>
+        <div class="campo">
+          <label for="login-senha">SENHA</label>
+          <input id="login-senha" type="password" autocomplete="current-password" required placeholder="Sua senha">
+        </div>
+        <button id="botao-login" class="botao-principal" type="submit">ENTRAR NA MINHA ÁREA</button>
+      </form>
+      <p id="estado-som-login" role="status" aria-live="polite" style="margin:10px 0;color:#53645a;font-size:.85rem;line-height:1.4">O som será verificado ao entrar.</p>
+
+      <form id="form-convite" hidden>
+        <div class="campo">
+          <label for="nova-senha">CRIE SUA SENHA</label>
+          <input id="nova-senha" type="password" minlength="8" autocomplete="new-password" required placeholder="Mínimo de 8 caracteres">
+        </div>
+        <div class="campo">
+          <label for="confirmar-senha">CONFIRME SUA SENHA</label>
+          <input id="confirmar-senha" type="password" minlength="8" autocomplete="new-password" required placeholder="Digite novamente">
+        </div>
+        <button id="botao-convite" class="botao-principal" type="submit">CRIAR MINHA SENHA</button>
+      </form>
+      <p id="mensagem-acesso" class="mensagem" role="status" aria-live="polite">Preparando acesso seguro...</p>
+      <p class="nota-acesso">Ambiente exclusivo para entregadores cadastrados no LIGFOOD. O acesso ao painel Master é separado.</p>
+    </main>
+  </section>
+  <!-- FIM — TELA DE ACESSO / CONVITE -->
+
+  <!-- =====================================================
+       INÍCIO — PAINEL PRINCIPAL DO ENTREGADOR
+       ===================================================== -->
+  <div id="painel" hidden>
+    <header class="topo">
+      <div class="topo-linha">
+        <div class="marca">
+          <div class="marca-icone">🛵</div>
+          <div><div class="marca-nome">LIGFOOD</div><div class="marca-sub">ÁREA DO ENTREGADOR</div><div id="data-hoje" class="data-hoje">Hoje</div></div>
+        </div>
+        <div class="topo-acoes">
+          <button id="botao-sair" class="botao-sair" type="button">Sair da conta</button>
+          <button id="instalar-app-entregador" class="botao-instalar-app" type="button" hidden>⬇ INSTALAR APP</button>
+          <div class="saudacao-entregador">Olá, <span id="nome-entregador">entregador</span>! 👋</div>
+        </div>
+      </div>
+    </header>
+
+    <main class="principal">
+
+
+
+
+
+
+      <details class="menu-entregador" id="menu-entregador">
+        <summary><span class="menu-botao-icone">☰</span><span>MENU</span><small>Entregas, conta, ganhos e alertas</small></summary>
+        <div class="menu-entregador-conteudo">
+<nav class="navegacao-entregas" aria-label="Visualização das entregas">
+        <button id="aba-atual" class="aba-entregas ativa" type="button">🛵 EM ANDAMENTO</button>
+        <button id="aba-dia" class="aba-entregas" type="button">👤 MEUS DADOS</button>
+        <button id="aba-historico" class="aba-entregas" type="button">📚 TODAS</button>
+      </nav>
+      <div class="menu-ferramentas">
+        <button id="botao-som-entregador" type="button">🔊 ATIVAR SOM</button>
+        <p id="estado-som-entregador">Toque uma vez para liberar o som neste aparelho. Depois, os alertas tocarão automaticamente nos novos pedidos.</p>
+        <div></div>
+        <button id="entregador-ativar-notificacoes" type="button">🔔 ATIVAR NOTIFICAÇÕES</button>
+        <p id="estado-push-entregador">Ative para receber avisos de novas entregas mesmo quando não estiver com esta página aberta.</p>
+      </div>
+        </div>
+      </details>
+
+      <section id="pagina-atual">
+        <div class="secao-cabecalho">
+          <h2>🛵 Entrega em andamento</h2>
+          <span id="ultima-atualizacao" class="atualizacao">Carregando pedidos...</span>
+        </div>
+        <div id="aviso-pedido-pronto" class="aviso-pedido-pronto" role="status" aria-live="polite" hidden><strong>🔔 PEDIDO PRONTO PARA RETIRADA</strong><p id="texto-pedido-pronto"></p><button id="fechar-aviso-pronto" type="button">ENTENDI</button></div>
+        <div id="aviso-etapa-entrega" class="aviso-etapa-entrega" role="status" aria-live="polite"><strong id="titulo-aviso-etapa-entrega">🔔 ATUALIZAÇÃO DA ENTREGA</strong><p id="texto-aviso-etapa-entrega"></p><button id="fechar-aviso-etapa-entrega" type="button">ENTENDI</button></div>
+        <section id="painel-resumo-entrega" class="painel-resumo-entrega" aria-live="polite" aria-label="Resumo da entrega atual">
+          <div class="resumo-entrega-topo"><strong class="resumo-entrega-titulo">🛵 RESUMO DA SUA ENTREGA</strong><span id="resumo-entrega-pedido" class="resumo-entrega-pedido">Pedido —</span></div>
+          <div class="resumo-entrega-grade">
+            <div class="resumo-entrega-item"><small>ETAPA ATUAL</small><strong id="resumo-entrega-etapa">Aguardando</strong></div>
+            <div class="resumo-entrega-item"><small>TEMPO DE PEDIDO</small><strong id="resumo-entrega-tempo">—</strong></div>
+          </div>
+          <div id="resumo-entrega-linha-tempo" class="resumo-entrega-linha-tempo" aria-label="Horários das etapas da entrega"></div>
+          <div class="resumo-entrega-proxima"><small>PRÓXIMA AÇÃO</small><span id="resumo-entrega-proxima">Aguardando orientação.</span></div>
+        </section>
+        <div id="lista-pedidos" class="lista-pedidos">
+          <div class="vazio"><div class="vazio-icone">📦</div><strong>Buscando seus pedidos</strong>Um instante, estamos organizando sua área.</div>
+        </div>
+        <details class="painel-recolhivel central-ocorrencias-menu">
+          <summary><span>🆘 Central de ajuda e ocorrências</span><small>Falar com o Master e consultar avisos</small></summary>
+
+          <h2 id="titulo-central-ocorrencias">🆘 Central de Ocorrências</h2>
+          <p class="ocorrencia-ajuda">Teve algum problema durante a entrega? Registre aqui para o Master acompanhar e ajudar.</p>
+          <form id="form-ocorrencia-entregador">
+            <label for="ocorrencia-pedido">PEDIDO RELACIONADO (OPCIONAL)</label>
+            <select id="ocorrencia-pedido"><option value="">Sem pedido específico</option></select>
+            <label for="ocorrencia-tipo">TIPO DE OCORRÊNCIA</label>
+            <select id="ocorrencia-tipo" required>
+              <option value="">Selecione o problema</option>
+              <option value="cliente_nao_atende">Cliente não atende</option>
+              <option value="endereco_incorreto">Endereço incorreto</option>
+              <option value="restaurante_atrasado">Restaurante atrasado</option>
+              <option value="problema_pedido">Problema com o pedido</option>
+              <option value="problema_veiculo">Problema com a moto/veículo</option>
+              <option value="acidente_emergencia">Acidente ou emergência</option>
+              <option value="outro">Outro problema</option>
+            </select>
+            <label for="ocorrencia-descricao">CONTE O QUE ACONTECEU</label>
+            <textarea id="ocorrencia-descricao" minlength="5" maxlength="1200" required placeholder="Descreva o problema para o Master entender e ajudar."></textarea>
+            <button id="botao-enviar-ocorrencia" class="botao-ocorrencia" type="submit">ENVIAR OCORRÊNCIA AO MASTER</button>
+            <p id="mensagem-ocorrencia" class="ocorrencia-mensagem" role="status" aria-live="polite"></p>
+          </form>
+          <div id="painel-historico-avisos" style="margin-top:18px;padding:14px;border:1px solid #dcebe1;border-radius:16px;background:#f7fcf8">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+              <strong>🔔 Histórico de avisos do Master</strong>
+              <span id="contador-historico-avisos" style="font-size:.78rem;color:#617568">0 avisos</span>
+            </div>
+            <div id="lista-historico-avisos" style="margin-top:10px;color:#718078;font-size:.88rem">Nenhum aviso recebido.</div>
+          </div>
+          <div style="margin-top:18px">
+            <strong>Minhas ocorrências</strong>
+            <div id="lista-minhas-ocorrencias" style="margin-top:8px;color:#718078;font-size:.88rem">Carregando...</div>
+          </div>
+
+        </details>
+      </section>
+
+      <section id="pagina-dia" hidden>
+      <!-- Indicadores e meta ficam na categoria Meu painel. -->
+      <section class="grade-indicadores" aria-label="Resumo das entregas">
+        <article class="indicador">
+          <div class="indicador-topo"><span>Meus pedidos</span><span class="indicador-icone">📦</span></div>
+          <div class="indicador-numero" id="total-pedidos">0</div>
+          <div class="indicador-legenda">Pedidos atribuídos</div>
+        </article>
+        <article class="indicador">
+          <div class="indicador-topo"><span>Concluídas hoje</span><span class="indicador-icone">✅</span></div>
+          <div class="indicador-numero" id="entregues-hoje">0</div>
+          <div class="indicador-legenda">Entregas finalizadas</div>
+        </article>
+        <article class="indicador">
+          <div class="indicador-topo"><span>Em andamento</span><span class="indicador-icone">🛵</span></div>
+          <div class="indicador-numero" id="em-andamento">0</div>
+          <div class="indicador-legenda">Entregas ativas</div>
+        </article>
+      </section>
+
+      <section class="painel-meta-diaria" aria-label="Desempenho diário">
+        <div class="meta-cabecalho"><span class="meta-titulo">🏁 Minha meta diária</span><span class="meta-valor">Meta: R$ 100,00</span></div>
+        <div class="meta-ganhos" id="ganhos-hoje-entregador">R$ 0,00</div>
+        <div class="meta-detalhe"><span id="quantidade-entregas-hoje">0 entregas concluídas</span> • ganhos das entregas finalizadas hoje</div>
+        <div class="meta-trilho" role="progressbar" aria-label="Progresso da meta diária" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="barra-meta-entregador"><div class="meta-progresso" id="progresso-meta-entregador"></div></div>
+        <div class="meta-rodape"><span id="texto-progresso-meta">0% da meta</span><strong id="falta-meta-entregador">Faltam R$ 100,00</strong></div>
+      </section>
+        <details class="painel-recolhivel">
+          <summary><span>👤 Meu perfil</span><small>Seus dados cadastrados</small></summary>
+          <div class="dados-perfil-entregador">
+            <p><strong>Nome:</strong> <span id="perfil-nome">—</span></p>
+            <p><strong>E-mail:</strong> <span id="perfil-email">—</span></p>
+            <p><strong>Telefone:</strong> <span id="perfil-telefone">—</span></p>
+          </div>
+        </details>
+        <details class="painel-recolhivel">
+          <summary><span>📊 Relatórios de entregas</span><small>Ganhos e entregas concluídas</small></summary>
+          <div class="relatorios-entregador">
+            <details class="painel-recolhivel">
+              <summary><span>💰 Meus ganhos</span><small>Valores recebidos e entregas concluídas</small></summary>
+              <div class="resumo-taxas" aria-label="Ganhos reais do entregador">
+                <article class="taxa-card"><span>HOJE</span><strong id="taxas-hoje">R$ 0,00</strong><small class="historico-nota" id="qtd-ganhos-hoje">0 entregas</small></article>
+                <article class="taxa-card"><span>ESTA SEMANA</span><strong id="taxas-semana">R$ 0,00</strong><small class="historico-nota" id="qtd-ganhos-semana">0 entregas</small></article>
+                <article class="taxa-card"><span>ESTE MÊS</span><strong id="taxas-mes">R$ 0,00</strong><small class="historico-nota" id="qtd-ganhos-mes">0 entregas</small></article>
+              </div>
+            </details>
+            <details class="painel-recolhivel">
+              <summary><span>📈 Meu desempenho</span><small>Média por entrega e evolução dos últimos 7 dias</small></summary>
+              <div class="desempenho-indicadores">
+                <article class="taxa-card"><span>MÉDIA POR ENTREGA</span><strong id="desempenho-media">R$ 0,00</strong></article>
+                <article class="taxa-card"><span>MELHOR DIA</span><strong id="desempenho-melhor-dia">—</strong><small id="desempenho-melhor-valor" class="historico-nota">Sem entregas concluídas</small></article>
+                <article class="taxa-card"><span>TOTAL CONCLUÍDAS</span><strong id="desempenho-total-entregas">0</strong></article>
+              </div>
+              <p class="desempenho-titulo">Entregas e ganhos por dia — últimos 7 dias</p>
+              <div id="desempenho-semana" class="desempenho-semana" aria-live="polite"></div>
+            </details>
+            <details class="painel-recolhivel">
+              <summary><span>🏁 Entregas concluídas hoje</span><small>Pedidos finalizados no dia</small></summary>
+              <div id="lista-concluidas-dia" class="lista-pedidos"></div>
+            </details>
+          </div>
+        </details>
+      </section>
+
+      <section id="pagina-historico" hidden>
+        <details class="painel-recolhivel">
+          <summary><span>📚 Histórico de entregas</span><small>Consulte seus pedidos anteriores</small></summary>
+          <p class="historico-nota">Consulte aqui os pedidos atribuídos a você, inclusive os já concluídos.</p>
+          <div class="filtros-historico" role="group" aria-label="Filtrar histórico por período">
+            <button type="button" class="filtro-historico ativo" data-historico-periodo="hoje" aria-pressed="true">Hoje</button>
+            <button type="button" class="filtro-historico" data-historico-periodo="7dias" aria-pressed="false">7 dias</button>
+            <button type="button" class="filtro-historico" data-historico-periodo="30dias" aria-pressed="false">30 dias</button>
+            <button type="button" class="filtro-historico" data-historico-periodo="todos" aria-pressed="false">Todo histórico</button>
+          </div>
+          <div class="resumo-historico" aria-live="polite">
+            <div><small>GANHO BRUTO NO PERÍODO</small><strong id="historico-ganho-bruto">R$ 0,00</strong></div>
+            <div><small>ENTREGAS CONCLUÍDAS</small><strong id="historico-qtd-concluidas">0</strong></div>
+          </div>
+          <div id="lista-historico" class="lista-pedidos"></div>
+        </details>
+      </section>
+      <section class="painel-disponibilidade">
+        <div class="disp-esquerda">
+          <div class="disp-icone" aria-label="Status de disponibilidade"><span id="indicador-disponibilidade" class="disp-status-dot" role="img" aria-label="Offline"></span></div>
+          <div>
+            <div id="titulo-disponibilidade" class="disp-titulo">Você está indisponível</div>
+            <div id="texto-disponibilidade" class="disp-texto">Ative sua disponibilidade quando estiver pronto para receber entregas.</div>
+          </div>
+        </div>
+        <button id="botao-disponibilidade" class="botao-disp off" type="button">FICAR DISPONÍVEL</button>
+      </section>
+
+      <footer class="rodape">LIGFOOD Marketplace · Sua dedicação movimenta a cidade.</footer>
+    </main>
+  </div>
+  <!-- FIM — PAINEL PRINCIPAL DO ENTREGADOR -->
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    // Proteção de inicialização: impede o formulário de recarregar a página
+    // silenciosamente caso algum erro interrompa o JavaScript antes do login.
+    let loginEntregadorConfigurado = false;
+    const formularioLoginInicial = document.getElementById("form-login");
+    const mensagemLoginInicial = document.getElementById("mensagem-acesso");
+    if (formularioLoginInicial) {
+      formularioLoginInicial.addEventListener("submit", function(evento) {
+        if (!loginEntregadorConfigurado) {
+          evento.preventDefault();
+          if (mensagemLoginInicial) {
+            mensagemLoginInicial.textContent = "O aplicativo ainda não conseguiu iniciar. Atualize a página; se persistir, informe esta mensagem ao suporte.";
+            mensagemLoginInicial.className = "mensagem erro";
+          }
+        }
+      }, true);
+    }
+    window.addEventListener("error", function(evento) {
+      if (mensagemLoginInicial && !loginEntregadorConfigurado) {
+        mensagemLoginInicial.textContent = "Falha ao iniciar o aplicativo: " + (evento.message || "erro de carregamento");
+        mensagemLoginInicial.className = "mensagem erro";
+      }
+    });
+    window.addEventListener("unhandledrejection", function(evento) {
+      if (mensagemLoginInicial && !loginEntregadorConfigurado) {
+        const motivo = evento.reason && evento.reason.message ? evento.reason.message : "falha ao carregar um componente";
+        mensagemLoginInicial.textContent = "Falha ao iniciar o aplicativo: " + motivo;
+        mensagemLoginInicial.className = "mensagem erro";
+      }
+    });
+    /* =====================================================
+       BLOCO 1 — CONEXÃO SEGURA DO ENTREGADOR
+       INÍCIO
+       ===================================================== */
+    const URL_BANCO = "https://qhqueokgdvcsasnkasma.supabase.co";
+    const CHAVE_PUBLICA = "sb_publishable_uGmrlDRP7Ls6fuhobe0NZQ_os7NWSE2";
+
+    // Esta chave de armazenamento é exclusiva do entregador.
+    // Ela não mistura a sessão com a conta Master.
+    const bancoEntregador = window.supabase.createClient(URL_BANCO, CHAVE_PUBLICA, {
+      auth: {
+        storageKey: "ligfood-entregador-auth",
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: true
+      }
+    });
+
+    const el = (id) => document.getElementById(id);
+
+    // PUSH EXCLUSIVO DO ENTREGADOR — usa tabela, função e service worker separados do Master.
+    const CHAVE_PUSH_ENTREGADOR = "BIEBOspF-LJTSGL2Yhi8rm8CDhIr-CJVHSG6EaP0QI9hO88fY8KUBh7Dosp_riKwvtKTI89iAydfP2zdiWueGgQ";
+
+    function chavePushEntregadorParaBytes(chave) {
+      const padding = "=".repeat((4 - chave.length % 4) % 4);
+      const base64 = (chave + padding).replace(/-/g, "+").replace(/_/g, "/");
+      const binario = atob(base64);
+      return Uint8Array.from(binario, caractere => caractere.charCodeAt(0));
+    }
+
+    function estadoPushEntregador(mensagem, erro = false) {
+      const campo = el("estado-push-entregador");
+      if (!campo) return;
+      campo.textContent = mensagem;
+      campo.style.color = erro ? "#b42318" : "#168a45";
+    }
+
+    async function ativarPushEntregador() {
+      const botao = el("entregador-ativar-notificacoes");
+      if (!botao || !entregadorAtual) return;
+      const textoOriginal = botao.textContent;
+      botao.disabled = true;
+      botao.textContent = "⏳ ATIVANDO...";
+      try {
+        if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
+          throw new Error("Este navegador não oferece suporte a notificações push. Abra o LIGFOOD pelo Chrome atualizado.");
+        }
+        if (!window.isSecureContext) throw new Error("As notificações exigem conexão segura HTTPS.");
+        const permissao = Notification.permission === "default"
+          ? await Notification.requestPermission()
+          : Notification.permission;
+        if (permissao !== "granted") throw new Error("Permita as notificações do LIGFOOD nas configurações do Android/Chrome.");
+        const registro = await navigator.serviceWorker.register("./service-worker-entregador.js", { scope: "./entregador.html" });
+        await navigator.serviceWorker.ready;
+        let inscricao = await registro.pushManager.getSubscription();
+        if (!inscricao) {
+          inscricao = await registro.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: chavePushEntregadorParaBytes(CHAVE_PUSH_ENTREGADOR)
+          });
+        }
+        const { data: sessaoDados, error: erroSessao } = await bancoEntregador.auth.getSession();
+        if (erroSessao) throw erroSessao;
+        const usuario = sessaoDados && sessaoDados.session && sessaoDados.session.user;
+        if (!usuario) throw new Error("Sua sessão expirou. Entre novamente para ativar os avisos.");
+        const { error } = await bancoEntregador.from("push_subscriptions_entregadores").upsert({
+          user_id: usuario.id,
+          entregador_id: entregadorAtual.id,
+          endpoint: inscricao.endpoint,
+          subscription: inscricao.toJSON(),
+          user_agent: navigator.userAgent,
+          updated_at: new Date().toISOString()
+        }, { onConflict: "endpoint" });
+        if (error) throw error;
+        botao.textContent = "✅ AVISOS ATIVADOS";
+        estadoPushEntregador("Este celular está cadastrado para receber novas ofertas de entrega. Faça um teste com o aplicativo fechado.");
+      } catch (erro) {
+        console.error("Erro ao ativar push do entregador:", erro);
+        estadoPushEntregador(erro.message || "Não foi possível ativar os avisos.", true);
+        botao.textContent = textoOriginal;
+      } finally {
+        botao.disabled = false;
+      }
+    }
+
+    function prepararPushEntregador() {
+      const botao = el("entregador-ativar-notificacoes");
+      if (!botao || botao.dataset.configurado === "sim") return;
+      botao.style.display = "block";
+      botao.dataset.configurado = "sim";
+      botao.addEventListener("click", ativarPushEntregador);
+      if (Notification.permission === "denied") {
+        estadoPushEntregador("As notificações estão bloqueadas. Altere a permissão do LIGFOOD nas configurações do Android/Chrome.", true);
+        return;
+      }
+      // Na página experimental não registramos o service worker oficial.
+        /* FIM — PWA DO ENTREGADOR */
+
+        iniciarAplicativoEntregador();
+    /* FIM — LOGIN, CONVITE E SAÍDA */
+  </script>
+</body>
+</html>
