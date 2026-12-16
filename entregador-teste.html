@@ -3744,11 +3744,17 @@
         const { data, error } = await bancoEntregador.rpc("ligfood_registrar_etapa_entrega", { p_pedido_id: pedidoId, p_etapa: etapa });
         if (error) throw error;
         if (data !== true) throw new Error("O banco não confirmou esta etapa. Atualize e tente novamente.");
-        const mapaAtivo = document.querySelector(".oferta-mapa-overlay");
-        if (etapa === "chegou_restaurante" && mapaAtivo && typeof mapaAtivo._ligfoodMostrarChegadaRegistrada === "function") {
-          mapaAtivo._ligfoodMostrarChegadaRegistrada();
-        }
+        // Recarrega os dados primeiro; depois atualiza o cartão do mapa,
+        // para que a reconstrução da lista não sobrescreva a etapa visual.
         await carregarPedidos();
+        if (etapa === "chegou_restaurante") {
+          const mapaAtivo = document.querySelector(".oferta-mapa-overlay");
+          if (mapaAtivo && typeof mapaAtivo._ligfoodMostrarChegadaRegistrada === "function") {
+            mapaAtivo._ligfoodMostrarChegadaRegistrada();
+          } else {
+            console.warn("LIGFOOD: mapa da oferta não encontrado para exibir a confirmação de retirada.");
+          }
+        }
       } catch (erro) {
         console.error("Erro ao registrar etapa:", erro);
         await mostrarAvisoLigfood(erro.message || "Não foi possível registrar esta etapa.", "erro");
