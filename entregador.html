@@ -3917,6 +3917,7 @@
         }
         console.warn("Recuperação automática do som não liberada:", erro);
         atualizarDisponibilidadeVisual();
+        if (preferenciaSalva && botao) botao.style.display = "none";
         return false;
       }
     }
