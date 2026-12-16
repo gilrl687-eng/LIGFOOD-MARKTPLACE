@@ -2891,7 +2891,23 @@
           const url = "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(destino) + "&travelmode=driving&dir_action=navigate";
           window.open(url, "_blank");
         });
-        painelInferior.append(tituloDestinoCliente, nomeCliente, enderecoCliente, botaoGoogleCliente);
+        const botaoIndoCliente = document.createElement("button");
+        botaoIndoCliente.type = "button";
+        botaoIndoCliente.textContent = "🛵 ESTOU INDO PARA O CLIENTE";
+        botaoIndoCliente.style.cssText = "display:block!important;width:100%!important;min-height:50px!important;border:0!important;border-radius:11px!important;background:#ff9f1c!important;color:#382407!important;font-size:14px!important;font-weight:950!important;margin-top:9px!important;";
+        botaoIndoCliente.addEventListener("click", async function() {
+          const confirmouSaida = await confirmarAcaoLigfood(
+            "Confirma que está saindo do restaurante em direção ao cliente?",
+            "Ao confirmar, a saída será registrada e o acompanhamento da entrega será iniciado.",
+            "SIM, ESTOU INDO"
+          );
+          if (!confirmouSaida) return;
+          confirmarSaidaEntrega(pedido.id, botaoIndoCliente, null, null, function() {
+            botaoIndoCliente.textContent = "✓ SAÍDA CONFIRMADA — EM ROTA";
+            botaoIndoCliente.disabled = true;
+          });
+        });
+        painelInferior.append(tituloDestinoCliente, nomeCliente, enderecoCliente, botaoGoogleCliente, botaoIndoCliente);
       };
       overlay._ligfoodMostrarChegadaRegistrada = function() {
         // O cartão branco fica sobre o mapa; assim não sobra faixa vazia entre os dois.
@@ -2925,9 +2941,7 @@
             "SIM, RETIREI O PEDIDO"
           );
           if (!confirmouRetirada) return;
-          confirmarSaidaEntrega(pedido.id, botaoRetirada, null, null, function() {
-            overlay._ligfoodMostrarRotaCliente();
-          });
+          overlay._ligfoodMostrarRotaCliente();
         });
         painelInferior.append(tituloChegada, nomeRestaurante, enderecoRestaurante, numeroPedido, botaoRetirada);
       };
