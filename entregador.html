@@ -1069,6 +1069,7 @@
     let etapaAnteriorPedidos = new Map();
     let primeiraCargaEtapasEntrega = true;
     let temporizadorPedidos = null;
+    let carregandoPedidos = false;
     const respostasMasterOcorrenciasConhecidas = new Map();
     let primeiraConsultaRespostasMaster = true;
     let historicoAvisosMaster = [];
@@ -1565,42 +1566,50 @@
        INÍCIO
        ===================================================== */
     async function carregarPedidos() {
-      if (!entregadorAtual) return;
-      // O banco oculta dados pessoais do cliente até o entregador confirmar a saída.
-      const resposta = await bancoEntregador.rpc("ligfood_listar_pedidos_entregador");
+      if (!entregadorAtual || carregandoPedidos) return;
+      carregandoPedidos = true;
+      try {
+        // O banco oculta dados pessoais do cliente até o entregador confirmar a saída.
+        const resposta = await bancoEntregador.rpc("ligfood_listar_pedidos_entregador");
 
-      if (resposta.error) {
-        console.error("Erro ao buscar pedidos do entregador:", resposta.error);
-        el("ultima-atualizacao").textContent = "Não foi possível atualizar";
-        el("lista-pedidos").textContent = "Não foi possível carregar os pedidos. Atualize a página ou tente novamente.";
-        return;
-      }
+        if (resposta.error) throw resposta.error;
 
-      identificarNovosPedidosAtribuidos(resposta.data || []);
-      const novosProntos = identificarPedidosQueFicaramProntos(resposta.data || []);
-      const mudancasEtapa = identificarMudancasEtapaEntrega(resposta.data || []);
-      pedidosAtuais = resposta.data || [];
-      atualizarPainelResumoEntrega();
-      limparAvisosDePedidosConcluidos();
-      atualizarPedidosDaOcorrencia();
-      carregarMinhasOcorrencias();
-      if (novosProntos.length) mostrarAvisoPedidosProntos(novosProntos);
-      if (mudancasEtapa.length) mostrarAvisoMudancaEtapaEntrega(mudancasEtapa);
-      desenharIndicadores();
-      atualizarResumoTaxas();
-      atualizarMetaDiaria();
-      // Mantém o cartão e o mapa no lugar enquanto o entregador consulta a rota.
-      const manterMapaAtivo = preservarMapaEntregaAtiva(pedidosAtuais);
-      if (!rotaOfertaEmConsulta && !manterMapaAtivo) desenharPedidos();
-      const pedidoAlvo = new URLSearchParams(window.location.search).get("pedido");
-      if (pedidoAlvo) {
-        const cartaoAlvo = document.getElementById("pedido-entrega-" + pedidoAlvo);
-        if (cartaoAlvo) {
-          cartaoAlvo.style.outline = "3px solid #f3a640";
-          cartaoAlvo.scrollIntoView({ behavior: "smooth", block: "center" });
+        identificarNovosPedidosAtribuidos(resposta.data || []);
+        const novosProntos = identificarPedidosQueFicaramProntos(resposta.data || []);
+        const mudancasEtapa = identificarMudancasEtapaEntrega(resposta.data || []);
+        pedidosAtuais = resposta.data || [];
+        atualizarPainelResumoEntrega();
+        limparAvisosDePedidosConcluidos();
+        atualizarPedidosDaOcorrencia();
+        carregarMinhasOcorrencias();
+        if (novosProntos.length) mostrarAvisoPedidosProntos(novosProntos);
+        if (mudancasEtapa.length) mostrarAvisoMudancaEtapaEntrega(mudancasEtapa);
+        desenharIndicadores();
+        atualizarResumoTaxas();
+        atualizarMetaDiaria();
+        // Mantém o cartão e o mapa no lugar enquanto o entregador consulta a rota.
+        const manterMapaAtivo = preservarMapaEntregaAtiva(pedidosAtuais);
+        if (!rotaOfertaEmConsulta && !manterMapaAtivo) desenharPedidos();
+        const pedidoAlvo = new URLSearchParams(window.location.search).get("pedido");
+        if (pedidoAlvo) {
+          const cartaoAlvo = document.getElementById("pedido-entrega-" + pedidoAlvo);
+          if (cartaoAlvo) {
+            cartaoAlvo.style.outline = "3px solid #f3a640";
+            cartaoAlvo.scrollIntoView({ behavior: "smooth", block: "center" });
+          }
         }
+        el("ultima-atualizacao").textContent = "Atualizado às " + new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+      } catch (erro) {
+        // Falhas momentâneas não apagam os pedidos já exibidos; o próximo ciclo tenta novamente.
+        console.warn("Falha temporária ao atualizar pedidos do entregador:", erro);
+        el("ultima-atualizacao").textContent = "Conexão instável · tentando novamente";
+        const lista = el("lista-pedidos");
+        if (!pedidosAtuais.length && lista && !lista.children.length) {
+          lista.textContent = "Conexão instável. Estamos tentando carregar os pedidos automaticamente...";
+        }
+      } finally {
+        carregandoPedidos = false;
       }
-      el("ultima-atualizacao").textContent = "Atualizado às " + new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
     }
 
     // Detecta somente a mudança real para PRONTO depois da primeira consulta.
