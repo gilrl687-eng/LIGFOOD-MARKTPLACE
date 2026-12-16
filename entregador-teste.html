@@ -2901,6 +2901,7 @@
           mapa.invalidateSize(true);
           mapa.fitBounds(todosPontos, { padding: [20, 20] });
         }, 220);
+        const nomeRestauranteOferta = pedido.restaurante || pedido.nome_restaurante || dados.nome_restaurante || "Restaurante";
         abrirOfertaMapaTelaCheia(pedido, painel, mapaElemento, botaoAceitar, painel.closest(".pedido")?.querySelector(".oferta-mapa-acoes .botao-aceite.recusar"), {
           nomeRestaurante: nomeRestauranteOferta,
           enderecoRestaurante: dados.endereco_restaurante,
