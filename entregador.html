@@ -685,6 +685,28 @@
     .ligfood-seletor-opcao:active,.ligfood-seletor-opcao.selecionada{background:#e8f5eb;color:#126b35;font-weight:900}
     .ligfood-seletor-opcao:disabled{opacity:.55}
 
+
+    /* MENU COMPACTO — organização da área do entregador */
+    .menu-entregador{order:3;position:relative;margin:0 0 16px;z-index:20}
+    .menu-entregador>summary{list-style:none;display:flex;align-items:center;gap:9px;width:max-content;max-width:100%;min-height:42px;padding:7px 13px;border:1px solid #d5e5d9;border-radius:12px;background:#fff;color:#145b30;font-size:12px;font-weight:950;cursor:pointer;box-shadow:0 3px 10px #173b290c}
+    .menu-entregador>summary::-webkit-details-marker{display:none}
+    .menu-botao-icone{font-size:18px;line-height:1}
+    .menu-entregador>summary small{margin-left:3px;color:#718078;font-size:10px;font-weight:650}
+    .menu-entregador[open]>summary{border-color:#168a45;background:#eff8f1}
+    .menu-entregador-conteudo{margin-top:9px;padding:12px;border:1px solid #dce8df;border-radius:16px;background:#fff;box-shadow:0 10px 28px #102d2214}
+    .menu-entregador .navegacao-entregas{display:grid;grid-template-columns:1fr;gap:7px;margin:0 0 12px;padding:0;background:transparent;border:0}
+    .menu-entregador .aba-entregas{min-height:42px;text-align:left;padding:10px 12px;font-size:12px}
+    .menu-ferramentas{padding-top:10px;border-top:1px solid #e8eee9}
+    .menu-ferramentas button{min-height:42px;padding:10px 12px!important;border-radius:10px!important;font-size:12px!important}
+    .menu-ferramentas p{font-size:11px!important;margin:6px 0 10px!important}
+    .principal>.painel-disponibilidade{order:2}
+    .principal>.menu-entregador{order:3}
+    .principal>#pagina-atual{order:4}
+    .principal>#pagina-dia,.principal>#pagina-historico{order:5}
+    #pagina-dia>.grade-indicadores{margin:0 0 12px;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+    #pagina-dia>.painel-meta-diaria{margin:0 0 14px}
+    .central-ocorrencias-menu{margin-top:16px}
+    @media(max-width:700px){.menu-entregador>summary{min-height:40px;padding:7px 11px}.menu-entregador>summary small{font-size:9px}#pagina-dia>.grade-indicadores{gap:6px}#pagina-dia>.grade-indicadores .indicador{padding:11px 8px}#pagina-dia>.grade-indicadores .indicador-numero{font-size:22px}}
   </style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
 </head>
@@ -763,46 +785,29 @@
     </header>
 
     <main class="principal">
-      <section style="margin:12px 0;padding:14px;background:#fff;border:1px solid #dce9df;border-radius:14px">
-        <button id="botao-som-entregador" type="button" style="width:100%;border:0;border-radius:12px;padding:14px;background:#168a45;color:#fff;font-weight:800">🔊 ATIVAR SOM</button>
-        <p id="estado-som-entregador" style="margin:9px 0 0;color:#53645a;line-height:1.5;font-size:.82rem">Toque uma vez para liberar o som neste aparelho. Depois, os alertas tocarão automaticamente nos novos pedidos.</p>
-        <div style="height:1px;background:#e4ece6;margin:14px 0"></div>
-        <button id="entregador-ativar-notificacoes" type="button" style="width:100%;border:0;border-radius:12px;padding:14px;background:#1769aa;color:#fff;font-weight:800">🔔 ATIVAR NOTIFICAÇÕES</button>
-        <p id="estado-push-entregador" style="margin:9px 0 0;color:#53645a;line-height:1.5;font-size:.82rem">Ative para receber avisos de novas entregas mesmo quando não estiver com esta página aberta.</p>
-      </section>
 
-      <!-- RESUMO INICIAL — usa os mesmos identificadores atualizados pelo JavaScript existente. -->
-      <section class="grade-indicadores" aria-label="Resumo das entregas">
-        <article class="indicador">
-          <div class="indicador-topo"><span>Meus pedidos</span><span class="indicador-icone">📦</span></div>
-          <div class="indicador-numero" id="total-pedidos">0</div>
-          <div class="indicador-legenda">Pedidos atribuídos</div>
-        </article>
-        <article class="indicador">
-          <div class="indicador-topo"><span>Concluídas hoje</span><span class="indicador-icone">✅</span></div>
-          <div class="indicador-numero" id="entregues-hoje">0</div>
-          <div class="indicador-legenda">Entregas finalizadas</div>
-        </article>
-        <article class="indicador">
-          <div class="indicador-topo"><span>Em andamento</span><span class="indicador-icone">🛵</span></div>
-          <div class="indicador-numero" id="em-andamento">0</div>
-          <div class="indicador-legenda">Entregas ativas</div>
-        </article>
-      </section>
 
-      <section class="painel-meta-diaria" aria-label="Desempenho diário">
-        <div class="meta-cabecalho"><span class="meta-titulo">🏁 Minha meta diária</span><span class="meta-valor">Meta: R$ 100,00</span></div>
-        <div class="meta-ganhos" id="ganhos-hoje-entregador">R$ 0,00</div>
-        <div class="meta-detalhe"><span id="quantidade-entregas-hoje">0 entregas concluídas</span> • ganhos das entregas finalizadas hoje</div>
-        <div class="meta-trilho" role="progressbar" aria-label="Progresso da meta diária" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="barra-meta-entregador"><div class="meta-progresso" id="progresso-meta-entregador"></div></div>
-        <div class="meta-rodape"><span id="texto-progresso-meta">0% da meta</span><strong id="falta-meta-entregador">Faltam R$ 100,00</strong></div>
-      </section>
 
+
+
+
+      <details class="menu-entregador" id="menu-entregador">
+        <summary><span class="menu-botao-icone">☰</span><span>MENU</span><small>Entregas, conta, ganhos e alertas</small></summary>
+        <div class="menu-entregador-conteudo">
 <nav class="navegacao-entregas" aria-label="Visualização das entregas">
         <button id="aba-atual" class="aba-entregas ativa" type="button">🛵 EM ANDAMENTO</button>
         <button id="aba-dia" class="aba-entregas" type="button">👤 MEUS DADOS</button>
         <button id="aba-historico" class="aba-entregas" type="button">📚 TODAS</button>
       </nav>
+      <div class="menu-ferramentas">
+        <button id="botao-som-entregador" type="button">🔊 ATIVAR SOM</button>
+        <p id="estado-som-entregador">Toque uma vez para liberar o som neste aparelho. Depois, os alertas tocarão automaticamente nos novos pedidos.</p>
+        <div></div>
+        <button id="entregador-ativar-notificacoes" type="button">🔔 ATIVAR NOTIFICAÇÕES</button>
+        <p id="estado-push-entregador">Ative para receber avisos de novas entregas mesmo quando não estiver com esta página aberta.</p>
+      </div>
+        </div>
+      </details>
 
       <section id="pagina-atual">
         <div class="secao-cabecalho">
@@ -823,7 +828,9 @@
         <div id="lista-pedidos" class="lista-pedidos">
           <div class="vazio"><div class="vazio-icone">📦</div><strong>Buscando seus pedidos</strong>Um instante, estamos organizando sua área.</div>
         </div>
-        <section class="central-ocorrencias" aria-labelledby="titulo-central-ocorrencias">
+        <details class="painel-recolhivel central-ocorrencias-menu">
+          <summary><span>🆘 Central de ajuda e ocorrências</span><small>Falar com o Master e consultar avisos</small></summary>
+
           <h2 id="titulo-central-ocorrencias">🆘 Central de Ocorrências</h2>
           <p class="ocorrencia-ajuda">Teve algum problema durante a entrega? Registre aqui para o Master acompanhar e ajudar.</p>
           <form id="form-ocorrencia-entregador">
@@ -856,10 +863,37 @@
             <strong>Minhas ocorrências</strong>
             <div id="lista-minhas-ocorrencias" style="margin-top:8px;color:#718078;font-size:.88rem">Carregando...</div>
           </div>
-        </section>
+
+        </details>
       </section>
 
       <section id="pagina-dia" hidden>
+      <!-- Indicadores e meta ficam na categoria Meu painel. -->
+      <section class="grade-indicadores" aria-label="Resumo das entregas">
+        <article class="indicador">
+          <div class="indicador-topo"><span>Meus pedidos</span><span class="indicador-icone">📦</span></div>
+          <div class="indicador-numero" id="total-pedidos">0</div>
+          <div class="indicador-legenda">Pedidos atribuídos</div>
+        </article>
+        <article class="indicador">
+          <div class="indicador-topo"><span>Concluídas hoje</span><span class="indicador-icone">✅</span></div>
+          <div class="indicador-numero" id="entregues-hoje">0</div>
+          <div class="indicador-legenda">Entregas finalizadas</div>
+        </article>
+        <article class="indicador">
+          <div class="indicador-topo"><span>Em andamento</span><span class="indicador-icone">🛵</span></div>
+          <div class="indicador-numero" id="em-andamento">0</div>
+          <div class="indicador-legenda">Entregas ativas</div>
+        </article>
+      </section>
+
+      <section class="painel-meta-diaria" aria-label="Desempenho diário">
+        <div class="meta-cabecalho"><span class="meta-titulo">🏁 Minha meta diária</span><span class="meta-valor">Meta: R$ 100,00</span></div>
+        <div class="meta-ganhos" id="ganhos-hoje-entregador">R$ 0,00</div>
+        <div class="meta-detalhe"><span id="quantidade-entregas-hoje">0 entregas concluídas</span> • ganhos das entregas finalizadas hoje</div>
+        <div class="meta-trilho" role="progressbar" aria-label="Progresso da meta diária" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="barra-meta-entregador"><div class="meta-progresso" id="progresso-meta-entregador"></div></div>
+        <div class="meta-rodape"><span id="texto-progresso-meta">0% da meta</span><strong id="falta-meta-entregador">Faltam R$ 100,00</strong></div>
+      </section>
         <details class="painel-recolhivel">
           <summary><span>👤 Meu perfil</span><small>Seus dados cadastrados</small></summary>
           <div class="dados-perfil-entregador">
@@ -1883,6 +1917,8 @@
       el("aba-atual").classList.toggle("ativa", modo === "atual");
       el("aba-dia").classList.toggle("ativa", modo === "dia");
       el("aba-historico").classList.toggle("ativa", modo === "historico");
+      const menu = el("menu-entregador");
+      if (menu) menu.open = false;
     }
     el("aba-atual").addEventListener("click", () => trocarVisualizacaoEntregas("atual"));
     el("aba-dia").addEventListener("click", () => trocarVisualizacaoEntregas("dia"));
