@@ -2697,7 +2697,7 @@
       }
       // Depois do aceite, mantém este mesmo mapa aberto e troca apenas o cartão inferior.
       overlay._ligfoodMostrarEtapaRestaurante = function() {
-        mapaTela.style.bottom = "205px";
+        mapaTela.style.setProperty("bottom", "205px", "important");
         painelInferior.replaceChildren();
         const tituloEtapa = document.createElement("div");
         tituloEtapa.textContent = "📍 DESTINO PARA RETIRADA";
@@ -2759,7 +2759,7 @@
       };
       overlay._ligfoodMostrarChegadaRegistrada = function() {
         // O cartão branco fica sobre o mapa; assim não sobra faixa vazia entre os dois.
-        mapaTela.style.bottom = "0px";
+        mapaTela.style.setProperty("bottom", "0px", "important");
         painelInferior.replaceChildren();
         const tituloChegada = document.createElement("div");
         tituloChegada.textContent = "✓ CHEGADA CONFIRMADA";
