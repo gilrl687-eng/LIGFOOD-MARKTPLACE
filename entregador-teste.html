@@ -2693,6 +2693,46 @@
         document.body.style.overflow = document.body.dataset.ligfoodOverflowAnterior || "";
         delete document.body.dataset.ligfoodOverflowAnterior;
       }
+      // Depois do aceite, mantém este mesmo mapa aberto e troca apenas o cartão inferior.
+      overlay._ligfoodMostrarEtapaRestaurante = function() {
+        mapaTela.style.bottom = "205px";
+        painelInferior.replaceChildren();
+        const tituloEtapa = document.createElement("div");
+        tituloEtapa.textContent = "📍 DESTINO PARA RETIRADA";
+        tituloEtapa.style.cssText = "font-size:12px!important;font-weight:950!important;color:#168a45!important;margin:0 0 7px!important;";
+        const nomeEtapa = document.createElement("strong");
+        nomeEtapa.textContent = nome;
+        nomeEtapa.style.cssText = "display:block!important;font-size:17px!important;line-height:1.25!important;color:#183b2a!important;margin:0 0 5px!important;";
+        const enderecoEtapa = document.createElement("div");
+        enderecoEtapa.textContent = endereco;
+        enderecoEtapa.style.cssText = "font-size:13px!important;line-height:1.4!important;color:#53645a!important;overflow-wrap:anywhere!important;margin:0 0 11px!important;";
+        const botaoGoogle = document.createElement("button");
+        botaoGoogle.type = "button";
+        botaoGoogle.textContent = "🧭 ABRIR NO GOOGLE MAPS";
+        botaoGoogle.style.cssText = "display:block!important;width:100%!important;min-height:45px!important;border:0!important;border-radius:11px!important;background:#176b3a!important;color:#fff!important;font-size:13px!important;font-weight:950!important;margin:0 0 8px!important;";
+        botaoGoogle.addEventListener("click", function() {
+          const destino = "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(endereco) + "&travelmode=driving&dir_action=navigate";
+          window.open(destino, "_blank");
+        });
+        const botaoCheguei = document.createElement("button");
+        botaoCheguei.type = "button";
+        botaoCheguei.textContent = "📍 CHEGUEI NO RESTAURANTE";
+        botaoCheguei.style.cssText = "display:block!important;width:100%!important;min-height:45px!important;border:0!important;border-radius:11px!important;background:#ff9f1c!important;color:#382407!important;font-size:13px!important;font-weight:950!important;";
+        botaoCheguei.addEventListener("click", function() {
+          registrarEtapaEntrega(pedido.id, "chegou_restaurante", botaoCheguei);
+        });
+        painelInferior.append(tituloEtapa, nomeEtapa, enderecoEtapa, botaoGoogle, botaoCheguei);
+      };
+      overlay._ligfoodMostrarChegadaRegistrada = function() {
+        painelInferior.replaceChildren();
+        const tituloChegada = document.createElement("div");
+        tituloChegada.textContent = "✓ CHEGADA REGISTRADA";
+        tituloChegada.style.cssText = "font-size:15px!important;font-weight:950!important;color:#168a45!important;margin:0 0 7px!important;";
+        const textoChegada = document.createElement("div");
+        textoChegada.textContent = "Você chegou ao restaurante. Aguarde a retirada do pedido.";
+        textoChegada.style.cssText = "font-size:13px!important;line-height:1.45!important;color:#53645a!important;";
+        painelInferior.append(tituloChegada, textoChegada);
+      };
       fechar.addEventListener("click",fecharMapa);
       overlay._ligfoodFecharMapa = fecharMapa;
       setTimeout(function() {
@@ -3556,7 +3596,16 @@
           throw new Error("O banco não confirmou sua resposta. Atualize a lista e tente novamente.");
         }
 
-        fecharOfertaMapaEntregador();
+        if (aceitar) {
+          const mapaAtivo = document.querySelector(".oferta-mapa-overlay");
+          if (mapaAtivo && typeof mapaAtivo._ligfoodMostrarEtapaRestaurante === "function") {
+            mapaAtivo._ligfoodMostrarEtapaRestaurante();
+          } else {
+            await mostrarAvisoLigfood("A rota foi aceita, mas não foi possível manter o mapa aberto. Abra a entrega na lista para continuar.", "aviso");
+          }
+        } else {
+          fecharOfertaMapaEntregador();
+        }
         await carregarPedidos();
       } catch (erro) {
         console.error("Erro ao responder à entrega:", erro);
@@ -3630,6 +3679,10 @@
         const { data, error } = await bancoEntregador.rpc("ligfood_registrar_etapa_entrega", { p_pedido_id: pedidoId, p_etapa: etapa });
         if (error) throw error;
         if (data !== true) throw new Error("O banco não confirmou esta etapa. Atualize e tente novamente.");
+        const mapaAtivo = document.querySelector(".oferta-mapa-overlay");
+        if (etapa === "chegou_restaurante" && mapaAtivo && typeof mapaAtivo._ligfoodMostrarChegadaRegistrada === "function") {
+          mapaAtivo._ligfoodMostrarChegadaRegistrada();
+        }
         await carregarPedidos();
       } catch (erro) {
         console.error("Erro ao registrar etapa:", erro);
