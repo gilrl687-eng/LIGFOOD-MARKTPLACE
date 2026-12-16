@@ -1082,7 +1082,10 @@
     }
     function limparAvisosDePedidosConcluidos() {
       const concluidos = new Set((pedidosAtuais || [])
-        .filter(pedido => pedido.status === "delivered")
+        .filter(pedido =>
+          String(pedido.status || "").toLowerCase() === "delivered" ||
+          String(pedido.etapa_entrega || "").toLowerCase() === "entregue"
+        )
         .map(pedido => String(pedido.id)));
       if (!concluidos.size) return;
       const antes = historicoAvisosMaster.length;
