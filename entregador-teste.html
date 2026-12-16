@@ -2970,13 +2970,15 @@
                 "SIM, CHEGUEI AO CLIENTE"
               );
               if (confirmouChegadaCliente) {
-                // Remove o botão de rota do próprio painel assim que o entregador confirma a chegada.
+                // Só remove a opção de reabrir o Google Maps depois que a chegada ao cliente for confirmada.
+                botaoGoogleCliente.remove();
                 botaoChegueiCliente.remove();
                 registrarEtapaEntrega(pedido.id, "chegou_cliente", botaoChegueiCliente, overlay);
               }
             });
-            // A navegação Google Maps só é necessária até o entregador iniciar o trajeto.
-            botaoGoogleCliente.remove();
+            // Mantém o endereço e a opção de reabrir o Google Maps caso o entregador feche a navegação sem querer.
+            botaoGoogleCliente.textContent = "↗ REABRIR GOOGLE MAPS — ROTA DO CLIENTE";
+            botaoGoogleCliente.style.cssText = "display:block!important;width:100%!important;min-height:46px!important;border:1px solid #168a45!important;border-radius:10px!important;background:#eaf6ed!important;color:#176b36!important;font-size:12px!important;font-weight:900!important;margin-top:8px!important;opacity:1!important;";
             botaoIndoCliente.replaceWith(botaoChegueiCliente);
           });
         });
