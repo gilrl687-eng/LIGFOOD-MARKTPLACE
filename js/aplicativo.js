@@ -4026,6 +4026,106 @@ function prepararMenuMasterLigfood() {
   formularioEntregador.append(campoNome, campoTelefone, campoEmail, botaoCadastrar, ajudaNovoAcesso, botaoGerarAcesso, mensagem, linkGerado, botaoCopiarLink);
   areaEntregadores.append(botaoVoltarEntregadores, tituloEntregadores, textoEntregadores, formularioEntregador);
 
+  // HISTÓRICO DE ENTREGAS — consulta os horários já registrados em cada pedido.
+  const secaoHistoricoEntregas = criarElementoLigfood("section", "");
+  secaoHistoricoEntregas.style.cssText = "margin:24px 0;padding:16px;border:1px solid #d6e8dc;border-radius:16px;background:#f7fbf8;display:grid;gap:12px;";
+  const topoHistoricoEntregas = criarElementoLigfood("div", "");
+  topoHistoricoEntregas.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;";
+  const tituloHistoricoEntregas = criarElementoLigfood("h3", "", "🧾 Histórico de entregas");
+  tituloHistoricoEntregas.style.cssText = "margin:0;color:#176b39;";
+  const botaoAtualizarHistoricoEntregas = criarElementoLigfood("button", "botao-secundario", "↻ Atualizar histórico");
+  botaoAtualizarHistoricoEntregas.type = "button";
+  botaoAtualizarHistoricoEntregas.style.cssText = "min-height:42px;padding:10px 13px;";
+  topoHistoricoEntregas.append(tituloHistoricoEntregas, botaoAtualizarHistoricoEntregas);
+  const mensagemHistoricoEntregas = criarElementoLigfood("p", "", "Consulte os horários de cada etapa das entregas concluídas.");
+  mensagemHistoricoEntregas.style.cssText = "margin:0;color:#52645a;line-height:1.5;";
+  mensagemHistoricoEntregas.setAttribute("role", "status");
+  mensagemHistoricoEntregas.setAttribute("aria-live", "polite");
+  const listaHistoricoEntregas = criarElementoLigfood("div", "");
+  listaHistoricoEntregas.style.cssText = "display:grid;gap:12px;";
+  secaoHistoricoEntregas.append(topoHistoricoEntregas, mensagemHistoricoEntregas, listaHistoricoEntregas);
+  areaEntregadores.appendChild(secaoHistoricoEntregas);
+
+  function formatarHorarioHistoricoEntrega(valor) {
+    if (!valor) return "Não registrado";
+    const data = new Date(valor);
+    return Number.isNaN(data.getTime()) ? "Não registrado" : data.toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
+  }
+
+  async function carregarHistoricoEntregasMaster() {
+    const banco = obterBancoLigfood();
+    if (!banco) {
+      mensagemHistoricoEntregas.textContent = "Conexão com o banco indisponível.";
+      return;
+    }
+    botaoAtualizarHistoricoEntregas.disabled = true;
+    botaoAtualizarHistoricoEntregas.textContent = "Carregando...";
+    mensagemHistoricoEntregas.textContent = "Buscando entregas concluídas...";
+    listaHistoricoEntregas.replaceChildren();
+    try {
+      const resposta = await banco.from("pedidos")
+        .select("id,restaurante_id,entregador_id,nome_cliente,status,criado_em,resposta_entregador_em,chegou_restaurante_em,saiu_para_entrega_em,chegou_cliente_em,entregue_em")
+        .eq("status", "delivered")
+        .order("entregue_em", { ascending: false, nullsFirst: false })
+        .limit(100);
+      if (resposta.error) throw resposta.error;
+      const pedidos = resposta.data || [];
+      if (!pedidos.length) {
+        mensagemHistoricoEntregas.textContent = "Ainda não há entregas concluídas para mostrar. Quando um pedido for entregue, o histórico aparecerá aqui.";
+        return;
+      }
+      const idsEntregadores = [...new Set(pedidos.map(p => p.entregador_id).filter(Boolean))];
+      const idsRestaurantes = [...new Set(pedidos.map(p => p.restaurante_id).filter(Boolean))];
+      const [resEntregadores, resRestaurantes] = await Promise.all([
+        idsEntregadores.length ? banco.from("entregadores").select("id,nome").in("id", idsEntregadores) : Promise.resolve({ data: [], error: null }),
+        idsRestaurantes.length ? banco.from("restaurantes").select("id,nome").in("id", idsRestaurantes) : Promise.resolve({ data: [], error: null })
+      ]);
+      if (resEntregadores.error) throw resEntregadores.error;
+      if (resRestaurantes.error) throw resRestaurantes.error;
+      const nomesEntregadores = new Map((resEntregadores.data || []).map(e => [String(e.id), e.nome]));
+      const nomesRestaurantes = new Map((resRestaurantes.data || []).map(r => [String(r.id), r.nome]));
+      pedidos.forEach(pedido => {
+        const cartao = criarElementoLigfood("article", "");
+        cartao.style.cssText = "padding:14px;border:1px solid #dce8df;border-radius:12px;background:#fff;display:grid;gap:9px;";
+        const titulo = criarElementoLigfood("strong", "", "Pedido #" + pedido.id + " — " + (pedido.nome_cliente || "Cliente"));
+        titulo.style.cssText = "color:#176b39;font-size:15px;";
+        const dados = criarElementoLigfood("p", "", "Restaurante: " + (nomesRestaurantes.get(String(pedido.restaurante_id)) || "Não identificado") + " | Entregador: " + (nomesEntregadores.get(String(pedido.entregador_id)) || "Não identificado"));
+        dados.style.cssText = "margin:0;color:#52645a;font-size:13px;line-height:1.5;";
+        const listaEtapas = criarElementoLigfood("div", "");
+        listaEtapas.style.cssText = "display:grid;gap:6px;";
+        const etapas = [
+          ["Pedido recebido", pedido.criado_em],
+          ["Entrega aceita", pedido.resposta_entregador_em],
+          ["Chegou ao restaurante", pedido.chegou_restaurante_em],
+          ["Saiu para entrega", pedido.saiu_para_entrega_em],
+          ["Chegou ao cliente", pedido.chegou_cliente_em],
+          ["Pedido entregue", pedido.entregue_em]
+        ];
+        etapas.forEach(([nome, horario]) => {
+          const linha = criarElementoLigfood("div", "");
+          linha.style.cssText = "display:flex;justify-content:space-between;align-items:flex-start;gap:10px;font-size:12px;line-height:1.45;";
+          const etapa = criarElementoLigfood("span", "", nome);
+          etapa.style.color = "#52645a";
+          const hora = criarElementoLigfood("strong", "", formatarHorarioHistoricoEntrega(horario));
+          hora.style.cssText = "text-align:right;color:" + (horario ? "#176b39" : "#89948d") + ";font-size:11px;";
+          linha.append(etapa, hora);
+          listaEtapas.appendChild(linha);
+        });
+        cartao.append(titulo, dados, listaEtapas);
+        listaHistoricoEntregas.appendChild(cartao);
+      });
+      mensagemHistoricoEntregas.textContent = pedidos.length + " entrega(s) concluída(s) encontrada(s). Exibindo até 100 registros mais recentes.";
+    } catch (erro) {
+      console.error("Erro ao carregar histórico de entregas:", erro);
+      mensagemHistoricoEntregas.textContent = "Não foi possível carregar o histórico. Toque em Atualizar histórico para tentar novamente.";
+    } finally {
+      botaoAtualizarHistoricoEntregas.disabled = false;
+      botaoAtualizarHistoricoEntregas.textContent = "↻ Atualizar histórico";
+    }
+  }
+
+  botaoAtualizarHistoricoEntregas.addEventListener("click", carregarHistoricoEntregasMaster);
+
   // TESTE PUSH EXCLUSIVO DO ENTREGADOR ID 1 — separado de avisos aos restaurantes.
   const botaoTestePushEntregador = criarElementoLigfood("button", "botao-principal", "🔔 Testar notificação do entregador (ID 1)");
   botaoTestePushEntregador.id = "botaoTestePushEntregadorMaster";
@@ -4507,6 +4607,7 @@ function prepararMenuMasterLigfood() {
     ocultarTodasAreasMaster();
     areaEntregadores.style.display = "block";
     pararAtualizacaoMapaMaster();
+    carregarHistoricoEntregasMaster();
   }
   function mostrarMapaEntregadores() {
     salvarSecao("mapa-entregadores");
