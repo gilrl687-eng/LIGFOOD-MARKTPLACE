@@ -219,7 +219,7 @@
 
     .botao-aceite{flex:1;min-width:0;border:0;border-radius:11px;padding:13px 8px;background:linear-gradient(120deg,#168a45,#116c37);color:#fff;font-size:12px;font-weight:900}.botao-aceite.recusar{background:#fff0f0;color:#a52c2c;border:1px solid #f1cccc}.botao-aceite:disabled{opacity:.6;cursor:wait}.ajuda-aceite{margin:9px 0 0;color:#78847c;font-size:11px;line-height:1.45}.resposta-entrega{margin-top:12px;padding:11px 12px;border-radius:11px;background:#edf7ef;color:#24613a;font-size:12px;font-weight:750;line-height:1.5}.resposta-entrega.recusada{background:#fff2f0;color:#a33b32}
     /* INÍCIO — MODAL PERSONALIZADO LIGFOOD */
-    .ligfood-modal-fundo{position:fixed;inset:0;z-index:2147483646!important;background:rgba(7,25,16,.72);display:grid;place-items:center;padding:20px;backdrop-filter:blur(4px);animation:ligfood-fade .18s ease-out}
+    .ligfood-modal-fundo{position:fixed;inset:0;z-index:2147483647!important;background:rgba(7,25,16,.72);display:grid;place-items:center;padding:20px;backdrop-filter:blur(4px);animation:ligfood-fade .18s ease-out}
     .ligfood-modal{width:min(100%,420px);background:#fff;border-radius:24px;padding:26px 22px 20px;text-align:center;box-shadow:0 24px 80px #0005;animation:ligfood-pop .2s ease-out}
     .ligfood-modal-icone{width:66px;height:66px;border-radius:20px;background:#eaf6ed;display:grid;place-items:center;margin:0 auto 15px;font-size:32px}
     .ligfood-modal h2{font-size:21px;line-height:1.25;color:#173b29;margin:0 0 10px}
@@ -1434,6 +1434,8 @@
 
     // INÍCIO — JANELAS PERSONALIZADAS DE AVISO E CONFIRMAÇÃO LIGFOOD
     function abrirModalLigfood(titulo, mensagem, tipo = "aviso", textoConfirmar = "ENTENDI") {
+      // Evita duas janelas simultâneas se o toque for recebido mais de uma vez.
+      if (document.querySelector(".ligfood-modal-fundo")) return Promise.resolve(false);
       const confirmacao = tipo === "confirmacao";
       return new Promise(resolve => {
         const fundo = document.createElement("div");
@@ -1458,10 +1460,9 @@
         ok.type = "button"; ok.className = "ligfood-modal-confirmar"; ok.textContent = confirmacao ? textoConfirmar : "ENTENDI";
         ok.addEventListener("click", () => fechar(true));
         acoes.appendChild(ok);
-        // Se o mapa estiver em tela cheia, a confirmação precisa nascer dentro dele
-        // para respeitar a mesma camada visual e ficar acima do mapa e do painel.
-        const camadaMapa = document.querySelector(".oferta-mapa-overlay");
-        (camadaMapa || document.body).appendChild(fundo);
+        // A confirmação fica como irmã do mapa na raiz do documento,
+        // com prioridade visual maior que a tela cheia.
+        document.documentElement.appendChild(fundo);
         const fechar = resposta => { fundo.remove(); resolve(resposta); };
         fundo.addEventListener("click", evento => { if (evento.target === fundo) fechar(false); });
       });
@@ -2614,7 +2615,7 @@
       if (document.querySelector(".oferta-mapa-overlay")) return;
       const overlay = document.createElement("div");
       overlay.className = "oferta-mapa-overlay";
-      overlay.style.cssText = "position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;z-index:2147483647!important;background:#fff!important;overflow:hidden!important;box-sizing:border-box!important;margin:0!important;padding:0!important;";
+      overlay.style.cssText = "position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;z-index:2147483000!important;background:#fff!important;overflow:hidden!important;box-sizing:border-box!important;margin:0!important;padding:0!important;";
       const mapaTela = document.createElement("div");
       mapaTela.style.cssText = "position:absolute!important;inset:0 0 190px 0!important;width:100%!important;height:auto!important;z-index:1!important;background:#e8efe8!important;";
       const fechar = document.createElement("button");
