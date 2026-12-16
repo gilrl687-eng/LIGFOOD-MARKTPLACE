@@ -3621,6 +3621,8 @@
           const metricasRotaOferta = document.createElement("div");
           metricasRotaOferta.className = "rota-oferta-metricas";
           metricasRotaOferta.hidden = true;
+          // Os cálculos continuam sendo feitos para a rota, mas a lista extensa não aparece na tela do entregador.
+          metricasRotaOferta.style.display = "none";
           const mapaRotaOferta = document.createElement("div");
           mapaRotaOferta.className = "rota-oferta-mapa";
           mapaRotaOferta.hidden = true;
