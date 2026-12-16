@@ -1509,11 +1509,16 @@
         fundo.setAttribute("role", "presentation");
         fundo.innerHTML = '<section class="ligfood-modal" role="dialog" aria-modal="true"><div class="ligfood-modal-icone"></div><h2 class="titulo-modal-ligfood"></h2><p class="mensagem-modal-ligfood"></p><div class="ligfood-modal-acoes"></div></section>';
         const icone = fundo.querySelector(".ligfood-modal-icone");
-        icone.textContent = tipo === "erro" ? "⚠️" : tipo === "sucesso" ? "✓" : confirmacao ? "❔" : "ℹ️";
+        const sucesso = tipo === "sucesso" || tipo === "pagamento_entrega";
+        icone.textContent = tipo === "erro" ? "⚠️" : sucesso ? "✓" : confirmacao ? "❔" : "ℹ️";
         if (tipo === "erro") icone.classList.add("erro");
-        if (tipo === "sucesso") icone.classList.add("sucesso");
+        if (sucesso) icone.classList.add("sucesso");
         fundo.querySelector(".titulo-modal-ligfood").textContent = titulo;
-        fundo.querySelector(".mensagem-modal-ligfood").textContent = mensagem;
+        const mensagemModal = fundo.querySelector(".mensagem-modal-ligfood");
+        mensagemModal.textContent = mensagem;
+        if (tipo === "pagamento_entrega") {
+          mensagemModal.style.cssText = "white-space:pre-line!important;font-size:clamp(23px,7vw,32px)!important;line-height:1.35!important;font-weight:1000!important;color:#087a38!important;text-align:center!important;margin:18px 0 24px!important;";
+        }
         const acoes = fundo.querySelector(".ligfood-modal-acoes");
         if (!confirmacao) acoes.classList.add("somente-ok");
         if (confirmacao) {
@@ -4025,9 +4030,10 @@
           return String(item.id) === String(pedidoId);
         });
         const valorReceberEntregador = pedidoConcluido ? pedidoConcluido.valor_entregador : 0;
-        await mostrarAvisoLigfood(
-          "A entrega foi finalizada com sucesso!\n\nVALOR QUE VOCÊ RECEBE: " + formatarMoeda(valorReceberEntregador),
-          "sucesso"
+        await abrirModalLigfood(
+          "PEDIDO CONCLUÍDO!",
+          "VALOR QUE VOCÊ RECEBE\\n" + formatarMoeda(valorReceberEntregador),
+          "pagamento_entrega"
         );
         fecharOfertaMapaEntregador();
         await carregarPedidos();
