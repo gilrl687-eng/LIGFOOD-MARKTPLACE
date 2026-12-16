@@ -1924,12 +1924,44 @@ async function finalizarPedidoLigfood() {
       throw error;
     }
 
-    // OFERECER O ACOMPANHAMENTO IMEDIATAMENTE APÓS O ENVIO.
-    // A página usa a mesma sessão autenticada do cliente.
-    const mensagemSucesso = pedido.cupom_codigo
-      ? "Pedido enviado com sucesso!\\n\\nCupom validado: o desconto foi calculado e registrado no pedido.\\n\\nDeseja acompanhar seu pedido agora?"
-      : "Pedido enviado com sucesso!\\n\\nDeseja acompanhar seu pedido agora?";
-    const acompanharAgora = confirm(mensagemSucesso);
+    // JANELA PERSONALIZADA LIGFOOD APÓS O ENVIO DO PEDIDO.
+    // Mantém o acompanhamento e a confirmação do cupom sem usar confirm() do navegador.
+    const acompanharAgora = await new Promise(resolve => {
+      const fundo = document.createElement("div");
+      fundo.setAttribute("role", "presentation");
+      fundo.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(7,35,20,.68);display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;";
+      const caixa = document.createElement("section");
+      caixa.setAttribute("role", "dialog");
+      caixa.setAttribute("aria-modal", "true");
+      caixa.style.cssText = "width:100%;max-width:390px;background:#fff;border-radius:22px;padding:26px 22px 20px;box-sizing:border-box;text-align:center;box-shadow:0 18px 55px rgba(0,0,0,.28);font-family:Arial,sans-serif;";
+      const icone = document.createElement("div");
+      icone.textContent = "✓";
+      icone.style.cssText = "width:64px;height:64px;margin:0 auto 14px;border-radius:50%;background:#e8f6ed;color:#168a45;font-size:42px;font-weight:700;line-height:64px;";
+      const titulo = document.createElement("h2");
+      titulo.textContent = "Pedido enviado com sucesso!";
+      titulo.style.cssText = "margin:0 0 10px;color:#075329;font-size:23px;line-height:1.2;";
+      const mensagem = document.createElement("p");
+      mensagem.textContent = pedido.cupom_codigo
+        ? "Seu pedido já foi encaminhado ao restaurante. Seu cupom foi validado e o desconto registrado. Quer acompanhar seu pedido agora?"
+        : "Seu pedido já foi encaminhado ao restaurante. Agora você pode acompanhar cada etapa da entrega.";
+      mensagem.style.cssText = "margin:0 0 22px;color:#52645a;font-size:15px;line-height:1.55;";
+      const acompanhar = document.createElement("button");
+      acompanhar.type = "button";
+      acompanhar.textContent = "ACOMPANHAR MEU PEDIDO";
+      acompanhar.style.cssText = "width:100%;border:0;border-radius:12px;padding:15px 12px;background:#168a45;color:#fff;font-size:14px;font-weight:700;letter-spacing:.2px;cursor:pointer;";
+      const continuar = document.createElement("button");
+      continuar.type = "button";
+      continuar.textContent = "CONTINUAR COMPRANDO";
+      continuar.style.cssText = "width:100%;border:0;background:transparent;color:#096b35;font-size:13px;font-weight:700;padding:15px 8px 5px;cursor:pointer;";
+      const fechar = resultado => { fundo.remove(); resolve(resultado); };
+      acompanhar.addEventListener("click", () => fechar(true));
+      continuar.addEventListener("click", () => fechar(false));
+      fundo.addEventListener("click", evento => { if (evento.target === fundo) fechar(false); });
+      caixa.append(icone, titulo, mensagem, acompanhar, continuar);
+      fundo.appendChild(caixa);
+      document.body.appendChild(fundo);
+      acompanhar.focus();
+    });
     if (acompanharAgora) {
       window.location.href = "acompanhar.html?v=3";
     }
