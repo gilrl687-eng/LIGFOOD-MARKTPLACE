@@ -118,6 +118,19 @@
 
     .secao-cabecalho h2{font-size:19px;margin:0;color:#203b2b}
     .atualizacao{font-size:11px;color:#87938b}
+    .painel-resumo-entrega{display:none;margin:0 0 16px;padding:16px;border:1px solid #cfe4d3;border-radius:17px;background:linear-gradient(135deg,#f4fbf5,#fff);box-shadow:0 6px 18px #183d2409}
+    .painel-resumo-entrega.visivel{display:block}
+    .resumo-entrega-topo{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+    .resumo-entrega-titulo{font-size:12px;font-weight:950;letter-spacing:.5px;color:#176b36}
+    .resumo-entrega-pedido{font-size:13px;font-weight:950;color:#173b29;background:#e5f4e8;border-radius:20px;padding:7px 10px;white-space:nowrap}
+    .resumo-entrega-grade{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+    .resumo-entrega-item{min-width:0;padding:11px;border:1px solid #e2eee4;border-radius:11px;background:#fff}
+    .resumo-entrega-item small{display:block;font-size:9px;font-weight:900;letter-spacing:.5px;color:#718078}
+    .resumo-entrega-item strong{display:block;margin-top:5px;font-size:13px;line-height:1.35;color:#244632;overflow-wrap:anywhere}
+    .resumo-entrega-proxima{margin-top:10px;padding:12px;border-radius:11px;background:#174b35;color:#fff;font-size:12px;line-height:1.45;font-weight:850}
+    .resumo-entrega-proxima small{display:block;color:#d4eadb;font-size:9px;letter-spacing:.5px;margin-bottom:4px}
+    .resumo-entrega-vazio{font-size:12px;color:#718078;line-height:1.5}
+    @media(max-width:390px){.painel-resumo-entrega{padding:13px}.resumo-entrega-item{padding:9px}.resumo-entrega-item strong{font-size:12px}}
     .lista-pedidos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
     .aviso-pedido-pronto{margin:0 0 14px;padding:15px 16px;border:1px solid #e8c66e;border-left:5px solid #e3a52e;border-radius:14px;background:#fff8e6;color:#684b12;box-shadow:0 5px 16px #8b67120d}.aviso-pedido-pronto strong{display:block;font-size:14px;margin-bottom:4px}.aviso-pedido-pronto p{margin:0;font-size:12px;line-height:1.5}.aviso-pedido-pronto button{margin-top:10px;border:0;border-radius:9px;padding:8px 12px;background:#f0dfb6;color:#62470f;font-size:11px;font-weight:900}
     /* INÍCIO — LINHA DO TEMPO RESPONSIVA */
@@ -789,6 +802,14 @@
           <span id="ultima-atualizacao" class="atualizacao">Carregando pedidos...</span>
         </div>
         <div id="aviso-pedido-pronto" class="aviso-pedido-pronto" role="status" aria-live="polite" hidden><strong>🔔 PEDIDO PRONTO PARA RETIRADA</strong><p id="texto-pedido-pronto"></p><button id="fechar-aviso-pronto" type="button">ENTENDI</button></div>
+        <section id="painel-resumo-entrega" class="painel-resumo-entrega" aria-live="polite" aria-label="Resumo da entrega atual">
+          <div class="resumo-entrega-topo"><strong class="resumo-entrega-titulo">🛵 RESUMO DA SUA ENTREGA</strong><span id="resumo-entrega-pedido" class="resumo-entrega-pedido">Pedido —</span></div>
+          <div class="resumo-entrega-grade">
+            <div class="resumo-entrega-item"><small>ETAPA ATUAL</small><strong id="resumo-entrega-etapa">Aguardando</strong></div>
+            <div class="resumo-entrega-item"><small>TEMPO DE PEDIDO</small><strong id="resumo-entrega-tempo">—</strong></div>
+          </div>
+          <div class="resumo-entrega-proxima"><small>PRÓXIMA AÇÃO</small><span id="resumo-entrega-proxima">Aguardando orientação.</span></div>
+        </section>
         <div id="lista-pedidos" class="lista-pedidos">
           <div class="vazio"><div class="vazio-icone">📦</div><strong>Buscando seus pedidos</strong>Um instante, estamos organizando sua área.</div>
         </div>
@@ -1554,6 +1575,7 @@
       identificarNovosPedidosAtribuidos(resposta.data || []);
       const novosProntos = identificarPedidosQueFicaramProntos(resposta.data || []);
       pedidosAtuais = resposta.data || [];
+      atualizarPainelResumoEntrega();
       limparAvisosDePedidosConcluidos();
       atualizarPedidosDaOcorrencia();
       carregarMinhasOcorrencias();
@@ -1780,6 +1802,49 @@
     el("aba-atual").addEventListener("click", () => trocarVisualizacaoEntregas("atual"));
     el("aba-dia").addEventListener("click", () => trocarVisualizacaoEntregas("dia"));
     el("aba-historico").addEventListener("click", () => trocarVisualizacaoEntregas("historico"));
+
+    function atualizarPainelResumoEntrega() {
+      const painel = el("painel-resumo-entrega");
+      if (!painel) return;
+      const pedido = (pedidosAtuais || []).find(function(p) {
+        return String(p.status_aceite_entregador || "").toLowerCase() === "accepted" &&
+          !["delivered", "cancelled"].includes(String(p.status || "").toLowerCase()) &&
+          !["entregue", "delivered", "cancelled"].includes(String(p.etapa_entrega || "").toLowerCase());
+      });
+      if (!pedido) {
+        painel.classList.remove("visivel");
+        return;
+      }
+      const etapa = String(pedido.etapa_entrega || "").toLowerCase();
+      const status = String(pedido.status || "").toLowerCase();
+      let nomeEtapa = "Entrega aceita";
+      let proximaAcao = "Confirme sua chegada ao restaurante.";
+      if (etapa === "chegou_restaurante") {
+        nomeEtapa = "No restaurante";
+        proximaAcao = "Confira o pedido e deslize para confirmar a saída.";
+      } else if (status === "out_for_delivery" || etapa === "saiu_para_entrega") {
+        nomeEtapa = "A caminho do cliente";
+        proximaAcao = "Siga a navegação até o endereço do cliente.";
+      } else if (etapa === "chegou_cliente") {
+        nomeEtapa = "Chegou ao cliente";
+        proximaAcao = "Solicite os 4 últimos números do telefone e confirme a entrega.";
+      } else if (etapa === "aguardando_entregador") {
+        nomeEtapa = "Entrega aceita";
+        proximaAcao = "Dirija-se ao restaurante e confirme sua chegada.";
+      }
+      const criado = pedido.criado_em ? new Date(pedido.criado_em) : null;
+      let tempo = "Não disponível";
+      if (criado && !Number.isNaN(criado.getTime())) {
+        const minutos = Math.max(0, Math.floor((Date.now() - criado.getTime()) / 60000));
+        tempo = minutos < 60 ? minutos + (minutos === 1 ? " minuto" : " minutos") :
+          Math.floor(minutos / 60) + "h " + String(minutos % 60).padStart(2, "0") + "min";
+      }
+      el("resumo-entrega-pedido").textContent = "Pedido #" + pedido.id;
+      el("resumo-entrega-etapa").textContent = nomeEtapa;
+      el("resumo-entrega-tempo").textContent = tempo;
+      el("resumo-entrega-proxima").textContent = proximaAcao;
+      painel.classList.add("visivel");
+    }
 
     function desenharPedidos() {
       // Preserva a oferta e o mapa: o polling não pode reconstruir a lista enquanto o mapa estiver aberto.
