@@ -2924,12 +2924,12 @@
       };
       overlay._ligfoodMostrarCodigoCliente = function() {
         painelInferior.replaceChildren();
-        // Ao chegar ao cliente, remove qualquer atalho de navegação do Google Maps
-        // que ainda esteja visível dentro do mapa desta oferta.
-        overlay.querySelectorAll("button").forEach(function(botaoMapa) {
-          if (/GOOGLE MAPS|ABRIR NO GOOGLE MAPS|ABRIR ROTA/i.test(botaoMapa.textContent || "")) {
-            botaoMapa.hidden = true;
-            botaoMapa.style.setProperty("display", "none", "important");
+        // Ao chegar ao cliente, remove os botões de navegação de toda a tela,
+        // inclusive o botão separado que fica no cartão do pedido fora do mapa.
+        document.querySelectorAll("button").forEach(function(botaoMapa) {
+          const textoBotao = String(botaoMapa.textContent || "");
+          if (/GOOGLE MAPS|ABRIR NO GOOGLE MAPS|ABRIR ROTA|NAVEGAR ATÉ O CLIENTE/i.test(textoBotao)) {
+            botaoMapa.remove();
           }
         });
         const tituloCodigo = document.createElement("div");
@@ -3633,7 +3633,9 @@
           // Navegação externa: restaurante antes da saída; cliente durante o trajeto.
           // Ao registrar chegada ao cliente, o botão deixa de ser exibido.
           const etapaAtualNavegacao = String(pedido.etapa_entrega || "aguardando_entregador").toLowerCase();
-          if (pedido.endereco_entrega && etapaAtualNavegacao !== "chegou_cliente" && etapaAtualNavegacao !== "entregue") {
+          const jaChegouAoCliente = etapaAtualNavegacao === "chegou_cliente" || !!pedido.chegou_cliente_em ||
+            etapaAtualNavegacao === "entregue" || String(pedido.status || "").toLowerCase() === "delivered";
+          if (pedido.endereco_entrega && !jaChegouAoCliente) {
             const botaoNavegacao = document.createElement("button");
             botaoNavegacao.type = "button";
             botaoNavegacao.className = "botao-status";
@@ -3959,6 +3961,12 @@
         // Ao chegar ao cliente, troca o cartão imediatamente após a confirmação
         // do banco. A atualização da lista não deve atrasar a abertura do código.
         if (etapa === "chegou_cliente") {
+          // Remove imediatamente qualquer botão de navegação restante na tela.
+          document.querySelectorAll("button").forEach(function(botaoMapa) {
+            if (/GOOGLE MAPS|ABRIR NO GOOGLE MAPS|ABRIR ROTA|NAVEGAR ATÉ O CLIENTE/i.test(String(botaoMapa.textContent || ""))) {
+              botaoMapa.remove();
+            }
+          });
           const mapaAtivo = document.querySelector(".oferta-mapa-overlay");
           if (mapaAtivo && typeof mapaAtivo._ligfoodMostrarCodigoCliente === "function") {
             mapaAtivo._ligfoodMostrarCodigoCliente();
