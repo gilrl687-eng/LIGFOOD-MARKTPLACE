@@ -3597,16 +3597,19 @@
         }
 
         if (aceitar) {
+          // Mantém a tela exclusiva da oferta aberta. Não recarrega a lista aqui,
+          // pois a reconstrução do painel pode tirar o entregador do mapa.
+          rotaOfertaEmConsulta = true;
           const mapaAtivo = document.querySelector(".oferta-mapa-overlay");
           if (mapaAtivo && typeof mapaAtivo._ligfoodMostrarEtapaRestaurante === "function") {
             mapaAtivo._ligfoodMostrarEtapaRestaurante();
           } else {
-            await mostrarAvisoLigfood("A rota foi aceita, mas não foi possível manter o mapa aberto. Abra a entrega na lista para continuar.", "aviso");
+            await mostrarAvisoLigfood("A rota foi aceita, mas o cartão de retirada não foi localizado. Volte à lista para continuar.", "aviso");
           }
         } else {
           fecharOfertaMapaEntregador();
+          await carregarPedidos();
         }
-        await carregarPedidos();
       } catch (erro) {
         console.error("Erro ao responder à entrega:", erro);
         await mostrarAvisoLigfood(erro.message || "Não foi possível registrar sua resposta. Tente novamente.", "erro");
