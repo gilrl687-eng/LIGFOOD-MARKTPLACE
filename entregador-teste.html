@@ -1689,10 +1689,12 @@
       el("perfil-email").textContent = entregadorAtual.email || "Não informado";
       el("perfil-telefone").textContent = entregadorAtual.telefone || "Não informado";
       atualizarDisponibilidadeVisual();
-      mostrarPainel();
       prepararPushEntregador();
       prepararSomEntregador();
+      // Só mostra o painel depois de verificar se existe uma entrega ativa
+      // e, quando necessário, reconstruir o mapa grande.
       await carregarPedidos();
+      mostrarPainel();
       iniciarAtualizacaoAutomatica();
     }
     /* FIM — VALIDAR CADASTRO */
@@ -1797,7 +1799,7 @@
         const manterMapaAtivo = preservarMapaEntregaAtiva(pedidosAtuais);
         if (!rotaOfertaEmConsulta && !manterMapaAtivo) desenharPedidos();
         if (!document.querySelector(".oferta-mapa-overlay")) {
-          recuperarMapaGrandeEntregaAtiva(pedidosAtuais);
+          await recuperarMapaGrandeEntregaAtiva(pedidosAtuais);
         }
         const pedidoAlvo = new URLSearchParams(window.location.search).get("pedido");
         if (pedidoAlvo) {
