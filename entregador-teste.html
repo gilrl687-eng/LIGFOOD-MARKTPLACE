@@ -2922,6 +2922,34 @@
         });
         painelInferior.append(tituloDestinoCliente, nomeCliente, enderecoCliente, botaoGoogleCliente, botaoIndoCliente);
       };
+      overlay._ligfoodMostrarCodigoCliente = function() {
+        painelInferior.replaceChildren();
+        const tituloCodigo = document.createElement("div");
+        tituloCodigo.textContent = "📍 CHEGOU AO CLIENTE";
+        tituloCodigo.style.cssText = "font-size:14px!important;font-weight:950!important;color:#168a45!important;margin:0 0 7px!important;";
+        const instrucaoCodigo = document.createElement("div");
+        instrucaoCodigo.textContent = "Peça ao cliente os 4 últimos dígitos do telefone cadastrado no LIGFOOD e digite abaixo para confirmar a entrega.";
+        instrucaoCodigo.style.cssText = "font-size:13px!important;line-height:1.45!important;color:#53645a!important;margin:0 0 10px!important;";
+        const campoCodigo = document.createElement("input");
+        campoCodigo.type = "text";
+        campoCodigo.inputMode = "numeric";
+        campoCodigo.maxLength = 4;
+        campoCodigo.placeholder = "4 últimos dígitos";
+        campoCodigo.setAttribute("aria-label", "Código de confirmação do cliente");
+        campoCodigo.style.cssText = "display:block!important;width:100%!important;box-sizing:border-box!important;padding:13px!important;border:1px solid #cbd9ce!important;border-radius:10px!important;margin:0 0 9px!important;font-size:22px!important;letter-spacing:7px!important;text-align:center!important;";
+        campoCodigo.addEventListener("input", function() {
+          campoCodigo.value = campoCodigo.value.replace(/\\D/g, "").slice(0, 4);
+        });
+        const botaoConfirmarEntrega = document.createElement("button");
+        botaoConfirmarEntrega.type = "button";
+        botaoConfirmarEntrega.textContent = "✓ CONFIRMAR ENTREGA";
+        botaoConfirmarEntrega.style.cssText = "display:block!important;width:100%!important;min-height:50px!important;border:0!important;border-radius:11px!important;background:#168a45!important;color:#fff!important;font-size:14px!important;font-weight:950!important;";
+        botaoConfirmarEntrega.addEventListener("click", function() {
+          confirmarEntregaPorTelefone(pedido.id, campoCodigo.value, botaoConfirmarEntrega, campoCodigo);
+        });
+        painelInferior.append(tituloCodigo, instrucaoCodigo, campoCodigo, botaoConfirmarEntrega);
+        campoCodigo.focus();
+      };
       overlay._ligfoodMostrarChegadaRegistrada = function() {
         // O cartão branco fica sobre o mapa; assim não sobra faixa vazia entre os dois.
         mapaTela.style.setProperty("bottom", "0px", "important");
@@ -3933,6 +3961,11 @@
             mapaAtivo._ligfoodMostrarChegadaRegistrada();
           } else {
             console.warn("LIGFOOD: mapa da oferta não encontrado para exibir a confirmação de retirada.");
+          }
+        } else if (etapa === "chegou_cliente") {
+          const mapaAtivo = document.querySelector(".oferta-mapa-overlay");
+          if (mapaAtivo && typeof mapaAtivo._ligfoodMostrarCodigoCliente === "function") {
+            mapaAtivo._ligfoodMostrarCodigoCliente();
           }
         }
       } catch (erro) {
