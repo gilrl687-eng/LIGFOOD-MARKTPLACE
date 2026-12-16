@@ -2609,30 +2609,105 @@
 
     function abrirOfertaMapaTelaCheia(pedido, painel, mapaElemento, botaoAceitar, botaoRecusar, dadosOferta) {
       if (document.querySelector(".oferta-mapa-overlay")) return;
-      // TESTE DE DIAGNÓSTICO: tela vazia, sem Leaflet e sem alterar o mapa do cartão.
-      const overlay=document.createElement("div");
-      overlay.className="oferta-mapa-overlay";
-      overlay.style.cssText="position:fixed!important;top:0!important;left:0!important;right:0!important;bottom:0!important;width:100%!important;height:100svh!important;height:100dvh!important;min-height:100%!important;z-index:2147483647!important;background:#e8efe8!important;display:flex!important;align-items:center!important;justify-content:center!important;overflow:hidden!important;box-sizing:border-box!important;margin:0!important;padding:0!important;";
-      const mensagem=document.createElement("div");
-      mensagem.textContent="TESTE DE TELA INTEIRA";
-      mensagem.style.cssText="font-size:22px!important;font-weight:950!important;color:#174b35!important;text-align:center!important;padding:24px!important;";
-      const fechar=document.createElement("button");
-      fechar.type="button";
-      fechar.textContent="VOLTAR";
-      fechar.style.cssText="position:absolute!important;top:max(12px,env(safe-area-inset-top))!important;left:12px!important;z-index:2147483002!important;padding:12px 18px!important;border:0!important;border-radius:12px!important;background:#fff!important;color:#174b35!important;font-size:14px!important;font-weight:950!important;box-shadow:0 3px 15px #0004!important;";
-      overlay.append(mensagem,fechar);
-      document.body.dataset.ligfoodOverflowAnterior=document.body.style.overflow||"";
-      document.body.style.overflow="hidden";
+      const overlay = document.createElement("div");
+      overlay.className = "oferta-mapa-overlay";
+      overlay.style.cssText = "position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;z-index:2147483647!important;background:#fff!important;display:flex!important;flex-direction:column!important;overflow:hidden!important;box-sizing:border-box!important;margin:0!important;padding:0!important;";
+      const mapaTela = document.createElement("div");
+      mapaTela.style.cssText = "position:absolute!important;inset:0 0 220px 0!important;width:100%!important;height:auto!important;z-index:1!important;background:#e8efe8!important;";
+      const fechar = document.createElement("button");
+      fechar.type = "button";
+      fechar.textContent = "← VOLTAR";
+      fechar.style.cssText = "position:absolute!important;top:max(12px,env(safe-area-inset-top))!important;left:12px!important;z-index:10000!important;padding:12px 17px!important;border:0!important;border-radius:12px!important;background:#fff!important;color:#174b35!important;font-size:14px!important;font-weight:950!important;box-shadow:0 3px 15px #0005!important;";
+      const painelInferior = document.createElement("div");
+      painelInferior.style.cssText = "position:absolute!important;left:0!important;right:0!important;bottom:0!important;z-index:9999!important;background:#fff!important;border-radius:18px 18px 0 0!important;padding:13px 14px max(14px,env(safe-area-inset-bottom))!important;box-shadow:0 -5px 22px #0003!important;box-sizing:border-box!important;color:#183b2a!important;font-family:Arial,sans-serif!important;";
+      const nome = dadosOferta && dadosOferta.nomeRestaurante ? dadosOferta.nomeRestaurante : "Restaurante";
+      const endereco = dadosOferta && dadosOferta.enderecoRestaurante ? dadosOferta.enderecoRestaurante : "Endereço do restaurante";
+      const valor = Number(pedido && (pedido.valor_entregador ?? pedido.valor_entrega) || 0);
+      const taxa = Number(pedido && pedido.taxa_entrega || 0);
+      const distancia = dadosOferta && dadosOferta.distancia ? dadosOferta.distancia : "Calculando";
+      const titulo = document.createElement("div");
+      titulo.textContent = "NOVA ENTREGA — VEJA A ROTA ANTES DE DECIDIR";
+      titulo.style.cssText = "font-size:13px;font-weight:950;margin-bottom:7px;";
+      const resumo = document.createElement("div");
+      resumo.style.cssText = "font-size:13px;line-height:1.45;margin-bottom:10px;";
+      resumo.innerHTML = "<strong>VOCÊ RECEBE: " + (valor ? valor.toLocaleString("pt-BR",{style:"currency",currency:"BRL"}) : "Consulte a oferta") + "</strong><br>Cliente paga: " + (taxa ? taxa.toLocaleString("pt-BR",{style:"currency",currency:"BRL"}) : "—") + "<br><strong>" + String(nome).replace(/&/g,"&amp;").replace(/</g,"&lt;") + "</strong><br>" + String(endereco).replace(/&/g,"&amp;").replace(/</g,"&lt;") + "<br>Distância do percurso: <strong>" + distancia + "</strong>";
+      const acoes = document.createElement("div");
+      acoes.style.cssText = "display:flex;gap:9px;width:100%;";
+      const placeholders = [];
+      [botaoAceitar, botaoRecusar].forEach(function(botao) {
+        if (!botao) return;
+        const marcador = document.createComment("ligfood-botao-original");
+        botao.parentNode.insertBefore(marcador, botao);
+        placeholders.push({botao:botao, marcador:marcador});
+        botao.style.cssText += ";flex:1!important;min-height:49px!important;font-size:14px!important;";
+        acoes.appendChild(botao);
+      });
+      painelInferior.append(titulo, resumo, acoes);
+      overlay.append(mapaTela, fechar, painelInferior);
+      document.body.dataset.ligfoodOverflowAnterior = document.body.style.overflow || "";
+      document.body.style.overflow = "hidden";
       document.documentElement.appendChild(overlay);
-      function fecharMapa(){
+      let mapaNovo = null;
+      function fecharMapa() {
+        if (mapaNovo) { mapaNovo.remove(); mapaNovo = null; }
+        placeholders.forEach(function(item) {
+          if (item.marcador.parentNode) {
+            item.marcador.parentNode.insertBefore(item.botao, item.marcador);
+            item.marcador.remove();
+          }
+          item.botao.style.flex = "";
+          item.botao.style.minHeight = "";
+          item.botao.style.fontSize = "";
+        });
         overlay.remove();
-        document.body.style.overflow=document.body.dataset.ligfoodOverflowAnterior||"";
+        document.body.style.overflow = document.body.dataset.ligfoodOverflowAnterior || "";
         delete document.body.dataset.ligfoodOverflowAnterior;
       }
-      fechar.addEventListener("click",fecharMapa);
-      overlay._ligfoodFecharMapa=fecharMapa;
+      fechar.addEventListener("click", fecharMapa);
+      overlay._ligfoodFecharMapa = fecharMapa;
+      if (botaoAceitar && botaoAceitar.disabled) botaoAceitar.disabled = false;
+      setTimeout(function() {
+        if (!window.L || typeof L.map !== "function") {
+          mapaTela.textContent = "Não foi possível carregar o mapa. Verifique a conexão.";
+          return;
+        }
+        try {
+          mapaNovo = L.map(mapaTela, {zoomControl:true, scrollWheelZoom:true}).setView([ -23.55, -46.63 ], 12);
+          L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+            maxZoom:19,
+            attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+          }).addTo(mapaNovo);
+          const pontos = Array.isArray(dadosOferta && dadosOferta.pontos) ? dadosOferta.pontos : [];
+          const limites = [];
+          pontos.forEach(function(ponto, indice) {
+            const lat = Number(ponto.lat ?? ponto.latitud ?? ponto[0]);
+            const lon = Number(ponto.lon ?? ponto.lng ?? ponto.longitud ?? ponto[1]);
+            if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
+            limites.push([lat,lon]);
+            L.marker([lat,lon]).addTo(mapaNovo).bindTooltip(
+              indice === 0 ? "ENTREGADOR" : (indice === 1 ? "RESTAURANTE" : "CLIENTE"),
+              {permanent:true,direction:"top",offset:[0,-10]}
+            );
+          });
+          const linhas = Array.isArray(dadosOferta && dadosOferta.linhas) ? dadosOferta.linhas : [];
+          linhas.forEach(function(linha, indice) {
+            if (!Array.isArray(linha) || !linha.length) return;
+            const coordenadas = linha.map(function(p) {
+              return [Number(p.lat ?? p.latitud ?? p[0]), Number(p.lng ?? p.lon ?? p.longitud ?? p[1])];
+            }).filter(function(p) { return Number.isFinite(p[0]) && Number.isFinite(p[1]); });
+            if (coordenadas.length) {
+              L.polyline(coordenadas,{color:indice===0?"#e58a19":"#168a45",weight:6,opacity:.95}).addTo(mapaNovo);
+              limites.push.apply(limites,coordenadas);
+            }
+          });
+          if (limites.length) mapaNovo.fitBounds(L.latLngBounds(limites),{padding:[35,35],maxZoom:16});
+          setTimeout(function(){ if(mapaNovo){mapaNovo.invalidateSize(true);if(limites.length)mapaNovo.fitBounds(L.latLngBounds(limites),{padding:[35,35],maxZoom:16});}},250);
+        } catch (erroMapa) {
+          console.error("Erro ao abrir mapa em tela cheia:",erroMapa);
+          mapaTela.textContent = "Não foi possível montar o mapa desta oferta.";
+        }
+      }, 100);
     }
-
     async function calcularRotaOfertaEntregador(pedido, painel, botao) {
       if (painel._ligfoodCalculando || painel.dataset.rotaPronta === "true") return;
       // Pausa o redesenho automático durante todo o cálculo e mantém o mapa após a conclusão.
