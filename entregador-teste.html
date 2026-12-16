@@ -2924,6 +2924,14 @@
       };
       overlay._ligfoodMostrarCodigoCliente = function() {
         painelInferior.replaceChildren();
+        // Ao chegar ao cliente, remove qualquer atalho de navegação do Google Maps
+        // que ainda esteja visível dentro do mapa desta oferta.
+        overlay.querySelectorAll("button").forEach(function(botaoMapa) {
+          if (/GOOGLE MAPS|ABRIR NO GOOGLE MAPS|ABRIR ROTA/i.test(botaoMapa.textContent || "")) {
+            botaoMapa.hidden = true;
+            botaoMapa.style.setProperty("display", "none", "important");
+          }
+        });
         const tituloCodigo = document.createElement("div");
         tituloCodigo.textContent = "📍 CHEGOU AO CLIENTE";
         tituloCodigo.style.cssText = "font-size:14px!important;font-weight:950!important;color:#168a45!important;margin:0 0 7px!important;";
