@@ -708,9 +708,13 @@
     .central-ocorrencias-menu{margin-top:16px}
     @media(max-width:700px){.menu-entregador>summary{min-height:40px;padding:7px 11px}.menu-entregador>summary small{font-size:9px}#pagina-dia>.grade-indicadores{gap:6px}#pagina-dia>.grade-indicadores .indicador{padding:11px 8px}#pagina-dia>.grade-indicadores .indicador-numero{font-size:22px}}
   
-    /* AJUSTE FINAL: menu acima do painel de disponibilidade */
+    /* ORGANIZAÇÃO FINAL: menu no início e disponibilidade no fim */
     .principal > .menu-entregador{order:2 !important}
-    .principal > .painel-disponibilidade{order:10 !important}
+    .principal > .painel-disponibilidade{
+      order:10 !important;
+      margin-bottom:0 !important;
+    }
+    .principal{padding-bottom:12px !important}
 
   </style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
