@@ -1827,7 +1827,10 @@
     }
 
     el("fechar-aviso-pronto").addEventListener("click", function() {
-      el("aviso-pedido-pronto").hidden = true;
+      const aviso = el("aviso-pedido-pronto");
+      aviso.hidden = true;
+      aviso.style.display = "none";
+      aviso.setAttribute("aria-modal", "false");
     });
 
     function desenharIndicadores() {
