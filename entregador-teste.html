@@ -1788,6 +1788,9 @@
         // Mantém o cartão e o mapa no lugar enquanto o entregador consulta a rota.
         const manterMapaAtivo = preservarMapaEntregaAtiva(pedidosAtuais);
         if (!rotaOfertaEmConsulta && !manterMapaAtivo) desenharPedidos();
+        if (!document.querySelector(".oferta-mapa-overlay")) {
+          recuperarMapaGrandeEntregaAtiva(pedidosAtuais);
+        }
         const pedidoAlvo = new URLSearchParams(window.location.search).get("pedido");
         if (pedidoAlvo) {
           const cartaoAlvo = document.getElementById("pedido-entrega-" + pedidoAlvo);
@@ -2285,6 +2288,8 @@
 
     // Pausa somente o redesenho da lista enquanto o mapa da rota estiver em uso.
     let rotaOfertaEmConsulta = false;
+    let recuperacaoMapaEntregaEmAndamento = false;
+    let recuperacaoMapaEntregaPedidoId = null;
     let rotaAutomaticaPedidoId = null;
 
     // MAPA DA ENTREGA ACEITA — GPS somente no aparelho do entregador.
@@ -3167,7 +3172,8 @@
             const lon = Number(ponto.lon ?? ponto.lng ?? ponto.longitud ?? ponto[1]);
             if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
             limites.push([lat,lon]);
-            L.marker([lat,lon]).addTo(mapaNovo).bindTooltip(indice===0?"ENTREGADOR":(indice===1?"RESTAURANTE":"CLIENTE"),{permanent:true,direction:"top",offset:[0,-10]});
+            const rotulos = Array.isArray(dadosOferta && dadosOferta.rotulosPontos) ? dadosOferta.rotulosPontos : ["ENTREGADOR", "RESTAURANTE", "CLIENTE"];
+            L.marker([lat,lon]).addTo(mapaNovo).bindTooltip(rotulos[indice] || "PONTO DA ROTA",{permanent:true,direction:"top",offset:[0,-10]});
           });
           const linhas = Array.isArray(dadosOferta && dadosOferta.linhas) ? dadosOferta.linhas : [];
           linhas.forEach(function(linha,indice) {
@@ -3316,10 +3322,17 @@
         try {
           entregador = await obterLocalizacaoAtualEntregador();
         } catch (erroGps) {
-          throw new Error("Para ver a distância desde onde você está, permita a localização GPS do celular e toque em TENTAR NOVAMENTE. " + (erroGps.message || ""));
+          if (painel.dataset.ligfoodRecuperacao !== "sim") {
+            throw new Error("Para ver a distância desde onde você está, permita a localização GPS do celular e toque em TENTAR NOVAMENTE. " + (erroGps.message || ""));
+          }
+          avisoGps = "Localização do entregador indisponível após a atualização. O mapa foi reconstruído entre restaurante e cliente; o GPS pode ser ativado novamente na tela.";
+          entregador = null;
         }
-        const pontosRota = [
+        const pontosRota = entregador ? [
           { lat: entregador.lat, lon: entregador.lon },
+          { lat: restaurante.lat, lon: restaurante.lon },
+          { lat: cliente.lat, lon: cliente.lon }
+        ] : [
           { lat: restaurante.lat, lon: restaurante.lon },
           { lat: cliente.lat, lon: cliente.lon }
         ];
@@ -3465,6 +3478,7 @@
           distancia: kmTotal.toFixed(1).replace(".", ",") + " km",
           tempo: formatarTempoRota(minTotal),
           pontos: pontosRota,
+          rotulosPontos: entregador ? ["ENTREGADOR", "RESTAURANTE", "CLIENTE"] : ["RESTAURANTE", "CLIENTE"],
           linhas: linhasRota.map(function(linha) { return linha.getLatLngs(); })
         });
       } catch (erro) {
@@ -3493,6 +3507,116 @@
         if (mapa) setTimeout(function() { mapa.invalidateSize(true); }, 250);
       } finally {
         painel._ligfoodCalculando = false;
+      }
+    }
+
+    // Após atualizar/reabrir a página, reconstrói o mapa grande usando a etapa
+    // já gravada no Supabase. Não altera o pedido nem repete aceite/retirada/saída.
+    async function recuperarMapaGrandeEntregaAtiva(pedidos) {
+      const pedido = (pedidos || []).find(function(item) {
+        const status = String(item.status || "").toLowerCase();
+        const etapa = String(item.etapa_entrega || "").toLowerCase();
+        return String(item.status_aceite_entregador || "").toLowerCase() === "accepted" &&
+          !["delivered", "cancelled"].includes(status) &&
+          !["entregue", "delivered", "cancelled", "cancelada", "cancelado"].includes(etapa);
+      });
+      if (!pedido) {
+        recuperacaoMapaEntregaPedidoId = null;
+        return;
+      }
+      const id = String(pedido.id);
+      if (document.querySelector(".oferta-mapa-overlay") ||
+          recuperacaoMapaEntregaEmAndamento ||
+          recuperacaoMapaEntregaPedidoId === id) return;
+
+      recuperacaoMapaEntregaEmAndamento = true;
+      recuperacaoMapaEntregaPedidoId = id;
+      rotaOfertaEmConsulta = true;
+      const suporte = document.createElement("div");
+      suporte.className = "pedido";
+      suporte.style.cssText = "position:fixed!important;left:-10000px!important;top:0!important;width:360px!important;display:block!important;visibility:hidden!important;";
+      const painel = document.createElement("section");
+      painel.className = "rota-oferta";
+      const status = document.createElement("div");
+      status.className = "rota-oferta-status";
+      const metricas = document.createElement("div");
+      metricas.className = "rota-oferta-metricas";
+      const mapa = document.createElement("div");
+      mapa.className = "rota-oferta-mapa";
+      mapa.style.cssText = "width:360px;height:300px;display:block;";
+      const fallback = document.createElement("iframe");
+      fallback.className = "rota-oferta-fallback";
+      const botaoCalcular = document.createElement("button");
+      botaoCalcular.className = "rota-oferta-botao";
+      const acoes = document.createElement("div");
+      acoes.className = "oferta-mapa-acoes";
+      const aceitar = document.createElement("button");
+      aceitar.className = "botao-aceite";
+      aceitar.type = "button";
+      aceitar.textContent = "ENTREGA JÁ ACEITA";
+      const recusar = document.createElement("button");
+      recusar.className = "botao-aceite recusar";
+      recusar.type = "button";
+      recusar.textContent = " ";
+      acoes.append(aceitar, recusar);
+      painel.append(status, metricas, mapa, fallback, botaoCalcular, acoes);
+      suporte.appendChild(painel);
+      document.body.appendChild(suporte);
+      painel._ligfoodMapaElemento = mapa;
+      painel._ligfoodMapaFallback = fallback;
+      painel.dataset.ligfoodRecuperacao = "sim";
+
+      try {
+        await calcularRotaOfertaEntregador(pedido, painel, botaoCalcular);
+        const overlay = document.querySelector(".oferta-mapa-overlay");
+        if (!overlay) {
+          throw new Error("Não foi possível reconstruir o mapa grande. A entrega continua registrada e será possível tentar novamente.");
+        }
+        // Aguardar a criação do mapa e dos cartões antes de restaurar a etapa.
+        setTimeout(function() {
+          const etapa = String(pedido.etapa_entrega || "").toLowerCase();
+          const statusPedido = String(pedido.status || "").toLowerCase();
+          if (etapa === "chegou_cliente") {
+            overlay._ligfoodMostrarCodigoCliente();
+          } else if (etapa === "saiu_para_entrega" || statusPedido === "out_for_delivery") {
+            overlay._ligfoodMostrarRotaCliente();
+            const botaoIndo = Array.from(overlay.querySelectorAll("button")).find(function(botao) {
+              return /ESTOU INDO PARA O CLIENTE/i.test(botao.textContent || "");
+            });
+            if (botaoIndo) {
+              const botaoCheguei = document.createElement("button");
+              botaoCheguei.type = "button";
+              botaoCheguei.textContent = "📍 CHEGUEI NO CLIENTE";
+              botaoCheguei.style.cssText = "display:block!important;width:100%!important;min-height:50px!important;border:0!important;border-radius:11px!important;background:#168a45!important;color:#fff!important;font-size:14px!important;font-weight:950!important;margin-top:9px!important;";
+              botaoCheguei.addEventListener("click", async function() {
+                const confirmou = await confirmarAcaoLigfood(
+                  "Confirma que chegou ao endereço do cliente?",
+                  "A chegada será registrada no acompanhamento do pedido.",
+                  "SIM, CHEGUEI AO CLIENTE"
+                );
+                if (confirmou) registrarEtapaEntrega(pedido.id, "chegou_cliente", botaoCheguei, overlay);
+              });
+              botaoIndo.replaceWith(botaoCheguei);
+            }
+            const tituloRota = Array.from(overlay.querySelectorAll("div")).find(function(item) {
+              return item.textContent === "🛵 PEDIDO RETIRADO — DESTINO: CLIENTE";
+            });
+            if (tituloRota) tituloRota.textContent = "🛵 EM ROTA — DESTINO: CLIENTE";
+          } else if (etapa === "chegou_restaurante") {
+            overlay._ligfoodMostrarChegadaRegistrada();
+          } else {
+            overlay._ligfoodMostrarEtapaRestaurante();
+          }
+          suporte.remove();
+        }, 450);
+      } catch (erro) {
+        console.error("Falha ao recuperar mapa grande da entrega:", erro);
+        suporte.remove();
+        rotaOfertaEmConsulta = false;
+        recuperacaoMapaEntregaPedidoId = null;
+        await mostrarAvisoLigfood("Seu pedido continua ativo. Não foi possível reabrir o mapa grande agora: " + (erro.message || "verifique a conexão e tente novamente."), "aviso");
+      } finally {
+        recuperacaoMapaEntregaEmAndamento = false;
       }
     }
 
