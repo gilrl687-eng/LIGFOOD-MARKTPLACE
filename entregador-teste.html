@@ -3946,8 +3946,21 @@
         const { data, error } = await bancoEntregador.rpc("ligfood_registrar_etapa_entrega", { p_pedido_id: pedidoId, p_etapa: etapa });
         if (error) throw error;
         if (data !== true) throw new Error("O banco não confirmou esta etapa. Atualize e tente novamente.");
-        // Recarrega os dados primeiro; depois atualiza o cartão do mapa,
-        // para que a reconstrução da lista não sobrescreva a etapa visual.
+        // Ao chegar ao cliente, troca o cartão imediatamente após a confirmação
+        // do banco. A atualização da lista não deve atrasar a abertura do código.
+        if (etapa === "chegou_cliente") {
+          const mapaAtivo = document.querySelector(".oferta-mapa-overlay");
+          if (mapaAtivo && typeof mapaAtivo._ligfoodMostrarCodigoCliente === "function") {
+            mapaAtivo._ligfoodMostrarCodigoCliente();
+          } else {
+            throw new Error("O mapa da entrega não foi encontrado. Feche e abra novamente a rota.");
+          }
+          carregarPedidos().catch(function(erroAtualizacao) {
+            console.warn("LIGFOOD: não foi possível atualizar a lista após registrar a chegada:", erroAtualizacao);
+          });
+          return;
+        }
+        // Nas demais etapas, mantém a atualização normal da lista.
         await carregarPedidos();
         if (etapa === "chegou_restaurante") {
           // Busca novamente a lista diretamente no banco para garantir o código
@@ -3961,11 +3974,6 @@
             mapaAtivo._ligfoodMostrarChegadaRegistrada();
           } else {
             console.warn("LIGFOOD: mapa da oferta não encontrado para exibir a confirmação de retirada.");
-          }
-        } else if (etapa === "chegou_cliente") {
-          const mapaAtivo = document.querySelector(".oferta-mapa-overlay");
-          if (mapaAtivo && typeof mapaAtivo._ligfoodMostrarCodigoCliente === "function") {
-            mapaAtivo._ligfoodMostrarCodigoCliente();
           }
         }
       } catch (erro) {
