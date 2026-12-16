@@ -2865,6 +2865,34 @@
         });
         painelInferior.append(tituloConfirmacao, perguntaConfirmacao, botaoVoltarConfirmacao, botaoSimCheguei);
       };
+      // Após confirmar a retirada, conserva o mesmo mapa e mostra o destino final.
+      overlay._ligfoodMostrarRotaCliente = function() {
+        mapaTela.style.setProperty("bottom", "0px", "important");
+        painelInferior.replaceChildren();
+        const tituloDestinoCliente = document.createElement("div");
+        tituloDestinoCliente.textContent = "🛵 PEDIDO RETIRADO — DESTINO: CLIENTE";
+        tituloDestinoCliente.style.cssText = "font-size:12px!important;font-weight:950!important;color:#168a45!important;margin:0 0 8px!important;";
+        const nomeCliente = document.createElement("strong");
+        nomeCliente.textContent = dadosOferta && dadosOferta.nomeCliente ? dadosOferta.nomeCliente : "Cliente";
+        nomeCliente.style.cssText = "display:block!important;font-size:19px!important;line-height:1.25!important;color:#183b2a!important;margin:0 0 6px!important;";
+        const enderecoCliente = document.createElement("div");
+        enderecoCliente.textContent = dadosOferta && dadosOferta.enderecoCliente ? dadosOferta.enderecoCliente : "Endereço de entrega não disponível";
+        enderecoCliente.style.cssText = "font-size:14px!important;line-height:1.45!important;color:#53645a!important;overflow-wrap:anywhere!important;margin:0 0 12px!important;";
+        const botaoGoogleCliente = document.createElement("button");
+        botaoGoogleCliente.type = "button";
+        botaoGoogleCliente.textContent = "🧭 ABRIR ROTA NO GOOGLE MAPS";
+        botaoGoogleCliente.style.cssText = "display:block!important;width:100%!important;min-height:50px!important;border:0!important;border-radius:11px!important;background:#176b3a!important;color:#fff!important;font-size:14px!important;font-weight:950!important;";
+        botaoGoogleCliente.addEventListener("click", function() {
+          const destino = String(dadosOferta && dadosOferta.enderecoCliente || "").trim();
+          if (!destino) {
+            mostrarAvisoLigfood("O endereço do cliente não está disponível para abrir a navegação.", "aviso");
+            return;
+          }
+          const url = "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(destino) + "&travelmode=driving&dir_action=navigate";
+          window.open(url, "_blank");
+        });
+        painelInferior.append(tituloDestinoCliente, nomeCliente, enderecoCliente, botaoGoogleCliente);
+      };
       overlay._ligfoodMostrarChegadaRegistrada = function() {
         // O cartão branco fica sobre o mapa; assim não sobra faixa vazia entre os dois.
         mapaTela.style.setProperty("bottom", "0px", "important");
@@ -2897,8 +2925,9 @@
             "SIM, RETIREI O PEDIDO"
           );
           if (!confirmouRetirada) return;
-          fecharOfertaMapaEntregador();
-          confirmarSaidaEntrega(pedido.id, botaoRetirada, null, null);
+          confirmarSaidaEntrega(pedido.id, botaoRetirada, null, null, function() {
+            overlay._ligfoodMostrarRotaCliente();
+          });
         });
         painelInferior.append(tituloChegada, nomeRestaurante, enderecoRestaurante, numeroPedido, botaoRetirada);
       };
@@ -3211,6 +3240,8 @@
         abrirOfertaMapaTelaCheia(pedido, painel, mapaElemento, botaoAceitar, painel.closest(".pedido")?.querySelector(".oferta-mapa-acoes .botao-aceite.recusar"), {
           nomeRestaurante: (pedido.restaurante || pedido.nome_restaurante || dados.nome_restaurante || "Restaurante"),
           enderecoRestaurante: dados.endereco_restaurante,
+          nomeCliente: (pedido.nome_cliente || pedido.cliente_nome || dados.nome_cliente || "Cliente"),
+          enderecoCliente: dados.endereco_cliente,
           codigoRetirada: dados.codigo_retirada || "",
           distancia: kmTotal.toFixed(1).replace(".", ",") + " km",
           tempo: formatarTempoRota(minTotal),
@@ -3797,7 +3828,7 @@
     // FIM — ACEITAR OU RECUSAR UMA ENTREGA
 
     // INÍCIO — CONFIRMAR SAÍDA SEM DEPENDER DO PREPARO DO MASTER
-    async function confirmarSaidaEntrega(pedidoId, botao, trilho, textoDeslize) {
+    async function confirmarSaidaEntrega(pedidoId, botao, trilho, textoDeslize, aoConfirmar) {
       if (!entregadorAtual || botao.disabled) return;
       botao.disabled = true;
       botao.textContent = "…";
@@ -3809,8 +3840,9 @@
         });
         if (error) throw error;
         if (data !== true) throw new Error("Não foi possível confirmar a saída. Confira se você já chegou ao restaurante e se o pedido continua atribuído a você.");
-        // Inicia o compartilhamento GPS imediatamente após o banco confirmar a saída,
-        // sem depender do tempo de recarga dos pedidos ou da preparação do mapa.
+        // Mantém o mapa de tela cheia e troca o cartão para o destino do cliente.
+        if (typeof aoConfirmar === "function") aoConfirmar();
+        // Inicia o compartilhamento GPS imediatamente após o banco confirmar a saída.
         iniciarGpsEntregaAtiva();
         await carregarPedidos();
       } catch (erro) {
