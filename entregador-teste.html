@@ -4298,11 +4298,15 @@
           const AudioContexto = window.AudioContext || window.webkitAudioContext;
           if (!AudioContexto) throw new Error("Este navegador não oferece suporte ao áudio.");
           if (!audioContextoEntregador) audioContextoEntregador = new AudioContexto();
-          await audioContextoEntregador.resume();
+          // Tenta retomar o contexto imediatamente dentro do gesto do usuário.
+          const retomada = audioContextoEntregador.resume();
+          await retomada;
           if (audioContextoEntregador.state !== "running") throw new Error("O navegador ainda não liberou o áudio.");
           somEntregadorAtivo = true;
           salvarPreferenciaSomEntregador();
           window.removeEventListener("pointerdown", liberarNoPrimeiroToque, true);
+          window.removeEventListener("click", liberarNoPrimeiroToque, true);
+          window.removeEventListener("touchend", liberarNoPrimeiroToque, true);
           window.removeEventListener("keydown", liberarNoPrimeiroToque, true);
           const botao = el("botao-som-entregador");
           const estado = el("estado-som-entregador");
@@ -4317,6 +4321,9 @@
         }
       }
       window.addEventListener("pointerdown", liberarNoPrimeiroToque, true);
+      // Alguns aparelhos Android liberam o áudio no click/touchend, não no pointerdown.
+      window.addEventListener("click", liberarNoPrimeiroToque, true);
+      window.addEventListener("touchend", liberarNoPrimeiroToque, true);
       window.addEventListener("keydown", liberarNoPrimeiroToque, true);
     }
 
