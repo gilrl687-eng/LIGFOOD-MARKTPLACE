@@ -4024,9 +4024,9 @@
         const pedidoConcluido = (Array.isArray(pedidosAtuais) ? pedidosAtuais : []).find(function(item) {
           return String(item.id) === String(pedidoId);
         });
-        const taxaEntregaConcluida = pedidoConcluido ? pedidoConcluido.taxa_entrega : 0;
+        const valorReceberEntregador = pedidoConcluido ? pedidoConcluido.valor_entregador : 0;
         await mostrarAvisoLigfood(
-          "A entrega foi finalizada com sucesso!\\n\\nTAXA DA ENTREGA: " + formatarMoeda(taxaEntregaConcluida),
+          "A entrega foi finalizada com sucesso!\n\nVALOR QUE VOCÊ RECEBE: " + formatarMoeda(valorReceberEntregador),
           "sucesso"
         );
         fecharOfertaMapaEntregador();
