@@ -1065,9 +1065,18 @@
       catch (erro) { console.warn("Não foi possível salvar o histórico de avisos:", erro); }
       desenharHistoricoAvisosMaster();
     }
+    function pedidoEstaAtivoParaAvisoMaster(pedidoId) {
+      if (!pedidoId) return false;
+      const pedido = (pedidosAtuais || []).find(item => String(item.id) === String(pedidoId));
+      if (!pedido) return false;
+      const status = String(pedido.status || "").toLowerCase();
+      const etapa = String(pedido.etapa_entrega || "").toLowerCase();
+      return status !== "delivered" && status !== "cancelled" &&
+        etapa !== "entregue" && etapa !== "cancelada" && etapa !== "cancelado";
+    }
     function registrarAvisoHistoricoMaster(item, resposta) {
       const texto = (resposta || "").trim();
-      if (!texto) return;
+      if (!texto || !pedidoEstaAtivoParaAvisoMaster(item.pedido_id)) return;
       const chave = String(item.id) + "|" + texto;
       if (historicoAvisosMaster.some(aviso => aviso.chave === chave)) return;
       historicoAvisosMaster.unshift({
@@ -1081,18 +1090,14 @@
       salvarHistoricoAvisosMaster();
     }
     function limparAvisosDePedidosConcluidos() {
-      const concluidos = new Set((pedidosAtuais || [])
-        .filter(pedido =>
-          String(pedido.status || "").toLowerCase() === "delivered" ||
-          String(pedido.etapa_entrega || "").toLowerCase() === "entregue"
-        )
-        .map(pedido => String(pedido.id)));
-      if (!concluidos.size) return;
       const antes = historicoAvisosMaster.length;
+      // O histórico mostra somente respostas ligadas a pedidos que continuam
+      // atribuídos ao entregador e ainda não foram concluídos/cancelados.
       historicoAvisosMaster = historicoAvisosMaster.filter(aviso =>
-        !aviso.pedido_id || !concluidos.has(String(aviso.pedido_id))
+        pedidoEstaAtivoParaAvisoMaster(aviso.pedido_id)
       );
       if (historicoAvisosMaster.length !== antes) salvarHistoricoAvisosMaster();
+      else desenharHistoricoAvisosMaster();
     }
     function desenharHistoricoAvisosMaster() {
       const lista = el("lista-historico-avisos");
@@ -3489,9 +3494,10 @@
       data.forEach(function(item) {
         const respostaAtual = (item.resposta_master || "").trim();
         const respostaAnterior = respostasMasterOcorrenciasConhecidas.get(String(item.id));
-        if (!primeiraConsultaRespostasMaster && respostaAtual && respostaAtual !== respostaAnterior) {
+        if (!primeiraConsultaRespostasMaster && respostaAtual && respostaAtual !== respostaAnterior &&
+            pedidoEstaAtivoParaAvisoMaster(item.pedido_id)) {
           registrarAvisoHistoricoMaster(item, respostaAtual);
-          mostrarAvisoRespostaMasterLigfood((item.pedido_id ? "Pedido #" + item.pedido_id + " · " : "") + "Ocorrência #" + item.id + ": " + respostaAtual);
+          mostrarAvisoRespostaMasterLigfood("Pedido #" + item.pedido_id + " · Ocorrência #" + item.id + ": " + respostaAtual);
         }
         respostasMasterOcorrenciasConhecidas.set(String(item.id), respostaAtual);
         const bloco = document.createElement("div");
