@@ -55,7 +55,15 @@
     .disp-titulo{font-size:16px;font-weight:800}.disp-texto{font-size:12px;color:#d1e3d6;margin-top:4px;line-height:1.4}
     .botao-disp{border:0;border-radius:12px;background:#fff;color:#17442e;padding:18px 17px;font-size:13px;font-weight:850;min-width:145px}
     .botao-disp.off{background:#f0b34e;color:#39280b}
-    /* INÍCIO — NOVA ORGANIZAÇÃO: MAPA, PEDIDOS E DISPONIBILIDADE */
+    /* Painel principal enxuto durante uma entrega: o mapa concentra o acompanhamento. */
+     .principal.ligfood-entrega-ativa #painel-resumo-entrega,
+     .principal.ligfood-entrega-ativa #lista-pedidos,
+     .principal.ligfood-entrega-ativa .central-ocorrencias-menu{display:none!important}
+     .principal.ligfood-entrega-ativa #pagina-atual .secao-cabecalho{margin-bottom:14px}
+     .principal.ligfood-entrega-ativa #pagina-atual .secao-cabecalho h2{font-size:17px}
+     .principal.ligfood-entrega-ativa #pagina-atual .secao-cabecalho .atualizacao{display:none}
+     .principal.ligfood-entrega-ativa #pagina-atual{min-height:70px}
+     /* INÍCIO — NOVA ORGANIZAÇÃO: MAPA, PEDIDOS E DISPONIBILIDADE */
     .area-mapa{background:#fff;border:1px solid var(--borda);border-radius:19px;padding:17px;margin:0 0 20px;box-shadow:0 5px 18px #183d2408}
     .mapa-cabecalho{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:13px}
     .mapa-etiqueta{font-size:9px;letter-spacing:1.5px;font-weight:950;color:#168a45}
@@ -2258,7 +2266,11 @@
         : disponiveis;
       // Só desloca a disponibilidade para baixo enquanto existe oferta aguardando aceite.
       const principalEntregador = document.querySelector(".principal");
-      if (principalEntregador) principalEntregador.classList.toggle("ligfood-oferta-aberta", !aceitosEmAndamento.length && disponiveis.length > 0);
+      if (principalEntregador) {
+        principalEntregador.classList.toggle("ligfood-oferta-aberta", !aceitosEmAndamento.length && disponiveis.length > 0);
+        // Durante a entrega, o mapa concentra os detalhes e a tela principal fica enxuta.
+        principalEntregador.classList.toggle("ligfood-entrega-ativa", aceitosEmAndamento.length > 0);
+      }
 
       const concluidosHoje = pedidosAtuais
         .filter(p => p.status === "delivered" && p.criado_em && mesmaData(new Date(p.criado_em), hoje))
