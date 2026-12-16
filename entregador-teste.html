@@ -2878,6 +2878,19 @@
         const enderecoCliente = document.createElement("div");
         enderecoCliente.textContent = dadosOferta && dadosOferta.enderecoCliente ? dadosOferta.enderecoCliente : "Endereço de entrega não disponível";
         enderecoCliente.style.cssText = "font-size:14px!important;line-height:1.45!important;color:#53645a!important;overflow-wrap:anywhere!important;margin:0 0 12px!important;";
+        const botaoGoogleCliente = document.createElement("button");
+        botaoGoogleCliente.type = "button";
+        botaoGoogleCliente.textContent = "🧭 ABRIR ROTA NO GOOGLE MAPS";
+        botaoGoogleCliente.style.cssText = "display:block!important;width:100%!important;min-height:50px!important;border:0!important;border-radius:11px!important;background:#176b3a!important;color:#fff!important;font-size:14px!important;font-weight:950!important;margin-bottom:9px!important;";
+        botaoGoogleCliente.addEventListener("click", function() {
+          const destino = String(dadosOferta && dadosOferta.enderecoCliente || "").trim();
+          if (!destino) {
+            mostrarAvisoLigfood("O endereço do cliente não está disponível para abrir a navegação.", "aviso");
+            return;
+          }
+          const url = "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(destino) + "&travelmode=driving&dir_action=navigate";
+          window.open(url, "_blank");
+        });
         const botaoIndoCliente = document.createElement("button");
         botaoIndoCliente.type = "button";
         botaoIndoCliente.textContent = "🛵 ESTOU INDO PARA O CLIENTE";
@@ -2906,10 +2919,12 @@
                 registrarEtapaEntrega(pedido.id, "chegou_cliente", botaoChegueiCliente, overlay);
               }
             });
+            // A navegação Google Maps só é necessária até o entregador iniciar o trajeto.
+            botaoGoogleCliente.remove();
             botaoIndoCliente.replaceWith(botaoChegueiCliente);
           });
         });
-        painelInferior.append(tituloDestinoCliente, nomeCliente, enderecoCliente, botaoIndoCliente);
+        painelInferior.append(tituloDestinoCliente, nomeCliente, enderecoCliente, botaoGoogleCliente, botaoIndoCliente);
       };
       overlay._ligfoodMostrarCodigoCliente = function() {
         painelInferior.replaceChildren();
