@@ -2917,7 +2917,7 @@
                 // Remove o botão de rota do próprio painel assim que o entregador confirma a chegada.
                 botaoGoogleCliente.remove();
                 botaoChegueiCliente.remove();
-                registrarEtapaEntrega(pedido.id, "chegou_cliente", botaoChegueiCliente);
+                registrarEtapaEntrega(pedido.id, "chegou_cliente", botaoChegueiCliente, overlay);
               }
             });
             botaoIndoCliente.replaceWith(botaoChegueiCliente);
@@ -3953,7 +3953,7 @@
     }
 
     // INÍCIO — REGISTRAR CHEGADAS DO ENTREGADOR
-    async function registrarEtapaEntrega(pedidoId, etapa, botao) {
+    async function registrarEtapaEntrega(pedidoId, etapa, botao, overlayAlvo) {
       if (!entregadorAtual || botao.disabled) return;
       const original = botao.textContent;
       botao.disabled = true; botao.textContent = "REGISTRANDO...";
@@ -3970,7 +3970,7 @@
               botaoMapa.remove();
             }
           });
-          const mapaAtivo = document.querySelector(".oferta-mapa-overlay");
+          const mapaAtivo = overlayAlvo || document.querySelector(".oferta-mapa-overlay");
           if (mapaAtivo && typeof mapaAtivo._ligfoodMostrarCodigoCliente === "function") {
             mapaAtivo._ligfoodMostrarCodigoCliente();
           } else {
