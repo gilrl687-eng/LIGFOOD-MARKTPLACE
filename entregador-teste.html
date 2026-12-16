@@ -2945,7 +2945,15 @@
         // o cartão e apagaria o mapa. A oferta continua disponível para decisão.
         rotaOfertaEmConsulta = true;
         const mapaFallback = painel._ligfoodMapaFallback;
-        if (mapaFallback) mapaFallback.style.display = "block";
+        // Exibe somente UM mapa: se o Leaflet já foi criado, ele permanece visível
+        // e o iframe alternativo fica oculto. O iframe só aparece se o mapa principal falhar.
+        if (mapaFallback) mapaFallback.style.display = mapa ? "none" : "block";
+        if (mapa) {
+          mapaElemento.hidden = false;
+          mapaElemento.style.display = "block";
+        } else {
+          mapaElemento.hidden = true;
+        }
         statusRota.textContent = "Mapa de ruas disponível. Não foi possível traçar a rota automática: " + (erro.message || String(erro));
         painel.dataset.rotaPronta = "false";
         botao.hidden = false;
