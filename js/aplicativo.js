@@ -5729,8 +5729,15 @@ async function carregarPedidosAdminLigfood(forcar = false) {
         const statusLinhaTempoMaster = statusVisivelMaster;
         let etapaAtualLinhaTempoMaster = -1;
 
+        // RECEBIDO e EM PREPARAÇÃO são controlados pelo Master.
+        // Esses status devem prevalecer sobre dados antigos de uma etapa de entrega,
+        // para que a linha do tempo volte junto quando o Master corrigir o botão.
         if (statusLinhaTempoMaster === "cancelled") {
           etapaAtualLinhaTempoMaster = -2;
+        } else if (statusLinhaTempoMaster === "received") {
+          etapaAtualLinhaTempoMaster = 0;
+        } else if (statusLinhaTempoMaster === "preparing") {
+          etapaAtualLinhaTempoMaster = 1;
         } else if (statusLinhaTempoMaster === "delivered" || etapaEntregaMaster === "entregue") {
           etapaAtualLinhaTempoMaster = 7;
         } else if (etapaEntregaMaster === "chegou_cliente") {
@@ -5743,10 +5750,8 @@ async function carregarPedidosAdminLigfood(forcar = false) {
           etapaAtualLinhaTempoMaster = 3;
         } else if (statusLinhaTempoMaster === "ready") {
           etapaAtualLinhaTempoMaster = 2;
-        } else if (statusLinhaTempoMaster === "preparing") {
-          etapaAtualLinhaTempoMaster = 1;
-        } else if (["pending", "received"].includes(statusLinhaTempoMaster)) {
-          etapaAtualLinhaTempoMaster = 0;
+        } else if (statusLinhaTempoMaster === "pending") {
+          etapaAtualLinhaTempoMaster = -1;
         }
 
         const painelLinhaTempoMaster = criarElementoLigfood("div", "linha-tempo-pedido-master");
