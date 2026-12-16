@@ -3451,7 +3451,14 @@
             const botao = document.createElement("button");
             botao.type = "button"; botao.className = "botao-status";
             botao.textContent = "📍 CHEGUEI AO RESTAURANTE";
-            botao.addEventListener("click", () => registrarEtapaEntrega(pedido.id, "chegou_restaurante", botao));
+            botao.addEventListener("click", async () => {
+              const confirmouChegada = await confirmarAcaoLigfood(
+                "Você confirma que realmente chegou ao restaurante?",
+                "A chegada só será registrada depois que você confirmar.",
+                "SIM, CHEGUEI"
+              );
+              if (confirmouChegada) registrarEtapaEntrega(pedido.id, "chegou_restaurante", botao);
+            });
             acoes.appendChild(botao);
           }
           // ETAPA 2 — Saída com botão deslizante, sem bloquear se não estiver pronto.
