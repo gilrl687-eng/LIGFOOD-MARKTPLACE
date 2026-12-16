@@ -833,6 +833,9 @@
       <section id="pagina-atual">
         <div class="secao-cabecalho">
           <h2>🛵 Entrega em andamento</h2>
+          <button id="botao-valor-dia" type="button" aria-label="Ocultar valor recebido hoje" aria-pressed="false" style="display:inline-flex;align-items:center;gap:7px;border:1px solid #cfe3d3;border-radius:20px;padding:6px 10px;background:#eef8f0;color:#176b36;font-size:13px;font-weight:850;white-space:nowrap;">
+            <span id="texto-valor-dia">Hoje: R$ 0,00</span><span id="icone-valor-dia" aria-hidden="true">👁️</span>
+          </button>
           <span id="ultima-atualizacao" class="atualizacao">Carregando pedidos...</span>
         </div>
         <div id="aviso-pedido-pronto" class="aviso-pedido-pronto" role="status" aria-live="polite" hidden><strong id="titulo-aviso-pedido-pronto">🔔 PEDIDO PRONTO PARA RETIRADA</strong><p id="texto-pedido-pronto"></p><button id="fechar-aviso-pronto" type="button">OK, ENTENDI</button></div>
@@ -1978,6 +1981,28 @@
       return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
     }
 
+    let valorDiaOculto = false;
+
+    function atualizarExibicaoValorDia(ganhos) {
+      const texto = el("texto-valor-dia");
+      const icone = el("icone-valor-dia");
+      const botao = el("botao-valor-dia");
+      if (!texto || !icone || !botao) return;
+      texto.textContent = valorDiaOculto ? "Hoje: ••••••" : "Hoje: " + formatarMoeda(ganhos);
+      icone.textContent = valorDiaOculto ? "🙈" : "👁️";
+      botao.setAttribute("aria-label", valorDiaOculto ? "Mostrar valor recebido hoje" : "Ocultar valor recebido hoje");
+      botao.setAttribute("aria-pressed", String(valorDiaOculto));
+    }
+
+    const botaoValorDia = el("botao-valor-dia");
+    if (botaoValorDia) {
+      botaoValorDia.addEventListener("click", function() {
+        valorDiaOculto = !valorDiaOculto;
+        const valorAtual = Number((el("ganhos-hoje-entregador")?.textContent || "0").replace(/[^0-9,]/g, "").replace(",", ".")) || 0;
+        atualizarExibicaoValorDia(valorAtual);
+      });
+    }
+
     function atualizarMetaDiaria() {
       const agora = new Date();
       const inicioHoje = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate());
@@ -1992,6 +2017,7 @@
       const percentual = Math.min(100, Math.max(0, (ganhos / meta) * 100));
       const falta = Math.max(0, meta - ganhos);
       el("ganhos-hoje-entregador").textContent = formatarMoeda(ganhos);
+      atualizarExibicaoValorDia(ganhos);
       el("quantidade-entregas-hoje").textContent = concluidasHoje.length + (concluidasHoje.length === 1 ? " entrega concluída" : " entregas concluídas");
       el("progresso-meta-entregador").style.width = percentual + "%";
       el("barra-meta-entregador").setAttribute("aria-valuenow", String(Math.round(percentual)));
