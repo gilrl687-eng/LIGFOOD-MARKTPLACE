@@ -2719,9 +2719,34 @@
         botaoCheguei.textContent = "📍 CHEGUEI NO RESTAURANTE";
         botaoCheguei.style.cssText = "display:block!important;width:100%!important;min-height:45px!important;border:0!important;border-radius:11px!important;background:#ff9f1c!important;color:#382407!important;font-size:13px!important;font-weight:950!important;";
         botaoCheguei.addEventListener("click", function() {
-          registrarEtapaEntrega(pedido.id, "chegou_restaurante", botaoCheguei);
+          overlay._ligfoodMostrarConfirmacaoChegada();
         });
         painelInferior.append(tituloEtapa, nomeEtapa, enderecoEtapa, botaoGoogle, botaoCheguei);
+      };
+      // Segunda validação: só registra a chegada depois da confirmação explícita.
+      overlay._ligfoodMostrarConfirmacaoChegada = function() {
+        painelInferior.replaceChildren();
+        const tituloConfirmacao = document.createElement("div");
+        tituloConfirmacao.textContent = "📍 CONFIRMAR CHEGADA";
+        tituloConfirmacao.style.cssText = "font-size:14px!important;font-weight:950!important;color:#168a45!important;margin:0 0 9px!important;";
+        const perguntaConfirmacao = document.createElement("div");
+        perguntaConfirmacao.textContent = "Você confirma que realmente chegou ao restaurante " + nome + "?";
+        perguntaConfirmacao.style.cssText = "font-size:15px!important;line-height:1.4!important;font-weight:800!important;color:#183b2a!important;margin:0 0 13px!important;";
+        const botaoVoltarConfirmacao = document.createElement("button");
+        botaoVoltarConfirmacao.type = "button";
+        botaoVoltarConfirmacao.textContent = "VOLTAR";
+        botaoVoltarConfirmacao.style.cssText = "display:block!important;width:100%!important;min-height:43px!important;border:1px solid #cbd5ce!important;border-radius:11px!important;background:#fff!important;color:#345342!important;font-size:13px!important;font-weight:950!important;margin:0 0 8px!important;";
+        botaoVoltarConfirmacao.addEventListener("click", function() {
+          overlay._ligfoodMostrarEtapaRestaurante();
+        });
+        const botaoSimCheguei = document.createElement("button");
+        botaoSimCheguei.type = "button";
+        botaoSimCheguei.textContent = "SIM, CHEGUEI";
+        botaoSimCheguei.style.cssText = "display:block!important;width:100%!important;min-height:45px!important;border:0!important;border-radius:11px!important;background:#168a45!important;color:#fff!important;font-size:13px!important;font-weight:950!important;";
+        botaoSimCheguei.addEventListener("click", function() {
+          registrarEtapaEntrega(pedido.id, "chegou_restaurante", botaoSimCheguei);
+        });
+        painelInferior.append(tituloConfirmacao, perguntaConfirmacao, botaoVoltarConfirmacao, botaoSimCheguei);
       };
       overlay._ligfoodMostrarChegadaRegistrada = function() {
         painelInferior.replaceChildren();
