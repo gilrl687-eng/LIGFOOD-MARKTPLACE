@@ -1531,6 +1531,10 @@
             botaoExtra.addEventListener("click", function() {
               const abriu = acaoExtra.executar();
               if (abriu) {
+                if (acaoExtra.fecharAoExecutar) {
+                  fechar(true);
+                  return;
+                }
                 const botaoConfirmarSaida = acoes.querySelector(".ligfood-modal-confirmar");
                 if (botaoConfirmarSaida) {
                   botaoConfirmarSaida.disabled = false;
@@ -1549,16 +1553,18 @@
           voltar.addEventListener("click", () => fechar(false));
           acoes.appendChild(voltar);
         }
-        const ok = document.createElement("button");
-        ok.type = "button"; ok.className = "ligfood-modal-confirmar";
-        ok.textContent = confirmacao && acaoExtra ? "ABRA O MAPA PRIMEIRO" : confirmacao ? textoConfirmar : "ENTENDI";
-        if (confirmacao && acaoExtra) {
-          ok.disabled = true;
-          ok.style.opacity = ".45";
-          ok.style.cursor = "not-allowed";
+        if (!(confirmacao && acaoExtra && acaoExtra.fecharAoExecutar)) {
+          const ok = document.createElement("button");
+          ok.type = "button"; ok.className = "ligfood-modal-confirmar";
+          ok.textContent = confirmacao && acaoExtra ? "ABRA O MAPA PRIMEIRO" : confirmacao ? textoConfirmar : "ENTENDI";
+          if (confirmacao && acaoExtra) {
+            ok.disabled = true;
+            ok.style.opacity = ".45";
+            ok.style.cursor = "not-allowed";
+          }
+          ok.addEventListener("click", () => { if (!ok.disabled) fechar(true); });
+          acoes.appendChild(ok);
         }
-        ok.addEventListener("click", () => { if (!ok.disabled) fechar(true); });
-        acoes.appendChild(ok);
         // Modal no topo da página, acima do mapa em tela cheia.
         // Estilos inline evitam que regras do overlay/mapa escondam a confirmação.
         fundo.style.cssText = "position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;z-index:2147483647!important;background:rgba(7,25,16,.78)!important;display:grid!important;place-items:center!important;padding:20px!important;box-sizing:border-box!important;backdrop-filter:blur(4px)!important;";
@@ -2935,11 +2941,12 @@
             : "";
           const confirmouSaida = await abrirModalLigfood(
             "Antes de iniciar a próxima etapa",
-            "Confira o endereço do cliente. Se ainda não abriu a rota, toque em ABRIR GOOGLE MAPS. Você poderá voltar a esta tela e confirmar a saída depois.",
+            "Confira o endereço do cliente. Toque em ABRIR GOOGLE MAPS para iniciar a navegação. Ao abrir o mapa, a saída será registrada e a tela avançará para a próxima etapa.",
             "confirmacao",
             "SIM, ESTOU INDO",
             {
               texto: "🗺️ ABRIR GOOGLE MAPS",
+              fecharAoExecutar: true,
               executar: function() {
                 if (!urlMapaParaModal) {
                   mostrarAvisoLigfood("O endereço do cliente não está disponível para abrir a navegação.", "aviso");
