@@ -1529,7 +1529,18 @@
             botaoExtra.textContent = acaoExtra.texto || "ABRIR MAPA";
             botaoExtra.style.cssText = "width:100%!important;min-height:48px!important;margin-bottom:8px!important;border:2px solid #168a45!important;color:#176b36!important;background:#eff9f1!important;font-weight:950!important;";
             botaoExtra.addEventListener("click", function() {
-              acaoExtra.executar();
+              const abriu = acaoExtra.executar();
+              if (abriu) {
+                const botaoConfirmarSaida = acoes.querySelector(".ligfood-modal-confirmar");
+                if (botaoConfirmarSaida) {
+                  botaoConfirmarSaida.disabled = false;
+                  botaoConfirmarSaida.textContent = textoConfirmar;
+                  botaoConfirmarSaida.style.opacity = "1";
+                  botaoConfirmarSaida.style.cursor = "pointer";
+                }
+                botaoExtra.textContent = "✓ MAPA ABERTO — VOCÊ PODE VOLTAR";
+                botaoExtra.style.background = "#e5f4e8";
+              }
             });
             acoes.appendChild(botaoExtra);
           }
@@ -1539,8 +1550,14 @@
           acoes.appendChild(voltar);
         }
         const ok = document.createElement("button");
-        ok.type = "button"; ok.className = "ligfood-modal-confirmar"; ok.textContent = confirmacao ? textoConfirmar : "ENTENDI";
-        ok.addEventListener("click", () => fechar(true));
+        ok.type = "button"; ok.className = "ligfood-modal-confirmar";
+        ok.textContent = confirmacao && acaoExtra ? "ABRA O MAPA PRIMEIRO" : confirmacao ? textoConfirmar : "ENTENDI";
+        if (confirmacao && acaoExtra) {
+          ok.disabled = true;
+          ok.style.opacity = ".45";
+          ok.style.cursor = "not-allowed";
+        }
+        ok.addEventListener("click", () => { if (!ok.disabled) fechar(true); });
         acoes.appendChild(ok);
         // Modal no topo da página, acima do mapa em tela cheia.
         // Estilos inline evitam que regras do overlay/mapa escondam a confirmação.
@@ -2926,9 +2943,10 @@
               executar: function() {
                 if (!urlMapaParaModal) {
                   mostrarAvisoLigfood("O endereço do cliente não está disponível para abrir a navegação.", "aviso");
-                  return;
+                  return false;
                 }
                 window.open(urlMapaParaModal, "_blank");
+                return true;
               }
             }
           );
