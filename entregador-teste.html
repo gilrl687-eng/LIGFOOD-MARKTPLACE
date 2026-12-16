@@ -3040,7 +3040,54 @@
             botaoIndoCliente.replaceWith(botaoChegueiCliente);
           });
         });
-        painelInferior.append(tituloDestinoCliente, nomeCliente, enderecoCliente, botaoIndoCliente, botaoGoogleCliente);
+        // SOS fica somente no cartão do pedido que já foi retirado e está a caminho do cliente.
+        const botaoSOS = document.createElement("button");
+        botaoSOS.type = "button";
+        botaoSOS.textContent = "🆘 SOS";
+        botaoSOS.setAttribute("aria-label", "Abrir central de ajuda e ocorrências");
+        botaoSOS.style.cssText = "display:block!important;width:100%!important;min-height:43px!important;border:1px solid #b42318!important;border-radius:10px!important;background:#fff5f5!important;color:#b42318!important;font-size:14px!important;font-weight:950!important;margin-top:10px!important;";
+        botaoSOS.addEventListener("click", function() {
+          const fundoSOS = document.createElement("div");
+          fundoSOS.style.cssText = "position:fixed!important;inset:0!important;z-index:2147483000!important;background:rgba(10,20,14,.72)!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:18px!important;box-sizing:border-box!important;";
+          const caixaSOS = document.createElement("div");
+          caixaSOS.style.cssText = "width:100%!important;max-width:390px!important;background:#fff!important;border-radius:18px!important;padding:20px!important;box-sizing:border-box!important;box-shadow:0 12px 40px rgba(0,0,0,.3)!important;";
+          const tituloSOS = document.createElement("div");
+          tituloSOS.textContent = "🆘 CENTRAL DE AJUDA E OCORRÊNCIAS";
+          tituloSOS.style.cssText = "font-size:17px!important;font-weight:950!important;color:#183b2a!important;margin-bottom:7px!important;";
+          const textoSOS = document.createElement("div");
+          textoSOS.textContent = "Como podemos ajudar nesta entrega?";
+          textoSOS.style.cssText = "font-size:13px!important;color:#53645a!important;margin-bottom:16px!important;";
+          caixaSOS.append(tituloSOS, textoSOS);
+          function criarOpcaoSOS(rotulo, explicacao, tipo) {
+            const opcao = document.createElement("button");
+            opcao.type = "button";
+            opcao.textContent = rotulo + " — " + explicacao;
+            opcao.style.cssText = "display:block!important;width:100%!important;text-align:left!important;min-height:52px!important;padding:11px 12px!important;margin:0 0 9px!important;border:1px solid #dce7df!important;border-radius:11px!important;background:#f7faf8!important;color:#183b2a!important;font-size:13px!important;font-weight:850!important;white-space:normal!important;";
+            opcao.addEventListener("click", function() {
+              fundoSOS.remove();
+              const mensagens = {
+                master: "O canal para conversar diretamente com o Master será conectado na próxima etapa.",
+                ocorrencia: "O registro de ocorrências será conectado ao acompanhamento do Master na próxima etapa.",
+                avisos: "Os avisos publicados pelo Master serão exibidos aqui quando o painel de avisos estiver conectado."
+              };
+              mostrarAvisoLigfood(mensagens[tipo], "aviso");
+            });
+            caixaSOS.appendChild(opcao);
+          }
+          criarOpcaoSOS("💬 FALAR COM O MASTER", "Pedir suporte durante a entrega", "master");
+          criarOpcaoSOS("⚠️ REGISTRAR OCORRÊNCIA", "Informar um problema nesta entrega", "ocorrencia");
+          criarOpcaoSOS("🔔 CONSULTAR AVISOS", "Ver comunicados do LIGFOOD", "avisos");
+          const fecharSOS = document.createElement("button");
+          fecharSOS.type = "button";
+          fecharSOS.textContent = "FECHAR";
+          fecharSOS.style.cssText = "display:block!important;width:100%!important;min-height:43px!important;border:0!important;border-radius:10px!important;background:#168a45!important;color:#fff!important;font-size:13px!important;font-weight:950!important;margin-top:5px!important;";
+          fecharSOS.addEventListener("click", function() { fundoSOS.remove(); });
+          caixaSOS.appendChild(fecharSOS);
+          fundoSOS.appendChild(caixaSOS);
+          fundoSOS.addEventListener("click", function(evento) { if (evento.target === fundoSOS) fundoSOS.remove(); });
+          overlay.appendChild(fundoSOS);
+        });
+        painelInferior.append(tituloDestinoCliente, nomeCliente, enderecoCliente, botaoIndoCliente, botaoGoogleCliente, botaoSOS);
       };
       overlay._ligfoodMostrarCodigoCliente = function() {
         painelInferior.replaceChildren();
