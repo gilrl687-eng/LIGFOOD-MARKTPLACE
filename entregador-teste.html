@@ -2861,10 +2861,10 @@
         botaoGoogle.style.cssText = "display:block!important;width:100%!important;min-height:45px!important;border:0!important;border-radius:11px!important;background:#176b3a!important;color:#fff!important;font-size:13px!important;font-weight:950!important;margin:0 0 8px!important;";
         botaoGoogle.addEventListener("click", function() {
           const destino = "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(endereco) + "&travelmode=driving&dir_action=navigate";
-          window.open(destino, "_blank");
-          // Mantém o endereço disponível e deixa claro que o mapa pode ser reaberto se for fechado sem querer.
+          // Atualiza primeiro o botão: assim ele continua oferecendo a reabertura mesmo se o navegador bloquear a nova aba.
           botaoGoogle.textContent = "↗ REABRIR GOOGLE MAPS — ROTA DO RESTAURANTE";
           botaoGoogle.style.cssText = "display:block!important;width:100%!important;min-height:46px!important;border:1px solid #168a45!important;border-radius:10px!important;background:#eaf6ed!important;color:#176b36!important;font-size:12px!important;font-weight:900!important;margin:0 0 8px!important;opacity:1!important;";
+          window.open(destino, "_blank");
         });
         const botaoCheguei = document.createElement("button");
         botaoCheguei.type = "button";
