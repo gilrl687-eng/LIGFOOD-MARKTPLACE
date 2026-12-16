@@ -2901,9 +2901,8 @@
           mapa.invalidateSize(true);
           mapa.fitBounds(todosPontos, { padding: [20, 20] });
         }, 220);
-        const nomeRestauranteOferta = pedido.restaurante || pedido.nome_restaurante || dados.nome_restaurante || "Restaurante";
         abrirOfertaMapaTelaCheia(pedido, painel, mapaElemento, botaoAceitar, painel.closest(".pedido")?.querySelector(".oferta-mapa-acoes .botao-aceite.recusar"), {
-          nomeRestaurante: nomeRestauranteOferta,
+          nomeRestaurante: (pedido.restaurante || pedido.nome_restaurante || dados.nome_restaurante || "Restaurante"),
           enderecoRestaurante: dados.endereco_restaurante,
           distancia: kmTotal.toFixed(1).replace(".", ",") + " km",
           pontos: pontosRota,
