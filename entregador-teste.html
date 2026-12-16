@@ -835,7 +835,7 @@
           <h2>🛵 Entrega em andamento</h2>
           <span id="ultima-atualizacao" class="atualizacao">Carregando pedidos...</span>
         </div>
-        <div id="aviso-pedido-pronto" class="aviso-pedido-pronto" role="status" aria-live="polite" hidden><strong>🔔 PEDIDO PRONTO PARA RETIRADA</strong><p id="texto-pedido-pronto"></p><button id="fechar-aviso-pronto" type="button">ENTENDI</button></div>
+        <div id="aviso-pedido-pronto" class="aviso-pedido-pronto" role="status" aria-live="polite" hidden><strong id="titulo-aviso-pedido-pronto">🔔 PEDIDO PRONTO PARA RETIRADA</strong><p id="texto-pedido-pronto"></p><button id="fechar-aviso-pronto" type="button">OK, ENTENDI</button></div>
         <div id="aviso-etapa-entrega" class="aviso-etapa-entrega" role="status" aria-live="polite"><strong id="titulo-aviso-etapa-entrega">🔔 ATUALIZAÇÃO DA ENTREGA</strong><p id="texto-aviso-etapa-entrega"></p><button id="fechar-aviso-etapa-entrega" type="button">ENTENDI</button></div>
         <section id="painel-resumo-entrega" class="painel-resumo-entrega" aria-live="polite" aria-label="Resumo da entrega atual">
           <div class="resumo-entrega-topo"><strong class="resumo-entrega-titulo">🛵 RESUMO DA SUA ENTREGA</strong><span id="resumo-entrega-pedido" class="resumo-entrega-pedido">Pedido —</span></div>
@@ -1785,11 +1785,45 @@
 
     function mostrarAvisoPedidosProntos(pedidos) {
       const aviso = el("aviso-pedido-pronto");
-      const numeros = pedidos.map(function(pedido) { return "#" + pedido.id; });
-      el("texto-pedido-pronto").textContent = numeros.length === 1
-        ? "O pedido " + numeros[0] + " foi marcado como pronto. Dirija-se ao restaurante quando estiver com a entrega atribuída e siga as etapas do painel."
-        : "Os pedidos " + numeros.join(", ") + " foram marcados como prontos. Confira suas entregas atribuídas no painel.";
+      if (!aviso || !pedidos || !pedidos.length) return;
+
+      // Transforma o aviso em uma confirmação modal que fica acima do mapa,
+      // até o entregador tocar em OK.
+      let conteudo = aviso.querySelector(".aviso-pedido-pronto-conteudo");
+      if (!conteudo) {
+        conteudo = document.createElement("div");
+        conteudo.className = "aviso-pedido-pronto-conteudo";
+        while (aviso.firstChild) conteudo.appendChild(aviso.firstChild);
+        aviso.appendChild(conteudo);
+      }
+
+      const codigos = pedidos.map(function(pedido) {
+        const codigo = String(pedido.codigo_retirada || "").replace(/\\D/g, "").padStart(4, "0");
+        return codigo && codigo !== "0000" ? "#" + codigo : "código ainda não disponível";
+      });
+
+      el("titulo-aviso-pedido-pronto")?.replaceChildren(document.createTextNode("🔔 PEDIDO PRONTO!"));
+      el("texto-pedido-pronto").textContent = pedidos.length === 1
+        ? "O restaurante confirmou que o pedido " + codigos[0] + " está pronto para retirada. Apresente este código ao restaurante e faça a conferência antes de retirar."
+        : "O restaurante confirmou que estes pedidos estão prontos para retirada: " + codigos.join(", ") + ". Confira os códigos com o restaurante.";
+
+      aviso.style.cssText = "position:fixed!important;inset:0!important;z-index:2147483647!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:22px!important;margin:0!important;box-sizing:border-box!important;background:rgba(12,25,17,.72)!important;border:0!important;border-radius:0!important;box-shadow:none!important;";
+      conteudo.style.cssText = "width:min(100%,390px)!important;box-sizing:border-box!important;padding:24px 20px!important;border:2px solid #e8c66e!important;border-top:6px solid #e3a52e!important;border-radius:18px!important;background:#fff!important;color:#684b12!important;box-shadow:0 18px 55px rgba(0,0,0,.32)!important;text-align:center!important;";
+      const titulo = conteudo.querySelector("strong");
+      if (titulo) titulo.style.cssText = "display:block!important;font-size:21px!important;line-height:1.25!important;margin:0 0 12px!important;color:#176b36!important;";
+      const texto = conteudo.querySelector("p");
+      if (texto) texto.style.cssText = "margin:0!important;font-size:15px!important;line-height:1.55!important;color:#344b3b!important;";
+      const botao = conteudo.querySelector("button");
+      if (botao) {
+        botao.textContent = "OK, ENTENDI";
+        botao.style.cssText = "display:block!important;width:100%!important;min-height:50px!important;margin:20px 0 0!important;border:0!important;border-radius:12px!important;padding:12px!important;background:#168a45!important;color:#fff!important;font-size:15px!important;font-weight:950!important;";
+      }
+      aviso.setAttribute("role", "alertdialog");
+      aviso.setAttribute("aria-modal", "true");
       aviso.hidden = false;
+      if (navigator.vibrate) {
+        try { navigator.vibrate([180, 90, 180]); } catch (erro) {}
+      }
     }
 
     el("fechar-aviso-pronto").addEventListener("click", function() {
