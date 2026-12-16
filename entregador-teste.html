@@ -2774,8 +2774,8 @@
           return String(item.id) === String(pedido.id);
         });
         const codigoRetiradaAtual = (pedidoAtualizado && pedidoAtualizado.codigo_retirada) || pedido.codigo_retirada || "";
-        numeroPedido.textContent = "🔐 CÓDIGO DE RETIRADA (4 DÍGITOS): " +
-          (codigoRetiradaAtual ? String(codigoRetiradaAtual).padStart(4, "0") : "AGUARDANDO GERAÇÃO");
+        numeroPedido.textContent = "🔐 CÓDIGO DE RETIRADA: " +
+          (codigoRetiradaAtual ? "#" + String(codigoRetiradaAtual).replace(/\\D/g, "").padStart(4, "0") : "AGUARDANDO GERAÇÃO");
         numeroPedido.style.cssText = "font-size:18px!important;font-weight:950!important;letter-spacing:3px!important;text-align:center!important;color:#176b36!important;padding:12px 10px!important;margin:0 0 9px!important;background:#eaf6ed!important;border:1px solid #b9dfc4!important;border-radius:10px!important;";
         const botaoRetirada = document.createElement("button");
         botaoRetirada.type = "button";
@@ -3753,6 +3753,12 @@
         // para que a reconstrução da lista não sobrescreva a etapa visual.
         await carregarPedidos();
         if (etapa === "chegou_restaurante") {
+          // Busca novamente a lista diretamente no banco para garantir o código
+          // atualizado, mesmo se a atualização automática já estivesse em andamento.
+          const respostaAtualizada = await bancoEntregador.rpc("ligfood_listar_pedidos_entregador");
+          if (!respostaAtualizada.error && Array.isArray(respostaAtualizada.data)) {
+            pedidosAtuais = respostaAtualizada.data;
+          }
           const mapaAtivo = document.querySelector(".oferta-mapa-overlay");
           if (mapaAtivo && typeof mapaAtivo._ligfoodMostrarChegadaRegistrada === "function") {
             mapaAtivo._ligfoodMostrarChegadaRegistrada();
