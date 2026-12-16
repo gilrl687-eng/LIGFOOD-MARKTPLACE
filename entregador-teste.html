@@ -1271,24 +1271,33 @@
       }
     }
 
-    function tocarAlertaSomEntregador() {
-      if (!somEntregadorAtivo || !audioContextoEntregador) return;
+    async function tocarAlertaSomEntregador() {
+      if (!audioContextoEntregador) return;
       const contexto = audioContextoEntregador;
-      if (contexto.state === "suspended") contexto.resume();
-      [0, 0.38, 0.76].forEach(function(atraso) {
-        const inicio = contexto.currentTime + atraso;
-        const oscilador = contexto.createOscillator();
-        const volume = contexto.createGain();
-        oscilador.type = "sine";
-        oscilador.frequency.setValueAtTime(880, inicio);
-        volume.gain.setValueAtTime(0.0001, inicio);
-        volume.gain.exponentialRampToValueAtTime(0.22, inicio + 0.025);
-        volume.gain.exponentialRampToValueAtTime(0.0001, inicio + 0.22);
-        oscilador.connect(volume);
-        volume.connect(contexto.destination);
-        oscilador.start(inicio);
-        oscilador.stop(inicio + 0.24);
-      });
+      try {
+        // No Android, o áudio pode ficar suspenso quando a tela fica em segundo plano.
+        // Espera a retomada antes de agendar os sinais sonoros.
+        if (contexto.state !== "running") await contexto.resume();
+        if (contexto.state !== "running") return;
+        somEntregadorAtivo = true;
+
+        [0, 0.38, 0.76].forEach(function(atraso) {
+          const inicio = contexto.currentTime + atraso;
+          const oscilador = contexto.createOscillator();
+          const volume = contexto.createGain();
+          oscilador.type = "sine";
+          oscilador.frequency.setValueAtTime(880, inicio);
+          volume.gain.setValueAtTime(0.0001, inicio);
+          volume.gain.exponentialRampToValueAtTime(0.28, inicio + 0.025);
+          volume.gain.exponentialRampToValueAtTime(0.0001, inicio + 0.25);
+          oscilador.connect(volume);
+          volume.connect(contexto.destination);
+          oscilador.start(inicio);
+          oscilador.stop(inicio + 0.27);
+        });
+      } catch (erro) {
+        console.warn("Não foi possível tocar o alerta sonoro:", erro);
+      }
     }
 
     // Alerta exclusivo: sequência de quatro notas repetida até aceitar ou recusar.
