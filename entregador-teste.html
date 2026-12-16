@@ -2862,6 +2862,9 @@
         botaoGoogle.addEventListener("click", function() {
           const destino = "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(endereco) + "&travelmode=driving&dir_action=navigate";
           window.open(destino, "_blank");
+          // Mantém o endereço disponível e deixa claro que o mapa pode ser reaberto se for fechado sem querer.
+          botaoGoogle.textContent = "↗ REABRIR GOOGLE MAPS — ROTA DO RESTAURANTE";
+          botaoGoogle.style.cssText = "display:block!important;width:100%!important;min-height:46px!important;border:1px solid #168a45!important;border-radius:10px!important;background:#eaf6ed!important;color:#176b36!important;font-size:12px!important;font-weight:900!important;margin:0 0 8px!important;opacity:1!important;";
         });
         const botaoCheguei = document.createElement("button");
         botaoCheguei.type = "button";
