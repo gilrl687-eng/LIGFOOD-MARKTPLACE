@@ -2847,7 +2847,7 @@
         mapaTela.style.setProperty("bottom", "205px", "important");
         painelInferior.replaceChildren();
         const tituloEtapa = document.createElement("div");
-        tituloEtapa.textContent = "📍 DESTINO PARA RETIRADA";
+        tituloEtapa.textContent = "🛵 DESTINO: RESTAURANTE — RETIRADA DO PEDIDO";
         tituloEtapa.style.cssText = "font-size:12px!important;font-weight:950!important;color:#168a45!important;margin:0 0 7px!important;";
         const nomeEtapa = document.createElement("strong");
         nomeEtapa.textContent = nome;
@@ -2861,8 +2861,8 @@
         botaoIndoRestaurante.style.cssText = "display:block!important;width:100%!important;min-height:64px!important;border:0!important;border-radius:13px!important;background:#168a45!important;color:#fff!important;font-size:16px!important;font-weight:1000!important;letter-spacing:.2px!important;box-shadow:0 4px 0 #096b35!important;margin:0 0 5px!important;";
         const botaoGoogle = document.createElement("button");
         botaoGoogle.type = "button";
-        botaoGoogle.textContent = "↗ REABRIR GOOGLE MAPS — ROTA DO RESTAURANTE";
-        botaoGoogle.style.cssText = "display:none!important;width:100%!important;min-height:46px!important;border:1px solid #168a45!important;border-radius:10px!important;background:#eaf6ed!important;color:#176b36!important;font-size:12px!important;font-weight:900!important;margin:0 0 8px!important;";
+        botaoGoogle.textContent = "↗ MAPA OPCIONAL — GOOGLE MAPS";
+        botaoGoogle.style.cssText = "display:block!important;width:100%!important;min-height:38px!important;border:1px solid #cbd5ce!important;border-radius:9px!important;background:#f3f6f4!important;color:#53645a!important;font-size:11px!important;font-weight:750!important;margin-top:7px!important;opacity:.9!important;";
         botaoGoogle.addEventListener("click", function() {
           const destino = "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(endereco) + "&travelmode=driving&dir_action=navigate";
           window.open(destino, "_blank");
