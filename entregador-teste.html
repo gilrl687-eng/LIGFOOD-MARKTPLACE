@@ -3203,6 +3203,49 @@
         });
         painelInferior.append(tituloChegada, nomeRestaurante, enderecoRestaurante, numeroPedido, botaoRetirada);
       };
+      // Tela especial de missão cumprida: mantém o mapa até o entregador tocar em ENTENDI.
+      overlay._ligfoodMostrarConclusao = function(valorReceber) {
+        mapaTela.style.setProperty("bottom", "0px", "important");
+        painelInferior.replaceChildren();
+        const telaConclusao = document.createElement("div");
+        telaConclusao.style.cssText = "position:absolute!important;inset:0!important;z-index:10001!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:24px 20px max(24px,env(safe-area-inset-bottom))!important;box-sizing:border-box!important;background:linear-gradient(145deg,rgba(8,35,22,.94),rgba(13,73,42,.91))!important;backdrop-filter:blur(7px)!important;";
+        const cartaoConclusao = document.createElement("div");
+        cartaoConclusao.style.cssText = "width:100%!important;max-width:390px!important;box-sizing:border-box!important;padding:30px 23px 24px!important;border:1px solid #d8eadc!important;border-radius:26px!important;background:linear-gradient(160deg,#ffffff,#f1f8f2)!important;text-align:center!important;box-shadow:0 22px 65px #001b0d70!important;";
+        const seloConclusao = document.createElement("div");
+        seloConclusao.textContent = "✓";
+        seloConclusao.style.cssText = "display:grid!important;place-items:center!important;width:76px!important;height:76px!important;margin:0 auto 18px!important;border-radius:50%!important;background:linear-gradient(145deg,#dff5e5,#bce8c8)!important;border:3px solid #fff!important;box-shadow:0 0 0 5px #168a4520,0 8px 22px #168a4525!important;color:#168a45!important;font-size:42px!important;font-weight:1000!important;";
+        const tituloConclusao = document.createElement("div");
+        tituloConclusao.textContent = "PEDIDO CONCLUÍDO!";
+        tituloConclusao.style.cssText = "font-size:clamp(22px,6vw,27px)!important;line-height:1.15!important;font-weight:1000!important;letter-spacing:.2px!important;color:#173b29!important;margin:0 0 9px!important;";
+        const mensagemConclusao = document.createElement("div");
+        mensagemConclusao.textContent = "Entrega realizada com sucesso.";
+        mensagemConclusao.style.cssText = "font-size:14px!important;line-height:1.5!important;color:#617267!important;margin:0 0 24px!important;";
+        const faixaValor = document.createElement("div");
+        faixaValor.style.cssText = "padding:17px 12px 19px!important;border:1px solid #d5ead9!important;border-radius:17px!important;background:linear-gradient(135deg,#eaf7ed,#f7fcf8)!important;margin:0 0 22px!important;";
+        const legendaValor = document.createElement("div");
+        legendaValor.textContent = "VOCÊ RECEBEU";
+        legendaValor.style.cssText = "font-size:11px!important;letter-spacing:2px!important;font-weight:950!important;color:#52705b!important;margin:0 0 7px!important;";
+        const valorConclusao = document.createElement("div");
+        valorConclusao.textContent = formatarMoeda(valorReceber);
+        valorConclusao.style.cssText = "font-size:clamp(34px,10vw,43px)!important;line-height:1.1!important;font-weight:1000!important;letter-spacing:-1px!important;color:#168a45!important;";
+        faixaValor.append(legendaValor,valorConclusao);
+        const mensagemFinal = document.createElement("div");
+        mensagemFinal.textContent = "Obrigado por fazer parte do LIGFOOD. Bom trabalho!";
+        mensagemFinal.style.cssText = "font-size:12px!important;line-height:1.5!important;color:#718078!important;margin:0 0 21px!important;";
+        const botaoEntendi = document.createElement("button");
+        botaoEntendi.type = "button";
+        botaoEntendi.textContent = "ENTENDI";
+        botaoEntendi.style.cssText = "display:block!important;width:100%!important;min-height:56px!important;border:0!important;border-radius:14px!important;background:linear-gradient(120deg,#168a45,#096b35)!important;color:#fff!important;font-size:15px!important;font-weight:1000!important;letter-spacing:1px!important;box-shadow:0 5px 0 #075329,0 9px 20px #168a4530!important;";
+        botaoEntendi.addEventListener("click", async function() {
+          botaoEntendi.disabled = true;
+          botaoEntendi.textContent = "VOLTANDO AO PAINEL...";
+          fecharMapa();
+          await carregarPedidos();
+        });
+        cartaoConclusao.append(seloConclusao,tituloConclusao,mensagemConclusao,faixaValor,mensagemFinal,botaoEntendi);
+        telaConclusao.appendChild(cartaoConclusao);
+        overlay.appendChild(telaConclusao);
+      };
       overlay._ligfoodFecharMapa = fecharMapa;
       setTimeout(function() {
         if (!window.L || typeof L.map !== "function") {
@@ -4348,17 +4391,26 @@
         } catch (erroLocalizacao) {
           console.warn("LIGFOOD: não foi possível encerrar o compartilhamento GPS:", erroLocalizacao);
         }
+        // Atualiza os dados para exibir a taxa real registrada para este entregador.
+        try {
+          const respostaFinal = await bancoEntregador.rpc("ligfood_listar_pedidos_entregador");
+          if (!respostaFinal.error && Array.isArray(respostaFinal.data)) {
+            pedidosAtuais = respostaFinal.data;
+          }
+        } catch (erroAtualizacaoFinal) {
+          console.warn("LIGFOOD: não foi possível atualizar os dados finais da entrega:", erroAtualizacaoFinal);
+        }
         const pedidoConcluido = (Array.isArray(pedidosAtuais) ? pedidosAtuais : []).find(function(item) {
           return String(item.id) === String(pedidoId);
         });
-        const valorReceberEntregador = pedidoConcluido ? pedidoConcluido.valor_entregador : 0;
-        await abrirModalLigfood(
-          "PEDIDO CONCLUÍDO!",
-          "VALOR QUE VOCÊ RECEBE\\n" + formatarMoeda(valorReceberEntregador),
-          "pagamento_entrega"
-        );
-        fecharOfertaMapaEntregador();
-        await carregarPedidos();
+        const valorReceberEntregador = pedidoConcluido && pedidoConcluido.valor_entregador != null
+          ? Number(pedidoConcluido.valor_entregador)
+          : 0;
+        const mapaConclusao = document.querySelector(".oferta-mapa-overlay");
+        if (!mapaConclusao || typeof mapaConclusao._ligfoodMostrarConclusao !== "function") {
+          throw new Error("A entrega foi confirmada, mas não foi possível abrir a tela de conclusão. Atualize o painel para conferir.");
+        }
+        mapaConclusao._ligfoodMostrarConclusao(valorReceberEntregador);
       } catch (erro) {
         console.error("Erro ao confirmar entrega:", erro);
         await mostrarAvisoLigfood(erro.message || "Não foi possível confirmar a entrega.", "erro");
