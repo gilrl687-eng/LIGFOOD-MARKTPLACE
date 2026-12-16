@@ -1367,6 +1367,18 @@
       const idsAtuais = new Set(lista.map(pedido => String(pedido.id)));
       if (idsPedidosConhecidosEntregador === null) {
         idsPedidosConhecidosEntregador = idsAtuais;
+
+        // Após atualizar/abrir a página, retoma o alerta dos pedidos que
+        // continuam pendentes, sem depender de detectar uma atribuição nova.
+        lista.forEach(function(pedido) {
+          if ((pedido.status_aceite_entregador || "pending") === "pending") {
+            pedidosComAlertaRepetidoEntregador.add(String(pedido.id));
+          }
+        });
+
+        if (pedidosComAlertaRepetidoEntregador.size > 0) {
+          iniciarAlertaRepetidoEntregador();
+        }
         return;
       }
 
