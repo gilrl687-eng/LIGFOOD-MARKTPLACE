@@ -1586,12 +1586,8 @@
         if (error) throw error;
         if (data !== true) throw new Error("O banco não confirmou a alteração.");
         entregadorAtual.disponivel = novaDisponibilidade;
-        if (!novaDisponibilidade) {
-          somEntregadorAtivo = false;
-          if (audioContextoEntregador && audioContextoEntregador.state === "running") {
-            try { await audioContextoEntregador.suspend(); } catch (erro) { console.warn("Não foi possível pausar o áudio:", erro); }
-          }
-        }
+        // Mantém o áudio liberado mesmo quando o entregador fica indisponível.
+        // Assim, ao voltar a ficar disponível, não precisa ativar o som novamente.
         atualizarDisponibilidadeVisual();
       } catch (erro) {
         console.error("Erro ao alterar disponibilidade:", erro);
