@@ -3630,8 +3630,10 @@
           cartao.appendChild(painelMapaAtivo);
           prepararMapaEntregaAtiva(pedido, mapaAtivo, statusMapaAtivo, botaoAtivarGpsCliente);
 
-          // Navegação externa: restaurante antes da saída; cliente depois da saída.
-          if (pedido.endereco_entrega) {
+          // Navegação externa: restaurante antes da saída; cliente durante o trajeto.
+          // Ao registrar chegada ao cliente, o botão deixa de ser exibido.
+          const etapaAtualNavegacao = String(pedido.etapa_entrega || "aguardando_entregador").toLowerCase();
+          if (pedido.endereco_entrega && etapaAtualNavegacao !== "chegou_cliente" && etapaAtualNavegacao !== "entregue") {
             const botaoNavegacao = document.createElement("button");
             botaoNavegacao.type = "button";
             botaoNavegacao.className = "botao-status";
