@@ -2914,6 +2914,9 @@
                 "SIM, CHEGUEI AO CLIENTE"
               );
               if (confirmouChegadaCliente) {
+                // Remove o botão de rota do próprio painel assim que o entregador confirma a chegada.
+                botaoGoogleCliente.remove();
+                botaoChegueiCliente.remove();
                 registrarEtapaEntrega(pedido.id, "chegou_cliente", botaoChegueiCliente);
               }
             });
