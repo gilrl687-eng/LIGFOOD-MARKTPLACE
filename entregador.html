@@ -3088,7 +3088,7 @@
           acoes.className = "acoes-pedido";
 
           // ETAPA 1 — Aceitou: confirmar chegada ao restaurante.
-          if (["pending", "received", "preparing", "ready"].includes(pedido.status) &&
+          if (["pending", "received", "accepted", "preparing", "ready"].includes(pedido.status) &&
               !["chegou_restaurante", "saiu_para_entrega", "chegou_cliente", "entregue"].includes(etapa)) {
             const botao = document.createElement("button");
             botao.type = "button"; botao.className = "botao-status";
@@ -3098,7 +3098,7 @@
           }
           // ETAPA 2 — Saída com botão deslizante, sem bloquear se não estiver pronto.
           else if (
-            ["pending", "received", "preparing", "ready"].includes(pedido.status) &&
+            ["pending", "received", "accepted", "preparing", "ready"].includes(pedido.status) &&
             etapa === "chegou_restaurante"
           ) {
             const trilho = document.createElement("div");
