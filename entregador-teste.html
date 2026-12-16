@@ -2885,8 +2885,8 @@
         enderecoCliente.style.cssText = "font-size:14px!important;line-height:1.45!important;color:#53645a!important;overflow-wrap:anywhere!important;margin:0 0 12px!important;";
         const botaoGoogleCliente = document.createElement("button");
         botaoGoogleCliente.type = "button";
-        botaoGoogleCliente.textContent = "🧭 ABRIR ROTA NO GOOGLE MAPS";
-        botaoGoogleCliente.style.cssText = "display:block!important;width:100%!important;min-height:50px!important;border:0!important;border-radius:11px!important;background:#176b3a!important;color:#fff!important;font-size:14px!important;font-weight:950!important;margin-bottom:9px!important;";
+        botaoGoogleCliente.textContent = "↗ MAPA OPCIONAL — GOOGLE MAPS";
+        botaoGoogleCliente.style.cssText = "display:block!important;width:100%!important;min-height:38px!important;border:1px solid #cbd5ce!important;border-radius:9px!important;background:#f3f6f4!important;color:#53645a!important;font-size:11px!important;font-weight:750!important;margin-top:7px!important;opacity:.9!important;";
         botaoGoogleCliente.addEventListener("click", function() {
           const destino = String(dadosOferta && dadosOferta.enderecoCliente || "").trim();
           if (!destino) {
@@ -2899,7 +2899,7 @@
         const botaoIndoCliente = document.createElement("button");
         botaoIndoCliente.type = "button";
         botaoIndoCliente.textContent = "🛵 ESTOU INDO PARA O CLIENTE";
-        botaoIndoCliente.style.cssText = "display:block!important;width:100%!important;min-height:50px!important;border:0!important;border-radius:11px!important;background:#ff9f1c!important;color:#382407!important;font-size:14px!important;font-weight:950!important;margin-top:9px!important;";
+        botaoIndoCliente.style.cssText = "display:block!important;width:100%!important;min-height:64px!important;border:0!important;border-radius:13px!important;background:#168a45!important;color:#fff!important;font-size:16px!important;font-weight:1000!important;letter-spacing:.2px!important;box-shadow:0 4px 0 #096b35!important;margin:0 0 5px!important;";
         botaoIndoCliente.addEventListener("click", async function() {
           const confirmouSaida = await confirmarAcaoLigfood(
             "Confirma que está saindo do restaurante em direção ao cliente?",
@@ -2929,7 +2929,7 @@
             botaoIndoCliente.replaceWith(botaoChegueiCliente);
           });
         });
-        painelInferior.append(tituloDestinoCliente, nomeCliente, enderecoCliente, botaoGoogleCliente, botaoIndoCliente);
+        painelInferior.append(tituloDestinoCliente, nomeCliente, enderecoCliente, botaoIndoCliente, botaoGoogleCliente);
       };
       overlay._ligfoodMostrarCodigoCliente = function() {
         painelInferior.replaceChildren();
