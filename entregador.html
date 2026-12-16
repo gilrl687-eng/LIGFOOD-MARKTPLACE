@@ -2670,6 +2670,20 @@
         adicionarMetrica("TEMPO ESTIMADO", formatarTempoRota(minTotal));
         adicionarMetrica("TAXA COBRADA DO CLIENTE", formatarMoeda(pedido.taxa_entrega || 0), "#667085");
         adicionarMetrica("VALOR QUE VOCÊ RECEBE", formatarMoeda(pedido.valor_entregador || 0), "#168a45");
+        // Indicadores de rentabilidade da oferta, calculados somente com rota válida.
+        const valorEntregador = Number(pedido.valor_entregador || 0);
+        if (Number.isFinite(valorEntregador) && valorEntregador >= 0 && Number.isFinite(kmTotal) && kmTotal > 0) {
+          const ganhoPorKm = valorEntregador / kmTotal;
+          adicionarMetrica("VOCÊ RECEBE POR KM", formatarMoeda(ganhoPorKm), "#126b37");
+        }
+        if (Number.isFinite(valorEntregador) && valorEntregador >= 0 && Number.isFinite(minTotal) && minTotal > 0) {
+          const ganhoPorHoraRota = valorEntregador / (minTotal / 3600);
+          adicionarMetrica("PROJEÇÃO POR HORA DE ROTA", formatarMoeda(ganhoPorHoraRota), "#126b37");
+        }
+        const notaEstimativaGanho = document.createElement("div");
+        notaEstimativaGanho.className = "rota-oferta-aviso";
+        notaEstimativaGanho.textContent = "Os valores por km e por hora são estimativas calculadas pela rota. Não incluem espera no restaurante, trânsito ou tempo parado.";
+        metricas.appendChild(notaEstimativaGanho);
         const notaTaxa = document.createElement("div");
         notaTaxa.className = "rota-oferta-aviso";
         notaTaxa.textContent = "Seu pagamento é o valor definido pelo Master para esta faixa de distância; ele é independente da taxa cobrada do cliente.";
