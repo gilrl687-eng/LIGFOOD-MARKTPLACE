@@ -2903,8 +2903,21 @@
           );
           if (!confirmouSaida) return;
           confirmarSaidaEntrega(pedido.id, botaoIndoCliente, null, null, function() {
-            botaoIndoCliente.textContent = "✓ SAÍDA CONFIRMADA — EM ROTA";
-            botaoIndoCliente.disabled = true;
+            const botaoChegueiCliente = document.createElement("button");
+            botaoChegueiCliente.type = "button";
+            botaoChegueiCliente.textContent = "📍 CHEGUEI NO CLIENTE";
+            botaoChegueiCliente.style.cssText = "display:block!important;width:100%!important;min-height:50px!important;border:0!important;border-radius:11px!important;background:#168a45!important;color:#fff!important;font-size:14px!important;font-weight:950!important;margin-top:9px!important;";
+            botaoChegueiCliente.addEventListener("click", async function() {
+              const confirmouChegadaCliente = await confirmarAcaoLigfood(
+                "Confirma que chegou ao endereço do cliente?",
+                "A chegada será registrada no acompanhamento do pedido.",
+                "SIM, CHEGUEI AO CLIENTE"
+              );
+              if (confirmouChegadaCliente) {
+                registrarEtapaEntrega(pedido.id, "chegou_cliente", botaoChegueiCliente);
+              }
+            });
+            botaoIndoCliente.replaceWith(botaoChegueiCliente);
           });
         });
         painelInferior.append(tituloDestinoCliente, nomeCliente, enderecoCliente, botaoGoogleCliente, botaoIndoCliente);
