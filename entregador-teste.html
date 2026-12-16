@@ -4006,6 +4006,15 @@
         } catch (erroLocalizacao) {
           console.warn("LIGFOOD: não foi possível encerrar o compartilhamento GPS:", erroLocalizacao);
         }
+        const pedidoConcluido = (Array.isArray(pedidosAtuais) ? pedidosAtuais : []).find(function(item) {
+          return String(item.id) === String(pedidoId);
+        });
+        const taxaEntregaConcluida = pedidoConcluido ? pedidoConcluido.taxa_entrega : 0;
+        await mostrarAvisoLigfood(
+          "A entrega foi finalizada com sucesso!\\n\\nTAXA DA ENTREGA: " + formatarMoeda(taxaEntregaConcluida),
+          "sucesso"
+        );
+        fecharOfertaMapaEntregador();
         await carregarPedidos();
       } catch (erro) {
         console.error("Erro ao confirmar entrega:", erro);
