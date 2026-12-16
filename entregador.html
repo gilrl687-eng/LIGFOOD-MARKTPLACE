@@ -130,6 +130,13 @@
     .resumo-entrega-proxima{margin-top:10px;padding:12px;border-radius:11px;background:#174b35;color:#fff;font-size:12px;line-height:1.45;font-weight:850}
     .resumo-entrega-proxima small{display:block;color:#d4eadb;font-size:9px;letter-spacing:.5px;margin-bottom:4px}
     .resumo-entrega-vazio{font-size:12px;color:#718078;line-height:1.5}
+    .resumo-entrega-linha-tempo{display:grid;gap:8px;margin-top:12px}
+    .resumo-entrega-marco{display:flex;align-items:center;gap:9px;min-width:0;font-size:11px;color:#718078}
+    .resumo-entrega-marco::before{content:"";width:9px;height:9px;flex:0 0 9px;border-radius:50%;background:#d6dfd8;border:2px solid #fff;box-shadow:0 0 0 1px #cbd7ce}
+    .resumo-entrega-marco.concluido{color:#176b36;font-weight:800}
+    .resumo-entrega-marco.concluido::before{background:#168a45;box-shadow:0 0 0 1px #168a45}
+    .resumo-entrega-marco span{min-width:0;overflow-wrap:anywhere}
+    .resumo-entrega-marco strong{margin-left:auto;white-space:nowrap;font-size:10px;color:#176b36}
     @media(max-width:390px){.painel-resumo-entrega{padding:13px}.resumo-entrega-item{padding:9px}.resumo-entrega-item strong{font-size:12px}}
     .aviso-etapa-entrega{display:none;margin:0 0 14px;padding:15px 16px;border:1px solid #b9ddc4;border-left:5px solid #168a45;border-radius:14px;background:#eff9f1;color:#1d5732;box-shadow:0 5px 16px #168a4510}.aviso-etapa-entrega.visivel{display:block}.aviso-etapa-entrega strong{display:block;font-size:14px;margin-bottom:4px}.aviso-etapa-entrega p{margin:0;font-size:12px;line-height:1.5}.aviso-etapa-entrega button{margin-top:10px;border:0;border-radius:9px;padding:8px 12px;background:#d9efdf;color:#1d5732;font-size:11px;font-weight:900}
     .lista-pedidos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
@@ -810,6 +817,7 @@
             <div class="resumo-entrega-item"><small>ETAPA ATUAL</small><strong id="resumo-entrega-etapa">Aguardando</strong></div>
             <div class="resumo-entrega-item"><small>TEMPO DE PEDIDO</small><strong id="resumo-entrega-tempo">—</strong></div>
           </div>
+          <div id="resumo-entrega-linha-tempo" class="resumo-entrega-linha-tempo" aria-label="Horários das etapas da entrega"></div>
           <div class="resumo-entrega-proxima"><small>PRÓXIMA AÇÃO</small><span id="resumo-entrega-proxima">Aguardando orientação.</span></div>
         </section>
         <div id="lista-pedidos" class="lista-pedidos">
@@ -1920,6 +1928,38 @@
       el("resumo-entrega-etapa").textContent = nomeEtapa;
       el("resumo-entrega-tempo").textContent = tempo;
       el("resumo-entrega-proxima").textContent = proximaAcao;
+
+      // Linha do tempo informativa: usa somente horários já gravados no pedido.
+      const linhaTempo = el("resumo-entrega-linha-tempo");
+      if (linhaTempo) {
+        const marcos = [
+          ["Pedido recebido", pedido.criado_em],
+          ["Entrega aceita", pedido.status_aceite_entregador === "accepted" ? pedido.resposta_entregador_em : null],
+          ["Chegou ao restaurante", pedido.chegou_restaurante_em],
+          ["Saiu para entrega", pedido.saiu_para_entrega_em],
+          ["Chegou ao cliente", pedido.chegou_cliente_em],
+          ["Pedido entregue", pedido.entregue_em]
+        ];
+        linhaTempo.replaceChildren();
+        marcos.forEach(([rotulo, horario]) => {
+          const item = document.createElement("div");
+          item.className = "resumo-entrega-marco" + (horario ? " concluido" : "");
+          const nome = document.createElement("span");
+          nome.textContent = rotulo;
+          item.appendChild(nome);
+          const hora = document.createElement("strong");
+          if (horario) {
+            const dataHora = new Date(horario);
+            hora.textContent = Number.isNaN(dataHora.getTime())
+              ? "Concluído"
+              : dataHora.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+          } else {
+            hora.textContent = "Pendente";
+          }
+          item.appendChild(hora);
+          linhaTempo.appendChild(item);
+        });
+      }
       painel.classList.add("visivel");
     }
 
