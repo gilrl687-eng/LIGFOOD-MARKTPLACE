@@ -3496,6 +3496,24 @@
     // INÍCIO — ACEITAR OU RECUSAR UMA ENTREGA
     async function responderEntregaEntregador(pedidoId, aceitar, botao) {
       if (!entregadorAtual || botao.disabled) return;
+
+      // Confirma a intenção antes de qualquer alteração no pedido.
+      if (aceitar) {
+        const confirmouAceite = await confirmarAcaoLigfood(
+          "Confirme a aceitação desta rota",
+          "Ao confirmar, esta entrega será atribuída a você.",
+          "CONFIRMAR E ACEITAR"
+        );
+        if (!confirmouAceite) return;
+      } else {
+        const confirmouRecusa = await confirmarAcaoLigfood(
+          "Tem certeza que deseja recusar esta rota?",
+          "A oferta deixará de ficar disponível para você. O pedido do cliente continuará ativo.",
+          "SIM, RECUSAR"
+        );
+        if (!confirmouRecusa) return;
+      }
+
       // Confere a disponibilidade atual no banco antes de aceitar uma nova oferta.
       if (aceitar) {
         try {
@@ -3517,10 +3535,6 @@
           await mostrarAvisoLigfood("Não foi possível confirmar se você está ONLINE. Atualize a tela antes de aceitar.", "erro");
           return;
         }
-      }
-
-      if (!aceitar && !(await confirmarAcaoLigfood("Recusar esta entrega?", "O pedido do cliente continuará ativo. Você apenas estará recusando a atribuição desta entrega.", "SIM, RECUSAR"))) {
-        return;
       }
 
       const textoOriginal = botao.textContent;
