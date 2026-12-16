@@ -2855,21 +2855,22 @@
         const enderecoEtapa = document.createElement("div");
         enderecoEtapa.textContent = endereco;
         enderecoEtapa.style.cssText = "font-size:13px!important;line-height:1.4!important;color:#53645a!important;overflow-wrap:anywhere!important;margin:0 0 11px!important;";
+        const botaoIndoRestaurante = document.createElement("button");
+        botaoIndoRestaurante.type = "button";
+        botaoIndoRestaurante.textContent = "🛵 ESTOU INDO PARA O RESTAURANTE";
+        botaoIndoRestaurante.style.cssText = "display:block!important;width:100%!important;min-height:64px!important;border:0!important;border-radius:13px!important;background:#168a45!important;color:#fff!important;font-size:16px!important;font-weight:1000!important;letter-spacing:.2px!important;box-shadow:0 4px 0 #096b35!important;margin:0 0 5px!important;";
         const botaoGoogle = document.createElement("button");
         botaoGoogle.type = "button";
-        botaoGoogle.textContent = "🧭 ABRIR NO GOOGLE MAPS";
-        botaoGoogle.style.cssText = "display:block!important;width:100%!important;min-height:45px!important;border:0!important;border-radius:11px!important;background:#176b3a!important;color:#fff!important;font-size:13px!important;font-weight:950!important;margin:0 0 8px!important;";
+        botaoGoogle.textContent = "↗ REABRIR GOOGLE MAPS — ROTA DO RESTAURANTE";
+        botaoGoogle.style.cssText = "display:none!important;width:100%!important;min-height:46px!important;border:1px solid #168a45!important;border-radius:10px!important;background:#eaf6ed!important;color:#176b36!important;font-size:12px!important;font-weight:900!important;margin:0 0 8px!important;";
         botaoGoogle.addEventListener("click", function() {
           const destino = "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(endereco) + "&travelmode=driving&dir_action=navigate";
-          // Atualiza primeiro o botão: assim ele continua oferecendo a reabertura mesmo se o navegador bloquear a nova aba.
-          botaoGoogle.textContent = "↗ REABRIR GOOGLE MAPS — ROTA DO RESTAURANTE";
-          botaoGoogle.style.cssText = "display:block!important;width:100%!important;min-height:46px!important;border:1px solid #168a45!important;border-radius:10px!important;background:#eaf6ed!important;color:#176b36!important;font-size:12px!important;font-weight:900!important;margin:0 0 8px!important;opacity:1!important;";
           window.open(destino, "_blank");
         });
         const botaoCheguei = document.createElement("button");
         botaoCheguei.type = "button";
         botaoCheguei.textContent = "📍 CHEGUEI NO RESTAURANTE";
-        botaoCheguei.style.cssText = "display:block!important;width:100%!important;min-height:45px!important;border:0!important;border-radius:11px!important;background:#ff9f1c!important;color:#382407!important;font-size:13px!important;font-weight:950!important;";
+        botaoCheguei.style.cssText = "display:none!important;width:100%!important;min-height:50px!important;border:0!important;border-radius:11px!important;background:#168a45!important;color:#fff!important;font-size:14px!important;font-weight:950!important;margin-top:9px!important;";
         botaoCheguei.addEventListener("click", async function() {
           const confirmouChegada = await confirmarAcaoLigfood(
             "Você confirma que realmente chegou ao restaurante?",
@@ -2880,7 +2881,35 @@
             registrarEtapaEntrega(pedido.id, "chegou_restaurante", botaoCheguei);
           }
         });
-        painelInferior.append(tituloEtapa, nomeEtapa, enderecoEtapa, botaoGoogle, botaoCheguei);
+        botaoIndoRestaurante.addEventListener("click", async function() {
+          const destinoParaModal = String(endereco || "").trim();
+          const urlMapaParaModal = destinoParaModal
+            ? "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(destinoParaModal) + "&travelmode=driving&dir_action=navigate"
+            : "";
+          const abriuMapa = await abrirModalLigfood(
+            "Antes de iniciar a próxima etapa",
+            "Confira o endereço do restaurante. Toque em ABRIR GOOGLE MAPS para iniciar a navegação. Se fechar o mapa sem querer, você poderá reabri-lo nesta tela.",
+            "confirmacao",
+            "SIM, ESTOU INDO",
+            {
+              texto: "🗺️ ABRIR GOOGLE MAPS",
+              fecharAoExecutar: true,
+              executar: function() {
+                if (!urlMapaParaModal) {
+                  mostrarAvisoLigfood("O endereço do restaurante não está disponível para abrir a navegação.", "aviso");
+                  return false;
+                }
+                window.open(urlMapaParaModal, "_blank");
+                return true;
+              }
+            }
+          );
+          if (!abriuMapa) return;
+          botaoGoogle.style.display = "block";
+          botaoCheguei.style.display = "block";
+          botaoIndoRestaurante.replaceWith(botaoCheguei);
+        });
+        painelInferior.append(tituloEtapa, nomeEtapa, enderecoEtapa, botaoIndoRestaurante, botaoGoogle, botaoCheguei);
       };
       // Segunda validação: só registra a chegada depois da confirmação explícita.
       overlay._ligfoodMostrarConfirmacaoChegada = function() {
