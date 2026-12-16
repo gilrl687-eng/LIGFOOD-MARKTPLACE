@@ -1221,6 +1221,63 @@
     let fonteAlertaRepetidoEntregador = null;
     let iniciandoAlertaRepetidoEntregador = false;
     let ganhoAlertaRepetidoEntregador = null;
+    let fonteAlertaPedidoProntoEntregador = null;
+    let ganhoAlertaPedidoProntoEntregador = null;
+
+    async function iniciarAlertaPedidoProntoEntregador() {
+      if (!somEntregadorAtivo || !audioContextoEntregador || fonteAlertaPedidoProntoEntregador) return;
+      const contexto = audioContextoEntregador;
+      try {
+        if (contexto.state !== "running") await contexto.resume();
+        if (contexto.state !== "running" || !somEntregadorAtivo || fonteAlertaPedidoProntoEntregador) return;
+        // Repete a assinatura sonora enquanto o aviso de pedido pronto estiver aberto.
+        const duracao = 2.2;
+        const buffer = contexto.createBuffer(1, Math.floor(contexto.sampleRate * duracao), contexto.sampleRate);
+        const dados = buffer.getChannelData(0);
+        [{ inicio: 0.05, frequencia: 660 }, { inicio: 0.32, frequencia: 880 }, { inicio: 0.59, frequencia: 1175 }].forEach(function(nota) {
+          const inicioAmostra = Math.floor(nota.inicio * contexto.sampleRate);
+          const totalAmostras = Math.floor(0.17 * contexto.sampleRate);
+          for (let i = 0; i < totalAmostras && inicioAmostra + i < dados.length; i++) {
+            const progresso = i / totalAmostras;
+            const envelope = Math.min(1, i / (contexto.sampleRate * 0.018), (1 - progresso) / 0.22);
+            dados[inicioAmostra + i] += Math.sin(2 * Math.PI * nota.frequencia * i / contexto.sampleRate) * 0.34 * Math.max(0, envelope);
+          }
+        });
+        const fonte = contexto.createBufferSource();
+        const ganho = contexto.createGain();
+        fonte.buffer = buffer;
+        fonte.loop = true;
+        ganho.gain.value = 0.8;
+        fonte.connect(ganho);
+        ganho.connect(contexto.destination);
+        fonte.onended = function() {
+          if (fonteAlertaPedidoProntoEntregador === fonte) {
+            fonteAlertaPedidoProntoEntregador = null;
+            ganhoAlertaPedidoProntoEntregador = null;
+          }
+        };
+        fonteAlertaPedidoProntoEntregador = fonte;
+        ganhoAlertaPedidoProntoEntregador = ganho;
+        fonte.start();
+      } catch (erro) {
+        console.warn("Não foi possível repetir o alerta de pedido pronto:", erro);
+      }
+    }
+
+    function pararAlertaPedidoProntoEntregador() {
+      const fonte = fonteAlertaPedidoProntoEntregador;
+      if (!fonte) return;
+      try {
+        if (ganhoAlertaPedidoProntoEntregador && audioContextoEntregador) {
+          ganhoAlertaPedidoProntoEntregador.gain.setTargetAtTime(0.0001, audioContextoEntregador.currentTime, 0.02);
+        }
+        fonte.stop(audioContextoEntregador ? audioContextoEntregador.currentTime + 0.06 : 0);
+      } catch (erro) {
+        console.warn("Não foi possível parar o alerta de pedido pronto:", erro);
+      }
+      fonteAlertaPedidoProntoEntregador = null;
+      ganhoAlertaPedidoProntoEntregador = null;
+    }
 
     function chavePreferenciaSomEntregador() {
       const identificador = entregadorAtual && (entregadorAtual.auth_user_id || entregadorAtual.id);
@@ -1831,9 +1888,8 @@
       aviso.setAttribute("aria-modal", "true");
       aviso.hidden = false;
 
-      // Usa o mesmo áudio já liberado no login/configuração do entregador
-      // para chamar a atenção quando o restaurante marcar o pedido como PRONTO.
-      tocarAlertaSomEntregador();
+      // Repete o alerta até o entregador confirmar que recebeu o aviso.
+      iniciarAlertaPedidoProntoEntregador();
 
       if (navigator.vibrate) {
         try { navigator.vibrate([180, 90, 180]); } catch (erro) {}
@@ -1841,6 +1897,7 @@
     }
 
     el("fechar-aviso-pronto").addEventListener("click", function() {
+      pararAlertaPedidoProntoEntregador();
       const aviso = el("aviso-pedido-pronto");
       aviso.hidden = true;
       aviso.style.display = "none";
