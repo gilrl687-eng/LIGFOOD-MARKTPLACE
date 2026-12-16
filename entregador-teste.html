@@ -2758,14 +2758,35 @@
         painelInferior.append(tituloConfirmacao, perguntaConfirmacao, botaoVoltarConfirmacao, botaoSimCheguei);
       };
       overlay._ligfoodMostrarChegadaRegistrada = function() {
+        mapaTela.style.bottom = "260px";
         painelInferior.replaceChildren();
         const tituloChegada = document.createElement("div");
-        tituloChegada.textContent = "✓ CHEGADA REGISTRADA";
-        tituloChegada.style.cssText = "font-size:15px!important;font-weight:950!important;color:#168a45!important;margin:0 0 7px!important;";
-        const textoChegada = document.createElement("div");
-        textoChegada.textContent = "Você chegou ao restaurante. Aguarde a retirada do pedido.";
-        textoChegada.style.cssText = "font-size:13px!important;line-height:1.45!important;color:#53645a!important;";
-        painelInferior.append(tituloChegada, textoChegada);
+        tituloChegada.textContent = "✓ CHEGADA CONFIRMADA";
+        tituloChegada.style.cssText = "font-size:13px!important;font-weight:950!important;color:#168a45!important;margin:0 0 7px!important;";
+        const nomeRestaurante = document.createElement("strong");
+        nomeRestaurante.textContent = nome;
+        nomeRestaurante.style.cssText = "display:block!important;font-size:17px!important;line-height:1.25!important;color:#183b2a!important;margin:0 0 4px!important;";
+        const enderecoRestaurante = document.createElement("div");
+        enderecoRestaurante.textContent = endereco;
+        enderecoRestaurante.style.cssText = "font-size:12px!important;line-height:1.35!important;color:#53645a!important;overflow-wrap:anywhere!important;margin:0 0 8px!important;";
+        const numeroPedido = document.createElement("div");
+        numeroPedido.textContent = "PEDIDO Nº " + pedido.id;
+        numeroPedido.style.cssText = "font-size:15px!important;font-weight:950!important;color:#183b2a!important;padding:8px 10px!important;margin:0 0 9px!important;background:#f0f7f2!important;border-radius:10px!important;";
+        const botaoRetirada = document.createElement("button");
+        botaoRetirada.type = "button";
+        botaoRetirada.textContent = "CONFIRMAR RETIRADA DO PEDIDO";
+        botaoRetirada.style.cssText = "display:block!important;width:100%!important;min-height:48px!important;border:0!important;border-radius:11px!important;background:#168a45!important;color:#fff!important;font-size:13px!important;font-weight:950!important;";
+        botaoRetirada.addEventListener("click", async function() {
+          const confirmouRetirada = await confirmarAcaoLigfood(
+            "Você confirma que retirou o pedido nº " + pedido.id + "?",
+            "Ao confirmar, a entrega avançará para a etapa de deslocamento até o cliente.",
+            "SIM, RETIREI O PEDIDO"
+          );
+          if (!confirmouRetirada) return;
+          fecharOfertaMapaEntregador();
+          confirmarSaidaEntrega(pedido.id, botaoRetirada, null, null);
+        });
+        painelInferior.append(tituloChegada, nomeRestaurante, enderecoRestaurante, numeroPedido, botaoRetirada);
       };
       fechar.addEventListener("click",fecharMapa);
       overlay._ligfoodFecharMapa = fecharMapa;
