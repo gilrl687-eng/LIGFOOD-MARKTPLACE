@@ -1234,6 +1234,7 @@
     let ganhoAlertaRepetidoEntregador = null;
     let fonteAlertaPedidoProntoEntregador = null;
     let ganhoAlertaPedidoProntoEntregador = null;
+    let idsAvisoPedidoProntoEntregador = new Set();
 
     async function iniciarAlertaPedidoProntoEntregador() {
       if (!somEntregadorAtivo || !audioContextoEntregador || fonteAlertaPedidoProntoEntregador) return;
@@ -1245,7 +1246,7 @@
         const duracao = 2.2;
         const buffer = contexto.createBuffer(1, Math.floor(contexto.sampleRate * duracao), contexto.sampleRate);
         const dados = buffer.getChannelData(0);
-        [{ inicio: 0.05, frequencia: 660 }, { inicio: 0.32, frequencia: 880 }, { inicio: 0.59, frequencia: 1175 }].forEach(function(nota) {
+        [{ inicio: 0.04, frequencia: 1046 }, { inicio: 0.42, frequencia: 784 }, { inicio: 0.82, frequencia: 523 }, { inicio: 1.28, frequencia: 698 }].forEach(function(nota) {
           const inicioAmostra = Math.floor(nota.inicio * contexto.sampleRate);
           const totalAmostras = Math.floor(0.17 * contexto.sampleRate);
           for (let i = 0; i < totalAmostras && inicioAmostra + i < dados.length; i++) {
@@ -1786,6 +1787,23 @@
         const novosProntos = identificarPedidosQueFicaramProntos(resposta.data || []);
         const mudancasEtapa = identificarMudancasEtapaEntrega(resposta.data || []);
         pedidosAtuais = resposta.data || [];
+        // Se o Master desatribuiu um pedido, o RPC deixa de retorná-lo.
+        // Fecha o aviso de pedido pronto e interrompe o som imediatamente.
+        if (idsAvisoPedidoProntoEntregador.size) {
+          const idsAindaAtribuidos = new Set(pedidosAtuais.map(p => String(p.id)));
+          idsAvisoPedidoProntoEntregador.forEach(id => {
+            if (!idsAindaAtribuidos.has(id)) idsAvisoPedidoProntoEntregador.delete(id);
+          });
+          if (idsAvisoPedidoProntoEntregador.size === 0) {
+            pararAlertaPedidoProntoEntregador();
+            const avisoPronto = el("aviso-pedido-pronto");
+            if (avisoPronto) {
+              avisoPronto.hidden = true;
+              avisoPronto.style.display = "none";
+              avisoPronto.setAttribute("aria-modal", "false");
+            }
+          }
+        }
         // Se o Master retirar este pedido da atribuição, o RPC deixa de retorná-lo.
         // Nesse caso, fecha imediatamente o mapa grande deste pedido.
         const mapaGrandeAberto = document.querySelector(".oferta-mapa-overlay");
@@ -1919,6 +1937,7 @@
     function mostrarAvisoPedidosProntos(pedidos) {
       const aviso = el("aviso-pedido-pronto");
       if (!aviso || !pedidos || !pedidos.length) return;
+      idsAvisoPedidoProntoEntregador = new Set(pedidos.map(p => String(p.id)));
 
       // Transforma o aviso em uma confirmação modal que fica acima do mapa,
       // até o entregador tocar em OK.
@@ -1965,6 +1984,7 @@
 
     el("fechar-aviso-pronto").addEventListener("click", function() {
       pararAlertaPedidoProntoEntregador();
+      idsAvisoPedidoProntoEntregador.clear();
       const aviso = el("aviso-pedido-pronto");
       aviso.hidden = true;
       aviso.style.display = "none";
