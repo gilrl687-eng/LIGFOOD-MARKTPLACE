@@ -3588,7 +3588,9 @@
         setTimeout(function() {
           const etapa = String(pedido.etapa_entrega || "").toLowerCase();
           const statusPedido = String(pedido.status || "").toLowerCase();
-          if (etapa === "chegou_cliente") {
+          // O código do cliente só pode aparecer depois que a saída para entrega
+          // estiver registrada no status do pedido e a chegada ao cliente confirmada.
+          if (etapa === "chegou_cliente" && statusPedido === "out_for_delivery") {
             overlay._ligfoodMostrarCodigoCliente();
           } else if (etapa === "saiu_para_entrega" || statusPedido === "out_for_delivery") {
             overlay._ligfoodMostrarRotaCliente();
