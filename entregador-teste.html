@@ -2612,7 +2612,7 @@
       // TESTE DE DIAGNÓSTICO: tela vazia, sem Leaflet e sem alterar o mapa do cartão.
       const overlay=document.createElement("div");
       overlay.className="oferta-mapa-overlay";
-      overlay.style.cssText="position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;z-index:2147483000!important;background:#e8efe8!important;display:flex!important;align-items:center!important;justify-content:center!important;overflow:hidden!important;box-sizing:border-box!important;";
+      overlay.style.cssText="position:fixed!important;top:0!important;left:0!important;right:0!important;bottom:0!important;width:100%!important;height:100svh!important;height:100dvh!important;min-height:100%!important;z-index:2147483647!important;background:#e8efe8!important;display:flex!important;align-items:center!important;justify-content:center!important;overflow:hidden!important;box-sizing:border-box!important;margin:0!important;padding:0!important;";
       const mensagem=document.createElement("div");
       mensagem.textContent="TESTE DE TELA INTEIRA";
       mensagem.style.cssText="font-size:22px!important;font-weight:950!important;color:#174b35!important;text-align:center!important;padding:24px!important;";
@@ -2623,7 +2623,7 @@
       overlay.append(mensagem,fechar);
       document.body.dataset.ligfoodOverflowAnterior=document.body.style.overflow||"";
       document.body.style.overflow="hidden";
-      document.body.appendChild(overlay);
+      document.documentElement.appendChild(overlay);
       function fecharMapa(){
         overlay.remove();
         document.body.style.overflow=document.body.dataset.ligfoodOverflowAnterior||"";
