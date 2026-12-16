@@ -2770,15 +2770,20 @@
         enderecoRestaurante.textContent = endereco;
         enderecoRestaurante.style.cssText = "font-size:12px!important;line-height:1.35!important;color:#53645a!important;overflow-wrap:anywhere!important;margin:0 0 8px!important;";
         const numeroPedido = document.createElement("div");
-        numeroPedido.textContent = "🔐 CÓDIGO PARA O RESTAURANTE: " + (pedido.codigo_retirada || "AGUARDANDO GERAÇÃO");
-        numeroPedido.style.cssText = "font-size:15px!important;font-weight:950!important;color:#183b2a!important;padding:8px 10px!important;margin:0 0 9px!important;background:#f0f7f2!important;border-radius:10px!important;";
+        const pedidoAtualizado = (Array.isArray(pedidosAtuais) ? pedidosAtuais : []).find(function(item) {
+          return String(item.id) === String(pedido.id);
+        });
+        const codigoRetiradaAtual = (pedidoAtualizado && pedidoAtualizado.codigo_retirada) || pedido.codigo_retirada || "";
+        numeroPedido.textContent = "🔐 CÓDIGO DE RETIRADA (4 DÍGITOS): " +
+          (codigoRetiradaAtual ? String(codigoRetiradaAtual).padStart(4, "0") : "AGUARDANDO GERAÇÃO");
+        numeroPedido.style.cssText = "font-size:18px!important;font-weight:950!important;letter-spacing:3px!important;text-align:center!important;color:#176b36!important;padding:12px 10px!important;margin:0 0 9px!important;background:#eaf6ed!important;border:1px solid #b9dfc4!important;border-radius:10px!important;";
         const botaoRetirada = document.createElement("button");
         botaoRetirada.type = "button";
         botaoRetirada.textContent = "CONFIRMAR RETIRADA DO PEDIDO";
         botaoRetirada.style.cssText = "display:block!important;width:100%!important;min-height:48px!important;border:0!important;border-radius:11px!important;background:#168a45!important;color:#fff!important;font-size:13px!important;font-weight:950!important;";
         botaoRetirada.addEventListener("click", async function() {
           const confirmouRetirada = await confirmarAcaoLigfood(
-            "Você confirma que retirou o pedido nº " + pedido.id + "?",
+            "Você confirma que retirou o pedido identificado pelo código " + (codigoRetiradaAtual || "ainda não gerado") + "?",
             "Ao confirmar, a entrega avançará para a etapa de deslocamento até o cliente.",
             "SIM, RETIREI O PEDIDO"
           );
