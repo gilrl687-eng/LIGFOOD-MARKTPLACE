@@ -5916,8 +5916,9 @@ async function carregarPedidosAdminLigfood(forcar = false) {
 
           botao.type = "button";
 
-          // Identificação visual acumulada das etapas já alcançadas.
-          // Não altera status, banco de dados nem o funcionamento dos botões.
+          // O destaque acompanha somente o status ATUAL do pedido.
+          // Assim, ao voltar de PRONTO para EM PREPARAÇÃO ou RECEBIDO,
+          // o indicador anterior deixa de ficar marcado.
           const ordemEtapasVisual = ["received", "preparing", "ready"];
           const indiceBotaoVisual = ordemEtapasVisual.indexOf(valor);
           const indiceEtapaAtualVisual = ordemEtapasVisual.indexOf(
@@ -5927,7 +5928,7 @@ async function carregarPedidosAdminLigfood(forcar = false) {
           if (
             indiceBotaoVisual !== -1 &&
             indiceEtapaAtualVisual !== -1 &&
-            indiceBotaoVisual <= indiceEtapaAtualVisual
+            indiceBotaoVisual === indiceEtapaAtualVisual
           ) {
             botao.style.cssText = "background:#facc15;color:#422006;border:2px solid #ca8a04;font-weight:900;box-shadow:0 0 0 3px rgba(250,204,21,.20);opacity:1;";
           }
