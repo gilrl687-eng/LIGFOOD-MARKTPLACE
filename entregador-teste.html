@@ -1460,9 +1460,11 @@
         ok.type = "button"; ok.className = "ligfood-modal-confirmar"; ok.textContent = confirmacao ? textoConfirmar : "ENTENDI";
         ok.addEventListener("click", () => fechar(true));
         acoes.appendChild(ok);
-        // A confirmação fica como irmã do mapa na raiz do documento,
-        // com prioridade visual maior que a tela cheia.
-        document.documentElement.appendChild(fundo);
+        // Modal no topo da página, acima do mapa em tela cheia.
+        // Estilos inline evitam que regras do overlay/mapa escondam a confirmação.
+        fundo.style.cssText = "position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;z-index:2147483647!important;background:rgba(7,25,16,.78)!important;display:grid!important;place-items:center!important;padding:20px!important;box-sizing:border-box!important;backdrop-filter:blur(4px)!important;";
+        fundo.style.pointerEvents = "auto";
+        document.body.appendChild(fundo);
         const fechar = resposta => { fundo.remove(); resolve(resposta); };
         fundo.addEventListener("click", evento => { if (evento.target === fundo) fechar(false); });
       });
