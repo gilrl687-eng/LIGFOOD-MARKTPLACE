@@ -2770,7 +2770,7 @@
         enderecoRestaurante.textContent = endereco;
         enderecoRestaurante.style.cssText = "font-size:12px!important;line-height:1.35!important;color:#53645a!important;overflow-wrap:anywhere!important;margin:0 0 8px!important;";
         const numeroPedido = document.createElement("div");
-        numeroPedido.textContent = "PEDIDO Nº " + pedido.id;
+        numeroPedido.textContent = "🔐 CÓDIGO PARA O RESTAURANTE: " + (pedido.codigo_retirada || "AGUARDANDO GERAÇÃO");
         numeroPedido.style.cssText = "font-size:15px!important;font-weight:950!important;color:#183b2a!important;padding:8px 10px!important;margin:0 0 9px!important;background:#f0f7f2!important;border-radius:10px!important;";
         const botaoRetirada = document.createElement("button");
         botaoRetirada.type = "button";
