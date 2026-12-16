@@ -1786,6 +1786,18 @@
         const novosProntos = identificarPedidosQueFicaramProntos(resposta.data || []);
         const mudancasEtapa = identificarMudancasEtapaEntrega(resposta.data || []);
         pedidosAtuais = resposta.data || [];
+        // Se o Master retirar este pedido da atribuição, o RPC deixa de retorná-lo.
+        // Nesse caso, fecha imediatamente o mapa grande deste pedido.
+        const mapaGrandeAberto = document.querySelector(".oferta-mapa-overlay");
+        if (mapaGrandeAberto && mapaGrandeAberto.dataset.pedidoId) {
+          const pedidoAindaAtribuido = pedidosAtuais.some(function(p) {
+            return String(p.id) === String(mapaGrandeAberto.dataset.pedidoId);
+          });
+          if (!pedidoAindaAtribuido) {
+            fecharOfertaMapaEntregador();
+            mostrarAvisoLigfood("Este pedido foi retirado da sua atribuição pelo Master.", "aviso");
+          }
+        }
         atualizarPainelResumoEntrega();
         limparAvisosDePedidosConcluidos();
         atualizarPedidosDaOcorrencia();
@@ -2809,6 +2821,7 @@
       if (document.querySelector(".oferta-mapa-overlay")) return;
       const overlay = document.createElement("div");
       overlay.className = "oferta-mapa-overlay";
+      overlay.dataset.pedidoId = String(pedido && pedido.id != null ? pedido.id : "");
       overlay.style.cssText = "position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;z-index:2147483000!important;background:#fff!important;overflow:hidden!important;box-sizing:border-box!important;margin:0!important;padding:0!important;";
       const mapaTela = document.createElement("div");
       mapaTela.style.cssText = "position:absolute!important;inset:0 0 190px 0!important;width:100%!important;height:auto!important;z-index:1!important;background:#e8efe8!important;";
