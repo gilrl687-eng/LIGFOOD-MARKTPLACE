@@ -2773,7 +2773,7 @@
         const pedidoAtualizado = (Array.isArray(pedidosAtuais) ? pedidosAtuais : []).find(function(item) {
           return String(item.id) === String(pedido.id);
         });
-        const codigoRetiradaAtual = (pedidoAtualizado && pedidoAtualizado.codigo_retirada) || pedido.codigo_retirada || "";
+        const codigoRetiradaAtual = (dadosOferta && dadosOferta.codigoRetirada) || (pedidoAtualizado && pedidoAtualizado.codigo_retirada) || pedido.codigo_retirada || "";
         numeroPedido.textContent = "🔐 CÓDIGO DE RETIRADA: " +
           (codigoRetiradaAtual ? "#" + String(codigoRetiradaAtual).replace(/\\D/g, "").padStart(4, "0") : "AGUARDANDO GERAÇÃO");
         numeroPedido.style.cssText = "font-size:18px!important;font-weight:950!important;letter-spacing:3px!important;text-align:center!important;color:#176b36!important;padding:12px 10px!important;margin:0 0 9px!important;background:#eaf6ed!important;border:1px solid #b9dfc4!important;border-radius:10px!important;";
@@ -3102,6 +3102,7 @@
         abrirOfertaMapaTelaCheia(pedido, painel, mapaElemento, botaoAceitar, painel.closest(".pedido")?.querySelector(".oferta-mapa-acoes .botao-aceite.recusar"), {
           nomeRestaurante: (pedido.restaurante || pedido.nome_restaurante || dados.nome_restaurante || "Restaurante"),
           enderecoRestaurante: dados.endereco_restaurante,
+          codigoRetirada: dados.codigo_retirada || "",
           distancia: kmTotal.toFixed(1).replace(".", ",") + " km",
           tempo: formatarTempoRota(minTotal),
           pontos: pontosRota,
