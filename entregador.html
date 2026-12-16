@@ -1201,6 +1201,17 @@
     let iniciandoAlertaRepetidoEntregador = false;
     let ganhoAlertaRepetidoEntregador = null;
 
+    function chavePreferenciaSomEntregador() {
+      const identificador = entregadorAtual && (entregadorAtual.auth_user_id || entregadorAtual.id);
+      return "ligfood_som_entregador_" + (identificador || "geral");
+    }
+
+    function salvarPreferenciaSomEntregador() {
+      try { localStorage.setItem(chavePreferenciaSomEntregador(), "sim"); } catch (erro) {
+        console.warn("Não foi possível salvar a preferência de som:", erro);
+      }
+    }
+
     function prepararSomEntregador() {
       const botao = el("botao-som-entregador");
       const estado = el("estado-som-entregador");
@@ -1216,6 +1227,7 @@
           await audioContextoEntregador.resume();
           if (audioContextoEntregador.state !== "running") throw new Error("O navegador ainda não liberou o áudio.");
           somEntregadorAtivo = true;
+          salvarPreferenciaSomEntregador();
           botao.disabled = false;
           botao.style.display = "none";
           botao.textContent = "✅ SOM ATIVADO";
@@ -1516,6 +1528,7 @@
       // Preserva o áudio já liberado durante o login. Após recarga, o navegador
       // recria a página e a recuperação automática será tentada na inicialização.
       somEntregadorAtivo = !!(audioContextoEntregador && audioContextoEntregador.state === "running");
+      if (somEntregadorAtivo) salvarPreferenciaSomEntregador();
       el("nome-entregador").textContent = entregadorAtual.nome || "Entregador";
       el("perfil-nome").textContent = entregadorAtual.nome || "Não informado";
       el("perfil-email").textContent = entregadorAtual.email || "Não informado";
@@ -3830,9 +3843,42 @@
       }
     }
 
+    // Se o Chrome bloquear a recuperação automática, aproveita o primeiro toque
+    // normal do entregador na tela para tentar liberar o áudio, sem exigir o botão.
+    function aguardarPrimeiraInteracaoParaLiberarSomEntregador() {
+      let tentando = false;
+      async function liberarNoPrimeiroToque() {
+        if (tentando || somEntregadorAtivo) return;
+        tentando = true;
+        try {
+          const AudioContexto = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContexto) throw new Error("Este navegador não oferece suporte ao áudio.");
+          if (!audioContextoEntregador) audioContextoEntregador = new AudioContexto();
+          await audioContextoEntregador.resume();
+          if (audioContextoEntregador.state !== "running") throw new Error("O navegador ainda não liberou o áudio.");
+          somEntregadorAtivo = true;
+          salvarPreferenciaSomEntregador();
+          window.removeEventListener("pointerdown", liberarNoPrimeiroToque, true);
+          window.removeEventListener("keydown", liberarNoPrimeiroToque, true);
+          const botao = el("botao-som-entregador");
+          const estado = el("estado-som-entregador");
+          if (botao) botao.style.display = "none";
+          if (estado) estado.textContent = "Som liberado automaticamente.";
+          tocarAlertaSomEntregador();
+          atualizarDisponibilidadeVisual();
+          if (pedidosComAlertaRepetidoEntregador.size > 0) iniciarAlertaRepetidoEntregador();
+        } catch (erro) {
+          tentando = false;
+          console.warn("Não foi possível liberar o som no primeiro toque:", erro);
+        }
+      }
+      window.addEventListener("pointerdown", liberarNoPrimeiroToque, true);
+      window.addEventListener("keydown", liberarNoPrimeiroToque, true);
+    }
+
     // Tenta recuperar o áudio sem exigir um toque em botão após a atualização.
-    // O navegador pode bloquear esta tentativa; nesse caso, mantém o botão de
-    // ativação como alternativa, sem fingir que o som está liberado.
+    // Se o Chrome exigir interação, a preferência salva permite aguardar o primeiro
+    // toque normal na tela e tentar novamente automaticamente.
     async function tentarRecuperarSomAutomaticamenteEntregador() {
       const estado = el("estado-som-entregador");
       const botao = el("botao-som-entregador");
@@ -3847,6 +3893,7 @@
           throw new Error("O navegador bloqueou a recuperação automática do som.");
         }
         somEntregadorAtivo = true;
+        salvarPreferenciaSomEntregador();
         if (botao) botao.style.display = "none";
         if (estado) estado.textContent = "";
         if (pedidosComAlertaRepetidoEntregador.size > 0) iniciarAlertaRepetidoEntregador();
@@ -3854,12 +3901,20 @@
         return true;
       } catch (erro) {
         somEntregadorAtivo = false;
-        if (botao) {
-          botao.style.display = "block";
-          botao.disabled = false;
-          botao.textContent = "🔊 ATIVAR SOM";
+        let preferenciaSalva = false;
+        try { preferenciaSalva = localStorage.getItem(chavePreferenciaSomEntregador()) === "sim"; } catch (erroStorage) {}
+        if (preferenciaSalva) {
+          if (botao) botao.style.display = "none";
+          if (estado) estado.textContent = "Sua preferência de som está salva. Toque em qualquer lugar da tela para tentar reativar o áudio.";
+          aguardarPrimeiraInteracaoParaLiberarSomEntregador();
+        } else {
+          if (botao) {
+            botao.style.display = "block";
+            botao.disabled = false;
+            botao.textContent = "🔊 ATIVAR SOM";
+          }
+          if (estado) estado.textContent = "O navegador não permitiu recuperar o som sozinho. Use ATIVAR SOM para liberar o áudio.";
         }
-        if (estado) estado.textContent = "O navegador não permitiu recuperar o som sozinho. Use ATIVAR SOM para liberar o áudio.";
         console.warn("Recuperação automática do som não liberada:", erro);
         atualizarDisponibilidadeVisual();
         return false;
