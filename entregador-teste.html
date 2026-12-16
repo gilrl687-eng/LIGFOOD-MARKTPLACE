@@ -2718,8 +2718,15 @@
         botaoCheguei.type = "button";
         botaoCheguei.textContent = "📍 CHEGUEI NO RESTAURANTE";
         botaoCheguei.style.cssText = "display:block!important;width:100%!important;min-height:45px!important;border:0!important;border-radius:11px!important;background:#ff9f1c!important;color:#382407!important;font-size:13px!important;font-weight:950!important;";
-        botaoCheguei.addEventListener("click", function() {
-          overlay._ligfoodMostrarConfirmacaoChegada();
+        botaoCheguei.addEventListener("click", async function() {
+          const confirmouChegada = await confirmarAcaoLigfood(
+            "Você confirma que realmente chegou ao restaurante?",
+            "A chegada só será registrada depois que você confirmar.",
+            "SIM, CHEGUEI"
+          );
+          if (confirmouChegada) {
+            registrarEtapaEntrega(pedido.id, "chegou_restaurante", botaoCheguei);
+          }
         });
         painelInferior.append(tituloEtapa, nomeEtapa, enderecoEtapa, botaoGoogle, botaoCheguei);
       };
