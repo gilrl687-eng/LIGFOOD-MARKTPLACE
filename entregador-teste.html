@@ -860,43 +860,7 @@
         <div id="lista-pedidos" class="lista-pedidos">
           <div class="vazio"><div class="vazio-icone">📦</div><strong>Buscando seus pedidos</strong>Um instante, estamos organizando sua área.</div>
         </div>
-        <details class="painel-recolhivel central-ocorrencias-menu">
-          <summary><span>🆘 Central de ajuda e ocorrências</span><small>Falar com o Master e consultar avisos</small></summary>
 
-          <h2 id="titulo-central-ocorrencias">🆘 Central de Ocorrências</h2>
-          <p class="ocorrencia-ajuda">Teve algum problema durante a entrega? Registre aqui para o Master acompanhar e ajudar.</p>
-          <form id="form-ocorrencia-entregador">
-            <label for="ocorrencia-pedido">PEDIDO RELACIONADO (OPCIONAL)</label>
-            <select id="ocorrencia-pedido"><option value="">Sem pedido específico</option></select>
-            <label for="ocorrencia-tipo">TIPO DE OCORRÊNCIA</label>
-            <select id="ocorrencia-tipo" required>
-              <option value="">Selecione o problema</option>
-              <option value="cliente_nao_atende">Cliente não atende</option>
-              <option value="endereco_incorreto">Endereço incorreto</option>
-              <option value="restaurante_atrasado">Restaurante atrasado</option>
-              <option value="problema_pedido">Problema com o pedido</option>
-              <option value="problema_veiculo">Problema com a moto/veículo</option>
-              <option value="acidente_emergencia">Acidente ou emergência</option>
-              <option value="outro">Outro problema</option>
-            </select>
-            <label for="ocorrencia-descricao">CONTE O QUE ACONTECEU</label>
-            <textarea id="ocorrencia-descricao" minlength="5" maxlength="1200" required placeholder="Descreva o problema para o Master entender e ajudar."></textarea>
-            <button id="botao-enviar-ocorrencia" class="botao-ocorrencia" type="submit">ENVIAR OCORRÊNCIA AO MASTER</button>
-            <p id="mensagem-ocorrencia" class="ocorrencia-mensagem" role="status" aria-live="polite"></p>
-          </form>
-          <div id="painel-historico-avisos" style="margin-top:18px;padding:14px;border:1px solid #dcebe1;border-radius:16px;background:#f7fcf8">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-              <strong>🔔 Histórico de avisos do Master</strong>
-              <span id="contador-historico-avisos" style="font-size:.78rem;color:#617568">0 avisos</span>
-            </div>
-            <div id="lista-historico-avisos" style="margin-top:10px;color:#718078;font-size:.88rem">Nenhum aviso recebido.</div>
-          </div>
-          <div style="margin-top:18px">
-            <strong>Minhas ocorrências</strong>
-            <div id="lista-minhas-ocorrencias" style="margin-top:8px;color:#718078;font-size:.88rem">Carregando...</div>
-          </div>
-
-        </details>
       </section>
 
       <section id="pagina-dia" hidden>
