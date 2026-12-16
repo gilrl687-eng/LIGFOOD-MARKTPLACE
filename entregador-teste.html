@@ -2627,7 +2627,10 @@
       const tempo = dadosOferta && dadosOferta.tempo ? dadosOferta.tempo : "—";
       const valorDestaque = document.createElement("div");
       valorDestaque.textContent = valor ? valor.toLocaleString("pt-BR",{style:"currency",currency:"BRL"}) : "Consulte a oferta";
-      valorDestaque.style.cssText = "text-align:center!important;font-size:30px!important;line-height:1.1!important;font-weight:1000!important;color:#168a45!important;margin:0 0 9px!important;";
+      valorDestaque.style.cssText = "text-align:center!important;font-size:30px!important;line-height:1.1!important;font-weight:1000!important;color:#168a45!important;margin:0!important;";
+      const legendaTaxa = document.createElement("div");
+      legendaTaxa.textContent = "Taxa da rota";
+      legendaTaxa.style.cssText = "text-align:center!important;font-size:12px!important;line-height:1.2!important;font-weight:750!important;color:#65766b!important;margin:2px 0 9px!important;";
       const metricas = document.createElement("div");
       metricas.style.cssText = "display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px!important;text-align:center!important;margin:0 0 9px!important;";
       const criarMetrica = function(rotulo, valorMetrica) {
@@ -2647,7 +2650,7 @@
       dadosRestaurante.style.cssText = "font-size:12px!important;line-height:1.35!important;margin:0 0 9px!important;overflow-wrap:anywhere!important;";
       const nomeRestaurante = document.createElement("strong");
       nomeRestaurante.textContent = nome;
-      nomeRestaurante.style.cssText = "display:block!important;font-size:13px!important;color:#183b2a!important;";
+      nomeRestaurante.style.cssText = "display:block!important;font-size:13px!important;color:#183b2a!important;margin-bottom:4px!important;";
       const enderecoRestaurante = document.createElement("span");
       enderecoRestaurante.textContent = endereco;
       enderecoRestaurante.style.cssText = "display:block!important;color:#53645a!important;";
@@ -2665,7 +2668,7 @@
         botao.style.setProperty("font-size","13px","important");
         acoes.appendChild(botao);
       });
-      painelInferior.append(valorDestaque,metricas,dadosRestaurante,acoes);
+      painelInferior.append(valorDestaque,legendaTaxa,metricas,dadosRestaurante,acoes);
       overlay.append(mapaTela,fechar,painelInferior);
       document.body.dataset.ligfoodOverflowAnterior = document.body.style.overflow || "";
       document.body.style.overflow = "hidden";
