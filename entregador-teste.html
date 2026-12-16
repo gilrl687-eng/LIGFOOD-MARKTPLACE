@@ -2758,7 +2758,8 @@
         painelInferior.append(tituloConfirmacao, perguntaConfirmacao, botaoVoltarConfirmacao, botaoSimCheguei);
       };
       overlay._ligfoodMostrarChegadaRegistrada = function() {
-        mapaTela.style.bottom = "260px";
+        // O cartão branco fica sobre o mapa; assim não sobra faixa vazia entre os dois.
+        mapaTela.style.bottom = "0px";
         painelInferior.replaceChildren();
         const tituloChegada = document.createElement("div");
         tituloChegada.textContent = "✓ CHEGADA CONFIRMADA";
