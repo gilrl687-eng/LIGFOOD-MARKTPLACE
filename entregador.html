@@ -131,6 +131,7 @@
     .resumo-entrega-proxima small{display:block;color:#d4eadb;font-size:9px;letter-spacing:.5px;margin-bottom:4px}
     .resumo-entrega-vazio{font-size:12px;color:#718078;line-height:1.5}
     @media(max-width:390px){.painel-resumo-entrega{padding:13px}.resumo-entrega-item{padding:9px}.resumo-entrega-item strong{font-size:12px}}
+    .aviso-etapa-entrega{display:none;margin:0 0 14px;padding:15px 16px;border:1px solid #b9ddc4;border-left:5px solid #168a45;border-radius:14px;background:#eff9f1;color:#1d5732;box-shadow:0 5px 16px #168a4510}.aviso-etapa-entrega.visivel{display:block}.aviso-etapa-entrega strong{display:block;font-size:14px;margin-bottom:4px}.aviso-etapa-entrega p{margin:0;font-size:12px;line-height:1.5}.aviso-etapa-entrega button{margin-top:10px;border:0;border-radius:9px;padding:8px 12px;background:#d9efdf;color:#1d5732;font-size:11px;font-weight:900}
     .lista-pedidos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
     .aviso-pedido-pronto{margin:0 0 14px;padding:15px 16px;border:1px solid #e8c66e;border-left:5px solid #e3a52e;border-radius:14px;background:#fff8e6;color:#684b12;box-shadow:0 5px 16px #8b67120d}.aviso-pedido-pronto strong{display:block;font-size:14px;margin-bottom:4px}.aviso-pedido-pronto p{margin:0;font-size:12px;line-height:1.5}.aviso-pedido-pronto button{margin-top:10px;border:0;border-radius:9px;padding:8px 12px;background:#f0dfb6;color:#62470f;font-size:11px;font-weight:900}
     /* INÍCIO — LINHA DO TEMPO RESPONSIVA */
@@ -802,6 +803,7 @@
           <span id="ultima-atualizacao" class="atualizacao">Carregando pedidos...</span>
         </div>
         <div id="aviso-pedido-pronto" class="aviso-pedido-pronto" role="status" aria-live="polite" hidden><strong>🔔 PEDIDO PRONTO PARA RETIRADA</strong><p id="texto-pedido-pronto"></p><button id="fechar-aviso-pronto" type="button">ENTENDI</button></div>
+        <div id="aviso-etapa-entrega" class="aviso-etapa-entrega" role="status" aria-live="polite"><strong id="titulo-aviso-etapa-entrega">🔔 ATUALIZAÇÃO DA ENTREGA</strong><p id="texto-aviso-etapa-entrega"></p><button id="fechar-aviso-etapa-entrega" type="button">ENTENDI</button></div>
         <section id="painel-resumo-entrega" class="painel-resumo-entrega" aria-live="polite" aria-label="Resumo da entrega atual">
           <div class="resumo-entrega-topo"><strong class="resumo-entrega-titulo">🛵 RESUMO DA SUA ENTREGA</strong><span id="resumo-entrega-pedido" class="resumo-entrega-pedido">Pedido —</span></div>
           <div class="resumo-entrega-grade">
@@ -1064,6 +1066,8 @@
     let pedidosAtuais = [];
     let statusAnteriorPedidos = new Map();
     let primeiraCargaPedidos = true;
+    let etapaAnteriorPedidos = new Map();
+    let primeiraCargaEtapasEntrega = true;
     let temporizadorPedidos = null;
     const respostasMasterOcorrenciasConhecidas = new Map();
     let primeiraConsultaRespostasMaster = true;
@@ -1574,12 +1578,14 @@
 
       identificarNovosPedidosAtribuidos(resposta.data || []);
       const novosProntos = identificarPedidosQueFicaramProntos(resposta.data || []);
+      const mudancasEtapa = identificarMudancasEtapaEntrega(resposta.data || []);
       pedidosAtuais = resposta.data || [];
       atualizarPainelResumoEntrega();
       limparAvisosDePedidosConcluidos();
       atualizarPedidosDaOcorrencia();
       carregarMinhasOcorrencias();
       if (novosProntos.length) mostrarAvisoPedidosProntos(novosProntos);
+      if (mudancasEtapa.length) mostrarAvisoMudancaEtapaEntrega(mudancasEtapa);
       desenharIndicadores();
       atualizarResumoTaxas();
       atualizarMetaDiaria();
@@ -1614,6 +1620,68 @@
       statusAnteriorPedidos = mapaAtual;
       primeiraCargaPedidos = false;
       return novosProntos;
+    }
+
+    // Detecta mudanças reais nas etapas sem gerar avisos ao entrar ou atualizar a página.
+    function identificarMudancasEtapaEntrega(pedidos) {
+      const mudancas = [];
+      const mapaAtual = new Map();
+      (pedidos || []).forEach(function(pedido) {
+        const id = String(pedido.id);
+        const status = String(pedido.status || "").toLowerCase();
+        const etapa = String(pedido.etapa_entrega || "").toLowerCase();
+        const aceite = String(pedido.status_aceite_entregador || "").toLowerCase();
+        let chave = etapa || status;
+        let titulo = "";
+        let orientacao = "";
+        if (status === "delivered" || ["entregue","cancelada","cancelado"].includes(etapa) || status === "cancelled") {
+          chave = "finalizado";
+        } else if (etapa === "chegou_cliente") {
+          titulo = "📍 CHEGADA AO CLIENTE";
+          orientacao = "Peça os 4 últimos números do telefone do cliente para confirmar a entrega.";
+        } else if (status === "out_for_delivery" || etapa === "saiu_para_entrega") {
+          chave = "em_rota";
+          titulo = "🛵 PEDIDO SAIU PARA ENTREGA";
+          orientacao = "Siga a navegação até o endereço do cliente.";
+        } else if (etapa === "chegou_restaurante") {
+          titulo = "🏪 CHEGADA AO RESTAURANTE";
+          orientacao = "Confira o pedido e deslize para confirmar a saída.";
+        } else if (aceite === "accepted") {
+          chave = "aceito";
+          titulo = "🛵 ENTREGA ACEITA";
+          orientacao = "Dirija-se ao restaurante e confirme sua chegada.";
+        }
+        const anterior = etapaAnteriorPedidos.get(id);
+        if (!primeiraCargaEtapasEntrega && anterior && anterior.chave !== chave &&
+            titulo && anterior.chave !== "finalizado" && chave !== "finalizado" &&
+            !(status === "ready" && !etapa)) {
+          mudancas.push({ id: id, titulo: titulo, orientacao: orientacao });
+        }
+        mapaAtual.set(id, { chave: chave });
+      });
+      etapaAnteriorPedidos = mapaAtual;
+      primeiraCargaEtapasEntrega = false;
+      return mudancas;
+    }
+
+    function mostrarAvisoMudancaEtapaEntrega(mudancas) {
+      const aviso = el("aviso-etapa-entrega");
+      if (!aviso || !mudancas || !mudancas.length) return;
+      const primeira = mudancas[0];
+      el("titulo-aviso-etapa-entrega").textContent = primeira.titulo;
+      el("texto-aviso-etapa-entrega").textContent = "Pedido #" + primeira.id + ": " + primeira.orientacao +
+        (mudancas.length > 1 ? " Também houve atualização em mais " + (mudancas.length - 1) + " pedido(s)." : "");
+      aviso.classList.add("visivel");
+      if (navigator.vibrate) {
+        try { navigator.vibrate([120, 70, 120]); } catch (erro) {}
+      }
+    }
+
+    const botaoFecharAvisoEtapaEntrega = el("fechar-aviso-etapa-entrega");
+    if (botaoFecharAvisoEtapaEntrega) {
+      botaoFecharAvisoEtapaEntrega.addEventListener("click", function() {
+        el("aviso-etapa-entrega").classList.remove("visivel");
+      });
     }
 
     function mostrarAvisoPedidosProntos(pedidos) {
