@@ -28,7 +28,7 @@ if(!window.supabase||typeof window.supabase.createClient!=="function"){
  return;
 }
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{storageKey:"ligfood-restaurante-pwa-auth",persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
-let currentUser=null, restaurantId=null, realtimeChannel=null, installPrompt=null;
+let currentUser=null, restaurantId=null, realtimeChannel=null, installPrompt=null, ordersSyncTimer=null;
  let subcategoriesCache=[];
 const views=["authView","applicationView","pendingView","dashboardView"];
 function showView(id){views.forEach(v=>$(v).classList.toggle("hidden",v!==id));}
@@ -664,7 +664,17 @@ function subscribeOrders(){
    loadOrders();
    loadHistory();
    loadPerformance();
-  }).subscribe();
+  }).subscribe((status,error)=>{
+   if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"){
+    console.warn("Realtime do Portal do Parceiro indisponível; a atualização automática continuará pela verificação periódica.",error||"");
+   }
+  });
+ // Realtime entrega a atualização imediatamente; esta verificação protege contra
+ // quedas temporárias da conexão em redes móveis.
+ if(ordersSyncTimer)clearInterval(ordersSyncTimer);
+ ordersSyncTimer=setInterval(()=>{
+  if(restaurantId&&document.visibilityState==="visible")loadOrders();
+ },5000);
 }
 function clearAuthFields(){
  ["loginForm","signupForm"].forEach(id=>{
