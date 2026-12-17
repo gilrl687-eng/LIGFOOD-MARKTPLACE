@@ -401,6 +401,8 @@
           if (error && String(error.code || "") !== "23505") throw error;
           retorno.style.color = "#168a45";
           retorno.textContent = "Pedido fechado. Movendo para seu histórico...";
+          fechar.blur();
+          interacaoAvaliacaoAtiva = false;
           await carregarPedidos();
         } catch (erro) {
           console.error("LIGFOOD: erro ao fechar pedido:", erro);
@@ -450,6 +452,8 @@
           fechar.remove();
           retorno.style.color = "#168a45";
           retorno.textContent = "✓ Avaliação enviada! Obrigado por ajudar o LIGFOOD. Movendo para seu histórico...";
+          enviar.blur();
+          interacaoAvaliacaoAtiva = false;
           await carregarPedidos();
         } catch (erro) {
           console.error("LIGFOOD: erro ao enviar avaliação:", erro);
