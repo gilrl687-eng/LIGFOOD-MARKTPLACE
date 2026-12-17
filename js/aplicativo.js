@@ -2217,6 +2217,7 @@ async function carregarRestaurantes() {
       );
 
       cartao.dataset.restaurante = restaurante.nome || "";
+      cartao.dataset.restauranteId = String(restaurante.id);
       cartao.dataset.categoria = restaurante.categoria || "";
       cartao._produtosLigfood = produtosRestaurante;
 
@@ -2580,6 +2581,13 @@ async function carregarRestaurantes() {
 
       botaoCardapio.addEventListener("click", () => {
 
+        // GUARDAR QUAL CARDÁPIO O CLIENTE ESTÁ VISUALIZANDO.
+        try {
+          localStorage.setItem("ligfood-cardapio-restaurante-v1", String(restaurante.id));
+        } catch (erro) {
+          console.warn("LIGFOOD: não foi possível guardar o cardápio atual.", erro);
+        }
+
         // ATIVAR MODO CARDÁPIO EXCLUSIVO DO CLIENTE
         document.body.classList.add("ligfood-cardapio-aberto");
 
@@ -2611,6 +2619,13 @@ async function carregarRestaurantes() {
 
           cardapio.hidden = true;
           botaoCardapio.hidden = false;
+
+          // O CLIENTE VOLTOU À VITRINE; LIMPAR O CARDÁPIO SALVO.
+          try {
+            localStorage.removeItem("ligfood-cardapio-restaurante-v1");
+          } catch (erro) {
+            console.warn("LIGFOOD: não foi possível limpar o cardápio salvo.", erro);
+          }
 
           // RESTAURAR A VITRINE COMPLETA DO CLIENTE
           document.body.classList.remove("ligfood-cardapio-aberto");
@@ -2675,6 +2690,24 @@ async function carregarRestaurantes() {
 
       lista.appendChild(cartao);
 
+    }
+
+    // SE O CLIENTE ATUALIZOU A PÁGINA DENTRO DE UM CARDÁPIO,
+    // REABRIR O MESMO RESTAURANTE DEPOIS QUE OS CARTÕES TERMINAREM DE CARREGAR.
+    try {
+      const restauranteSalvo = localStorage.getItem("ligfood-cardapio-restaurante-v1");
+      if (restauranteSalvo) {
+        const cartaoSalvo = [...lista.querySelectorAll(".cartao-restaurante")]
+          .find(item => item.dataset.restauranteId === String(restauranteSalvo));
+        const botaoSalvo = cartaoSalvo?.querySelector(".botao-principal");
+        if (botaoSalvo && cartaoSalvo) {
+          botaoSalvo.click();
+        } else {
+          localStorage.removeItem("ligfood-cardapio-restaurante-v1");
+        }
+      }
+    } catch (erro) {
+      console.warn("LIGFOOD: não foi possível restaurar o cardápio anterior.", erro);
     }
 
     iniciarAtualizacaoStatusRestaurantesLigfood();
