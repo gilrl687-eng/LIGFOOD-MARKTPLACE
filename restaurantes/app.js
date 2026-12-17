@@ -50,7 +50,7 @@ async function routeUser(){
   const {data:shop,error}=await db.from("restaurantes").select("id,nome,endereco,telefone,ativo,recebendo_pedidos").eq("id",restaurantId).maybeSingle();
   if(error||!shop){showView("authView");msg("authMessage","Não foi possível carregar os dados da loja.",true);return;}
   $("shopName").textContent=shop.nome;$("shopAddress").textContent=shop.endereco||"";  $("toggleReceiving").dataset.receiving=String(shop.recebendo_pedidos!==false);renderReceivingStatus(shop.recebendo_pedidos!==false);
-  showView("dashboardView");await Promise.all([loadOrders(),loadHistory(),loadCategories(),loadProducts()]);subscribeOrders();return;
+  showView("dashboardView");await Promise.all([loadOrders(),loadHistory(),loadPerformance(),loadCategories(),loadProducts()]);subscribeOrders();return;
  }
  const {data:request,error}=await db.from("ligfood_restaurante_solicitacoes_pwa").select("*").eq("user_id",currentUser.id).order("criado_em",{ascending:false}).limit(1).maybeSingle();
  if(error){showView("authView");msg("authMessage","Acesso não localizado. Tente novamente. "+error.message,true);return;}
@@ -107,6 +107,39 @@ function historyRepasse(order){
   sum+=(Number(item.preco_repasse)+opts.reduce((v,op)=>v+Number(op.preco_repasse||0),0))*Number(item.quantidade||item.quantity||1);
  }
  return sum;
+}
+async function loadPerformance(){
+ const root=$("performanceStats"),period=$("performancePeriod").value;
+ root.innerHTML='<p class="muted">Calculando desempenho…</p>';
+ let query=db.from("pedidos").select("id,total,status,criado_em,itens").eq("restaurante_id",restaurantId).order("criado_em",{ascending:true});
+ if(period!=="all"){
+  const start=new Date();start.setHours(0,0,0,0);
+  if(period==="7")start.setDate(start.getDate()-6);
+  if(period==="30")start.setDate(start.getDate()-29);
+  query=query.gte("criado_em",start.toISOString());
+ }
+ let orders=[],offset=0;
+ while(true){
+  const {data,error}=await query.range(offset,offset+999);
+  if(error){root.innerHTML='<p class="muted">Não foi possível calcular o desempenho. Tente atualizar.</p>';return;}
+  const batch=data||[];orders=orders.concat(batch);
+  if(batch.length<1000)break;
+  offset+=1000;
+ }
+ const completed=orders.filter(o=>o.status==="delivered");
+ const cancelled=orders.filter(o=>["cancelled","cancelled_by_restaurant"].includes(o.status));
+ const revenue=completed.reduce((sum,o)=>sum+Number(o.total||0),0);
+ const repasses=completed.map(historyRepasse);
+ const repasseKnown=repasses.every(value=>value!==null);
+ const repasseTotal=repasseKnown?repasses.reduce((sum,value)=>sum+value,0):null;
+ const cards=[
+  ["Pedidos recebidos",orders.length,"Todos os pedidos do período"],
+  ["Pedidos concluídos",completed.length,"Entregues ao cliente"],
+  ["Pedidos cancelados",cancelled.length,"Cancelamentos no período"],
+  ["Faturamento",money(revenue),"Somente pedidos entregues"],
+  ["Repasse ao restaurante",repasseTotal===null?"Parcial/indisponível":money(repasseTotal),"Com base nos valores físicos registrados"]
+ ];
+ root.innerHTML=cards.map((card,index)=>'<article class="performance-card'+(index===3?' performance-revenue':'')+'"><span>'+card[0]+'</span><strong>'+card[1]+'</strong><small>'+card[2]+'</small></article>').join("");
 }
 async function loadHistory(){
  const request=++historyRequest;
@@ -172,6 +205,7 @@ $("historyDetailClose").addEventListener("click",closeHistoryDetail);
 $("historyDetailModal").addEventListener("click",event=>{if(event.target===$("historyDetailModal"))closeHistoryDetail();});
 
 $("historyPeriod").addEventListener("change",()=>{historyPage=0;loadHistory();});
+$("performancePeriod").addEventListener("change",loadPerformance);
 let historySearchTimer=null;
 $("historySearch").addEventListener("input",()=>{clearTimeout(historySearchTimer);historySearchTimer=setTimeout(()=>{historyPage=0;loadHistory();},350);});
 $("historyPrev").addEventListener("click",()=>{if(historyPage>0){historyPage--;loadHistory();}});
@@ -461,7 +495,7 @@ async function updateOrder(id,status){
  const {data,error}=await db.from("pedidos").update({status}).eq("id",id).eq("restaurante_id",restaurantId).not("status","in","(delivered,cancelled)").select("id,status").maybeSingle();
  if(error){alert("Não foi possível atualizar o pedido: "+error.message);return;}
  if(!data){alert("O pedido não foi alterado. Ele pode já ter sido finalizado.");return;}
- await loadOrders();
+ await Promise.all([loadOrders(),loadPerformance()]);
 }
 $("ordersList").addEventListener("click",e=>{
  const action=e.target.closest("[data-order]");if(!action)return;
@@ -548,6 +582,7 @@ function subscribeOrders(){
    if(payload.eventType==="INSERT")startOrderAlarm();
    loadOrders();
    loadHistory();
+   loadPerformance();
   }).subscribe();
 }
 function clearAuthFields(){
@@ -574,7 +609,7 @@ async function logout(){
  showView("authView");
 }
 ["logoutApplication","logoutPending","logoutDashboard"].forEach(id=>$(id).addEventListener("click",logout));
-$("refreshStatus").addEventListener("click",routeUser);$("refreshOrders").addEventListener("click",()=>{loadOrders();loadHistory();});
+$("refreshStatus").addEventListener("click",routeUser);$("refreshOrders").addEventListener("click",()=>{loadOrders();loadHistory();loadPerformance();});
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;$("installBtn").classList.remove("hidden");});
 $("installBtn").addEventListener("click",async()=>{if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$("installBtn").classList.add("hidden");});
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(console.error));
