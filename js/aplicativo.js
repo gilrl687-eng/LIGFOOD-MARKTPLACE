@@ -1409,6 +1409,11 @@ window.continuarCheckoutLigfood = continuarCheckoutLigfood;
    ========================================================= */
 
 async function abrirPersonalizacaoProdutoLigfood(produto, restaurante) {
+  if (restaurante.recebendo_pedidos === false) {
+    alert("Este restaurante está temporariamente sem receber novos pedidos.");
+    return;
+  }
+
   const banco = obterBancoLigfood();
   if (!banco) {
     alert("Não foi possível conectar ao cardápio. Tente novamente.");
@@ -1566,6 +1571,11 @@ async function abrirPersonalizacaoProdutoLigfood(produto, restaurante) {
 }
 
 function adicionarProdutoLigfood(produto, restaurante, opcoesSelecionadas = []) {
+  if (restaurante?.recebendo_pedidos === false) {
+    alert("Este restaurante está temporariamente sem receber novos pedidos.");
+    return;
+  }
+
   if (!produto || !restaurante) return;
 
   const restauranteAtual = window.carrinhoLigfood.length
@@ -1673,6 +1683,22 @@ async function finalizarPedidoLigfood() {
     window.carrinhoLigfood.length === 0
   ) {
     alert("Seu carrinho está vazio.");
+    return;
+  }
+
+  // Conferir a pausa no banco antes de iniciar o checkout.
+  const restauranteCarrinhoId = window.carrinhoLigfood[0]?.restaurante_id;
+  const {data: restauranteCompra, error: erroRestauranteCompra} = await banco
+    .from("restaurantes")
+    .select("recebendo_pedidos")
+    .eq("id",restauranteCarrinhoId)
+    .maybeSingle();
+  if (erroRestauranteCompra || !restauranteCompra) {
+    alert("Não foi possível confirmar se o restaurante está recebendo pedidos. Tente novamente.");
+    return;
+  }
+  if (restauranteCompra.recebendo_pedidos === false) {
+    alert("Este restaurante pausou temporariamente o recebimento de novos pedidos. Seu carrinho foi mantido.");
     return;
   }
 
@@ -2266,6 +2292,12 @@ async function carregarRestaurantes() {
       conteudo.appendChild(statusRestaurante);
 
 
+      const avisoPausa = criarElementoLigfood("p","status-recebimento-restaurante",
+        restaurante.recebendo_pedidos === false ? "⏸️ TEMPORARIAMENTE PAUSADO" : "");
+      avisoPausa.hidden = restaurante.recebendo_pedidos !== false;
+      avisoPausa.style.cssText = "display:"+(restaurante.recebendo_pedidos===false?"inline-block":"none")+";padding:7px 12px;border-radius:20px;font-weight:800;font-size:12px;margin:4px 0 8px;background:#fff1df;color:#9a4d00;";
+      conteudo.appendChild(avisoPausa);
+
       // HORÁRIOS CADASTRADOS
       const horarioTexto =
         (restaurante.horario_abertura || "--:--").slice(0, 5) +
@@ -2540,6 +2572,7 @@ async function carregarRestaurantes() {
 
         const situacao =
           verificarFuncionamentoRestauranteLigfood(restaurante);
+        const recebendo = restaurante.recebendo_pedidos !== false;
 
         statusRestaurante.textContent = situacao.mensagem;
 
@@ -2550,14 +2583,16 @@ async function carregarRestaurantes() {
 
         cartao.querySelectorAll(".botao-adicionar").forEach(botao => {
 
-          botao.disabled = !situacao.aberto;
+          botao.disabled = !situacao.aberto || !recebendo;
 
-          botao.textContent = situacao.aberto
-            ? "ADICIONAR AO CARRINHO"
-            : "INDISPONÍVEL — FECHADO";
+          botao.textContent = !recebendo
+            ? "INDISPONÍVEL — PAUSADO"
+            : (situacao.aberto ? "ADICIONAR AO CARRINHO" : "INDISPONÍVEL — FECHADO");
 
-          botao.style.opacity = situacao.aberto ? "1" : "0.55";
-          botao.style.cursor = situacao.aberto ? "pointer" : "not-allowed";
+          botao.style.opacity = (situacao.aberto && recebendo) ? "1" : "0.55";
+          botao.style.cursor = (situacao.aberto && recebendo) ? "pointer" : "not-allowed";
+          avisoPausa.hidden = recebendo;
+          avisoPausa.style.display = recebendo ? "none" : "inline-block";
 
         });
       };
