@@ -2170,13 +2170,9 @@ async function carregarRestaurantes() {
 
       const produtosRestaurante = produtos || [];
 
-      // Avaliações públicas do restaurante — somente campos públicos.
+      // Avaliações públicas por função segura: retorna somente o primeiro nome.
       const { data: avaliacoesPublicas, error: erroAvaliacoesPublicas } = await banco
-        .from("avaliacoes_restaurante")
-        .select("id,pedido_id,nota,comentario,nome_cliente,criado_em,resposta_restaurante,respondida_em")
-        .eq("restaurante_id", restaurante.id)
-        .order("criado_em", { ascending: false })
-        .limit(100);
+        .rpc("ligfood_listar_avaliacoes_publicas", { p_restaurante_id: restaurante.id });
       if (erroAvaliacoesPublicas) console.error("Erro ao carregar avaliações públicas:", erroAvaliacoesPublicas);
       const avaliacoesRestaurante = avaliacoesPublicas || [];
       const quantidadeAvaliacoes = avaliacoesRestaurante.length;
@@ -2292,6 +2288,13 @@ async function carregarRestaurantes() {
         ? "Média " + mediaAvaliacoes.toFixed(1) + " de 5, com " + quantidadeAvaliacoes + " avaliações"
         : "Este restaurante ainda não recebeu avaliações");
       conteudo.appendChild(resumoAvaliacoes);
+
+      const botaoAvaliacoesCartao = criarElementoLigfood("button", "botao-principal botao-ver-avaliacoes-cartao", "VER AVALIAÇÕES");
+      botaoAvaliacoesCartao.type = "button";
+      botaoAvaliacoesCartao.addEventListener("click", () => {
+        window.location.href = "avaliacoes.html?restaurante=" + encodeURIComponent(restaurante.id);
+      });
+      conteudo.appendChild(botaoAvaliacoesCartao);
 
       // TEMPO DE ENTREGA — VALOR DEMONSTRATIVO
       conteudo.appendChild(criarElementoLigfood(
@@ -2523,31 +2526,16 @@ async function carregarRestaurantes() {
 
       const secaoAvaliacoesPublicas = criarElementoLigfood("section", "avaliacoes-publicas-restaurante");
       secaoAvaliacoesPublicas.appendChild(criarElementoLigfood("h3", "titulo-avaliacoes-publicas", "⭐ Avaliações dos clientes"));
-      if (quantidadeAvaliacoes) {
-        secaoAvaliacoesPublicas.appendChild(criarElementoLigfood("p", "media-avaliacoes-publicas",
-          "Média " + mediaAvaliacoes.toFixed(1).replace(".", ",") + " de 5 · " + quantidadeAvaliacoes + (quantidadeAvaliacoes === 1 ? " avaliação" : " avaliações")));
-        avaliacoesRestaurante.forEach(avaliacao => {
-          const item = criarElementoLigfood("article", "avaliacao-publica-item");
-          const cabecalho = criarElementoLigfood("div", "avaliacao-publica-cabecalho");
-          cabecalho.appendChild(criarElementoLigfood("strong", "", avaliacao.nome_cliente || "Cliente"));
-          cabecalho.appendChild(criarElementoLigfood("span", "avaliacao-publica-estrelas",
-            "★".repeat(Number(avaliacao.nota)) + "☆".repeat(5 - Number(avaliacao.nota))));
-          item.appendChild(cabecalho);
-          item.appendChild(criarElementoLigfood("small", "avaliacao-publica-data",
-            avaliacao.criado_em ? new Date(avaliacao.criado_em).toLocaleDateString("pt-BR") : ""));
-          if (avaliacao.comentario) item.appendChild(criarElementoLigfood("p", "avaliacao-publica-comentario", avaliacao.comentario));
-          if (avaliacao.resposta_restaurante) {
-            const resposta = criarElementoLigfood("div", "avaliacao-publica-resposta");
-            resposta.appendChild(criarElementoLigfood("strong", "", "Resposta do restaurante"));
-            resposta.appendChild(criarElementoLigfood("p", "", avaliacao.resposta_restaurante));
-            item.appendChild(resposta);
-          }
-          secaoAvaliacoesPublicas.appendChild(item);
-        });
-      } else {
-        secaoAvaliacoesPublicas.appendChild(criarElementoLigfood("p", "avaliacoes-publicas-vazio",
-          "Este restaurante ainda não recebeu avaliações. Seja o primeiro a compartilhar sua experiência após um pedido entregue!"));
-      }
+      secaoAvaliacoesPublicas.appendChild(criarElementoLigfood("p", "media-avaliacoes-publicas",
+        quantidadeAvaliacoes
+          ? "Média " + mediaAvaliacoes.toFixed(1).replace(".", ",") + " de 5 · " + quantidadeAvaliacoes + (quantidadeAvaliacoes === 1 ? " avaliação" : " avaliações")
+          : "Este restaurante ainda não recebeu avaliações."));
+      const botaoAbrirAvaliacoes = criarElementoLigfood("button", "botao-principal botao-ver-avaliacoes", "VER TODAS AS AVALIAÇÕES");
+      botaoAbrirAvaliacoes.type = "button";
+      botaoAbrirAvaliacoes.addEventListener("click", () => {
+        window.location.href = "avaliacoes.html?restaurante=" + encodeURIComponent(restaurante.id);
+      });
+      secaoAvaliacoesPublicas.appendChild(botaoAbrirAvaliacoes);
       cardapio.appendChild(secaoAvaliacoesPublicas);
       cartao.appendChild(cardapio);
 
