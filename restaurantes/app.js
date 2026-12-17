@@ -132,6 +132,7 @@ async function loadPerformance(){
   query=query.gte("criado_em",start.toISOString());
   if(end)query=query.lt("criado_em",end.toISOString());
  }
+ let orders=[],offset=0;
  while(true){
   const {data,error}=await query.range(offset,offset+999);
   if(error){root.innerHTML='<p class="muted">Não foi possível calcular o desempenho. Tente atualizar.</p>';return;}
