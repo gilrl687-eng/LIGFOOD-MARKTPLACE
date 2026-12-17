@@ -376,9 +376,40 @@
 
       const enviar = document.createElement("button");
       enviar.type = "button";
-      enviar.textContent = "Enviar avaliação";
-      enviar.style.cssText = "width:100%;min-height:44px;margin-top:10px;padding:11px 14px;border:0;border-radius:9px;background:#168a45;color:#fff;font-weight:800;cursor:pointer;";
+      enviar.textContent = "★ AVALIAR RESTAURANTE";
+      enviar.style.cssText = "width:100%;min-height:48px;margin-top:10px;padding:12px 14px;border:0;border-radius:10px;background:#168a45;color:#fff;font-weight:800;font-size:15px;cursor:pointer;";
       secao.insertBefore(enviar, retorno);
+
+      const fechar = document.createElement("button");
+      fechar.type = "button";
+      fechar.textContent = "FECHAR PEDIDO E IR PARA O HISTÓRICO";
+      fechar.style.cssText = "width:100%;min-height:46px;margin-top:9px;padding:11px 12px;border:1px solid #cbd8ce;border-radius:10px;background:#fff;color:#176b39;font-weight:800;font-size:13px;cursor:pointer;";
+      secao.insertBefore(fechar, retorno);
+
+      fechar.addEventListener("click", async () => {
+        if (!perfilClienteAtual?.id) {
+          retorno.style.color = "#b42318";
+          retorno.textContent = "Não foi possível confirmar seu cadastro. Entre novamente na sua conta.";
+          return;
+        }
+        fechar.disabled = true;
+        fechar.textContent = "Fechando pedido...";
+        try {
+          const { error } = await iniciarBanco()
+            .from("pedidos_encerrados_cliente")
+            .insert({ pedido_id: Number(pedido.id), cliente_id: perfilClienteAtual.id });
+          if (error && String(error.code || "") !== "23505") throw error;
+          retorno.style.color = "#168a45";
+          retorno.textContent = "Pedido fechado. Movendo para seu histórico...";
+          await carregarPedidos();
+        } catch (erro) {
+          console.error("LIGFOOD: erro ao fechar pedido:", erro);
+          retorno.style.color = "#b42318";
+          retorno.textContent = erro.message || "Não foi possível fechar o pedido. Tente novamente.";
+          fechar.disabled = false;
+          fechar.textContent = "FECHAR PEDIDO E IR PARA O HISTÓRICO";
+        }
+      });
 
       enviar.addEventListener("click", async () => {
         if (!notaSelecionada) {
@@ -416,8 +447,10 @@
           grupoEstrelas.appendChild(confirmacao);
           comentario.remove();
           enviar.remove();
+          fechar.remove();
           retorno.style.color = "#168a45";
-          retorno.textContent = "✓ Avaliação enviada! Obrigado por ajudar o LIGFOOD.";
+          retorno.textContent = "✓ Avaliação enviada! Obrigado por ajudar o LIGFOOD. Movendo para seu histórico...";
+          await carregarPedidos();
         } catch (erro) {
           console.error("LIGFOOD: erro ao enviar avaliação:", erro);
           retorno.style.color = "#b42318";
@@ -438,7 +471,7 @@
     }
   }
 
-  async function montarPedido(pedido) {
+  async function montarPedido(pedido, aguardandoAvaliacao = false) {
     const cartao = document.createElement("article");
     cartao.className = "pedido";
     cartao.dataset.pedidoId = String(pedido.id || "");
@@ -650,8 +683,13 @@
     }
 
     // A avaliação só é oferecida depois da confirmação de entrega.
-    if (estado === "delivered") {
+    if (estado === "delivered" && aguardandoAvaliacao) {
       await montarFormularioAvaliacaoPedido(cartao, pedido);
+    } else if (estado === "delivered") {
+      const encerrado = document.createElement("p");
+      encerrado.className = "mensagem-etapa";
+      encerrado.textContent = "✓ Pedido encerrado. Obrigado por escolher o LIGFOOD!";
+      cartao.appendChild(encerrado);
     }
 
     return cartao;
@@ -687,6 +725,14 @@
         throw error;
       }
       const pedidos = Array.isArray(data) ? data : [];
+      const [resultadoAvaliacoes, resultadoEncerrados] = await Promise.all([
+        banco.from("avaliacoes_restaurante").select("pedido_id").eq("cliente_id", perfilClienteAtual.id),
+        banco.from("pedidos_encerrados_cliente").select("pedido_id").eq("cliente_id", perfilClienteAtual.id)
+      ]);
+      if (resultadoAvaliacoes.error) throw resultadoAvaliacoes.error;
+      if (resultadoEncerrados.error) throw resultadoEncerrados.error;
+      const idsAvaliados = new Set((resultadoAvaliacoes.data || []).map(x => String(x.pedido_id)));
+      const idsEncerrados = new Set((resultadoEncerrados.data || []).map(x => String(x.pedido_id)));
       // Uma atualização que começou antes do toque não pode substituir a avaliação em uso.
       if (interacaoAvaliacaoAtiva || document.activeElement?.closest?.(".avaliacao-pedido")) return;
       const listaAtivos = el("pedidos-em-andamento");
@@ -695,15 +741,28 @@
       if (painelMapa) el("area-pedidos").insertAdjacentElement("afterend", painelMapa);
       listaAtivos.replaceChildren();
       listaHistorico.replaceChildren();
+      const pedidosEntreguesPendentes = pedidos.filter(p =>
+        String(p.status || "").toLowerCase() === "delivered" &&
+        !idsAvaliados.has(String(p.id)) &&
+        !idsEncerrados.has(String(p.id))
+      );
       const pedidosAtivos = pedidos.filter(p => !["delivered", "cancelled"].includes(String(p.status || "").toLowerCase()));
-      const pedidosHistorico = pedidos.filter(p => ["delivered", "cancelled"].includes(String(p.status || "").toLowerCase()));
-      if (!pedidosAtivos.length) {
+      const pedidosHistorico = pedidos.filter(p =>
+        String(p.status || "").toLowerCase() === "cancelled" ||
+        (String(p.status || "").toLowerCase() === "delivered" &&
+          (idsAvaliados.has(String(p.id)) || idsEncerrados.has(String(p.id))))
+      );
+      if (!pedidosAtivos.length && !pedidosEntreguesPendentes.length) {
         const vazio = document.createElement("p");
         vazio.textContent = "Você não tem pedidos em andamento no momento.";
         listaAtivos.appendChild(vazio);
       }
       for (const p of pedidosAtivos) {
         const cartaoPedido = await montarPedido(p);
+        listaAtivos.appendChild(cartaoPedido);
+      }
+      for (const p of pedidosEntreguesPendentes) {
+        const cartaoPedido = await montarPedido(p, true);
         listaAtivos.appendChild(cartaoPedido);
       }
       for (const p of pedidosHistorico) {
