@@ -1946,8 +1946,7 @@
       }
 
       const codigos = pedidos.map(function(pedido) {
-        const codigo = String(pedido.codigo_retirada || "").replace(/\\D/g, "").padStart(4, "0");
-        return codigo && codigo !== "0000" ? "#" + codigo : "código ainda não disponível";
+        return "#" + String(pedido.id).padStart(4, "0");
       });
 
       el("titulo-aviso-pedido-pronto")?.replaceChildren(document.createTextNode("🔔 PEDIDO PRONTO!"));
@@ -2222,7 +2221,7 @@
         tempo = minutos < 60 ? minutos + (minutos === 1 ? " minuto" : " minutos") :
           Math.floor(minutos / 60) + "h " + String(minutos % 60).padStart(2, "0") + "min";
       }
-      el("resumo-entrega-pedido").textContent = "Pedido #" + pedido.id;
+      el("resumo-entrega-pedido").textContent = "Pedido #" + String(pedido.id).padStart(4, "0");
       el("resumo-entrega-etapa").textContent = nomeEtapa;
       el("resumo-entrega-tempo").textContent = tempo;
       el("resumo-entrega-proxima").textContent = proximaAcao;
@@ -3206,8 +3205,7 @@
           return String(item.id) === String(pedido.id);
         });
         const codigoRetiradaAtual = (dadosOferta && dadosOferta.codigoRetirada) || (pedidoAtualizado && pedidoAtualizado.codigo_retirada) || pedido.codigo_retirada || "";
-        numeroPedido.textContent = "🔐 CÓDIGO DE RETIRADA: " +
-          (codigoRetiradaAtual ? "#" + String(codigoRetiradaAtual).replace(/\\D/g, "").padStart(4, "0") : "AGUARDANDO GERAÇÃO");
+        numeroPedido.textContent = "NÚMERO DO PEDIDO: #" + String(pedido.id).padStart(4, "0");
         numeroPedido.style.cssText = "font-size:18px!important;font-weight:950!important;letter-spacing:3px!important;text-align:center!important;color:#176b36!important;padding:12px 10px!important;margin:0 0 9px!important;background:#eaf6ed!important;border:1px solid #b9dfc4!important;border-radius:10px!important;";
         const botaoRetirada = document.createElement("button");
         botaoRetirada.type = "button";
@@ -3215,8 +3213,8 @@
         botaoRetirada.style.cssText = "display:block!important;width:100%!important;min-height:48px!important;border:0!important;border-radius:11px!important;background:#168a45!important;color:#fff!important;font-size:13px!important;font-weight:950!important;";
         botaoRetirada.addEventListener("click", async function() {
           const confirmouRetirada = await confirmarAcaoLigfood(
-            "Você confirma que retirou o pedido identificado pelo código " + (codigoRetiradaAtual || "ainda não gerado") + "?",
-            "Ao confirmar, a entrega avançará para a etapa de deslocamento até o cliente.",
+            "Você confirma que conferiu o nome do cliente e retirou o pedido #" + String(pedido.id).padStart(4, "0") + "?",
+            "Ao confirmar, você assume a responsabilidade pela entrega e o LIGFOOD registrará a retirada.",
             "SIM, RETIREI O PEDIDO"
           );
           if (!confirmouRetirada) return;
@@ -3762,7 +3760,7 @@
         cabecalho.className = "pedido-cabecalho";
         const numero = document.createElement("span");
         numero.className = "pedido-numero";
-        numero.textContent = "Pedido #" + pedido.id;
+        numero.textContent = "Pedido #" + String(pedido.id).padStart(4, "0");
         cabecalho.appendChild(numero);
 
         // Os dados do cliente ficam ocultos enquanto o entregador está no restaurante.
@@ -3849,7 +3847,7 @@
         const codigoRetirada = document.createElement("div");
         codigoRetirada.className = "resposta-entrega";
         codigoRetirada.style.cssText = "background:#eaf6ed;color:#176b36;font-size:15px;letter-spacing:1px;";
-        codigoRetirada.textContent = "🔐 CÓDIGO DE RETIRADA: " + (pedido.codigo_retirada || "Aguardando geração");
+        codigoRetirada.textContent = "NÚMERO DO PEDIDO: #" + String(pedido.id).padStart(4, "0");
         cartao.appendChild(codigoRetirada);
 
         if (pedido.criado_em) cartao.appendChild(criarLinha("🕒", "Recebido em " + dataLocal(pedido.criado_em)));
