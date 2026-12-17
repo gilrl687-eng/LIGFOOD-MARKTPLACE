@@ -1775,6 +1775,18 @@
         const novosProntos = identificarPedidosQueFicaramProntos(resposta.data || []);
         const mudancasEtapa = identificarMudancasEtapaEntrega(resposta.data || []);
         pedidosAtuais = resposta.data || [];
+        // Um aviso de aceite não pode continuar visível depois que o Master
+        // remove a atribuição: o pedido deixa de aparecer no RPC do entregador.
+        const avisoEtapaAtual = el("aviso-etapa-entrega");
+        if (avisoEtapaAtual && avisoEtapaAtual.dataset.pedidoId) {
+          const avisoAindaAtribuido = pedidosAtuais.some(p =>
+            String(p.id) === String(avisoEtapaAtual.dataset.pedidoId)
+          );
+          if (!avisoAindaAtribuido) {
+            avisoEtapaAtual.classList.remove("visivel");
+            delete avisoEtapaAtual.dataset.pedidoId;
+          }
+        }
         // Se o Master desatribuiu um pedido, o RPC deixa de retorná-lo.
         // Fecha o aviso de pedido pronto e interrompe o som imediatamente.
         if (idsAvisoPedidoProntoEntregador.size) {
@@ -1917,6 +1929,8 @@
       el("titulo-aviso-etapa-entrega").textContent = primeira.titulo;
       el("texto-aviso-etapa-entrega").textContent = "Pedido #" + primeira.id + ": " + primeira.orientacao +
         (mudancas.length > 1 ? " Também houve atualização em mais " + (mudancas.length - 1) + " pedido(s)." : "");
+      // Guarda o pedido associado ao aviso para removê-lo se o Master desatribuir.
+      aviso.dataset.pedidoId = String(primeira.id);
       aviso.classList.add("visivel");
       if (!mudancas.every(item => item.silencioso) && navigator.vibrate) {
         try { navigator.vibrate([120, 70, 120]); } catch (erro) {}
