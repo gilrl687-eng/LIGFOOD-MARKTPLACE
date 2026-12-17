@@ -47,9 +47,9 @@ async function routeUser(){
  if(linkError){showView("authView");msg("authMessage","Não foi possível verificar seu acesso: "+linkError.message,true);return;}
  if(link){
   restaurantId=link.restaurante_id;
-  const {data:shop,error}=await db.from("restaurantes").select("id,nome,endereco,telefone,ativo").eq("id",restaurantId).maybeSingle();
+  const {data:shop,error}=await db.from("restaurantes").select("id,nome,endereco,telefone,ativo,recebendo_pedidos").eq("id",restaurantId).maybeSingle();
   if(error||!shop){showView("authView");msg("authMessage","Não foi possível carregar os dados da loja.",true);return;}
-  $("shopName").textContent=shop.nome;$("shopAddress").textContent=shop.endereco||"";
+  $("shopName").textContent=shop.nome;$("shopAddress").textContent=shop.endereco||"";  $("toggleReceiving").dataset.receiving=String(shop.recebendo_pedidos!==false);renderReceivingStatus(shop.recebendo_pedidos!==false);
   showView("dashboardView");await Promise.all([loadOrders(),loadCategories(),loadProducts()]);subscribeOrders();return;
  }
  const {data:request,error}=await db.from("ligfood_restaurante_solicitacoes_pwa").select("*").eq("user_id",currentUser.id).order("criado_em",{ascending:false}).limit(1).maybeSingle();
@@ -62,6 +62,37 @@ async function routeUser(){
 $("loginForm").addEventListener("submit",async e=>{e.preventDefault();const f=new FormData(e.currentTarget);const b=e.currentTarget.querySelector("button");b.disabled=true;b.textContent="Entrando…";msg("authMessage","Verificando seu acesso…");try{const {data,error}=await db.auth.signInWithPassword({email:f.get("email"),password:f.get("password")});if(error)throw error;currentUser=data.user;await routeUser();}catch(error){console.error("Erro ao entrar no Portal do Parceiro:",error);showView("authView");msg("authMessage","Não foi possível entrar: "+(error.message||"erro inesperado. Confira seu e-mail e sua senha."),true);}finally{b.disabled=false;b.textContent="Entrar no painel";}});
 $("signupForm").addEventListener("submit",async e=>{e.preventDefault();const f=new FormData(e.currentTarget);const password=f.get("password"),confirmPassword=f.get("confirmPassword");if(password!==confirmPassword){msg("authMessage","As senhas não são iguais. Confira os dois campos e tente novamente.",true);f.get("confirmPassword")&&$("signupForm").elements.confirmPassword.focus();return;}const b=e.currentTarget.querySelector("button");b.disabled=true;b.textContent="Criando conta…";try{const {data,error}=await db.auth.signUp({email:f.get("email"),password});if(error)throw error;if(data.session){currentUser=data.user;await routeUser();}else msg("authMessage","Conta criada. Confirme seu e-mail, se solicitado, e depois entre com sua senha.");}catch(error){console.error("Erro ao criar acesso do parceiro:",error);msg("authMessage","Não foi possível criar a conta: "+(error.message||"erro inesperado."),true);}finally{b.disabled=false;b.textContent="Criar minha conta";}});
 $("applicationForm").addEventListener("submit",async e=>{e.preventDefault();const f=new FormData(e.currentTarget);const payload={user_id:currentUser.id,nome_restaurante:f.get("nome_restaurante").trim(),nome_responsavel:f.get("nome_responsavel").trim(),email:currentUser.email,telefone:f.get("telefone").trim(),categoria:f.get("categoria"),descricao:f.get("descricao").trim(),endereco:f.get("endereco").trim(),cidade:f.get("cidade").trim(),uf:f.get("uf").trim().toUpperCase(),cep:f.get("cep").trim(),status:"pendente"};const b=e.currentTarget.querySelector("button");b.disabled=true;b.textContent="Enviando…";const {error}=await db.from("ligfood_restaurante_solicitacoes_pwa").insert(payload);b.disabled=false;b.textContent="Enviar para análise";if(error){msg("applicationMessage",error.message,true);return;}await routeUser();});
+function renderReceivingStatus(receiving){
+ const status=$("receivingStatus"),button=$("toggleReceiving");
+ if(!status||!button)return;
+ const active=receiving!==false;
+ status.textContent=active?"RECEBIMENTO ATIVO":"PEDIDOS TEMPORARIAMENTE PAUSADOS";
+ status.classList.toggle("receiving-paused",!active);
+ button.textContent=active?"PAUSAR PEDIDOS":"RETOMAR PEDIDOS";
+ button.classList.toggle("btn-primary",!active);
+ button.classList.toggle("btn-light",active);
+ button.disabled=false;
+}
+async function toggleReceiving(){
+ const button=$("toggleReceiving");
+ const next=button.dataset.receiving!=="false";
+ const confirmText=next
+  ?"Deseja retomar o recebimento de novos pedidos?"
+  :"Deseja pausar temporariamente os novos pedidos? Os pedidos já recebidos continuarão normalmente.";
+ if(!confirm(confirmText))return;
+ button.disabled=true;
+ button.textContent=next?"Retomando…":"Pausando…";
+ const {data,error}=await db.rpc("ligfood_definir_recebimento_pedidos",{p_recebendo:next});
+ if(error){
+  alert("Não foi possível alterar o recebimento: "+(error.message||"erro inesperado"));
+  button.disabled=false;
+  button.textContent=next?"RETOMAR PEDIDOS":"PAUSAR PEDIDOS";
+  return;
+ }
+ button.dataset.receiving=String(data!==false);
+ renderReceivingStatus(data!==false);
+}
+$("toggleReceiving").addEventListener("click",toggleReceiving);
 async function loadOrders(){
  const {data,error}=await db.from("pedidos").select("id,nome_cliente,endereco_entrega,itens,subtotal,taxa_entrega,desconto,total,forma_pagamento,observacoes,status,status_aceite_entregador,etapa_entrega,resposta_entregador_em,criado_em").eq("restaurante_id",restaurantId).order("criado_em",{ascending:false}).limit(30);
  if(error){$("ordersList").innerHTML='<p class="muted">Não foi possível carregar pedidos.</p>';return;}
