@@ -50,7 +50,7 @@ async function routeUser(){
   const {data:shop,error}=await db.from("restaurantes").select("id,nome,endereco,telefone,ativo,recebendo_pedidos").eq("id",restaurantId).maybeSingle();
   if(error||!shop){showView("authView");msg("authMessage","Não foi possível carregar os dados da loja.",true);return;}
   $("shopName").textContent=shop.nome;$("shopAddress").textContent=shop.endereco||"";  $("toggleReceiving").dataset.receiving=String(shop.recebendo_pedidos!==false);renderReceivingStatus(shop.recebendo_pedidos!==false);
-  showView("dashboardView");await Promise.all([loadOrders(),loadHistory(),loadPerformance(),loadCategories(),loadProducts()]);subscribeOrders();return;
+  showView("dashboardView");await Promise.all([loadOrders(),loadHistory(),loadPerformance(),loadCategories(),loadProducts(),loadReviews()]);subscribeOrders();return;
  }
  const {data:request,error}=await db.from("ligfood_restaurante_solicitacoes_pwa").select("*").eq("user_id",currentUser.id).order("criado_em",{ascending:false}).limit(1).maybeSingle();
  if(error){showView("authView");msg("authMessage","Acesso não localizado. Tente novamente. "+error.message,true);return;}
@@ -155,6 +155,71 @@ async function loadPerformance(){
  ];
  root.innerHTML=cards.map((card,index)=>'<article class="performance-card'+(index===3?' performance-revenue':'')+'"><span>'+card[0]+'</span><strong>'+card[1]+'</strong><small>'+card[2]+'</small></article>').join("");
 }
+let reviewsCache=[];
+async function loadReviews(){
+ const summary=$("reviewsSummary"),distribution=$("reviewsDistribution"),list=$("reviewsList"),message=$("reviewsMessage");
+ if(!restaurantId||!summary||!distribution||!list)return;
+ summary.innerHTML='<p class="muted">Consultando avaliações…</p>';
+ distribution.innerHTML="";
+ list.innerHTML='<p class="muted">Carregando comentários…</p>';
+ if(message)message.textContent="";
+ let rows=[],offset=0;
+ while(true){
+  const {data,error}=await db.from("avaliacoes_restaurante")
+   .select("id,pedido_id,nota,comentario,nome_cliente,criado_em,resposta_restaurante,respondida_em")
+   .eq("restaurante_id",restaurantId)
+   .order("criado_em",{ascending:false})
+   .range(offset,offset+499);
+  if(error){
+   summary.innerHTML='<p class="muted">Não foi possível carregar as avaliações. Tente atualizar.</p>';
+   list.innerHTML="";
+   console.error("Erro ao carregar avaliações:",error);
+   return;
+  }
+  const batch=data||[];
+  rows=rows.concat(batch);
+  if(batch.length<500)break;
+  offset+=500;
+ }
+ reviewsCache=rows;
+ const count=rows.length;
+ const average=count?rows.reduce((sum,item)=>sum+Number(item.nota||0),0)/count:0;
+ summary.innerHTML='<div class="reviews-average"><strong>'+(count?average.toFixed(1).replace(".",","):"—")+'</strong><span class="reviews-stars" aria-label="'+(count?average.toFixed(1)+" de 5 estrelas":"Sem avaliações")+'">'+(count?"★".repeat(Math.round(average))+"☆".repeat(5-Math.round(average)):"☆☆☆☆☆")+'</span><small>Média geral</small></div><div class="reviews-total"><strong>'+count+'</strong><span>'+(count===1?"avaliação recebida":"avaliações recebidas")+'</span></div>';
+ distribution.innerHTML=[5,4,3,2,1].map(star=>{
+  const total=rows.filter(item=>Number(item.nota)===star).length;
+  const percent=count?Math.round(total/count*100):0;
+  return '<div class="review-bar-row"><span>'+star+' ★</span><div class="review-bar"><i style="width:'+percent+'%"></i></div><small>'+total+'</small></div>';
+ }).join("");
+ list.innerHTML=count?rows.map(item=>{
+  const date=item.criado_em?new Date(item.criado_em).toLocaleDateString("pt-BR"):"Data não informada";
+  const reply=item.resposta_restaurante||"";
+  return '<article class="review-card" data-review-card="'+esc(item.id)+'"><div class="review-card-head"><div><strong>'+esc(item.nome_cliente||"Cliente")+'</strong><small>Pedido #'+esc(item.pedido_id)+' · '+esc(date)+'</small></div><span class="review-rating" aria-label="'+esc(item.nota)+' de 5 estrelas">'+"★".repeat(Number(item.nota))+"☆".repeat(5-Number(item.nota))+'</span></div>'+(item.comentario?'<p class="review-comment">'+esc(item.comentario)+'</p>':'<p class="review-no-comment">Cliente não deixou comentário.</p>')+'<form class="review-reply-form" data-review-reply="'+esc(item.id)+'"><label>Resposta da loja<textarea name="resposta" rows="3" maxlength="1000" placeholder="Escreva uma resposta respeitosa ao cliente…">'+esc(reply)+'</textarea></label><div class="review-reply-footer"><small>'+(item.respondida_em?'Respondida em '+new Date(item.respondida_em).toLocaleDateString("pt-BR"):'Ainda sem resposta')+'</small><button class="btn btn-primary" type="submit">'+(reply?'Atualizar resposta':'Enviar resposta')+'</button></div></form></article>';
+ }).join(""):'<div class="reviews-empty"><strong>Você ainda não recebeu avaliações.</strong><p class="muted">Quando um cliente avaliar um pedido entregue, a avaliação aparecerá aqui.</p></div>';
+}
+$("refreshReviews")?.addEventListener("click",loadReviews);
+$("reviewsList")?.addEventListener("submit",async event=>{
+ const form=event.target.closest("[data-review-reply]");
+ if(!form)return;
+ event.preventDefault();
+ const id=form.dataset.reviewReply;
+ const field=form.elements.resposta;
+ const response=String(field.value||"").trim();
+ const button=form.querySelector('button[type="submit"]');
+ if(!response){msg("reviewsMessage","Escreva uma resposta antes de salvar.",true);field.focus();return;}
+ if(response.length>1000){msg("reviewsMessage","A resposta deve ter no máximo 1.000 caracteres.",true);return;}
+ button.disabled=true;button.textContent="Salvando…";
+ const {data,error}=await db.from("avaliacoes_restaurante")
+  .update({resposta_restaurante:response,respondida_em:new Date().toISOString()})
+  .eq("id",id).eq("restaurante_id",restaurantId)
+  .select("id").maybeSingle();
+ button.disabled=false;button.textContent="Salvar resposta";
+ if(error||!data){
+  msg("reviewsMessage","Não foi possível salvar a resposta. "+(error?.message||"Verifique o acesso da loja."),true);
+  return;
+ }
+ msg("reviewsMessage","Resposta salva com sucesso.");
+ await loadReviews();
+});
 async function loadHistory(){
  const request=++historyRequest;
  const summary=$("historySummary"),list=$("historyList"),period=$("historyPeriod").value,search=String($("historySearch").value||"").trim();
