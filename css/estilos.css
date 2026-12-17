@@ -3814,6 +3814,12 @@ body:not(.master-aberto) .rodape {
    FIM
    ========================================================= */
 
+/* Durante a restauração, mantém a vitrine invisível até o cardápio estar pronto.
+   A visibilidade é liberada pelo aplicativo assim que o restaurante é reaberto. */
+html.ligfood-restaurando-cardapio #inicio {
+  visibility: hidden !important;
+}
+
 /* =========================================================
    BLOCO 31 — MODO CARDÁPIO EXCLUSIVO DO CLIENTE
    INÍCIO
