@@ -3072,22 +3072,7 @@
         painelInferior.append(tituloConfirmacao, perguntaConfirmacao, botaoVoltarConfirmacao, botaoSimCheguei);
       };
       // Após confirmar a retirada, conserva o mesmo mapa e mostra o destino final.
-      overlay._ligfoodMostrarRotaCliente = async function() {
-        // Recupera o nome autorizado diretamente da listagem do entregador após a saída.
-        // Essa listagem libera nome/endereço apenas quando o pedido está em rota.
-        try {
-          const dadosAtuais = await bancoEntregador.rpc("ligfood_listar_pedidos_entregador");
-          if (dadosAtuais.error) throw dadosAtuais.error;
-          const pedidoEmRota = (dadosAtuais.data || []).find(function(item) {
-            return String(item.id) === String(pedido.id);
-          });
-          if (pedidoEmRota && pedidoEmRota.nome_cliente) {
-            dadosOferta.nomeCliente = pedidoEmRota.nome_cliente;
-            dadosOferta.enderecoCliente = pedidoEmRota.endereco_entrega || dadosOferta.enderecoCliente || "";
-          }
-        } catch (erroNomeCliente) {
-          console.warn("Não foi possível atualizar o nome do cliente na rota:", erroNomeCliente);
-        }
+      overlay._ligfoodMostrarRotaCliente = function() {
         mapaTela.style.setProperty("bottom", "0px", "important");
         painelInferior.replaceChildren();
         const tituloDestinoCliente = document.createElement("div");
@@ -3230,25 +3215,22 @@
           );
           if (!confirmouRetirada) return;
           confirmarSaidaEntrega(pedido.id, botaoRetirada, null, null, async function() {
-            // Após a confirmação da saída, consulta a listagem autorizada que libera
-            // nome e endereço somente para pedidos em rota.
-            const consultaPedidos = await bancoEntregador.rpc("ligfood_listar_pedidos_entregador");
-            if (consultaPedidos.error) throw consultaPedidos.error;
-            const pedidoEmRota = (consultaPedidos.data || []).find(function(item) {
-              return String(item.id) === String(pedido.id);
+            // Busca o nome por uma RPC dedicada, liberada somente após a saída
+            // e vinculada ao entregador autenticado que recebeu este pedido.
+            const consultaNome = await bancoEntregador.rpc("ligfood_obter_nome_cliente_entrega", {
+              p_pedido_id: pedido.id
             });
+            if (consultaNome.error) throw consultaNome.error;
+            const nomeConfirmado = String(consultaNome.data || "").trim();
+            if (!nomeConfirmado) {
+              throw new Error("A saída foi registrada, mas o nome do cliente não foi retornado pelo banco. O pedido continua em sua rota; tente atualizar a tela.");
+            }
+            dadosOferta.nomeCliente = nomeConfirmado;
             const consultaCliente = await bancoEntregador.rpc("ligfood_dados_rota_oferta_entregador", {
               p_pedido_id: pedido.id
             });
             if (consultaCliente.error) throw consultaCliente.error;
-            const nomeConfirmado = (pedidoEmRota && pedidoEmRota.nome_cliente) ||
-              (consultaCliente.data && consultaCliente.data.nome_cliente) || "";
-            if (!nomeConfirmado) {
-              throw new Error("A saída foi registrada, mas não foi possível carregar o nome do cliente. Atualize a tela para recuperar os dados da entrega.");
-            }
-            dadosOferta.nomeCliente = nomeConfirmado;
-            dadosOferta.enderecoCliente = (pedidoEmRota && pedidoEmRota.endereco_entrega) ||
-              (consultaCliente.data && consultaCliente.data.endereco_cliente) ||
+            dadosOferta.enderecoCliente = (consultaCliente.data && consultaCliente.data.endereco_cliente) ||
               dadosOferta.enderecoCliente || "";
             overlay._ligfoodMostrarRotaCliente();
           });
