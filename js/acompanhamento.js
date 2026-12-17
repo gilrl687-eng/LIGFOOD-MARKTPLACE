@@ -514,6 +514,10 @@
   }
 
   async function carregarPedidos() {
+    // Não reconstruir a lista enquanto o cliente estiver interagindo com a avaliação.
+    // Isso evita que a atualização automática a cada 15 segundos apague o comentário ou mova a página.
+    if (document.activeElement?.closest?.(".avaliacao-pedido")) return;
+
     const sessao = await iniciarBanco().auth.getSession();
     const usuario = sessao.data?.session?.user;
     if (!usuario) {
