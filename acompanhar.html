@@ -46,9 +46,17 @@
     .linha-detalhe{margin:8px 0;color:#46534a;font-size:14px}
     .futuro{border:1px solid #d9e9dc;background:#fff}
     #painel-mapa-entregador[hidden]{display:none!important}
-    #mapa-entregador-cliente{height:390px;width:100%;border-radius:12px;overflow:hidden;background:#eaf1e9}
+    #mapa-entregador-cliente{height:430px;width:100%;border-radius:12px;overflow:hidden;background:#eaf1e9}
     #centralizar-mapa-entregador{width:100%;min-height:44px;margin-top:10px;padding:10px 14px;border:1px solid #168a45;border-radius:10px;background:#edf8f0;color:#126b36;font-weight:800;font-size:14px;cursor:pointer}
     #status-mapa-entregador{font-size:13px;color:#365c40;margin:10px 0 0;line-height:1.5}
+    #lista-entregadores-mapa{display:grid;gap:9px;margin:12px 0}
+    .entregador-mapa-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border:1px solid #dce9df;border-radius:10px;background:#f8fcf9}
+    .entregador-mapa-item strong{display:block;color:#176b39;font-size:14px}
+    .entregador-mapa-item small{display:block;color:#647067;margin-top:3px;font-size:12px}
+    .entregador-mapa-item button{margin:0;padding:9px 11px;font-size:12px;white-space:nowrap}
+    .ligfood-marcador-entregador{background:transparent;border:0}
+    .ligfood-marcador-entregador span{display:block;padding:6px 9px;border:2px solid #fff;border-radius:18px;background:#168a45;color:#fff;font-size:12px;font-weight:900;white-space:nowrap;box-shadow:0 2px 9px #0005;text-align:center}
+    .ligfood-marcador-entregador i{display:block;width:13px;height:13px;margin:-2px auto 0;transform:rotate(45deg);background:#168a45;border-right:2px solid #fff;border-bottom:2px solid #fff}
     [hidden]{display:none!important}
   </style>
 </head>
@@ -86,10 +94,11 @@
     </section>
 
     <section class="painel futuro" id="painel-mapa-entregador" hidden>
-      <h2>🛵 Acompanhe seu entregador</h2>
-      <p>Veja a posição mais recente do entregador no mapa enquanto ele estiver a caminho. A navegação dele continua pelo Google Maps.</p>
-      <div id="mapa-entregador-cliente" role="region" aria-label="Mapa com a localização do entregador"></div>
-      <button id="centralizar-mapa-entregador" type="button">🎯 CENTRALIZAR NO ENTREGADOR</button>
+      <h2>🛵 Mapa geral das suas entregas</h2>
+      <p>Veja no mesmo mapa todos os entregadores que já saíram para entregar seus pedidos. O nome aparece no marcador para facilitar o reconhecimento.</p>
+      <div id="lista-entregadores-mapa" aria-live="polite"></div>
+      <div id="mapa-entregador-cliente" role="region" aria-label="Mapa geral com a localização dos entregadores"></div>
+      <button id="centralizar-mapa-entregador" type="button">🎯 VER TODOS OS ENTREGADORES</button>
       <p id="status-mapa-entregador" aria-live="polite">Aguardando localização...</p>
       <p class="pequeno">A posição depende do GPS e da conexão do celular do entregador. Se ele abrir outro aplicativo, o envio pode ficar temporariamente limitado pelo aparelho.</p>
     </section>
@@ -105,6 +114,6 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="js/acompanhamento.js?v=14"></script>
+  <script src="js/acompanhamento.js?v=15"></script>
 </body>
 </html>
