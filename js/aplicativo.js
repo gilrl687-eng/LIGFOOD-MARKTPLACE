@@ -2281,7 +2281,7 @@ async function carregarRestaurantes() {
       const resumoAvaliacoes = criarElementoLigfood(
         "p", "avaliacao-restaurante",
         quantidadeAvaliacoes
-          ? "★ " + mediaAvaliacoes.toFixed(1).replace(".", ",") + " · " + quantidadeAvaliacoes + (quantidadeAvaliacoes === 1 ? " avaliação" : " avaliações")
+          ? "★ " + mediaAvaliacoes.toFixed(1).replace(".", ",") + " · (" + quantidadeAvaliacoes + ") Ver Avaliação"
           : "☆☆☆☆☆ · Ainda sem avaliações"
       );
       resumoAvaliacoes.setAttribute("aria-label", quantidadeAvaliacoes
