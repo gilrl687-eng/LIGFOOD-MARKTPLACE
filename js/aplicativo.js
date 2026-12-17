@@ -2291,6 +2291,7 @@ async function carregarRestaurantes() {
 
       const botaoAvaliacoesCartao = criarElementoLigfood("button", "botao-principal botao-ver-avaliacoes-cartao", "VER AVALIAÇÕES");
       botaoAvaliacoesCartao.type = "button";
+      botaoAvaliacoesCartao.style.cssText = "display:block!important;visibility:visible!important;opacity:1!important;width:100%;min-height:48px;margin:10px 0 14px;padding:13px 16px;background:#168a45;color:#fff;border:0;border-radius:12px;font-size:14px;font-weight:800;letter-spacing:.3px;cursor:pointer;position:relative;z-index:2;";
       botaoAvaliacoesCartao.addEventListener("click", () => {
         window.location.href = "avaliacoes.html?restaurante=" + encodeURIComponent(restaurante.id);
       });
