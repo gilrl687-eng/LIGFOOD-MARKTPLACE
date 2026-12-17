@@ -4196,6 +4196,29 @@
       });
     }
 
+    // Exibe no próprio mapa a informação silenciosa quando a oferta já estava pronta.
+    function mostrarAvisoPedidoJaProntoNoMapa(overlay, pedidoId) {
+      if (!overlay) return;
+      const avisoAnterior = overlay.querySelector(".aviso-pedido-ja-pronto-mapa");
+      if (avisoAnterior) avisoAnterior.remove();
+      const aviso = document.createElement("div");
+      aviso.className = "aviso-pedido-ja-pronto-mapa";
+      aviso.style.cssText = "position:absolute!important;top:max(66px,calc(env(safe-area-inset-top) + 58px))!important;left:12px!important;right:12px!important;z-index:10001!important;max-width:520px!important;margin:0 auto!important;padding:14px 16px!important;border:2px solid #168a45!important;border-radius:14px!important;background:#eff9f1!important;color:#174d2b!important;box-shadow:0 6px 22px #0003!important;box-sizing:border-box!important;text-align:left!important;";
+      const titulo = document.createElement("strong");
+      titulo.textContent = "✅ PEDIDO JÁ ESTÁ PRONTO!";
+      titulo.style.cssText = "display:block!important;font-size:15px!important;font-weight:950!important;margin:0 0 5px!important;";
+      const texto = document.createElement("div");
+      texto.textContent = "Pedido #" + pedidoId + ": já está pronto para coleta no restaurante. Pode seguir com a retirada.";
+      texto.style.cssText = "font-size:13px!important;line-height:1.4!important;";
+      const fechar = document.createElement("button");
+      fechar.type = "button";
+      fechar.textContent = "ENTENDI";
+      fechar.style.cssText = "display:block!important;margin:10px 0 0 auto!important;padding:8px 14px!important;border:0!important;border-radius:9px!important;background:#d9efdf!important;color:#174d2b!important;font-size:12px!important;font-weight:900!important;";
+      fechar.addEventListener("click", function() { aviso.remove(); });
+      aviso.append(titulo, texto, fechar);
+      overlay.appendChild(aviso);
+    }
+
     // Fecha a tela exclusiva do mapa depois que o banco confirmar a decisão.
     function fecharOfertaMapaEntregador() {
       document.querySelectorAll(".oferta-mapa-overlay").forEach(function(overlay) {
@@ -4272,6 +4295,10 @@
           // pois a reconstrução do painel pode tirar o entregador do mapa.
           rotaOfertaEmConsulta = true;
           const mapaAtivo = document.querySelector(".oferta-mapa-overlay");
+          const pedidoAceito = (pedidosAtuais || []).find(p => String(p.id) === String(pedidoId));
+          if (pedidoAceito && String(pedidoAceito.status || "").toLowerCase() === "ready") {
+            mostrarAvisoPedidoJaProntoNoMapa(mapaAtivo, pedidoId);
+          }
           if (mapaAtivo && typeof mapaAtivo._ligfoodMostrarEtapaRestaurante === "function") {
             mapaAtivo._ligfoodMostrarEtapaRestaurante();
           } else {
