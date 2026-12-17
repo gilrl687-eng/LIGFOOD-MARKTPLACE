@@ -106,3 +106,30 @@ button.btn.product-availability-disable{background-color:#fde8e7!important;color
 .performance-card small{font-size:10px;line-height:1.4;color:var(--muted)}
 .performance-revenue{background:#eef7ef;border-color:#cfe5d2}
 @media(max-width:600px){.performance-panel{padding:14px}.performance-head{align-items:stretch;flex-direction:column}.performance-head>label{width:100%}.performance-custom-dates{grid-template-columns:1fr}.performance-stats{grid-template-columns:1fr 1fr}.performance-card{padding:11px}.performance-card strong{font-size:20px}}
+
+/* Avaliações dos clientes no Portal do Parceiro */
+.partner-reviews{margin:18px 0}
+.reviews-summary{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:14px 0;padding:15px;border:1px solid var(--line);border-radius:14px;background:#f8fbf9}
+.reviews-average,.reviews-total{display:grid;gap:3px}
+.reviews-average strong{font-size:32px;line-height:1;color:var(--green)}
+.reviews-average small,.reviews-total span{font-size:11px;color:var(--muted)}
+.reviews-total strong{font-size:25px;color:var(--green)}
+.reviews-stars,.review-rating{color:#e69a18;letter-spacing:2px;font-size:16px;white-space:nowrap}
+.reviews-distribution{display:grid;gap:7px;max-width:440px;margin:14px 0 20px}
+.review-bar-row{display:grid;grid-template-columns:42px minmax(0,1fr) 28px;align-items:center;gap:9px;font-size:12px;color:var(--muted)}
+.review-bar{height:9px;border-radius:20px;background:#edf1ed;overflow:hidden}
+.review-bar i{display:block;height:100%;border-radius:20px;background:#e6a12b}
+.review-bar-row small{text-align:right}
+.reviews-list{display:grid;gap:12px}
+.review-card{border:1px solid var(--line);border-radius:14px;padding:15px;background:#fff}
+.review-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.review-card-head strong,.review-card-head small{display:block}
+.review-card-head strong{font-size:14px}
+.review-card-head small,.review-reply-footer small{margin-top:4px;color:var(--muted);font-size:11px}
+.review-comment,.review-no-comment{margin:12px 0;font-size:13px;line-height:1.6;overflow-wrap:anywhere}
+.review-no-comment{color:var(--muted);font-style:italic}
+.review-reply-form{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.review-reply-form label{margin:6px 0}
+.review-reply-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.reviews-empty{padding:20px;border:1px dashed #cbd9ce;border-radius:13px;text-align:center}
+@media(max-width:520px){.reviews-summary{align-items:flex-start}.review-card{padding:12px}.review-card-head{flex-direction:column}.review-reply-footer{align-items:stretch;flex-direction:column}.review-reply-footer .btn{width:100%}}
