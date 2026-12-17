@@ -67,20 +67,25 @@ async function loadOrders(){
  if(error){$("ordersList").innerHTML='<p class="muted">Não foi possível carregar pedidos.</p>';return;}
  const orders=data||[];$("statOrders").textContent=orders.length;$("statOpen").textContent=orders.filter(o=>!["delivered","cancelled","cancelled_by_restaurant"].includes(o.status)).length;
  $("ordersList").innerHTML=orders.length?orders.map(o=>{
-  const items=Array.isArray(o.itens)?o.itens.map(i=>{
+  const itensPedido=Array.isArray(o.itens)?o.itens:[];
+  const items=itensPedido.length?itensPedido.map(i=>{
    const quantidade=Number(i.quantidade||i.quantity||1),opcoes=Array.isArray(i.opcoes)?i.opcoes:[];
    const precoBase=Number(i.preco||0),totalOpcoes=opcoes.reduce((soma,opcao)=>soma+Number(opcao.preco||0),0);
    const precoUnitario=precoBase+totalOpcoes;
-   return '<div class="order-product-details"><strong>'+esc(i.nome||i.name||"Item")+' × '+esc(quantidade)+'</strong><div>Produto: '+money(precoBase)+'</div>'+
+   const repasseCompleto=i.preco_repasse!==undefined&&i.preco_repasse!==null&&opcoes.every(opcao=>opcao.preco_repasse!==undefined&&opcao.preco_repasse!==null);
+   const repasseUnitario=repasseCompleto?Number(i.preco_repasse)+opcoes.reduce((soma,opcao)=>soma+Number(opcao.preco_repasse||0),0):null;
+   return '<div class="order-product-details"><strong>'+esc(i.nome||i.name||"Item")+' × '+esc(quantidade)+'</strong><div>Valor cobrado do cliente (unitário): '+money(precoUnitario)+'</div>'+
     opcoes.map(opcao=>'<div>'+esc(opcao.grupo||"Complemento")+': '+esc(opcao.nome||"Opção")+' — '+money(opcao.preco)+'</div>').join("")+
-    '<strong>Unitário personalizado: '+money(precoUnitario)+' · Total: '+money(precoUnitario*quantidade)+'</strong></div>';
+    (repasseCompleto?'<strong>Repasse da loja (unitário): '+money(repasseUnitario)+' · Total: '+money(repasseUnitario*quantidade)+'</strong>':'<strong>Repasse não registrado neste pedido antigo.</strong>')+'</div>';
   }).join(""):"Itens do pedido";
+  const repasseDisponivel=itensPedido.length>0&&itensPedido.every(i=>i.preco_repasse!==undefined&&i.preco_repasse!==null&&(Array.isArray(i.opcoes)?i.opcoes:[]).every(opcao=>opcao.preco_repasse!==undefined&&opcao.preco_repasse!==null));
+  const totalRepasse=repasseDisponivel?itensPedido.reduce((soma,i)=>soma+(Number(i.preco_repasse)+((Array.isArray(i.opcoes)?i.opcoes:[]).reduce((subtotal,opcao)=>subtotal+Number(opcao.preco_repasse||0),0)))*Number(i.quantidade||i.quantity||1),0):null;
   const next=({pending:"received",received:"preparing",preparing:"ready"})[o.status];
   const labels={received:"Aceitar pedido",preparing:"Iniciar preparo",ready:"Marcar pronto"};
   const action=next?'<button class="btn btn-primary order-action" data-order="'+esc(o.id)+'" data-status="'+next+'">'+labels[next]+'</button>':"";
   const cancel=!["delivered","cancelled","cancelled_by_restaurant","out_for_delivery"].includes(o.status)?'<button class="btn btn-light order-cancel" data-order="'+esc(o.id)+'">Cancelar</button>':"";
   const subtotal=Number(o.subtotal)||0,taxa=Number(o.taxa_entrega)||0,desconto=Number(o.desconto)||0,total=Number(o.total)||0;
-  const financeiro='<section class="order-financial" style="margin:12px 0;padding:12px;border:1px solid #e3eae5;border-radius:12px;background:#f8fbf9"><strong style="display:block;margin-bottom:8px">Resumo financeiro</strong><div style="display:flex;justify-content:space-between;gap:12px"><span>Produtos (preço do aplicativo)</span><strong>'+money(subtotal)+'</strong></div><div style="display:flex;justify-content:space-between;gap:12px;margin-top:5px"><span>Entrega (paga pelo cliente)</span><strong>'+money(taxa)+'</strong></div>'+(desconto>0?'<div style="display:flex;justify-content:space-between;gap:12px;margin-top:5px"><span>Desconto</span><strong>− '+money(desconto)+'</strong></div>':'')+'<div style="display:flex;justify-content:space-between;gap:12px;margin-top:9px;padding-top:9px;border-top:1px solid #d8e2db;font-size:16px"><strong>Total pago pelo cliente</strong><strong>'+money(total)+'</strong></div></section>';
+  const financeiro='<section class="order-financial" style="margin:12px 0;padding:12px;border:1px solid #e3eae5;border-radius:12px;background:#f8fbf9"><strong style="display:block;margin-bottom:8px">Resumo financeiro</strong><div style="display:flex;justify-content:space-between;gap:12px"><span>Repasse dos produtos à loja</span><strong>'+(repasseDisponivel?money(totalRepasse):'Não disponível neste pedido antigo')+'</strong></div><div style="display:flex;justify-content:space-between;gap:12px;margin-top:5px"><span>Entrega (paga pelo cliente)</span><strong>'+money(taxa)+'</strong></div>'+(desconto>0?'<div style="display:flex;justify-content:space-between;gap:12px;margin-top:5px"><span>Desconto</span><strong>− '+money(desconto)+'</strong></div>':'')+'<div style="display:flex;justify-content:space-between;gap:12px;margin-top:9px;padding-top:9px;border-top:1px solid #d8e2db;font-size:16px"><strong>Total pago pelo cliente</strong><strong>'+money(total)+'</strong></div></section>';
   const pagamento=o.forma_pagamento?'<p><strong>Pagamento:</strong> '+esc(o.forma_pagamento)+'</p>':'';
   const observacoes=o.observacoes?'<p><strong>Observações:</strong> '+esc(o.observacoes)+'</p>':'';
   return '<article class="order-item"><div class="order-top"><span>Pedido #'+esc(o.id)+' · '+esc(o.nome_cliente)+'</span><span class="order-status">'+esc(statusLabel(o.status))+'</span></div><p>'+items+'</p><p>'+esc(o.endereco_entrega||"Endereço não informado")+'</p>'+pagamento+observacoes+financeiro+'<div class="order-top"><small>'+new Date(o.criado_em).toLocaleString("pt-BR")+'</small></div><div class="order-actions">'+action+cancel+'</div></article>';
