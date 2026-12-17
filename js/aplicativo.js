@@ -420,6 +420,15 @@ function mostrarCarrinhoLigfood() {
   const painel = document.getElementById("carrinhoLigfood");
   if (!painel) return;
 
+  // QUALQUER CAMINHO QUE EXIBA O CARRINHO DEVE PRESERVAR ESSA TELA
+  // CASO O CLIENTE ATUALIZE A PÁGINA.
+  window.carrinhoAbertoLigfood = true;
+  try {
+    localStorage.setItem("ligfood-carrinho-aberto-v1", "1");
+  } catch (erro) {
+    console.warn("LIGFOOD: não foi possível salvar a tela atual do carrinho.", erro);
+  }
+
   // PRESERVAR DADOS DIGITADOS PELO CLIENTE
   const idsCampos = [
     "clienteNome",
