@@ -4154,7 +4154,7 @@ function prepararMenuMasterLigfood() {
       pedidos.forEach(pedido => {
         const cartao = criarElementoLigfood("article", "");
         cartao.style.cssText = "padding:14px;border:1px solid #dce8df;border-radius:12px;background:#fff;display:grid;gap:9px;";
-        const titulo = criarElementoLigfood("strong", "", "Pedido #" + pedido.id + " — " + (pedido.nome_cliente || "Cliente"));
+        const titulo = criarElementoLigfood("strong", "", "Pedido #" + String(pedido.id).padStart(4, "0") + " — " + (pedido.nome_cliente || "Cliente"));
         titulo.style.cssText = "color:#176b39;font-size:15px;";
         const dados = criarElementoLigfood("p", "", "Restaurante: " + (nomesRestaurantes.get(String(pedido.restaurante_id)) || "Não identificado") + " | Entregador: " + (nomesEntregadores.get(String(pedido.entregador_id)) || "Não identificado"));
         dados.style.cssText = "margin:0;color:#52645a;font-size:13px;line-height:1.5;";
@@ -4499,10 +4499,10 @@ function prepararMenuMasterLigfood() {
         if (pedido) {
           const etapa = String(pedido.etapa_entrega || "");
           if (pedido.status === "out_for_delivery" && etapa === "chegou_cliente") {
-            return { codigo: "entrega", titulo: "CHEGOU AO CLIENTE", detalhe: "Pedido #" + pedido.id, cor: "#2563eb", pedido };
+            return { codigo: "entrega", titulo: "CHEGOU AO CLIENTE", detalhe: "Pedido #" + String(pedido.id).padStart(4, "0"), cor: "#2563eb", pedido };
           }
           if (pedido.status === "out_for_delivery") {
-            return { codigo: "entrega", titulo: "EM ROTA DE ENTREGA", detalhe: "Pedido #" + pedido.id, cor: "#2563eb", pedido };
+            return { codigo: "entrega", titulo: "EM ROTA DE ENTREGA", detalhe: "Pedido #" + String(pedido.id).padStart(4, "0"), cor: "#2563eb", pedido };
           }
           if (pedido.status_aceite_entregador === "accepted") {
             const etapaTexto = etapa === "chegou_restaurante" ? "No restaurante" : "Entrega aceita";
@@ -4553,7 +4553,7 @@ function prepararMenuMasterLigfood() {
             infoPedido.appendChild(criarElementoLigfood("strong", "", "🏪 " + restauranteNome));
             if (pedido.nome_cliente) infoPedido.appendChild(criarElementoLigfood("span", "", "👤 Cliente: " + pedido.nome_cliente));
             if (pedido.endereco_entrega) infoPedido.appendChild(criarElementoLigfood("span", "", "📍 Entrega: " + pedido.endereco_entrega));
-            if (pedido.codigo_retirada) infoPedido.appendChild(criarElementoLigfood("span", "", "🔐 Código de retirada: " + pedido.codigo_retirada));
+            if (pedido.codigo_retirada) infoPedido.appendChild(criarElementoLigfood("span", "", "Número do pedido: #" + String(pedido.id).padStart(4, "0")));
             if (pedido.status_aceite_entregador !== "accepted" && pedido.status !== "out_for_delivery") {
               infoPedido.appendChild(criarElementoLigfood("span", "", "⏳ Aguardando o entregador aceitar o chamado."));
             } else if (pedido.etapa_entrega === "chegou_restaurante") {
@@ -5607,14 +5607,14 @@ async function carregarPedidosAdminLigfood(forcar = false) {
         cartao.appendChild(criarElementoLigfood(
           "h4",
           "",
-          "Pedido #" + pedido.id
+          "Pedido #" + String(pedido.id).padStart(4, "0")
         ));
 
         // Código de retirada compartilhado com o entregador.
         const codigoRetiradaMaster = criarElementoLigfood(
           "p",
           "codigo-retirada-master",
-          "🔐 Código de retirada: " + (pedido.codigo_retirada || "Aguardando geração")
+          "Número do pedido: #" + String(pedido.id).padStart(4, "0")
         );
         codigoRetiradaMaster.style.cssText = "margin:8px 0;padding:10px 12px;border-radius:10px;background:#eaf6ed;color:#176b36;font-weight:900;letter-spacing:1px;";
         cartao.appendChild(codigoRetiradaMaster);
