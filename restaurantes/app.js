@@ -75,7 +75,7 @@ function renderReceivingStatus(receiving){
 }
 async function toggleReceiving(){
  const button=$("toggleReceiving");
- const next=button.dataset.receiving!=="false";
+ const next=button.dataset.receiving==="false";
  const confirmText=next
   ?"Deseja retomar o recebimento de novos pedidos?"
   :"Deseja pausar temporariamente os novos pedidos? Os pedidos já recebidos continuarão normalmente.";
