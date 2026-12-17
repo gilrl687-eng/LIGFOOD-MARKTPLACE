@@ -7542,3 +7542,29 @@ body:not(.master-aberto) #listaRestaurantes .cartao-restaurante > .cartao-conteu
   .menu-principal { flex: 0 0 auto; gap: 4px; }
   .menu-principal a { padding: 7px 8px; font-size: 12px; }
 }
+
+
+/* Identidade tipográfica LIGFOOD */
+body:not(.master-aberto) .logo-ligfood {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0;
+  font-family: "Trebuchet MS", Arial, sans-serif;
+  font-size: 30px;
+  font-weight: 900;
+  letter-spacing: -1.2px;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+}
+body:not(.master-aberto) .logo-ligfood .logo-lig {
+  color: #ffffff !important;
+}
+body:not(.master-aberto) .logo-ligfood .logo-food {
+  color: #ff9f1c !important;
+}
+@media (max-width: 600px) {
+  body:not(.master-aberto) .logo-ligfood {
+    font-size: 27px;
+  }
+}
