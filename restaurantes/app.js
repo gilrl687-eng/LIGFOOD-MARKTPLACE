@@ -376,7 +376,52 @@ if(productForm) productForm.addEventListener("submit",async e=>{
  }finally{button.disabled=false;button.textContent="Cadastrar produto";}
 });
 
-function subscribeOrders(){if(realtimeChannel)db.removeChannel(realtimeChannel);realtimeChannel=db.channel("restaurante-pwa-pedidos-"+restaurantId).on("postgres_changes",{event:"*",schema:"public",table:"pedidos",filter:"restaurante_id=eq."+restaurantId},()=>loadOrders()).subscribe();}
+let orderAudioContext=null,orderAlarmTimer=null,orderSoundEnabled=false,pendingOrderAlarm=false;
+function playOrderAlarmTone(){
+ if(!orderAudioContext)return;
+ const now=orderAudioContext.currentTime;
+ [[880,0],[660,.24]].forEach(([frequency,delay])=>{
+  const oscillator=orderAudioContext.createOscillator(),gain=orderAudioContext.createGain();
+  oscillator.type="sine";oscillator.frequency.setValueAtTime(frequency,now+delay);
+  gain.gain.setValueAtTime(.0001,now+delay);gain.gain.exponentialRampToValueAtTime(.22,now+delay+.025);gain.gain.exponentialRampToValueAtTime(.0001,now+delay+.19);
+  oscillator.connect(gain);gain.connect(orderAudioContext.destination);oscillator.start(now+delay);oscillator.stop(now+delay+.2);
+ });
+}
+function startOrderAlarm(){
+ pendingOrderAlarm=true;
+ const enableButton=$("enableOrderSound"),stopButton=$("stopOrderAlarm");
+ if(!orderSoundEnabled||!orderAudioContext){if(enableButton)enableButton.textContent="Novo pedido! Ativar som";return;}
+ pendingOrderAlarm=false;
+ if(orderAlarmTimer)return;
+ if(enableButton)enableButton.textContent="Som ativado";
+ if(stopButton)stopButton.classList.remove("hidden");
+ playOrderAlarmTone();
+ orderAlarmTimer=setInterval(playOrderAlarmTone,1800);
+}
+$("enableOrderSound").addEventListener("click",async()=>{
+ try{
+  const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+  if(!AudioContextClass)throw new Error("Áudio não disponível neste navegador.");
+  if(!orderAudioContext)orderAudioContext=new AudioContextClass();
+  await orderAudioContext.resume();orderSoundEnabled=true;
+  $("enableOrderSound").textContent="Som ativado";
+  if(pendingOrderAlarm)startOrderAlarm();
+ }catch(error){$("enableOrderSound").textContent="Som indisponível";alert(error.message||"Não foi possível ativar o som.");}
+});
+$("stopOrderAlarm").addEventListener("click",()=>{
+ if(orderAlarmTimer){clearInterval(orderAlarmTimer);orderAlarmTimer=null;}
+ pendingOrderAlarm=false;
+ $("stopOrderAlarm").classList.add("hidden");
+ $("enableOrderSound").textContent=orderSoundEnabled?"Som ativado":"Ativar som";
+});
+function subscribeOrders(){
+ if(realtimeChannel)db.removeChannel(realtimeChannel);
+ realtimeChannel=db.channel("restaurante-pwa-pedidos-"+restaurantId)
+  .on("postgres_changes",{event:"*",schema:"public",table:"pedidos",filter:"restaurante_id=eq."+restaurantId},payload=>{
+   if(payload.eventType==="INSERT")startOrderAlarm();
+   loadOrders();
+  }).subscribe();
+}
 function clearAuthFields(){
  ["loginForm","signupForm"].forEach(id=>{
   const form=$(id);if(!form)return;
