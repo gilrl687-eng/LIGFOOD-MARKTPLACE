@@ -7511,3 +7511,34 @@ body:not(.master-aberto) #listaRestaurantes .cartao-restaurante > .cartao-conteu
   grid-column: 1 / -1 !important;
   grid-row: 5 !important;
 }
+
+
+/* LIGFOOD — marca oficial no cabeçalho */
+.topo {
+  background: #ffffff;
+  padding: 10px 16px;
+  border-bottom: 3px solid #168a45;
+  box-shadow: 0 4px 18px rgba(0, 70, 30, 0.10);
+}
+.logo-marca {
+  display: flex;
+  align-items: center;
+  width: min(100%, 430px);
+  min-width: 0;
+  text-decoration: none;
+}
+.logo-marca img {
+  display: block;
+  width: 100%;
+  max-width: 430px;
+  height: auto;
+  object-fit: contain;
+}
+.logo-marca:hover { opacity: .96; }
+@media (max-width: 600px) {
+  .topo { padding: 8px 12px; }
+  .cabecalho-conteudo { gap: 8px; flex-wrap: nowrap; }
+  .logo-marca { width: min(68vw, 300px); flex: 0 1 68vw; }
+  .menu-principal { flex: 0 0 auto; gap: 4px; }
+  .menu-principal a { padding: 7px 8px; font-size: 12px; }
+}
