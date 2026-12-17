@@ -82,7 +82,9 @@
     el("nome-cliente-atual").textContent = usuario ? "cliente" : "";
     if (usuario) carregarNomeCliente(usuario);
     if (!usuario) {
-      el("lista").textContent = "Entre na sua conta para consultar seus pedidos.";
+      el("pedidos-em-andamento").textContent = "Entre na sua conta para consultar seus pedidos.";
+      el("lista-historico").replaceChildren();
+      el("painel-historico").hidden = true;
       if (intervalo) clearInterval(intervalo);
       intervalo = null;
     }
@@ -546,16 +548,26 @@
       const pedidos = Array.isArray(data) ? data : [];
       // Uma atualização que começou antes do toque não pode substituir a avaliação em uso.
       if (interacaoAvaliacaoAtiva || document.activeElement?.closest?.(".avaliacao-pedido")) return;
-      const lista = el("lista");
-      lista.replaceChildren();
-      if (!pedidos.length) {
-        lista.textContent = "Ainda não encontramos pedidos nesta conta. Quando você fizer um pedido, ele aparecerá aqui.";
-      } else {
-        for (const p of pedidos) {
-          const cartaoPedido = await montarPedido(p);
-          lista.appendChild(cartaoPedido);
-        }
+      const listaAtivos = el("pedidos-em-andamento");
+      const listaHistorico = el("lista-historico");
+      listaAtivos.replaceChildren();
+      listaHistorico.replaceChildren();
+      const pedidosAtivos = pedidos.filter(p => !["delivered", "cancelled"].includes(String(p.status || "").toLowerCase()));
+      const pedidosHistorico = pedidos.filter(p => ["delivered", "cancelled"].includes(String(p.status || "").toLowerCase()));
+      if (!pedidosAtivos.length) {
+        const vazio = document.createElement("p");
+        vazio.textContent = "Você não tem pedidos em andamento no momento.";
+        listaAtivos.appendChild(vazio);
       }
+      for (const p of pedidosAtivos) {
+        const cartaoPedido = await montarPedido(p);
+        listaAtivos.appendChild(cartaoPedido);
+      }
+      for (const p of pedidosHistorico) {
+        const cartaoPedido = await montarPedido(p);
+        listaHistorico.appendChild(cartaoPedido);
+      }
+      el("painel-historico").hidden = pedidosHistorico.length === 0;
       iniciarAcompanhamentoMapaCliente(pedidos);
       mensagem(pedidos.length
         ? pedidos.length + " pedido(s) encontrado(s). Atualização automática a cada 15 segundos."
@@ -594,15 +606,15 @@
       el("senha").addEventListener("keydown", e => { if(e.key === "Enter") entrar(); });
       el("atualizar").addEventListener("click", carregarPedidos);
       // Suspender a atualização automática desde o primeiro toque na avaliação.
-      el("lista").addEventListener("focusin", evento => {
+      el("area-pedidos").addEventListener("focusin", evento => {
         if (!evento.target.closest?.(".avaliacao-pedido")) return;
         interacaoAvaliacaoAtiva = true;
         if (intervalo) clearInterval(intervalo);
         intervalo = null;
       });
-      el("lista").addEventListener("focusout", () => {
+      el("area-pedidos").addEventListener("focusout", () => {
         setTimeout(async () => {
-          if (el("lista").contains(document.activeElement) && document.activeElement.closest?.(".avaliacao-pedido")) return;
+          if (el("area-pedidos").contains(document.activeElement) && document.activeElement.closest?.(".avaliacao-pedido")) return;
           interacaoAvaliacaoAtiva = false;
           const { data: sessaoAtual } = await iniciarBanco().auth.getSession();
           if (sessaoAtual.session?.user && !intervalo) intervalo = setInterval(carregarPedidos, 15000);
