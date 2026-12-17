@@ -2285,17 +2285,14 @@ async function carregarRestaurantes() {
           : "☆☆☆☆☆ · Ainda sem avaliações"
       );
       resumoAvaliacoes.setAttribute("aria-label", quantidadeAvaliacoes
-        ? "Média " + mediaAvaliacoes.toFixed(1) + " de 5, com " + quantidadeAvaliacoes + " avaliações"
-        : "Este restaurante ainda não recebeu avaliações");
-      conteudo.appendChild(resumoAvaliacoes);
-
-      const botaoAvaliacoesCartao = criarElementoLigfood("button", "botao-principal botao-ver-avaliacoes-cartao", "VER AVALIAÇÕES");
-      botaoAvaliacoesCartao.type = "button";
-      botaoAvaliacoesCartao.style.cssText = "display:block!important;visibility:visible!important;opacity:1!important;width:100%;min-height:48px;margin:10px 0 14px;padding:13px 16px;background:#168a45;color:#fff;border:0;border-radius:12px;font-size:14px;font-weight:800;letter-spacing:.3px;cursor:pointer;position:relative;z-index:2;";
-      botaoAvaliacoesCartao.addEventListener("click", () => {
+        ? "Média " + mediaAvaliacoes.toFixed(1) + " de 5, com " + quantidadeAvaliacoes + " avaliações. Toque para ver avaliações."
+        : "Este restaurante ainda não recebeu avaliações. Toque para ver avaliações.");
+      resumoAvaliacoes.style.cssText = "display:block!important;visibility:visible!important;opacity:1!important;width:100%;padding:12px 10px;margin:10px 0 14px;background:#edf8f0;border:1px solid #b9dfc4;border-radius:12px;color:#075329!important;font-weight:800;text-align:center;cursor:pointer;position:relative;z-index:5;";
+      resumoAvaliacoes.title = "Toque para ver as avaliações deste restaurante";
+      resumoAvaliacoes.addEventListener("click", () => {
         window.location.href = "avaliacoes.html?restaurante=" + encodeURIComponent(restaurante.id);
       });
-      conteudo.appendChild(botaoAvaliacoesCartao);
+      conteudo.appendChild(resumoAvaliacoes);
 
       // TEMPO DE ENTREGA — VALOR DEMONSTRATIVO
       conteudo.appendChild(criarElementoLigfood(
