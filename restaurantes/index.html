@@ -30,7 +30,7 @@
 <section id="dashboardView" class="hidden">
 <div class="dashboard-heading"><div><span class="eyebrow">CENTRAL DO PARCEIRO</span><h1 id="shopName">Minha loja</h1><p id="shopAddress" class="muted"></p></div><div class="heading-actions"><span class="live"><i></i> Conectado</span><button id="logoutDashboard" class="btn btn-light">Sair</button></div></div>
 <div class="stats"><article class="stat-card"><span>Pedidos recebidos</span><strong id="statOrders">0</strong><small>Histórico disponível</small></article><article class="stat-card"><span>Em andamento</span><strong id="statOpen">0</strong><small>Pedidos não finalizados</small></article><article class="stat-card"><span>Produtos ativos</span><strong id="statProducts">0</strong><small>Itens no cardápio</small></article><article class="stat-card stat-card-unavailable"><span>Produtos indisponíveis</span><strong id="statUnavailable">0</strong><small>Fora do cardápio</small></article></div>
-<div class="dashboard-grid"><section class="panel"><div class="section-head"><div><span class="eyebrow">ACOMPANHAMENTO</span><h2>Pedidos recentes</h2></div><button id="refreshOrders" class="btn btn-light">Atualizar</button></div><div id="ordersList" class="orders-list"><p class="muted">Carregando pedidos…</p></div></section>
+<div class="dashboard-grid"><section class="panel"><div class="section-head"><div><span class="eyebrow">ACOMPANHAMENTO</span><h2>Pedidos recentes</h2></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button id="enableOrderSound" class="btn btn-light" type="button">Ativar som</button><button id="stopOrderAlarm" class="btn btn-primary hidden" type="button">Parar alarme</button><button id="refreshOrders" class="btn btn-light">Atualizar</button></div></div><div id="ordersList" class="orders-list"><p class="muted">Carregando pedidos…</p></div></section>
 <section class="panel"><div class="section-head"><div><span class="eyebrow">CARDÁPIO</span><h2>Seus produtos</h2></div></div>
 <section class="category-manager">
 <h3>Organize seu cardápio por categorias</h3>
@@ -52,5 +52,5 @@
 </section>
 <footer>© LIGFOOD Marketplace · Portal independente para restaurantes</footer>
 </main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="./app.js?v=32"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="./app.js?v=33"></script>
 </body></html>
