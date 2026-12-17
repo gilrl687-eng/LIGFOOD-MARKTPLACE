@@ -403,8 +403,11 @@ $("enableOrderSound").addEventListener("click",async()=>{
   const AudioContextClass=window.AudioContext||window.webkitAudioContext;
   if(!AudioContextClass)throw new Error("Áudio não disponível neste navegador.");
   if(!orderAudioContext)orderAudioContext=new AudioContextClass();
-  await orderAudioContext.resume();orderSoundEnabled=true;
+  await orderAudioContext.resume();
+  if(orderAudioContext.state!=="running")throw new Error("O navegador não liberou o áudio. Verifique o volume e tente novamente.");
+  orderSoundEnabled=true;
   $("enableOrderSound").textContent="Som ativado";
+  playOrderAlarmTone();
   if(pendingOrderAlarm)startOrderAlarm();
  }catch(error){$("enableOrderSound").textContent="Som indisponível";alert(error.message||"Não foi possível ativar o som.");}
 });
