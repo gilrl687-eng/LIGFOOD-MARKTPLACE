@@ -380,11 +380,11 @@ let orderAudioContext=null,orderAlarmTimer=null,orderSoundEnabled=false,pendingO
 function playOrderAlarmTone(){
  if(!orderAudioContext)return;
  const now=orderAudioContext.currentTime;
- [[880,0],[660,.24]].forEach(([frequency,delay])=>{
+ [[650,0],[1050,.3],[650,.6],[1050,.9],[650,1.2],[1050,1.5]].forEach(([frequency,delay])=>{
   const oscillator=orderAudioContext.createOscillator(),gain=orderAudioContext.createGain();
-  oscillator.type="sine";oscillator.frequency.setValueAtTime(frequency,now+delay);
-  gain.gain.setValueAtTime(.0001,now+delay);gain.gain.exponentialRampToValueAtTime(.22,now+delay+.025);gain.gain.exponentialRampToValueAtTime(.0001,now+delay+.19);
-  oscillator.connect(gain);gain.connect(orderAudioContext.destination);oscillator.start(now+delay);oscillator.stop(now+delay+.2);
+  oscillator.type="square";oscillator.frequency.setValueAtTime(frequency,now+delay);
+  gain.gain.setValueAtTime(.0001,now+delay);gain.gain.exponentialRampToValueAtTime(.15,now+delay+.025);gain.gain.exponentialRampToValueAtTime(.0001,now+delay+.23);
+  oscillator.connect(gain);gain.connect(orderAudioContext.destination);oscillator.start(now+delay);oscillator.stop(now+delay+.24);
  });
 }
 function startOrderAlarm(){
