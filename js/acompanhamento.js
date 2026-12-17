@@ -12,8 +12,9 @@
   let intervalo = null;
   let intervaloLocalizacao = null;
   let mapaAcompanhamentoCliente = null;
-  let marcadorEntregadorCliente = null;
-  let pedidoRastreadoCliente = null;
+  const marcadoresEntregadoresCliente = new Map();
+  let pedidosRastreadosCliente = [];
+  let primeiraEnquadradaMapaCliente = false;
   let perfilClienteAtual = null;
   let interacaoAvaliacaoAtiva = false;
 
@@ -92,96 +93,191 @@
     }
   }
 
+  function escaparHtmlMapaCliente(valor) {
+    return String(valor ?? "").replace(/[&<>"']/g, caractere => ({
+      "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+    })[caractere]);
+  }
+
   function pararAcompanhamentoMapaCliente() {
     if (intervaloLocalizacao) clearInterval(intervaloLocalizacao);
     intervaloLocalizacao = null;
-    pedidoRastreadoCliente = null;
+    pedidosRastreadosCliente = [];
+    primeiraEnquadradaMapaCliente = false;
     const secao = el("painel-mapa-entregador");
     if (secao) secao.hidden = true;
     if (mapaAcompanhamentoCliente) {
       try { mapaAcompanhamentoCliente.remove(); } catch (_) {}
     }
     mapaAcompanhamentoCliente = null;
-    marcadorEntregadorCliente = null;
+    marcadoresEntregadoresCliente.clear();
+    const lista = el("lista-entregadores-mapa");
+    if (lista) lista.replaceChildren();
   }
 
-  async function atualizarLocalizacaoEntregadorCliente() {
-    if (!pedidoRastreadoCliente) return;
+  function obterMapaGeralCliente() {
+    if (mapaAcompanhamentoCliente) return mapaAcompanhamentoCliente;
+    mapaAcompanhamentoCliente = L.map("mapa-entregador-cliente", { zoomControl: true });
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: "&copy; OpenStreetMap"
+    }).addTo(mapaAcompanhamentoCliente);
+    return mapaAcompanhamentoCliente;
+  }
+
+  function enquadrarTodosEntregadoresCliente() {
+    if (!mapaAcompanhamentoCliente) return;
+    const pontos = Array.from(marcadoresEntregadoresCliente.values()).map(item => item.marker.getLatLng());
+    if (!pontos.length) return;
+    if (pontos.length === 1) mapaAcompanhamentoCliente.setView(pontos[0], 16, { animate: true });
+    else mapaAcompanhamentoCliente.fitBounds(L.latLngBounds(pontos).pad(0.22), { maxZoom: 16, animate: true });
+  }
+
+  async function atualizarLocalizacaoEntregadoresCliente() {
+    const pedidos = pedidosRastreadosCliente.slice();
+    if (!pedidos.length) return;
     const statusGps = el("status-mapa-entregador");
+    const lista = el("lista-entregadores-mapa");
     try {
+      const ids = [...new Set(pedidos.map(p => Number(p.entregador_id)).filter(Number.isFinite))];
       const { data, error } = await iniciarBanco()
         .from("localizacoes_entregadores")
-        .select("latitude,longitude,precisao_metros,online,atualizado_em")
-        .eq("entregador_id", pedidoRastreadoCliente.entregador_id)
-        .maybeSingle();
+        .select("entregador_id,latitude,longitude,precisao_metros,online,atualizado_em")
+        .in("entregador_id", ids);
       if (error) throw error;
-      if (!data || !data.online) {
-        statusGps.textContent = "Aguardando o sinal GPS do entregador...";
-        return;
+
+      const localizacoes = new Map((data || []).map(item => [String(item.entregador_id), item]));
+      const comGps = [];
+      const aguardando = [];
+      const listaFragmento = document.createDocumentFragment();
+
+      pedidos.forEach(pedido => {
+        const chave = String(pedido.entregador_id);
+        const local = localizacoes.get(chave);
+        const nome = String(pedido.nome_entregador || "Entregador LIGFOOD").trim() || "Entregador LIGFOOD";
+        const restaurante = String(pedido.restaurante || "Restaurante").trim();
+        const numero = String(pedido.id);
+        const gpsValido = local && local.online &&
+          Number.isFinite(Number(local.latitude)) && Number.isFinite(Number(local.longitude));
+        const atualizado = gpsValido ? new Date(local.atualizado_em) : null;
+        const segundos = atualizado && Number.isFinite(atualizado.getTime())
+          ? Math.max(0, Math.round((Date.now() - atualizado.getTime()) / 1000)) : null;
+        const gpsRecente = gpsValido && segundos !== null && segundos <= 120;
+
+        const item = document.createElement("div");
+        item.className = "entregador-mapa-item";
+        const texto = document.createElement("div");
+        const nomeEl = document.createElement("strong");
+        nomeEl.textContent = "🛵 " + nome;
+        const detalhe = document.createElement("small");
+        detalhe.textContent = "Pedido #" + numero + " · " + restaurante +
+          (gpsRecente ? " · GPS atualizado há " + segundos + " s" :
+            gpsValido ? " · última posição há mais de 2 min" : " · aguardando GPS");
+        texto.append(nomeEl, detalhe);
+        item.appendChild(texto);
+
+        if (gpsValido) {
+          const ponto = [Number(local.latitude), Number(local.longitude)];
+          const chaveMarcador = numero;
+          const marcadorExistente = marcadoresEntregadoresCliente.get(chaveMarcador);
+          const conteudoIcone = '<span>' + escaparHtmlMapaCliente(nome.toLocaleUpperCase("pt-BR")) + '</span><i></i>';
+          const icone = L.divIcon({
+            className: "ligfood-marcador-entregador",
+            html: conteudoIcone,
+            iconSize: [Math.max(78, Math.min(170, nome.length * 8 + 28)), 43],
+            iconAnchor: [Math.max(39, Math.min(85, (nome.length * 8 + 28) / 2)), 43]
+          });
+          const popup = document.createElement("div");
+          const titulo = document.createElement("strong");
+          titulo.textContent = "🛵 " + nome;
+          const linhaPedido = document.createElement("div");
+          linhaPedido.textContent = "Pedido #" + numero;
+          const linhaRestaurante = document.createElement("div");
+          linhaRestaurante.textContent = restaurante;
+          popup.append(titulo, linhaPedido, linhaRestaurante);
+
+          let marker;
+          if (marcadorExistente) {
+            marker = marcadorExistente.marker;
+            marker.setLatLng(ponto);
+            marker.setIcon(icone);
+            marker.setPopupContent(popup);
+          } else {
+            marker = L.marker(ponto, { icon: icone }).addTo(obterMapaGeralCliente());
+            marker.bindPopup(popup);
+            marcadoresEntregadoresCliente.set(chaveMarcador, { marker, entregador_id: chave });
+          }
+          const botao = document.createElement("button");
+          botao.type = "button";
+          botao.textContent = "Ver no mapa";
+          botao.addEventListener("click", () => {
+            obterMapaGeralCliente().setView(marker.getLatLng(), 17, { animate: true });
+            marker.openPopup();
+          });
+          item.appendChild(botao);
+          comGps.push({ pedido, marker, nome, gpsRecente });
+        } else {
+          aguardando.push(nome + " (pedido #" + numero + ")");
+        }
+        listaFragmento.appendChild(item);
+      });
+
+      // Remove marcadores de pedidos que deixaram de estar em rota.
+      const pedidosAtuais = new Set(pedidos.map(p => String(p.id)));
+      for (const [pedidoId, registro] of marcadoresEntregadoresCliente.entries()) {
+        if (!pedidosAtuais.has(pedidoId)) {
+          try { registro.marker.remove(); } catch (_) {}
+          marcadoresEntregadoresCliente.delete(pedidoId);
+        }
       }
-      const latitude = Number(data.latitude);
-      const longitude = Number(data.longitude);
-      if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
-        statusGps.textContent = "Aguardando uma localização válida...";
-        return;
+
+      lista.replaceChildren(listaFragmento);
+      if (comGps.length) {
+        obterMapaGeralCliente();
+        if (!primeiraEnquadradaMapaCliente) {
+          enquadrarTodosEntregadoresCliente();
+          primeiraEnquadradaMapaCliente = true;
+        }
       }
-      const atualizado = new Date(data.atualizado_em);
-      const segundos = Math.max(0, Math.round((Date.now() - atualizado.getTime()) / 1000));
-      statusGps.textContent = segundos > 45
-        ? "Última posição recebida há " + Math.floor(segundos / 60) + " min. Aguardando atualização do GPS."
-        : "● Entregador localizado · atualizado há " + segundos + " s · precisão aproximada " + Math.round(Number(data.precisao_metros || 0)) + " m";
-      const ponto = [latitude, longitude];
-      if (!mapaAcompanhamentoCliente) {
-        mapaAcompanhamentoCliente = L.map("mapa-entregador-cliente", { zoomControl: true }).setView(ponto, 16);
-        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-          maxZoom: 19,
-          attribution: "&copy; OpenStreetMap"
-        }).addTo(mapaAcompanhamentoCliente);
+      const total = pedidos.length;
+      const localizados = comGps.filter(item => item.gpsRecente).length;
+      statusGps.textContent = localizados + " de " + total + " entregador(es) com GPS atualizado." +
+        (aguardando.length ? " Aguardando localização: " + aguardando.join(", ") + "." : "");
+      if (mapaAcompanhamentoCliente) {
+        setTimeout(() => mapaAcompanhamentoCliente && mapaAcompanhamentoCliente.invalidateSize(), 100);
       }
-      if (!marcadorEntregadorCliente) {
-        const iconeEntregador = L.divIcon({
-          className: "ligfood-icone-entregador",
-          html: '<div style="width:42px;height:42px;display:flex;align-items:center;justify-content:center;background:#168a45;border:3px solid #fff;border-radius:50%;box-shadow:0 2px 8px #0005;font-size:23px;">🛵</div>',
-          iconSize: [42, 42],
-          iconAnchor: [21, 21]
-        });
-        marcadorEntregadorCliente = L.marker(ponto, { icon: iconeEntregador }).addTo(mapaAcompanhamentoCliente)
-          .bindPopup("🛵 Seu entregador");
-      } else {
-        marcadorEntregadorCliente.setLatLng(ponto);
-      }
-      mapaAcompanhamentoCliente.panTo(ponto, { animate: true });
-      setTimeout(() => mapaAcompanhamentoCliente && mapaAcompanhamentoCliente.invalidateSize(), 100);
     } catch (erro) {
-      console.warn("LIGFOOD: erro ao consultar GPS do entregador:", erro);
-      statusGps.textContent = "Não foi possível atualizar o mapa agora. Tentaremos novamente.";
+      console.warn("LIGFOOD: erro ao consultar GPS dos entregadores:", erro);
+      statusGps.textContent = "Não foi possível atualizar as localizações agora. Tentaremos novamente.";
     }
   }
 
   function iniciarAcompanhamentoMapaCliente(pedidos) {
-    const ativo = (pedidos || []).find(p =>
+    const ativos = (pedidos || []).filter(p =>
       p.status === "out_for_delivery" &&
       ["saiu_para_entrega", "chegou_cliente"].includes(p.etapa_entrega) &&
       p.entregador_id != null
     );
-    if (!ativo) {
+    const unicos = new Map();
+    ativos.forEach(p => unicos.set(String(p.id), {
+      id: String(p.id),
+      entregador_id: p.entregador_id,
+      nome_entregador: p.nome_entregador,
+      restaurante: p.restaurante
+    }));
+    const novosPedidos = Array.from(unicos.values());
+    if (!novosPedidos.length) {
       pararAcompanhamentoMapaCliente();
       return;
     }
+
     const secao = el("painel-mapa-entregador");
     secao.hidden = false;
-    secao.classList.add("pedido-mapa-vinculado");
-    const cartaoAtivo = Array.from(document.querySelectorAll("#pedidos-em-andamento .pedido"))
-      .find(cartao => cartao.dataset.pedidoId === String(ativo.id));
-    if (cartaoAtivo) cartaoAtivo.insertAdjacentElement("afterend", secao);
-    if (!pedidoRastreadoCliente || pedidoRastreadoCliente.id !== String(ativo.id)) {
-      pararAcompanhamentoMapaCliente();
-      pedidoRastreadoCliente = { id: String(ativo.id), entregador_id: ativo.entregador_id };
-      secao.hidden = false;
-      el("status-mapa-entregador").textContent = "Conectando ao GPS do entregador...";
-      atualizarLocalizacaoEntregadorCliente();
-      intervaloLocalizacao = setInterval(atualizarLocalizacaoEntregadorCliente, 5000);
-    }
+    secao.classList.remove("pedido-mapa-vinculado");
+    pedidosRastreadosCliente = novosPedidos;
+    atualizarLocalizacaoEntregadoresCliente();
+    if (intervaloLocalizacao) clearInterval(intervaloLocalizacao);
+    intervaloLocalizacao = setInterval(atualizarLocalizacaoEntregadoresCliente, 5000);
   }
 
   const nomesStatus = {
@@ -641,11 +737,10 @@
       });
       const botaoCentralizar = el("centralizar-mapa-entregador");
       if (botaoCentralizar) botaoCentralizar.addEventListener("click", () => {
-        if (mapaAcompanhamentoCliente && marcadorEntregadorCliente) {
-          mapaAcompanhamentoCliente.setView(marcadorEntregadorCliente.getLatLng(), 17, { animate: true });
-          marcadorEntregadorCliente.openPopup();
+        if (mapaAcompanhamentoCliente && marcadoresEntregadoresCliente.size) {
+          enquadrarTodosEntregadoresCliente();
         } else {
-          mensagem("Aguardando a primeira localização do entregador.");
+          mensagem("Aguardando a primeira localização dos entregadores.");
         }
       });
       const { data, error } = await client.auth.getSession();
