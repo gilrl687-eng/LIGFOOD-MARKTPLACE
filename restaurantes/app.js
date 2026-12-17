@@ -133,11 +133,44 @@ async function loadHistory(){
  const repasseTotal=repasses.every(v=>v!==null)?repasses.reduce((s,v)=>s+v,0):null;
  const totalClientes=orders.reduce((s,o)=>s+Number(o.total||0),0);
  summary.innerHTML='<div><strong>'+historyTotal+'</strong><span> pedidos encontrados</span></div><div><strong>'+money(totalClientes)+'</strong><span> total dos pedidos nesta página</span></div><div><strong>'+(repasseTotal===null?"Parcial/indisponível":money(repasseTotal))+'</strong><span> repasse nesta página</span></div>';
- list.innerHTML=orders.length?orders.map(o=>'<article class="history-item"><div><strong>Pedido #'+esc(String(o.id).padStart(4,"0"))+' · '+esc(o.nome_cliente||"Cliente")+'</strong><small>'+new Date(o.criado_em).toLocaleString("pt-BR")+'</small></div><div class="history-item-right"><strong>'+money(o.total)+'</strong><span class="order-status">'+esc(statusLabel(o.status))+'</span></div></article>').join(""):'<p class="muted">Nenhum pedido encontrado para este filtro.</p>';
+ list.innerHTML=orders.length?orders.map(o=>'<button type="button" class="history-item history-item-button" data-history-order="'+esc(o.id)+'" aria-label="Abrir detalhes do pedido '+esc(o.id)+'"><div><strong>Pedido #'+esc(String(o.id).padStart(4,"0"))+' · '+esc(o.nome_cliente||"Cliente")+'</strong><small>'+new Date(o.criado_em).toLocaleString("pt-BR")+' · Toque para ver detalhes</small></div><div class="history-item-right"><strong>'+money(o.total)+'</strong><span class="order-status">'+esc(statusLabel(o.status))+'</span></div></button>').join(""):'<p class="muted">Nenhum pedido encontrado para este filtro.</p>';
  $("historyPrev").disabled=historyPage===0;
  $("historyNext").disabled=from+orders.length>=historyTotal;
  $("historyPageLabel").textContent=historyTotal?"Página "+(historyPage+1)+" de "+Math.ceil(historyTotal/HISTORY_PAGE_SIZE):"Página 0";
 }
+
+async function openHistoryOrder(orderId){
+ const modal=$("historyDetailModal"),content=$("historyDetailContent");
+ modal.classList.remove("hidden");modal.setAttribute("aria-hidden","false");
+ content.innerHTML='<p class="muted">Carregando detalhes do pedido…</p>';
+ const {data:o,error}=await db.from("pedidos").select("id,nome_cliente,endereco_entrega,itens,subtotal,taxa_entrega,desconto,total,forma_pagamento,observacoes,status,criado_em,etapa_entrega,status_aceite_entregador").eq("id",orderId).eq("restaurante_id",restaurantId).maybeSingle();
+ if(error||!o){content.innerHTML='<p class="muted">Não foi possível carregar este pedido. Tente novamente.</p>';return;}
+ const items=Array.isArray(o.itens)?o.itens:[];
+ const productHtml=items.length?items.map(item=>{
+  const qty=Number(item.quantidade||item.quantity||1),opts=Array.isArray(item.opcoes)?item.opcoes:[];
+  const unit=Number(item.preco||0)+opts.reduce((sum,opt)=>sum+Number(opt.preco||0),0);
+  const physicalKnown=item.preco_repasse!==undefined&&item.preco_repasse!==null&&opts.every(opt=>opt.preco_repasse!==undefined&&opt.preco_repasse!==null);
+  const physical=physicalKnown?Number(item.preco_repasse)+opts.reduce((sum,opt)=>sum+Number(opt.preco_repasse||0),0):null;
+  return '<article class="history-detail-product"><div><strong>'+esc(item.nome||item.name||"Item")+' × '+esc(qty)+'</strong><span>'+money(unit)+' por unidade · Total '+money(unit*qty)+'</span></div>'+(opts.length?'<ul>'+opts.map(opt=>'<li>'+esc(opt.grupo||"Complemento")+': '+esc(opt.nome||"Opção")+' — '+money(opt.preco)+'</li>').join("")+'</ul>':'')+'<small>'+(physicalKnown?'Repasse físico da loja: '+money(physical*qty):'Repasse físico não registrado neste pedido antigo.')+'</small></article>';
+ }).join(""):'<p class="muted">Nenhum item detalhado foi registrado neste pedido.</p>';
+ const subtotal=Number(o.subtotal)||0,fee=Number(o.taxa_entrega)||0,discount=Number(o.desconto)||0,total=Number(o.total)||0;
+ const repasseRows=items.map(item=>{
+  if(item.preco_repasse===undefined||item.preco_repasse===null)return null;
+  const opts=Array.isArray(item.opcoes)?item.opcoes:[];
+  if(opts.some(opt=>opt.preco_repasse===undefined||opt.preco_repasse===null))return null;
+  return (Number(item.preco_repasse)+opts.reduce((sum,opt)=>sum+Number(opt.preco_repasse||0),0))*Number(item.quantidade||item.quantity||1);
+ });
+ const repasse=repasseRows.length&&repasseRows.every(v=>v!==null)?money(repasseRows.reduce((a,b)=>a+b,0)):"Indisponível neste pedido antigo";
+ content.innerHTML='<div class="history-detail-grid"><div><span>Cliente</span><strong>'+esc(o.nome_cliente||"Não informado")+'</strong></div><div><span>Pedido</span><strong>#'+esc(String(o.id).padStart(4,"0"))+'</strong></div><div><span>Situação</span><strong>'+esc(statusLabel(o.status))+'</strong></div><div><span>Data</span><strong>'+new Date(o.criado_em).toLocaleString("pt-BR")+'</strong></div></div><h4>Endereço de entrega</h4><p>'+esc(o.endereco_entrega||"Endereço não informado")+'</p><h4>Produtos e quantidades</h4><div class="history-detail-products">'+productHtml+'</div><h4>Pagamento e valores</h4><div class="history-detail-finance"><div><span>Subtotal dos produtos</span><strong>'+money(subtotal)+'</strong></div><div><span>Taxa de entrega</span><strong>'+money(fee)+'</strong></div>'+(discount>0?'<div><span>Desconto</span><strong>− '+money(discount)+'</strong></div>':'')+'<div><span>Repasse físico da loja</span><strong>'+repasse+'</strong></div><div class="history-detail-grand"><span>Total pago pelo cliente</span><strong>'+money(total)+'</strong></div></div><p><strong>Forma de pagamento:</strong> '+esc(o.forma_pagamento||"Não informada")+'</p>'+(o.observacoes?'<p><strong>Observações:</strong> '+esc(o.observacoes)+'</p>':'');
+}
+$("historyList").addEventListener("click",event=>{
+ const button=event.target.closest("[data-history-order]");
+ if(button)openHistoryOrder(button.dataset.historyOrder);
+});
+function closeHistoryDetail(){const modal=$("historyDetailModal");modal.classList.add("hidden");modal.setAttribute("aria-hidden","true");}
+$("historyDetailClose").addEventListener("click",closeHistoryDetail);
+$("historyDetailModal").addEventListener("click",event=>{if(event.target===$("historyDetailModal"))closeHistoryDetail();});
+
 $("historyPeriod").addEventListener("change",()=>{historyPage=0;loadHistory();});
 let historySearchTimer=null;
 $("historySearch").addEventListener("input",()=>{clearTimeout(historySearchTimer);historySearchTimer=setTimeout(()=>{historyPage=0;loadHistory();},350);});
