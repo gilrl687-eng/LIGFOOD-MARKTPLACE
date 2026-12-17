@@ -1,0 +1,1187 @@
+<!-- ============================================
+     LIGFOOD MARKETPLACE
+     ARQUIVO: index.html
+     VERSÃO: ESTRUTURA ORGANIZADA
+     ============================================ -->
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#168a45">
+  <meta name="description" content="Encontre restaurantes, consulte cardápios e faça seus pedidos online pelo LIGFOOD Marketplace. Seu delivery, perto de você!">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="icons/ligfood.svg">
+
+  <title>LIGFOOD Marketplace | Delivery de Restaurantes Perto de Você</title>
+
+  <!-- Se a última sessão confirmada foi Master, ocultar a vitrine enquanto o Supabase revalida.
+       Este indicador não autoriza acesso; a validação real ocorre no aplicativo. -->
+  <script>
+    try {
+      if (localStorage.getItem("ligfood-master-ui") === "1") {
+        document.documentElement.classList.add("ligfood-master-verificando");
+      }
+    } catch (erro) {}
+  </script>
+
+  <!-- Aparência do aplicativo -->
+  <link rel="stylesheet" href="css/estilos.css?v=68">
+     <meta name="google-site-verification" content="0NKGomoXk_2qIu1sFsDrPTunNMrPadmuNRM1kfB2WhQ" />
+</head>
+
+<body>
+
+  <!-- ============================================
+       CABEÇALHO E MENU PRINCIPAL
+       INÍCIO
+       ============================================ -->
+
+  <header class="topo">
+    <div class="cabecalho-conteudo">
+
+      <div class="logo">
+        LIG<span class="logo-destaque">FOOD</span>
+        <div style="font-size:12px;letter-spacing:3px">DELIVERY</div>
+      </div>
+
+      <nav class="menu-principal">
+        <a href="#conta-cliente">Minha conta</a>
+        <a id="link-meus-pedidos" href="acompanhar.html?v=3">📦 Meus pedidos</a> 
+      </nav>
+
+    </div>
+  </header>
+
+  <!-- FIM — CABEÇALHO -->
+
+
+  <!-- ============================================
+       ÁREA PRINCIPAL DO CLIENTE
+       INÍCIO
+       ============================================ -->
+
+  <!-- ============================================
+       CONTA DO CLIENTE
+       INÍCIO
+       ============================================ -->
+  <section class="conta-cliente" id="conta-cliente" hidden>
+    <div class="conta-cliente-conteudo">
+      <a id="cliente-conta-voltar-inicio" href="./" style="display:inline-flex;align-items:center;justify-content:center;min-height:42px;box-sizing:border-box;margin-bottom:16px;padding:10px 16px;border:1px solid #b9d8c4;border-radius:9px;background:#eef5f0;color:#176b39;font-weight:700;text-decoration:none;">← Voltar para o início</a>
+      <div id="cliente-conta-acesso">
+        <h2>👤 Minha conta LIGFOOD</h2>
+        <p>Crie sua conta ou entre para salvar seus dados e acompanhar seus pedidos.</p>
+        <label for="cliente-conta-email-entrada">E-mail</label>
+        <input type="email" id="cliente-conta-email-entrada" placeholder="seuemail@exemplo.com" autocomplete="email">
+        <label for="cliente-conta-senha">Senha</label>
+        <input type="password" id="cliente-conta-senha" placeholder="Mínimo de 6 caracteres" autocomplete="current-password">
+        <div class="cliente-conta-botoes">
+          <button type="button" id="cliente-conta-entrar">Entrar</button>
+          <button type="button" id="cliente-conta-criar" class="botao-secundario">Criar conta</button>
+        </div>
+      </div>
+      <div id="cliente-conta-conectado" style="display:none">
+        <h2>👤 Minha conta</h2>
+        <p>Sessão ativa para <strong id="cliente-conta-email"></strong></p>
+
+        <div class="cliente-perfil">
+          <h3>📋 Meus dados</h3>
+          <p>Preencha uma vez para facilitar seus próximos pedidos.</p>
+
+          <label for="cliente-perfil-nome">Nome completo</label>
+          <input type="text" id="cliente-perfil-nome" placeholder="Seu nome completo" autocomplete="name">
+
+          <label for="cliente-perfil-telefone">Telefone / WhatsApp</label>
+          <input type="tel" id="cliente-perfil-telefone" placeholder="(11) 99999-9999" autocomplete="tel">
+
+          <label for="clientePerfilRua">Rua ou avenida</label>
+          <input type="text" id="clientePerfilRua" placeholder="Nome da rua" autocomplete="street-address">
+
+          <label for="clientePerfilNumero">Número</label>
+          <input type="text" id="clientePerfilNumero" placeholder="Número da residência">
+
+          <label for="clientePerfilBairro">Bairro</label>
+          <input type="text" id="clientePerfilBairro" placeholder="Seu bairro" autocomplete="address-level3">
+
+          <label for="clientePerfilComplemento">Complemento (opcional)</label>
+          <input type="text" id="clientePerfilComplemento" placeholder="Apartamento, bloco, referência">
+
+          <button type="button" id="cliente-perfil-salvar">Salvar meus dados</button>
+        </div>
+
+        <button type="button" id="cliente-conta-sair" class="botao-secundario">Sair da conta</button>
+      </div>
+      <p id="cliente-conta-mensagem" class="cliente-conta-mensagem" role="status" aria-live="polite"></p>
+    </div>
+  </section>
+  <!-- FIM — CONTA DO CLIENTE -->
+
+  <main class="conteudo" id="inicio">
+
+    <h2 class="titulo-secao">
+      Seu delivery, perto de você!
+    </h2>
+
+    <p class="texto-suave">
+      Encontre seus restaurantes favoritos e peça sem sair de casa.
+    </p>
+
+    <!-- ============================================
+         ACESSO RÁPIDO AO ACOMPANHAMENTO DOS PEDIDOS
+         INÍCIO
+         ============================================ -->
+    <section id="atalho-meus-pedidos" hidden style="margin:22px 0;padding:18px;border:1px solid #cfe6d5;border-radius:16px;background:linear-gradient(135deg,#f2fbf4,#ffffff);box-shadow:0 5px 18px rgba(22,138,69,.08);">
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+        <div style="font-size:32px;line-height:1;">📦</div>
+        <div style="flex:1;min-width:180px;">
+          <h3 style="margin:0 0 5px;color:#176f3b;">Meus pedidos</h3>
+          <p style="margin:0;color:#53645a;">Veja o andamento dos seus pedidos, da confirmação até a entrega.</p>
+        </div>
+        <a href="acompanhar.html?v=3" style="display:inline-block;padding:12px 18px;border-radius:10px;background:#168a45;color:#fff;text-decoration:none;font-weight:700;text-align:center;">Acompanhar pedidos</a>
+      </div>
+    </section>
+    <!-- FIM — ACESSO RÁPIDO AO ACOMPANHAMENTO -->
+
+    <!-- Busca de restaurantes e comidas -->
+    <input
+      type="search"
+      id="campo-busca"
+      class="campo-busca"
+      placeholder="Buscar restaurantes ou comidas..."
+      aria-label="Buscar restaurantes ou comidas"
+    >
+
+    <!-- ============================================
+         CATEGORIAS
+         INÍCIO
+         ============================================ -->
+
+    <section id="categorias">
+
+      <h2 class="titulo-secao">Categorias</h2>
+
+      <div class="lista-categorias">
+
+        <button type="button" class="categoria-item ativa" data-categoria="TODOS" aria-pressed="true">
+          🌟 Todos
+        </button>
+
+        <button type="button" class="categoria-item" data-categoria="Hambúrguer" aria-pressed="false">
+          🍔 Hambúrguer
+        </button>
+
+        <button type="button" class="categoria-item" data-categoria="Pizza" aria-pressed="false">
+          🍕 Pizza
+        </button>
+
+        <button type="button" class="categoria-item" data-categoria="Frango" aria-pressed="false">
+          🍗 Frango
+        </button>
+
+        <button type="button" class="categoria-item" data-categoria="Marmitex" aria-pressed="false">
+          🍱 Marmitex
+        </button>
+
+        <button type="button" class="categoria-item" data-categoria="Saladas" aria-pressed="false">
+          🥗 Saladas
+        </button>
+
+        <button type="button" class="categoria-item" data-categoria="Sobremesas" aria-pressed="false">
+          🍰 Sobremesas
+        </button>
+
+      </div>
+
+    </section>
+
+    <!-- FIM — CATEGORIAS -->
+
+
+    <!-- ============================================
+         RESTAURANTES PARCEIROS
+         INÍCIO
+         ============================================ -->
+
+    <section id="restaurantes">
+
+      <h2 class="titulo-secao">
+        Restaurantes parceiros
+      </h2>
+
+      <div class="grade-cartoes">
+        <div id="listaRestaurantes">
+          <p>Carregando restaurantes...</p>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- FIM — RESTAURANTES -->
+
+  </main>
+
+  <!-- FIM — ÁREA DO CLIENTE -->
+
+
+  <!-- ============================================
+       PAINEL MASTER
+       INÍCIO
+       ============================================ -->
+
+  <section class="area-master" id="area-master">
+
+    <h2>🔐 Área Master LIGFOOD</h2>
+
+    <!-- LOGIN MASTER -->
+
+    <div id="master-login">
+
+      <p>
+        Entre com seu e-mail e senha de administrador.
+      </p>
+
+      <input
+        type="email"
+        id="master-email"
+        placeholder="E-mail do administrador"
+        autocomplete="username"
+      >
+
+      <input
+        type="password"
+        id="master-senha"
+        placeholder="Sua senha"
+        autocomplete="current-password"
+      >
+
+      <button type="button" id="master-entrar">
+        Entrar no Painel Master
+      </button>
+
+    </div>
+
+
+    <!-- ============================================
+         PAINEL DE ADMINISTRAÇÃO
+         ============================================ -->
+
+    <div id="master-painel" class="master-painel">
+
+      <h3>Painel de administração</h3>
+
+      <p id="master-identificacao"></p>
+
+      <a href="restaurantes/master-solicitacoes.html" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;justify-content:center;gap:8px;margin:8px 0 18px;padding:12px 16px;border:1px solid #b9d8c4;border-radius:10px;background:#eef5f0;color:#176b39;font-weight:700;text-decoration:none;">🏪 Solicitações de parceiros</a>
+
+
+      <!-- ============================================
+           ALERTAS DE NOVOS PEDIDOS
+           INÍCIO
+           ============================================ -->
+
+      <section id="area-alerta-pedidos">
+
+        <hr>
+
+        <h3>🔔 Alerta de novos pedidos</h3>
+
+        <p id="estado-som-pedidos">
+          Toque em Ativar alertas para receber avisos sonoros de novos pedidos.
+        </p>
+
+        <button
+          type="button"
+          class="botao-teste-som"
+          id="master-testar-som"
+        >
+          🔔 Ativar alertas
+        </button>
+
+        <div id="area-notificacoes-push" style="margin-top:12px;padding:14px;border:1px solid #dcebe0;border-radius:12px;background:#f7fbf8;">
+          <p id="estado-notificacoes-push" style="margin:0 0 10px;">
+            📱 Ative as notificações para receber avisos de novos pedidos com a tela bloqueada.
+          </p>
+          <button type="button" id="master-ativar-notificacoes">
+            🔔 Ativar notificações no celular
+          </button>
+        </div>
+
+        <hr>
+
+      </section>
+
+      <!-- FIM — ALERTAS DE NOVOS PEDIDOS -->
+      
+      <!-- ============================================
+           CENTRAL DE OCORRÊNCIAS DOS ENTREGADORES
+           ============================================ -->
+      <section id="master-central-ocorrencias" style="margin:22px 0;padding:18px;border:1px solid #d6e8dc;border-radius:16px;background:#f7fbf8;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+          <h3 style="margin:0;color:#176b39;">🆘 Central de Ocorrências</h3>
+          <button type="button" id="master-ocorrencias-atualizar" style="padding:10px 14px;">↻ Atualizar</button>
+        </div>
+        <p style="margin:8px 0 14px;color:#52645a;">Acompanhe os registros enviados pelos entregadores e responda diretamente pelo painel.</p>
+        <p id="master-ocorrencias-mensagem" role="status" aria-live="polite" style="margin:10px 0;"></p>
+        <div id="master-ocorrencias-lista">
+          <p>Carregando ocorrências...</p>
+        </div>
+      </section>
+      <!-- FIM — CENTRAL DE OCORRÊNCIAS -->
+
+
+
+      <!-- ============================================
+           RESUMO GERAL DE PRODUTOS
+           INÍCIO
+           ============================================ -->
+
+      <section id="resumoProdutosMaster">
+
+        <h3>📊 Resumo geral de produtos</h3>
+
+        <div class="indicadores-produtos">
+
+          <div class="indicador-produto">
+            <span>Total de produtos</span>
+            <strong id="total-produtos-master">0</strong>
+          </div>
+
+          <div class="indicador-produto">
+            <span>Produtos ativos</span>
+            <strong id="produtos-ativos-master">0</strong>
+          </div>
+
+          <div class="indicador-produto">
+            <span>Produtos desativados</span>
+            <strong id="produtos-inativos-master">0</strong>
+          </div>
+
+          <div class="indicador-produto">
+            <span>Restaurantes com produtos</span>
+            <strong id="restaurantes-com-produtos-master">0</strong>
+          </div>
+
+        </div>
+
+      </section>
+
+      <!-- FIM — RESUMO GERAL DE PRODUTOS -->
+
+
+      <!-- ============================================
+           DESEMPENHO DOS PEDIDOS
+           INÍCIO
+           ============================================ -->
+
+      <section id="desempenhoPedidosMaster">
+
+        <h3>📈 Desempenho do LIGFOOD</h3>
+
+        <div class="indicadores-desempenho">
+
+          <div class="indicador-desempenho">
+            <span>Total de pedidos</span>
+            <strong id="desempenho-total">0</strong>
+          </div>
+
+          <div class="indicador-desempenho">
+            <span>Pedidos recebidos</span>
+            <strong id="desempenho-recebidos">0</strong>
+          </div>
+
+          <div class="indicador-desempenho">
+            <span>Em preparação</span>
+            <strong id="desempenho-preparacao">0</strong>
+          </div>
+
+          <div class="indicador-desempenho">
+            <span>Entregues</span>
+            <strong id="desempenho-entregues">0</strong>
+          </div>
+
+          <div class="indicador-desempenho">
+            <span>Cancelados</span>
+            <strong id="desempenho-cancelados">0</strong>
+          </div>
+
+        </div>
+
+        <h3>🏪 Pedidos por restaurante</h3>
+
+        <div id="pedidosPorRestauranteMaster">
+          <p>Aguardando dados dos pedidos...</p>
+        </div>
+
+      </section>
+
+      <!-- FIM — DESEMPENHO DOS PEDIDOS -->
+
+
+      <!-- ============================================
+           PAINEL FINANCEIRO DO LIGFOOD
+           INÍCIO
+           ============================================ -->
+
+      <section id="painelFinanceiroMaster">
+
+        <h3>💰 Financeiro do LIGFOOD</h3>
+
+        <p>
+          Resumo financeiro dos pedidos entregues.
+        </p>
+
+        <div id="filtroPeriodoFinanceiro">
+
+          <label for="periodoFinanceiro">
+            📅 Consultar período:
+          </label>
+
+          <select id="periodoFinanceiro">
+            <option value="hoje">Hoje</option>
+            <option value="7dias">Últimos 7 dias</option>
+            <option value="30dias">Últimos 30 dias</option>
+            <option value="todo" selected>Todo o período</option>
+          </select>
+
+        </div>
+
+        <div class="indicadores-financeiros">
+
+          <div class="indicador-financeiro">
+            <span>Vendas dos produtos</span>
+            <strong id="financeiro-vendas">R$ 0,00</strong>
+          </div>
+
+          <div class="indicador-financeiro">
+            <span>Taxas de entrega</span>
+            <strong id="financeiro-fretes">R$ 0,00</strong>
+          </div>
+
+          <div class="indicador-financeiro">
+            <span>Comissão do LIGFOOD (10%)</span>
+            <strong id="financeiro-comissao">R$ 0,00</strong>
+          </div>
+
+          <div class="indicador-financeiro">
+            <span>Valor líquido dos restaurantes</span>
+            <strong id="financeiro-restaurantes">R$ 0,00</strong>
+          </div>
+
+          <div class="indicador-financeiro">
+            <span>Descontos concedidos</span>
+            <strong id="financeiro-descontos">R$ 0,00</strong>
+          </div>
+
+          <div class="indicador-financeiro">
+            <span>Total dos pedidos entregues</span>
+            <strong id="financeiro-total">R$ 0,00</strong>
+          </div>
+
+        </div>
+
+        <p>
+          Valores calculados com base nos pedidos entregues.
+        </p>
+
+      </section>
+
+      <!-- FIM — PAINEL FINANCEIRO -->
+
+
+      <!-- =====================================================
+           HISTÓRICO FINANCEIRO DO LIGFOOD
+           INÍCIO
+           ===================================================== -->
+
+      <section id="historicoFinanceiroMaster">
+
+        <h3>📊 Histórico Financeiro</h3>
+
+        <p>
+          Acompanhe individualmente os pedidos entregues,
+          as comissões e os valores dos restaurantes.
+        </p>
+
+        <div class="historico-financeiro-tabela">
+
+          <table>
+
+            <thead>
+              <tr>
+                <th>Data</th>
+                <th>Restaurante</th>
+                <th>Produtos</th>
+                <th>Desconto</th>
+                <th>Comissão LIGFOOD</th>
+                <th>Valor do restaurante</th>
+                <th>Total do pedido</th>
+              </tr>
+            </thead>
+
+            <tbody id="listaHistoricoFinanceiro">
+              <tr>
+                <td colspan="7">
+                  Nenhuma venda entregue registrada.
+                </td>
+              </tr>
+            </tbody>
+
+          </table>
+
+        </div>
+
+      </section>
+
+      <!-- FIM — HISTÓRICO FINANCEIRO -->
+
+
+      <!-- =====================================================
+           RESUMO FINANCEIRO POR RESTAURANTE
+           INÍCIO
+           ===================================================== -->
+
+      <section id="resumoFinanceiroRestaurantes">
+
+        <h3>🏪 Faturamento por Restaurante</h3>
+
+        <p>
+          Acompanhe as vendas, comissões e valores líquidos
+          de cada restaurante nos pedidos entregues.
+        </p>
+
+        <div class="resumo-restaurantes-tabela">
+
+          <table>
+
+            <thead>
+              <tr>
+                <th>Restaurante</th>
+                <th>Pedidos</th>
+                <th>Vendas dos produtos</th>
+                <th>Descontos</th>
+                <th>Comissão LIGFOOD</th>
+                <th>Valor líquido</th>
+              </tr>
+            </thead>
+
+            <tbody id="listaResumoRestaurantesFinanceiro">
+              <tr>
+                <td colspan="6">
+                  Nenhum faturamento registrado.
+                </td>
+              </tr>
+            </tbody>
+
+          </table>
+
+        </div>
+
+      </section>
+
+      <!-- FIM — RESUMO FINANCEIRO POR RESTAURANTE -->
+
+
+      <!-- =====================================================
+           RELATÓRIO FINANCEIRO DETALHADO POR RESTAURANTE
+           INÍCIO
+           ===================================================== -->
+
+      <section id="relatorioFinanceiroDetalhado">
+
+        <div class="cabecalho-pdf-ligfood">
+
+          <div class="marca-pdf-ligfood">
+            <strong>LIG<span>FOOD</span></strong>
+            <small>MARKETPLACE DELIVERY</small>
+          </div>
+
+          <div class="identificacao-pdf-restaurante">
+
+            <img
+              id="relatorio-logo-restaurante"
+              src=""
+              alt="Logotipo do restaurante"
+              style="display:none;"
+            >
+
+            <div>
+              <h2 id="relatorio-nome-restaurante">
+                Demonstrativo Financeiro
+              </h2>
+
+              <p>Relatório financeiro do restaurante parceiro</p>
+            </div>
+
+          </div>
+
+          <div class="informacoes-pdf-ligfood">
+
+            <p>
+              <strong>Período:</strong>
+              <span id="relatorio-periodo-pdf">Todo o período</span>
+            </p>
+
+            <p>
+              <strong>Emissão:</strong>
+              <span id="relatorio-data-emissao"></span>
+            </p>
+
+          </div>
+
+        </div>
+
+        <h3>📋 Relatório Detalhado por Restaurante</h3>
+
+        <p>
+          Consulte individualmente os pedidos entregues,
+          as comissões e os valores de cada parceiro.
+        </p>
+
+        <div class="filtro-relatorio-restaurante">
+
+          <label for="filtroRestauranteFinanceiro">
+            🏪 Selecione o restaurante:
+          </label>
+
+          <select id="filtroRestauranteFinanceiro">
+            <option value="">Selecione um restaurante</option>
+          </select>
+
+        </div>
+
+        <div class="indicadores-relatorio-restaurante">
+
+          <div class="card-relatorio">
+            <span>📦 Pedidos entregues</span>
+            <strong id="relatorio-total-pedidos">0</strong>
+          </div>
+
+          <div class="card-relatorio">
+            <span>🛒 Total vendido</span>
+            <strong id="relatorio-total-vendas">R$ 0,00</strong>
+          </div>
+
+          <div class="card-relatorio">
+            <span>🏷️ Descontos</span>
+            <strong id="relatorio-total-descontos">R$ 0,00</strong>
+          </div>
+
+          <div class="card-relatorio">
+            <span>💰 Comissão LIGFOOD</span>
+            <strong id="relatorio-total-comissao">R$ 0,00</strong>
+          </div>
+
+          <div class="card-relatorio">
+            <span>🏪 Líquido do restaurante</span>
+            <strong id="relatorio-total-liquido">R$ 0,00</strong>
+          </div>
+
+        </div>
+
+        <div class="relatorio-restaurante-tabela">
+
+          <table>
+
+            <thead>
+              <tr>
+                <th>Data</th>
+                <th>Pedido</th>
+                <th>Produtos</th>
+                <th>Desconto</th>
+                <th>Comissão LIGFOOD</th>
+                <th>Valor líquido</th>
+              </tr>
+            </thead>
+
+            <tbody id="listaPedidosRelatorioRestaurante">
+              <tr>
+                <td colspan="6">
+                  Selecione um restaurante para consultar.
+                </td>
+              </tr>
+            </tbody>
+
+          </table>
+
+        </div>
+
+        <div class="acoes-relatorio-restaurante">
+
+          <button
+            type="button"
+            id="botaoImprimirRelatorioRestaurante"
+          >
+            🖨️ Imprimir / Salvar em PDF
+          </button>
+
+          <button
+            type="button"
+            id="botaoSalvarHistoricoRelatorio"
+          >
+            💾 Salvar no histórico
+          </button>
+
+        </div>
+
+        <div class="rodape-pdf-ligfood">
+
+          <div>
+            <strong>LIGFOOD MARKETPLACE</strong>
+            <p>Demonstrativo financeiro</p>
+          </div>
+
+          <div class="rodape-pdf-direita">
+
+            <p>Documento gerado pelo sistema LIGFOOD</p>
+
+            <p>
+              <strong>Código do relatório:</strong>
+              <span id="codigoRelatorioLigfood">Aguardando código</span>
+            </p>
+
+          </div>
+
+        </div>
+
+      </section>
+
+      <!-- FIM — RELATÓRIO FINANCEIRO DETALHADO -->
+
+
+      <!-- =====================================================
+           HISTÓRICO DE RELATÓRIOS FINANCEIROS
+           INÍCIO
+           ===================================================== -->
+
+      <section id="historicoRelatoriosFinanceiros">
+
+        <h3>📚 Histórico de Relatórios Financeiros</h3>
+
+        <p>
+          Consulte os relatórios financeiros que já foram
+          salvos no sistema LIGFOOD.
+        </p>
+
+        <div class="tabela-historico-relatorios">
+
+          <table>
+
+            <thead>
+              <tr>
+                <th>Código</th>
+                <th>Restaurante</th>
+                <th>Período</th>
+                <th>Data de emissão</th>
+                <th>Ação</th>
+              </tr>
+            </thead>
+
+            <tbody id="listaRelatoriosFinanceirosSalvos">
+              <tr>
+                <td colspan="5">
+                  Carregando histórico de relatórios...
+                </td>
+              </tr>
+            </tbody>
+
+          </table>
+
+        </div>
+
+      </section>
+
+      <!-- FIM — HISTÓRICO DE RELATÓRIOS FINANCEIROS -->
+
+
+      <!-- ============================================
+           LISTA DE PEDIDOS ADMINISTRATIVOS
+           ============================================ -->
+
+      <div id="listaPedidosAdmin">
+        <h3>📦 Pedidos por restaurante</h3>
+        <p>Os pedidos aparecerão aqui.</p>
+      </div>
+
+
+      <hr>
+
+
+      <!-- ============================================
+           CADASTRO COMPLETO DE RESTAURANTE
+           INÍCIO
+           ============================================ -->
+
+  <style>
+    /* Organização visual do cadastro de restaurantes no Master */
+    #cadastroRestauranteMaster .ligfood-cadastro-secao {
+      margin: 12px 0;
+      border: 1px solid #dce8df;
+      border-radius: 12px;
+      background: #fff;
+      overflow: hidden;
+    }
+    #cadastroRestauranteMaster .ligfood-cadastro-secao summary {
+      padding: 15px;
+      color: #096b35;
+      background: #f2f8f3;
+      font-weight: 700;
+      cursor: pointer;
+      list-style-position: inside;
+    }
+    #cadastroRestauranteMaster .ligfood-cadastro-conteudo {
+      padding: 12px;
+    }
+    #cadastroRestauranteMaster .ligfood-cadastro-conteudo > h3 {
+      display: none;
+    }
+  </style>
+
+      <section id="cadastroRestauranteMaster">
+
+        <h3>🍽️ Cadastrar restaurante</h3>
+
+        <form id="form-restaurante">
+
+          <details class="ligfood-cadastro-secao" open>
+            <summary>🏪 Dados do restaurante</summary>
+            <div class="ligfood-cadastro-conteudo">
+
+          <label for="restaurante-nome">Nome do restaurante</label>
+          <input
+            id="restaurante-nome"
+            type="text"
+            placeholder="Nome do restaurante"
+            required
+          >
+
+          <label for="restaurante-categoria">Categoria</label>
+          <input
+            id="restaurante-categoria"
+            type="text"
+            placeholder="Ex.: Pizzaria, Lanches, Marmitex"
+            required
+          >
+
+          <label for="restaurante-descricao">Descrição</label>
+          <textarea
+            id="restaurante-descricao"
+            placeholder="Conte um pouco sobre o restaurante"
+          ></textarea>
+
+            </div>
+          </details>
+
+          <details class="ligfood-cadastro-secao">
+            <summary>📍 Endereço do restaurante</summary>
+            <div class="ligfood-cadastro-conteudo">
+
+          <label for="restaurante-cep">CEP</label>
+          <input
+            id="restaurante-cep"
+            type="text"
+            placeholder="00000-000"
+          >
+
+          <label for="restaurante-rua">Rua ou avenida</label>
+          <input
+            id="restaurante-rua"
+            type="text"
+            placeholder="Nome da rua"
+            required
+          >
+
+          <label for="restaurante-numero">Número</label>
+          <input
+            id="restaurante-numero"
+            type="text"
+            placeholder="Número do estabelecimento"
+            required
+          >
+
+          <label for="restaurante-bairro">Bairro</label>
+          <input
+            id="restaurante-bairro"
+            type="text"
+            placeholder="Bairro"
+            required
+          >
+
+          <label for="restaurante-complemento">Complemento</label>
+          <input
+            id="restaurante-complemento"
+            type="text"
+            placeholder="Sala, loja, referência (opcional)"
+          >
+
+          <label for="restaurante-cidade">Cidade</label>
+          <input
+            id="restaurante-cidade"
+            type="text"
+            placeholder="Cidade"
+            required
+          >
+
+          <label for="restaurante-estado">Estado</label>
+          <input
+            id="restaurante-estado"
+            type="text"
+            placeholder="Ex.: SP"
+            maxlength="2"
+            required
+          >
+
+          <label for="restaurante-telefone">
+            📱 Telefone ou WhatsApp
+          </label>
+          <input
+            id="restaurante-telefone"
+            type="tel"
+            placeholder="(11) 99999-9999"
+            required
+          >
+
+            </div>
+          </details>
+
+          <details class="ligfood-cadastro-secao">
+            <summary>🕒 Horários e dias de funcionamento</summary>
+            <div class="ligfood-cadastro-conteudo">
+
+          <label for="restaurante-abertura">Horário de abertura</label>
+          <input
+            id="restaurante-abertura"
+            type="time"
+            required
+          >
+
+          <label for="restaurante-fechamento">Horário de fechamento</label>
+          <input
+            id="restaurante-fechamento"
+            type="time"
+            required
+          >
+
+          <div id="dias-container-ligfood"></div>
+            </div>
+          </details>
+
+          <details class="ligfood-cadastro-secao">
+            <summary>🖼️ Imagens do restaurante</summary>
+            <div class="ligfood-cadastro-conteudo">
+
+          <label for="restaurante-logo">
+            🏪 Logotipo do restaurante
+          </label>
+          <input
+            id="restaurante-logo"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+          >
+
+          <label for="restaurante-capa">Foto de capa do restaurante</label>
+          <input
+            id="restaurante-capa"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+          >
+
+            </div>
+          </details>
+
+          <button type="submit">
+            Cadastrar restaurante
+          </button>
+
+        </form>
+
+      </section>
+
+      <!-- FIM — CADASTRO COMPLETO DE RESTAURANTE -->
+
+
+      <!-- ============================================
+           RESTAURANTES E CARDÁPIOS CADASTRADOS
+           ============================================ -->
+
+      <div id="listaRestaurantesAdmin">
+
+        <h3>Restaurantes e produtos cadastrados</h3>
+
+        <p>Carregando...</p>
+
+      </div>
+
+
+      <!-- ============================================
+           SAIR DO PAINEL
+           ============================================ -->
+
+      <button
+        type="button"
+        class="botao-secundario"
+        id="master-sair"
+      >
+        Sair do Painel Master
+      </button>
+
+    </div>
+    <!-- FIM — master-painel -->
+
+
+    <!-- MENSAGENS DO MASTER -->
+
+    <div
+      id="master-mensagem"
+      class="mensagem-master"
+      role="status"
+    >
+      Área administrativa protegida.
+    </div>
+
+  </section>
+
+  <!-- FIM — PAINEL MASTER -->
+
+
+  <!-- ============================================
+       RODAPÉ DO SITE
+       INÍCIO
+       ============================================ -->
+
+  
+<footer class="rodape" id="rodape">
+
+  <p>LIGFOOD Marketplace © 2026</p>
+
+  <p>Seu delivery, perto de você!</p>
+
+  <section class="sobre-ligfood">
+     <h3>Sobre o LIGFOOD</h3>
+
+  <h4>Mais que delivery, uma conexão entre pessoas.</h4>
+
+  <p>
+    O LIGFOOD nasceu com um propósito: aproximar quem deseja
+    uma boa refeição de quem prepara e de quem entrega.
+  </p>
+
+  <p>
+    Nossa missão é oferecer uma experiência simples, prática
+    e acessível, valorizando os restaurantes parceiros,
+    os entregadores e cada cliente.
+  </p>
+
+  <strong>LIGFOOD — Seu delivery, perto de você!</strong>
+</section>
+ <p class="contato-ligfood">
+     <a href="mailto:ligfood.atendimento@gmail.com">
+    ✉️ Fale com o LIGFOOD
+     </a>
+   </p>
+     
+  <p>
+    <a href="#area-master" style="color:#fff; font-weight:800; text-decoration:none;">
+      🔐 Acesso administrativo
+    </a>
+  </p>
+
+     
+<section class="atendimento-ligfood">
+  <h3>Como podemos ajudar?</h3>
+
+  <p>Escolha seu tipo de atendimento:</p>
+
+  <p>
+    <a href="mailto:ligfood.atendimento@gmail.com?subject=Atendimento%20ao%20cliente">
+      🛍️ Sou cliente
+    </a>
+  </p>
+
+  <p>
+    <a href="mailto:ligfood.atendimento@gmail.com?subject=Parceria%20com%20restaurante">
+      🍽️ Sou restaurante parceiro
+    </a>
+  </p>
+
+  <p>
+    <a href="mailto:ligfood.atendimento@gmail.com?subject=Cadastro%20de%20entregador">
+      🛵 Sou entregador
+    </a>
+  </p>
+</section>
+
+
+<section class="compromissos-ligfood">
+  <h3>Nossos compromissos</h3>
+
+  <p class="subtitulo-compromissos">
+    Crescer juntos, respeitando quem faz parte dessa conexão.
+  </p>
+
+  <div>
+    <strong>❤️ Com nossos clientes</strong>
+    <p>
+      Trabalhar para oferecer uma experiência simples,
+      transparente e acolhedora.
+    </p>
+  </div>
+
+  <div>
+    <strong>🍽️ Com nossos restaurantes parceiros</strong>
+    <p>
+      Valorizar cada empreendimento, respeitando seu
+      trabalho e fortalecendo suas oportunidades.
+    </p>
+  </div>
+
+  <div>
+    <strong>🛵 Com nossos entregadores</strong>
+    <p>
+      Reconhecer a importância de quem realiza a entrega
+      e conecta restaurantes e clientes.
+    </p>
+  </div>
+
+  <h4>LIGFOOD</h4>
+  <strong>Três pilares. Um propósito. Crescer juntos!</strong>
+</section>
+
+<p class="link-privacidade">
+  <a href="privacidade.html">🔒 Política de Privacidade</a>
+</p>
+
+ <p class="link-termos">
+  <a href="termos.html">📄 Termos de Uso</a>
+ </p>   
+
+     <p class="link-ajuda">
+  <a href="ajuda.html">❓ Central de Ajuda</a>
+     </p>
+     
+</footer>
+
+  <!-- FIM — RODAPÉ -->
+
+
+  <!-- ============================================
+       CONEXÃO COM SUPABASE
+       ============================================ -->
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <script src="js/supabase.js?v=3"></script>
+
+
+  <!-- ============================================
+       APLICATIVO DO CLIENTE E PAINEL MASTER
+       ============================================ -->
+
+  <script src="js/clientes.js?v=17"></script>
+  <script src="js/aplicativo.js?v=93"></script>
+
+</body>
+</html>
+
+<!-- FIM DO ARQUIVO INDEX.HTML -->
