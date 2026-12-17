@@ -3108,7 +3108,7 @@
             : "";
           const confirmouSaida = await abrirModalLigfood(
             "Antes de iniciar a próxima etapa",
-            "Confira o endereço do cliente. Toque em ABRIR GOOGLE MAPS para iniciar a navegação. Ao abrir o mapa, a saída será registrada e a tela avançará para a próxima etapa.",
+            "A retirada já foi registrada no LIGFOOD. Confira o endereço do cliente e abra o Google Maps para iniciar a navegação.",
             "confirmacao",
             "SIM, ESTOU INDO",
             {
@@ -3125,7 +3125,7 @@
             }
           );
           if (!confirmouSaida) return;
-          confirmarSaidaEntrega(pedido.id, botaoIndoCliente, null, null, function() {
+          {
             const botaoChegueiCliente = document.createElement("button");
             botaoChegueiCliente.type = "button";
             botaoChegueiCliente.textContent = "📍 CHEGUEI NO CLIENTE";
@@ -3147,7 +3147,7 @@
             botaoGoogleCliente.textContent = "↗ REABRIR GOOGLE MAPS — ROTA DO CLIENTE";
             botaoGoogleCliente.style.cssText = "display:block!important;width:100%!important;min-height:46px!important;border:1px solid #168a45!important;border-radius:10px!important;background:#eaf6ed!important;color:#176b36!important;font-size:12px!important;font-weight:900!important;margin-top:8px!important;opacity:1!important;";
             botaoIndoCliente.replaceWith(botaoChegueiCliente);
-          });
+          }
         });
         painelInferior.append(tituloDestinoCliente, nomeCliente, enderecoCliente, botaoIndoCliente, botaoGoogleCliente);
       };
@@ -3200,27 +3200,33 @@
         const enderecoRestaurante = document.createElement("div");
         enderecoRestaurante.textContent = endereco;
         enderecoRestaurante.style.cssText = "font-size:12px!important;line-height:1.35!important;color:#53645a!important;overflow-wrap:anywhere!important;margin:0 0 8px!important;";
-        const numeroPedido = document.createElement("div");
         const pedidoAtualizado = (Array.isArray(pedidosAtuais) ? pedidosAtuais : []).find(function(item) {
           return String(item.id) === String(pedido.id);
         });
-        const codigoRetiradaAtual = (dadosOferta && dadosOferta.codigoRetirada) || (pedidoAtualizado && pedidoAtualizado.codigo_retirada) || pedido.codigo_retirada || "";
+        const nomeClienteConferencia = (pedidoAtualizado && pedidoAtualizado.nome_cliente) || (dadosOferta && dadosOferta.nomeCliente) || "Nome não disponível";
+        if (dadosOferta) dadosOferta.nomeCliente = nomeClienteConferencia;
+        const clienteConferencia = document.createElement("div");
+        clienteConferencia.textContent = "NOME DO CLIENTE: " + nomeClienteConferencia;
+        clienteConferencia.style.cssText = "font-size:17px!important;font-weight:950!important;line-height:1.35!important;text-align:center!important;color:#173b29!important;padding:13px 10px!important;margin:0 0 9px!important;background:#f1f7f2!important;border:1px solid #cfe2d3!important;border-radius:10px!important;";
+        const numeroPedido = document.createElement("div");
         numeroPedido.textContent = "NÚMERO DO PEDIDO: #" + String(pedido.id).padStart(4, "0");
         numeroPedido.style.cssText = "font-size:18px!important;font-weight:950!important;letter-spacing:3px!important;text-align:center!important;color:#176b36!important;padding:12px 10px!important;margin:0 0 9px!important;background:#eaf6ed!important;border:1px solid #b9dfc4!important;border-radius:10px!important;";
         const botaoRetirada = document.createElement("button");
         botaoRetirada.type = "button";
-        botaoRetirada.textContent = "CONFIRMAR RETIRADA DO PEDIDO";
+        botaoRetirada.textContent = "PEGUEI O PEDIDO";
         botaoRetirada.style.cssText = "display:block!important;width:100%!important;min-height:48px!important;border:0!important;border-radius:11px!important;background:#168a45!important;color:#fff!important;font-size:13px!important;font-weight:950!important;";
         botaoRetirada.addEventListener("click", async function() {
           const confirmouRetirada = await confirmarAcaoLigfood(
-            "Você confirma que conferiu o nome do cliente e retirou o pedido #" + String(pedido.id).padStart(4, "0") + "?",
-            "Ao confirmar, você assume a responsabilidade pela entrega e o LIGFOOD registrará a retirada.",
-            "SIM, RETIREI O PEDIDO"
+            "Você conferiu o nome do cliente com o restaurante e está retirando o pedido #" + String(pedido.id).padStart(4, "0") + "?",
+            "Ao confirmar PEGUEI O PEDIDO, o LIGFOOD registra a retirada em seu nome e inicia o acompanhamento da entrega.",
+            "SIM, PEGUEI O PEDIDO"
           );
           if (!confirmouRetirada) return;
-          overlay._ligfoodMostrarRotaCliente();
+          confirmarSaidaEntrega(pedido.id, botaoRetirada, null, null, function() {
+            overlay._ligfoodMostrarRotaCliente();
+          });
         });
-        painelInferior.append(tituloChegada, nomeRestaurante, enderecoRestaurante, numeroPedido, botaoRetirada);
+        painelInferior.append(tituloChegada, nomeRestaurante, enderecoRestaurante, clienteConferencia, numeroPedido, botaoRetirada);
       };
       // Tela especial de missão cumprida: mantém o mapa até o entregador tocar em ENTENDI.
       overlay._ligfoodMostrarConclusao = function(valorReceber) {
