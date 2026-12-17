@@ -489,9 +489,9 @@
       seloAtivo.className = "selo-pedido-ativo";
       if (entregaEmRota) {
         seloAtivo.type = "button";
-        seloAtivo.textContent = "🛵 ACOMPANHAR ENTREGADOR — TOQUE AQUI";
+        seloAtivo.textContent = "🛵 VER ENTREGADOR NO MAPA";
         seloAtivo.setAttribute("aria-label", "Ir para o mapa e acompanhar o entregador deste pedido");
-        seloAtivo.style.cssText = "border:0;cursor:pointer;font:inherit;text-align:left;";
+        seloAtivo.style.cssText = "box-sizing:border-box;width:100%;max-width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.35;padding:9px 12px;border:0;cursor:pointer;font-size:12px;text-align:center;justify-content:center;";
         seloAtivo.addEventListener("click", () => {
           const painelMapa = el("painel-mapa-entregador");
           if (!painelMapa || painelMapa.hidden) {
