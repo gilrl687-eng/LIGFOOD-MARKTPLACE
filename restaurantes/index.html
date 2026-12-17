@@ -7,7 +7,7 @@
 <meta name="description" content="Painel LIGFOOD para restaurantes parceiros: pedidos, cardápio e gestão da loja.">
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" href="./icons/ligfood-restaurantes.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./styles.css?v=17">
+<link rel="stylesheet" href="./styles.css?v=18">
 <title>LIGFOOD Restaurantes</title>
 </head>
 <body>
@@ -40,6 +40,7 @@
  </div>
  <div id="historySummary" class="history-summary" aria-live="polite">Carregando histórico…</div>
  <div id="historyList" class="history-list"><p class="muted">Carregando…</p></div>
+ <div id="historyDetailModal" class="history-detail-modal hidden" role="dialog" aria-modal="true" aria-labelledby="historyDetailTitle" aria-hidden="true"><section class="history-detail-panel"><div class="history-detail-head"><div><span class="eyebrow">DETALHES DO PEDIDO</span><h3 id="historyDetailTitle">Pedido do histórico</h3></div><button id="historyDetailClose" class="btn btn-light" type="button">Fechar</button></div><div id="historyDetailContent"><p class="muted">Selecione um pedido.</p></div></section></div>
  <div class="history-pagination"><button id="historyPrev" class="btn btn-light" type="button" disabled>Anterior</button><span id="historyPageLabel">Página 1</span><button id="historyNext" class="btn btn-light" type="button" disabled>Próxima</button></div>
 </div></section>
 <section class="panel"><div class="section-head"><div><span class="eyebrow">CARDÁPIO</span><h2>Seus produtos</h2></div></div>
@@ -63,5 +64,5 @@
 </section>
 <footer>© LIGFOOD Marketplace · Portal independente para restaurantes</footer>
 </main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="./app.js?v=38"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="./app.js?v=39"></script>
 </body></html>
