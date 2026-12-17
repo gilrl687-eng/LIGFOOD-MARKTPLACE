@@ -3203,7 +3203,8 @@
         botaoEntendi.addEventListener("click", async function() {
           botaoEntendi.disabled = true;
           botaoEntendi.textContent = "VOLTANDO AO PAINEL...";
-          fecharMapa();
+          // Encerra também o estado da oferta/rota para não reaparecer a confirmação de aceite.
+          fecharOfertaMapaEntregador();
           await carregarPedidos();
         });
         cartaoConclusao.append(seloConclusao,tituloConclusao,mensagemConclusao,faixaValor,mensagemFinal,botaoEntendi);
@@ -4350,6 +4351,14 @@
         const { data, error } = await bancoEntregador.rpc("ligfood_confirmar_entrega_por_telefone", { p_pedido_id: pedidoId, p_ultimos_digitos: digitos });
         if (error) throw error;
         if (data !== true) throw new Error("Código incorreto ou etapa ainda não autorizada. Confira os quatro dígitos com o cliente.");
+        // O código foi validado: remove do painel o aviso antigo de chegada que pedia os quatro dígitos.
+        const avisoEtapaConcluida = el("aviso-etapa-entrega");
+        const textoAvisoEtapa = el("texto-aviso-etapa-entrega");
+        if (avisoEtapaConcluida && textoAvisoEtapa &&
+            textoAvisoEtapa.textContent.includes("Pedido #" + pedidoId + ":")) {
+          avisoEtapaConcluida.classList.remove("visivel");
+          textoAvisoEtapa.textContent = "";
+        }
         try {
           await bancoEntregador.rpc("ligfood_encerrar_localizacao_entregador");
         } catch (erroLocalizacao) {
