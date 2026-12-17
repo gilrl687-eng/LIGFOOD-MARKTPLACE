@@ -3215,14 +3215,26 @@
           );
           if (!confirmouRetirada) return;
           confirmarSaidaEntrega(pedido.id, botaoRetirada, null, null, async function() {
+            // Após a confirmação da saída, consulta a listagem autorizada que libera
+            // nome e endereço somente para pedidos em rota.
+            const consultaPedidos = await bancoEntregador.rpc("ligfood_listar_pedidos_entregador");
+            if (consultaPedidos.error) throw consultaPedidos.error;
+            const pedidoEmRota = (consultaPedidos.data || []).find(function(item) {
+              return String(item.id) === String(pedido.id);
+            });
             const consultaCliente = await bancoEntregador.rpc("ligfood_dados_rota_oferta_entregador", {
               p_pedido_id: pedido.id
             });
             if (consultaCliente.error) throw consultaCliente.error;
-            if (consultaCliente.data) {
-              dadosOferta.nomeCliente = consultaCliente.data.nome_cliente || "";
-              dadosOferta.enderecoCliente = consultaCliente.data.endereco_cliente || dadosOferta.enderecoCliente || "";
+            const nomeConfirmado = (pedidoEmRota && pedidoEmRota.nome_cliente) ||
+              (consultaCliente.data && consultaCliente.data.nome_cliente) || "";
+            if (!nomeConfirmado) {
+              throw new Error("A saída foi registrada, mas não foi possível carregar o nome do cliente. Atualize a tela para recuperar os dados da entrega.");
             }
+            dadosOferta.nomeCliente = nomeConfirmado;
+            dadosOferta.enderecoCliente = (pedidoEmRota && pedidoEmRota.endereco_entrega) ||
+              (consultaCliente.data && consultaCliente.data.endereco_cliente) ||
+              dadosOferta.enderecoCliente || "";
             overlay._ligfoodMostrarRotaCliente();
           });
         });
@@ -3588,7 +3600,7 @@
         abrirOfertaMapaTelaCheia(pedido, painel, mapaElemento, botaoAceitar, painel.closest(".pedido")?.querySelector(".oferta-mapa-acoes .botao-aceite.recusar"), {
           nomeRestaurante: (pedido.restaurante || pedido.nome_restaurante || dados.nome_restaurante || "Restaurante"),
           enderecoRestaurante: dados.endereco_restaurante,
-          nomeCliente: (pedido.nome_cliente || pedido.cliente_nome || dados.nome_cliente || "Cliente"),
+          nomeCliente: (pedido.nome_cliente || pedido.cliente_nome || dados.nome_cliente || "Nome do cliente não disponível"),
           enderecoCliente: dados.endereco_cliente,
           codigoRetirada: dados.codigo_retirada || "",
           distancia: kmTotal.toFixed(1).replace(".", ",") + " km",
