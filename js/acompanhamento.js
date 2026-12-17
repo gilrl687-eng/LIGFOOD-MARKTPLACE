@@ -482,9 +482,37 @@
     total.innerHTML = "<strong>Total:</strong> " + Number(pedido.total || 0).toLocaleString("pt-BR", {style:"currency",currency:"BRL"});
 
     if (pedidoEmAndamento) {
-      const seloAtivo = document.createElement("div");
+      const entregaEmRota = estado === "out_for_delivery" &&
+        ["saiu_para_entrega", "chegou_cliente"].includes(pedido.etapa_entrega) &&
+        pedido.entregador_id != null;
+      const seloAtivo = document.createElement(entregaEmRota ? "button" : "div");
       seloAtivo.className = "selo-pedido-ativo";
-      seloAtivo.textContent = "● PEDIDO EM ANDAMENTO";
+      if (entregaEmRota) {
+        seloAtivo.type = "button";
+        seloAtivo.textContent = "🛵 ACOMPANHAR ENTREGADOR — TOQUE AQUI";
+        seloAtivo.setAttribute("aria-label", "Ir para o mapa e acompanhar o entregador deste pedido");
+        seloAtivo.style.cssText = "border:0;cursor:pointer;font:inherit;text-align:left;";
+        seloAtivo.addEventListener("click", () => {
+          const painelMapa = el("painel-mapa-entregador");
+          if (!painelMapa || painelMapa.hidden) {
+            mensagem("O mapa ficará disponível assim que o entregador sair para a entrega.");
+            return;
+          }
+          painelMapa.scrollIntoView({ behavior: "smooth", block: "start" });
+          setTimeout(() => {
+            if (mapaAcompanhamentoCliente) {
+              mapaAcompanhamentoCliente.invalidateSize();
+              const marcador = marcadoresEntregadoresCliente.get(String(pedido.id));
+              if (marcador) {
+                mapaAcompanhamentoCliente.setView(marcador.marker.getLatLng(), 16, { animate: true });
+                marcador.marker.openPopup();
+              }
+            }
+          }, 450);
+        });
+      } else {
+        seloAtivo.textContent = "● PEDIDO EM ANDAMENTO";
+      }
       cartao.append(topo, seloAtivo, data, codigo, total);
     } else {
       cartao.append(topo, data, codigo, total);
