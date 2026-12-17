@@ -3214,7 +3214,15 @@
             "SIM, PEGUEI O PEDIDO"
           );
           if (!confirmouRetirada) return;
-          confirmarSaidaEntrega(pedido.id, botaoRetirada, null, null, function() {
+          confirmarSaidaEntrega(pedido.id, botaoRetirada, null, null, async function() {
+            const consultaCliente = await bancoEntregador.rpc("ligfood_dados_rota_oferta_entregador", {
+              p_pedido_id: pedido.id
+            });
+            if (consultaCliente.error) throw consultaCliente.error;
+            if (consultaCliente.data) {
+              dadosOferta.nomeCliente = consultaCliente.data.nome_cliente || "";
+              dadosOferta.enderecoCliente = consultaCliente.data.endereco_cliente || dadosOferta.enderecoCliente || "";
+            }
             overlay._ligfoodMostrarRotaCliente();
           });
         });
@@ -4326,8 +4334,8 @@
         });
         if (error) throw error;
         if (data !== true) throw new Error("Não foi possível confirmar a saída. Confira se você já chegou ao restaurante e se o pedido continua atribuído a você.");
-        // Mantém o mapa de tela cheia e troca o cartão para o destino do cliente.
-        if (typeof aoConfirmar === "function") aoConfirmar();
+        // Busca os dados do cliente somente depois que o banco confirma a saída do restaurante.
+        if (typeof aoConfirmar === "function") await aoConfirmar();
         // Inicia o compartilhamento GPS imediatamente após o banco confirmar a saída.
         iniciarGpsEntregaAtiva();
         await carregarPedidos();
