@@ -7592,3 +7592,10 @@ body:not(.master-aberto) .logo-ligfood-slogan {
   line-height: 1.2;
   white-space: nowrap;
 }
+
+
+/* No cardápio aberto, esconder o rodapé institucional.
+   Ele volta automaticamente quando o cliente retorna à vitrine. */
+body.ligfood-cardapio-aberto #rodape {
+  display: none !important;
+}
