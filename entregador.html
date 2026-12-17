@@ -3200,14 +3200,6 @@
         const enderecoRestaurante = document.createElement("div");
         enderecoRestaurante.textContent = endereco;
         enderecoRestaurante.style.cssText = "font-size:12px!important;line-height:1.35!important;color:#53645a!important;overflow-wrap:anywhere!important;margin:0 0 8px!important;";
-        const pedidoAtualizado = (Array.isArray(pedidosAtuais) ? pedidosAtuais : []).find(function(item) {
-          return String(item.id) === String(pedido.id);
-        });
-        const nomeClienteConferencia = (pedidoAtualizado && pedidoAtualizado.nome_cliente) || (dadosOferta && dadosOferta.nomeCliente) || "Nome não disponível";
-        if (dadosOferta) dadosOferta.nomeCliente = nomeClienteConferencia;
-        const clienteConferencia = document.createElement("div");
-        clienteConferencia.textContent = "NOME DO CLIENTE: " + nomeClienteConferencia;
-        clienteConferencia.style.cssText = "font-size:17px!important;font-weight:950!important;line-height:1.35!important;text-align:center!important;color:#173b29!important;padding:13px 10px!important;margin:0 0 9px!important;background:#f1f7f2!important;border:1px solid #cfe2d3!important;border-radius:10px!important;";
         const numeroPedido = document.createElement("div");
         numeroPedido.textContent = "NÚMERO DO PEDIDO: #" + String(pedido.id).padStart(4, "0");
         numeroPedido.style.cssText = "font-size:18px!important;font-weight:950!important;letter-spacing:3px!important;text-align:center!important;color:#176b36!important;padding:12px 10px!important;margin:0 0 9px!important;background:#eaf6ed!important;border:1px solid #b9dfc4!important;border-radius:10px!important;";
@@ -3226,7 +3218,7 @@
             overlay._ligfoodMostrarRotaCliente();
           });
         });
-        painelInferior.append(tituloChegada, nomeRestaurante, enderecoRestaurante, clienteConferencia, numeroPedido, botaoRetirada);
+        painelInferior.append(tituloChegada, nomeRestaurante, enderecoRestaurante, numeroPedido, botaoRetirada);
       };
       // Tela especial de missão cumprida: mantém o mapa até o entregador tocar em ENTENDI.
       overlay._ligfoodMostrarConclusao = function(valorReceber) {
