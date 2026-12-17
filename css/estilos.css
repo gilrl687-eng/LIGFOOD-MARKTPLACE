@@ -7568,3 +7568,27 @@ body:not(.master-aberto) .logo-ligfood .logo-food {
     font-size: 27px;
   }
 }
+
+
+/* Assinatura da marca: slogan abaixo do nome */
+body:not(.master-aberto) .logo-ligfood {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+}
+body:not(.master-aberto) .logo-ligfood-nome {
+  display: inline-flex;
+  align-items: baseline;
+  line-height: 1;
+}
+body:not(.master-aberto) .logo-ligfood-slogan {
+  display: block;
+  color: #ffffff !important;
+  font-family: Arial, sans-serif;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: .35px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
