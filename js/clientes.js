@@ -114,18 +114,18 @@
     });
   }
 
-  // MOSTRAR "MEUS PEDIDOS" SOMENTE PARA CLIENTE COM SESSÃO ATIVA.
-  // O acompanhamento continua protegido também na própria página acompanhar.html.
+  // MOSTRAR OS ATALHOS DA CONTA SOMENTE PARA CLIENTE COM SESSÃO ATIVA.
   function atualizarAcessosPedidosClienteLigfood(usuario) {
-    // SOMENTE A CAIXA GRANDE MUDA CONFORME O LOGIN.
-    // O link do menu permanece sempre visível para não deixar espaço vazio.
     const mostrar = Boolean(usuario);
+    const minhaConta = document.getElementById("link-minha-conta");
+    const meusPedidos = document.getElementById("link-meus-pedidos");
     const atalho = document.getElementById("atalho-meus-pedidos");
 
-    if (atalho) {
-      atalho.hidden = !mostrar;
-      atalho.style.display = mostrar ? "" : "none";
-    }
+    [minhaConta, meusPedidos, atalho].forEach(elemento => {
+      if (!elemento) return;
+      elemento.hidden = !mostrar;
+      elemento.style.display = mostrar ? "" : "none";
+    });
   }
 
   function mostrarEstadoContaClienteLigfood(usuario) {
