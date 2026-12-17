@@ -129,7 +129,7 @@ async function loadOrders(){
    else if(["saiu_para_entrega","chegou_cliente","entregue"].includes(etapaEntrega)){textoEntrega="PEDIDO RETIRADO PELO ENTREGADOR";detalheEntrega="O pedido já saiu do restaurante para entrega.";}
    avisoEntrega='<section class="order-delivery-notice" role="status" style="margin:10px 0;padding:11px 12px;border:1px solid #b9e3c8;border-radius:12px;background:#effaf2;color:#176b36"><strong style="display:block;font-size:13px">🚴 '+textoEntrega+'</strong><span style="display:block;margin-top:4px;font-size:12px">'+detalheEntrega+'</span></section>';
   }
-  return '<article class="order-item"><div class="order-top"><span>Pedido #'+esc(o.id)+' · '+esc(o.nome_cliente)+'</span><span class="order-status">'+esc(statusLabel(o.status))+'</span></div>'+avisoEntrega+'<p>'+items+'</p><p>'+esc(o.endereco_entrega||"Endereço não informado")+'</p>'+pagamento+observacoes+financeiro+'<div class="order-top"><small>'+new Date(o.criado_em).toLocaleString("pt-BR")+'</small></div><div class="order-actions">'+action+cancel+'</div></article>';
+  return '<article class="order-item"><div class="order-top"><span>Pedido #'+esc(String(o.id).padStart(4,"0"))+' · '+esc(o.nome_cliente)+'</span><span class="order-status">'+esc(statusLabel(o.status))+'</span></div>'+avisoEntrega+'<p>'+items+'</p><p>'+esc(o.endereco_entrega||"Endereço não informado")+'</p>'+pagamento+observacoes+financeiro+'<div class="order-top"><small>'+new Date(o.criado_em).toLocaleString("pt-BR")+'</small></div><div class="order-actions">'+action+cancel+'</div></article>';
  }).join(""):'<p class="muted">Nenhum pedido encontrado para esta loja.</p>';
 }
 
