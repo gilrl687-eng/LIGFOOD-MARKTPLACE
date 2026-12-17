@@ -7523,14 +7523,14 @@ body:not(.master-aberto) #listaRestaurantes .cartao-restaurante > .cartao-conteu
 .logo-marca {
   display: flex;
   align-items: center;
-  width: min(100%, 430px);
+  width: min(100%, 260px);
   min-width: 0;
   text-decoration: none;
 }
 .logo-marca img {
   display: block;
   width: 100%;
-  max-width: 430px;
+  max-width: 260px;
   height: auto;
   object-fit: contain;
 }
@@ -7538,7 +7538,7 @@ body:not(.master-aberto) #listaRestaurantes .cartao-restaurante > .cartao-conteu
 @media (max-width: 600px) {
   .topo { padding: 8px 12px; }
   .cabecalho-conteudo { gap: 8px; flex-wrap: nowrap; }
-  .logo-marca { width: min(68vw, 300px); flex: 0 1 68vw; }
+  .logo-marca { width: min(50vw, 190px); flex: 0 1 50vw; }
   .menu-principal { flex: 0 0 auto; gap: 4px; }
   .menu-principal a { padding: 7px 8px; font-size: 12px; }
 }
