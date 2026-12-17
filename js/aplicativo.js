@@ -278,6 +278,18 @@ function prepararCarrinhoLigfood() {
   }
 
   atualizarBarraCarrinhoLigfood();
+
+  // RESTAURAR A TELA DO CARRINHO SE O CLIENTE ATUALIZAR A PÁGINA.
+  try {
+    if (
+      localStorage.getItem("ligfood-carrinho-aberto-v1") === "1" &&
+      window.carrinhoLigfood.length
+    ) {
+      abrirCarrinhoLigfood();
+    }
+  } catch (erro) {
+    console.warn("LIGFOOD: não foi possível restaurar a tela do carrinho.", erro);
+  }
 }
 
 function salvarCarrinhoLigfood() {
@@ -344,11 +356,21 @@ function atualizarBarraCarrinhoLigfood() {
 
 function abrirCarrinhoLigfood() {
   window.carrinhoAbertoLigfood = true;
+  try {
+    localStorage.setItem("ligfood-carrinho-aberto-v1", "1");
+  } catch (erro) {
+    console.warn("LIGFOOD: não foi possível salvar o estado do carrinho.", erro);
+  }
   mostrarCarrinhoLigfood();
 }
 
 function fecharCarrinhoLigfood() {
   window.carrinhoAbertoLigfood = false;
+  try {
+    localStorage.removeItem("ligfood-carrinho-aberto-v1");
+  } catch (erro) {
+    console.warn("LIGFOOD: não foi possível limpar o estado do carrinho.", erro);
+  }
 
   const painel = document.getElementById("carrinhoLigfood");
 
