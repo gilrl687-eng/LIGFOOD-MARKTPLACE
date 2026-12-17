@@ -110,15 +110,28 @@ function historyRepasse(order){
 }
 async function loadPerformance(){
  const root=$("performanceStats"),period=$("performancePeriod").value;
+ const customBox=$("performanceCustomDates"),dateMessage=$("performanceDateMessage");
+ customBox.classList.toggle("hidden",period!=="custom");
+ dateMessage.textContent="";
  root.innerHTML='<p class="muted">Calculando desempenho…</p>';
+ let start=new Date(),end=null;
+ start.setHours(0,0,0,0);
+ if(period==="yesterday"){start.setDate(start.getDate()-1);end=new Date(start);end.setDate(end.getDate()+1);}
+ if(period==="7")start.setDate(start.getDate()-6);
+ if(period==="30")start.setDate(start.getDate()-29);
+ if(period==="custom"){
+  const startValue=$("performanceStartDate").value,endValue=$("performanceEndDate").value;
+  if(!startValue||!endValue){root.innerHTML='<p class="muted">Selecione a data inicial e a data final para consultar.</p>';return;}
+  const partsStart=startValue.split("-").map(Number),partsEnd=endValue.split("-").map(Number);
+  start=new Date(partsStart[0],partsStart[1]-1,partsStart[2]);
+  end=new Date(partsEnd[0],partsEnd[1]-1,partsEnd[2]);end.setDate(end.getDate()+1);
+  if(start>end||startValue>endValue){dateMessage.textContent="A data inicial não pode ser posterior à data final.";root.innerHTML='<p class="muted">Corrija o intervalo de datas.</p>';return;}
+ }
  let query=db.from("pedidos").select("id,total,status,criado_em,itens").eq("restaurante_id",restaurantId).order("criado_em",{ascending:true});
  if(period!=="all"){
-  const start=new Date();start.setHours(0,0,0,0);
-  if(period==="7")start.setDate(start.getDate()-6);
-  if(period==="30")start.setDate(start.getDate()-29);
   query=query.gte("criado_em",start.toISOString());
+  if(end)query=query.lt("criado_em",end.toISOString());
  }
- let orders=[],offset=0;
  while(true){
   const {data,error}=await query.range(offset,offset+999);
   if(error){root.innerHTML='<p class="muted">Não foi possível calcular o desempenho. Tente atualizar.</p>';return;}
@@ -206,6 +219,8 @@ $("historyDetailModal").addEventListener("click",event=>{if(event.target===$("hi
 
 $("historyPeriod").addEventListener("change",()=>{historyPage=0;loadHistory();});
 $("performancePeriod").addEventListener("change",loadPerformance);
+$("performanceStartDate").addEventListener("change",loadPerformance);
+$("performanceEndDate").addEventListener("change",loadPerformance);
 let historySearchTimer=null;
 $("historySearch").addEventListener("input",()=>{clearTimeout(historySearchTimer);historySearchTimer=setTimeout(()=>{historyPage=0;loadHistory();},350);});
 $("historyPrev").addEventListener("click",()=>{if(historyPage>0){historyPage--;loadHistory();}});
