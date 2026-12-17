@@ -74,6 +74,8 @@
   function mostrarSessao(usuario) {
     if (!usuario) {
       pararAcompanhamentoMapaCliente();
+      const painelMapa = el("painel-mapa-entregador");
+      if (painelMapa && el("area-pedidos")) el("area-pedidos").insertAdjacentElement("afterend", painelMapa);
       perfilClienteAtual = null;
     }
     el("acesso").hidden = !!usuario;
@@ -168,6 +170,10 @@
     }
     const secao = el("painel-mapa-entregador");
     secao.hidden = false;
+    secao.classList.add("pedido-mapa-vinculado");
+    const cartaoAtivo = Array.from(document.querySelectorAll("#pedidos-em-andamento .pedido"))
+      .find(cartao => cartao.dataset.pedidoId === String(ativo.id));
+    if (cartaoAtivo) cartaoAtivo.insertAdjacentElement("afterend", secao);
     if (!pedidoRastreadoCliente || pedidoRastreadoCliente.id !== String(ativo.id)) {
       pararAcompanhamentoMapaCliente();
       pedidoRastreadoCliente = { id: String(ativo.id), entregador_id: ativo.entregador_id };
@@ -339,6 +345,10 @@
   async function montarPedido(pedido) {
     const cartao = document.createElement("article");
     cartao.className = "pedido";
+    cartao.dataset.pedidoId = String(pedido.id || "");
+    const estadoPedido = String(pedido.status || "").toLowerCase();
+    const pedidoEmAndamento = !["delivered", "cancelled"].includes(estadoPedido);
+    if (pedidoEmAndamento) cartao.classList.add("pedido-em-andamento");
     const topo = document.createElement("div");
     topo.className = "pedido-topo";
     const restaurante = document.createElement("strong");
@@ -375,7 +385,14 @@
     const total = document.createElement("p");
     total.innerHTML = "<strong>Total:</strong> " + Number(pedido.total || 0).toLocaleString("pt-BR", {style:"currency",currency:"BRL"});
 
-    cartao.append(topo, data, codigo, total);
+    if (pedidoEmAndamento) {
+      const seloAtivo = document.createElement("div");
+      seloAtivo.className = "selo-pedido-ativo";
+      seloAtivo.textContent = "● PEDIDO EM ANDAMENTO";
+      cartao.append(topo, seloAtivo, data, codigo, total);
+    } else {
+      cartao.append(topo, data, codigo, total);
+    }
 
     // DETALHES DO PEDIDO: produtos, endereço, pagamento e valores.
     const detalhes = document.createElement("details");
@@ -550,6 +567,8 @@
       if (interacaoAvaliacaoAtiva || document.activeElement?.closest?.(".avaliacao-pedido")) return;
       const listaAtivos = el("pedidos-em-andamento");
       const listaHistorico = el("lista-historico");
+      const painelMapa = el("painel-mapa-entregador");
+      if (painelMapa) el("area-pedidos").insertAdjacentElement("afterend", painelMapa);
       listaAtivos.replaceChildren();
       listaHistorico.replaceChildren();
       const pedidosAtivos = pedidos.filter(p => !["delivered", "cancelled"].includes(String(p.status || "").toLowerCase()));
