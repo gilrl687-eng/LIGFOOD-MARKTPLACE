@@ -3072,14 +3072,29 @@
         painelInferior.append(tituloConfirmacao, perguntaConfirmacao, botaoVoltarConfirmacao, botaoSimCheguei);
       };
       // Após confirmar a retirada, conserva o mesmo mapa e mostra o destino final.
-      overlay._ligfoodMostrarRotaCliente = function() {
+      overlay._ligfoodMostrarRotaCliente = async function() {
+        // Recupera o nome autorizado diretamente da listagem do entregador após a saída.
+        // Essa listagem libera nome/endereço apenas quando o pedido está em rota.
+        try {
+          const dadosAtuais = await bancoEntregador.rpc("ligfood_listar_pedidos_entregador");
+          if (dadosAtuais.error) throw dadosAtuais.error;
+          const pedidoEmRota = (dadosAtuais.data || []).find(function(item) {
+            return String(item.id) === String(pedido.id);
+          });
+          if (pedidoEmRota && pedidoEmRota.nome_cliente) {
+            dadosOferta.nomeCliente = pedidoEmRota.nome_cliente;
+            dadosOferta.enderecoCliente = pedidoEmRota.endereco_entrega || dadosOferta.enderecoCliente || "";
+          }
+        } catch (erroNomeCliente) {
+          console.warn("Não foi possível atualizar o nome do cliente na rota:", erroNomeCliente);
+        }
         mapaTela.style.setProperty("bottom", "0px", "important");
         painelInferior.replaceChildren();
         const tituloDestinoCliente = document.createElement("div");
-        tituloDestinoCliente.textContent = "🛵 PEDIDO RETIRADO — DESTINO: CLIENTE";
+        tituloDestinoCliente.textContent = "🛵 PEDIDO RETIRADO — DESTINO";
         tituloDestinoCliente.style.cssText = "font-size:12px!important;font-weight:950!important;color:#168a45!important;margin:0 0 8px!important;";
         const nomeCliente = document.createElement("strong");
-        nomeCliente.textContent = dadosOferta && dadosOferta.nomeCliente ? dadosOferta.nomeCliente : "Cliente";
+        nomeCliente.textContent = dadosOferta && dadosOferta.nomeCliente ? dadosOferta.nomeCliente : "Nome do cliente não disponível";
         nomeCliente.style.cssText = "display:block!important;font-size:19px!important;line-height:1.25!important;color:#183b2a!important;margin:0 0 6px!important;";
         const enderecoCliente = document.createElement("div");
         enderecoCliente.textContent = dadosOferta && dadosOferta.enderecoCliente ? dadosOferta.enderecoCliente : "Endereço de entrega não disponível";
