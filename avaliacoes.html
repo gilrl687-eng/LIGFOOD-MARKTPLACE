@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#168a45">
+<meta name="description" content="Veja as avaliações dos clientes dos restaurantes no LIGFOOD.">
+<title>Avaliações do restaurante — LIGFOOD</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f7f4;color:#26372c;font-family:Arial,sans-serif}
+header{background:linear-gradient(120deg,#075329,#168a45);color:#fff;padding:18px 16px}
+.topo{max-width:760px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.marca{font-size:24px;font-weight:900;letter-spacing:.4px}.marca span{color:#ffb04a}
+.voltar{color:#fff;text-decoration:none;font-size:14px;font-weight:700}
+main{max-width:760px;margin:22px auto;padding:0 14px 42px}
+.painel{background:#fff;border:1px solid #e0e9e2;border-radius:18px;padding:19px;margin-bottom:15px;box-shadow:0 7px 24px #164d2510}
+h1{margin:0 0 7px;color:#125d31;font-size:24px}h2{margin:0 0 12px;font-size:18px}
+p{line-height:1.5;color:#647168}.identidade{display:flex;align-items:center;gap:13px}
+.logo{width:66px;height:66px;object-fit:cover;border-radius:15px;background:#edf4ee}
+.nome{font-size:19px;font-weight:800;color:#21432d}.sub{font-size:13px;margin:4px 0 0}
+.resumo{display:grid;grid-template-columns:112px 1fr;gap:16px;align-items:center}
+.nota{font-size:42px;font-weight:900;color:#185f34;line-height:1}.estrelas{color:#e3a008;font-size:22px;letter-spacing:2px;margin-top:6px}
+.barra-linha{display:grid;grid-template-columns:40px 1fr 28px;gap:8px;align-items:center;margin:6px 0;font-size:12px;color:#657269}
+.barra{height:8px;background:#edf1ed;border-radius:20px;overflow:hidden}.barra i{display:block;height:100%;background:#e6a20b;border-radius:20px}
+.filtro{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 0}
+.filtro button{border:1px solid #d5e2d8;border-radius:20px;background:#fff;padding:8px 12px;color:#31563c;font-weight:700}
+.filtro button.ativo{background:#e8f5eb;border-color:#168a45;color:#116334}
+.avaliacao{border:1px solid #e5ece6;border-radius:14px;padding:15px;margin:11px 0;background:#fff}
+.cabecalho{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.pessoa{display:flex;align-items:center;gap:10px}.avatar{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:#e8f4eb;color:#176b39;font-weight:900}
+.nome-cliente{font-weight:800;color:#294532}.data{font-size:12px;color:#849087;margin-top:3px}
+.nota-estrelas{white-space:nowrap;color:#e0a000;letter-spacing:1px;font-size:17px}
+.comentario{margin:12px 0 0;color:#405247;white-space:pre-wrap;overflow-wrap:anywhere}
+.resposta{margin-top:12px;padding:11px 12px;border-left:3px solid #168a45;border-radius:8px;background:#f1f8f2}
+.resposta strong{font-size:13px;color:#176b39}.resposta p{margin:5px 0 0;font-size:14px;color:#48594d}
+.vazio{text-align:center;padding:26px 12px}.vazio .icone{font-size:38px}.vazio h2{color:#176b39}
+.carregando{text-align:center;padding:30px 10px;color:#607066}
+footer{text-align:center;color:#89948c;font-size:12px;padding:10px 0 28px}
+@media(max-width:420px){.resumo{grid-template-columns:90px 1fr;gap:10px}.nota{font-size:36px}.painel{padding:15px}h1{font-size:21px}}
+</style>
+</head>
+<body>
+<header><div class="topo"><div class="marca">LIG<span>FOOD</span></div><a class="voltar" href="./">← Voltar ao LIGFOOD</a></div></header>
+<main>
+<section class="painel">
+<div class="identidade"><img id="logo" class="logo" alt="" hidden><div><h1 id="titulo">Avaliações dos clientes</h1><p class="sub">Opiniões de quem já pediu neste restaurante.</p></div></div>
+</section>
+<section class="painel" id="painel-resumo" hidden>
+<h2>Como os clientes avaliaram</h2>
+<div class="resumo"><div><div class="nota" id="media">—</div><div class="estrelas" id="media-estrelas">☆☆☆☆☆</div><p class="sub" id="total">0 avaliações</p></div><div id="distribuicao"></div></div>
+<div class="filtro" id="filtros">
+<button type="button" class="ativo" data-nota="0">Todas</button>
+<button type="button" data-nota="5">5 ★</button><button type="button" data-nota="4">4 ★</button>
+<button type="button" data-nota="3">3 ★</button><button type="button" data-nota="2">2 ★</button><button type="button" data-nota="1">1 ★</button>
+</div>
+</section>
+<section class="painel"><h2>O que os clientes estão dizendo</h2><div id="lista" class="carregando">Carregando avaliações...</div></section>
+<footer>LIGFOOD Marketplace · Avaliações dos clientes</footer>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/avaliacoes.js?v=1"></script>
+</body></html>
