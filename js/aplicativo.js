@@ -2701,6 +2701,7 @@ async function carregarRestaurantes() {
           .find(item => item.dataset.restauranteId === String(restauranteSalvo));
         const botaoSalvo = cartaoSalvo?.querySelector(".botao-principal");
         if (botaoSalvo && cartaoSalvo) {
+          // Ativar o modo cardápio antes de revelar a página, evitando mostrar a vitrine.
           botaoSalvo.click();
         } else {
           localStorage.removeItem("ligfood-cardapio-restaurante-v1");
@@ -2709,6 +2710,9 @@ async function carregarRestaurantes() {
     } catch (erro) {
       console.warn("LIGFOOD: não foi possível restaurar o cardápio anterior.", erro);
     }
+
+    // Liberar a página após a restauração (ou após uma falha/ID inválido).
+    document.documentElement.classList.remove("ligfood-restaurando-cardapio");
 
     iniciarAtualizacaoStatusRestaurantesLigfood();
 
