@@ -50,7 +50,7 @@ async function routeUser(){
   const {data:shop,error}=await db.from("restaurantes").select("id,nome,endereco,telefone,ativo,recebendo_pedidos").eq("id",restaurantId).maybeSingle();
   if(error||!shop){showView("authView");msg("authMessage","Não foi possível carregar os dados da loja.",true);return;}
   $("shopName").textContent=shop.nome;$("shopAddress").textContent=shop.endereco||"";  $("toggleReceiving").dataset.receiving=String(shop.recebendo_pedidos!==false);renderReceivingStatus(shop.recebendo_pedidos!==false);
-  showView("dashboardView");await Promise.all([loadOrders(),loadCategories(),loadProducts()]);subscribeOrders();return;
+  showView("dashboardView");await Promise.all([loadOrders(),loadHistory(),loadCategories(),loadProducts()]);subscribeOrders();return;
  }
  const {data:request,error}=await db.from("ligfood_restaurante_solicitacoes_pwa").select("*").eq("user_id",currentUser.id).order("criado_em",{ascending:false}).limit(1).maybeSingle();
  if(error){showView("authView");msg("authMessage","Acesso não localizado. Tente novamente. "+error.message,true);return;}
@@ -93,6 +93,57 @@ async function toggleReceiving(){
  renderReceivingStatus(data!==false);
 }
 $("toggleReceiving").addEventListener("click",toggleReceiving);
+
+const HISTORY_PAGE_SIZE=20;
+let historyPage=0,historyTotal=0,historyRequest=0;
+function historyRepasse(order){
+ const items=Array.isArray(order.itens)?order.itens:[];
+ if(!items.length)return null;
+ let sum=0;
+ for(const item of items){
+  if(item.preco_repasse===undefined||item.preco_repasse===null)return null;
+  const opts=Array.isArray(item.opcoes)?item.opcoes:[];
+  if(opts.some(op=>op.preco_repasse===undefined||op.preco_repasse===null))return null;
+  sum+=(Number(item.preco_repasse)+opts.reduce((v,op)=>v+Number(op.preco_repasse||0),0))*Number(item.quantidade||item.quantity||1);
+ }
+ return sum;
+}
+async function loadHistory(){
+ const request=++historyRequest;
+ const summary=$("historySummary"),list=$("historyList"),period=$("historyPeriod").value,search=String($("historySearch").value||"").trim();
+ summary.textContent="Consultando histórico…";list.innerHTML='<p class="muted">Carregando pedidos…</p>';
+ let query=db.from("pedidos").select("id,nome_cliente,total,status,criado_em,itens", {count:"exact"}).eq("restaurante_id",restaurantId);
+ if(period!=="all"){
+  const start=new Date();start.setHours(0,0,0,0);
+  if(period==="7")start.setDate(start.getDate()-6);
+  if(period==="30")start.setDate(start.getDate()-29);
+  query=query.gte("criado_em",start.toISOString());
+ }
+ if(search){
+  if(/^\d+$/.test(search))query=query.eq("id",Number(search));
+  else query=query.ilike("nome_cliente","%"+search.replace(/[,%()]/g," ")+"%");
+ }
+ const from=historyPage*HISTORY_PAGE_SIZE;
+ const {data,error,count}=await query.order("criado_em",{ascending:false}).range(from,from+HISTORY_PAGE_SIZE-1);
+ if(request!==historyRequest)return;
+ if(error){summary.textContent="Não foi possível consultar o histórico.";list.innerHTML='<p class="muted">Tente novamente em instantes.</p>';return;}
+ historyTotal=count||0;
+ const orders=data||[];
+ const repasses=orders.map(historyRepasse);
+ const repasseTotal=repasses.every(v=>v!==null)?repasses.reduce((s,v)=>s+v,0):null;
+ const totalClientes=orders.reduce((s,o)=>s+Number(o.total||0),0);
+ summary.innerHTML='<div><strong>'+historyTotal+'</strong><span> pedidos encontrados</span></div><div><strong>'+money(totalClientes)+'</strong><span> total dos pedidos nesta página</span></div><div><strong>'+(repasseTotal===null?"Parcial/indisponível":money(repasseTotal))+'</strong><span> repasse nesta página</span></div>';
+ list.innerHTML=orders.length?orders.map(o=>'<article class="history-item"><div><strong>Pedido #'+esc(String(o.id).padStart(4,"0"))+' · '+esc(o.nome_cliente||"Cliente")+'</strong><small>'+new Date(o.criado_em).toLocaleString("pt-BR")+'</small></div><div class="history-item-right"><strong>'+money(o.total)+'</strong><span class="order-status">'+esc(statusLabel(o.status))+'</span></div></article>').join(""):'<p class="muted">Nenhum pedido encontrado para este filtro.</p>';
+ $("historyPrev").disabled=historyPage===0;
+ $("historyNext").disabled=from+orders.length>=historyTotal;
+ $("historyPageLabel").textContent=historyTotal?"Página "+(historyPage+1)+" de "+Math.ceil(historyTotal/HISTORY_PAGE_SIZE):"Página 0";
+}
+$("historyPeriod").addEventListener("change",()=>{historyPage=0;loadHistory();});
+let historySearchTimer=null;
+$("historySearch").addEventListener("input",()=>{clearTimeout(historySearchTimer);historySearchTimer=setTimeout(()=>{historyPage=0;loadHistory();},350);});
+$("historyPrev").addEventListener("click",()=>{if(historyPage>0){historyPage--;loadHistory();}});
+$("historyNext").addEventListener("click",()=>{if((historyPage+1)*HISTORY_PAGE_SIZE<historyTotal){historyPage++;loadHistory();}});
+
 async function loadOrders(){
  const {data,error}=await db.from("pedidos").select("id,nome_cliente,endereco_entrega,itens,subtotal,taxa_entrega,desconto,total,forma_pagamento,observacoes,status,status_aceite_entregador,etapa_entrega,resposta_entregador_em,criado_em").eq("restaurante_id",restaurantId).order("criado_em",{ascending:false}).limit(30);
  if(error){$("ordersList").innerHTML='<p class="muted">Não foi possível carregar pedidos.</p>';return;}
@@ -463,6 +514,7 @@ function subscribeOrders(){
   .on("postgres_changes",{event:"*",schema:"public",table:"pedidos",filter:"restaurante_id=eq."+restaurantId},payload=>{
    if(payload.eventType==="INSERT")startOrderAlarm();
    loadOrders();
+   loadHistory();
   }).subscribe();
 }
 function clearAuthFields(){
@@ -489,7 +541,7 @@ async function logout(){
  showView("authView");
 }
 ["logoutApplication","logoutPending","logoutDashboard"].forEach(id=>$(id).addEventListener("click",logout));
-$("refreshStatus").addEventListener("click",routeUser);$("refreshOrders").addEventListener("click",loadOrders);
+$("refreshStatus").addEventListener("click",routeUser);$("refreshOrders").addEventListener("click",()=>{loadOrders();loadHistory();});
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;$("installBtn").classList.remove("hidden");});
 $("installBtn").addEventListener("click",async()=>{if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$("installBtn").classList.add("hidden");});
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(console.error));
