@@ -1875,6 +1875,13 @@
         let silencioso = false;
         if (status === "delivered" || ["entregue","cancelada","cancelado"].includes(etapa) || status === "cancelled") {
           chave = "finalizado";
+        } else if (aceite === "accepted" && status === "ready") {
+          // Prioridade: se o pedido já estava pronto quando foi aceito,
+          // informar sem som/vibração mesmo que a chegada ao restaurante já conste.
+          chave = "aceito_pronto";
+          titulo = "✅ PEDIDO JÁ ESTÁ PRONTO!";
+          orientacao = "O pedido já está pronto para coleta no restaurante. Pode iniciar a retirada.";
+          silencioso = true;
         } else if (etapa === "chegou_cliente") {
           titulo = "📍 CHEGADA AO CLIENTE";
           orientacao = "Peça os 4 últimos números do telefone do cliente para confirmar a entrega.";
@@ -1885,11 +1892,6 @@
         } else if (etapa === "chegou_restaurante") {
           titulo = "🏪 CHEGADA AO RESTAURANTE";
           orientacao = "Confira o pedido e deslize para confirmar a saída.";
-        } else if (aceite === "accepted" && status === "ready") {
-          chave = "aceito_pronto";
-          titulo = "✅ PEDIDO JÁ ESTÁ PRONTO!";
-          orientacao = "O pedido já está pronto para coleta no restaurante. Pode iniciar a retirada.";
-          silencioso = true;
         } else if (aceite === "accepted") {
           chave = "aceito";
           titulo = "🛵 ENTREGA ACEITA";
