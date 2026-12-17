@@ -2345,6 +2345,9 @@ async function carregarRestaurantes() {
       );
 
       botaoCardapio.type = "button";
+      botaoCardapio.textContent = "VER CARDÁPIO";
+      botaoCardapio.hidden = false;
+      botaoCardapio.style.cssText = "display:block!important;visibility:visible!important;opacity:1!important;width:100%;min-height:48px;margin:8px 0 14px;padding:13px 16px;background:#168a45;color:#fff;border:0;border-radius:12px;font-size:14px;font-weight:800;letter-spacing:.3px;cursor:pointer;position:relative;z-index:5;";
       conteudo.appendChild(botaoCardapio);
 
       cartao.appendChild(conteudo);
