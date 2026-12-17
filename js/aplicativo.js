@@ -6211,78 +6211,63 @@ async function atribuirEntregadorPedidoLigfood(pedidoId, entregadorId, seletor, 
 
   idsPedidosEmAtualizacaoLigfood.add(identificador);
   seletor.disabled = true;
-  ajuda.textContent = "Salvando atribuição...";
+  ajuda.textContent = "Salvando atribuição segura...";
   ajuda.style.color = "#8a5a08";
 
   try {
-    // Conferir o status atual antes de tentar atribuir ou retirar entregador.
-    // A proteção definitiva também será aplicada no banco de dados.
     const { data: pedidoAtual, error: erroConsulta } = await banco
       .from("pedidos")
-      .select("id,status,etapa_entrega")
+      .select("id,entregador_id,status,etapa_entrega")
       .eq("id", pedidoId)
       .maybeSingle();
 
     if (erroConsulta) throw erroConsulta;
     if (!pedidoAtual) throw new Error("Pedido não encontrado.");
 
-    const statusAtual = String(pedidoAtual.status || "").toLowerCase();
-    const etapaAtual = String(pedidoAtual.etapa_entrega || "").toLowerCase();
-    const pedidoFinalizado =
-      ["delivered", "cancelled"].includes(statusAtual) ||
-      ["entregue", "delivered"].includes(etapaAtual);
+    const novoId = entregadorId ? Number(entregadorId) : null;
+    if (novoId !== null && novoId === Number(pedidoAtual.entregador_id)) {
+      throw new Error("Este entregador já está atribuído ao pedido.");
+    }
 
-    if (pedidoFinalizado) {
-      throw new Error(
-        statusAtual === "cancelled"
-          ? "Este pedido está cancelado. Não é permitido atribuir, retirar ou trocar o entregador."
-          : "Este pedido já foi entregue. Não é permitido atribuir, retirar ou trocar o entregador."
+    if (novoId !== null && pedidoAtual.entregador_id !== null) {
+      const confirma = confirm(
+        "CONFIRMAR SUBSTITUIÇÃO\n\nO entregador atual será substituído. Isso só é permitido antes da retirada no restaurante. O histórico será preservado e o acompanhamento do cliente não será reiniciado.\n\nDeseja continuar?"
       );
+      if (!confirma) return;
+    } else if (novoId === null && pedidoAtual.entregador_id !== null) {
+      const confirma = confirm(
+        "CONFIRMAR LIBERAÇÃO\n\nO entregador será retirado da atribuição, com registro no histórico. O pedido e o acompanhamento do cliente serão preservados.\n\nDeseja continuar?"
+      );
+      if (!confirma) return;
     }
 
-    // Confirmar ONLINE no banco imediatamente antes da atribuição.
-    // A proteção definitiva também existe por trigger no banco de dados.
-    if (entregadorId) {
-      const { data: entregadorSelecionado, error: erroEntregador } = await banco
-        .from("entregadores")
-        .select("id,ativo,disponivel")
-        .eq("id", Number(entregadorId))
-        .maybeSingle();
-
-      if (erroEntregador) throw erroEntregador;
-      if (!entregadorSelecionado || entregadorSelecionado.ativo !== true) {
-        throw new Error("Este entregador não está ativo e não pode receber pedidos.");
+    const { data, error } = await banco.rpc(
+      "ligfood_master_gerenciar_entregador_pedido",
+      {
+        p_pedido_id: Number(pedidoId),
+        p_novo_entregador_id: novoId,
+        p_motivo: novoId === null
+          ? "Liberação solicitada pelo Master antes da retirada."
+          : pedidoAtual.entregador_id
+            ? "Substituição solicitada pelo Master antes da retirada."
+            : "Atribuição inicial realizada pelo Master."
       }
-      if (entregadorSelecionado.disponivel !== true) {
-        throw new Error("Atribuição bloqueada: este entregador está OFFLINE. Escolha um entregador ONLINE.");
-      }
-    }
-
-    const { data, error } = await banco
-      .from("pedidos")
-      .update({
-        entregador_id: entregadorId ? Number(entregadorId) : null,
-        status_aceite_entregador: "pending",
-        resposta_entregador_em: null
-      })
-      .eq("id", pedidoId)
-      .select("id,entregador_id")
-      .maybeSingle();
-
-    if (error) throw error;
-    if (!data) throw new Error("O banco não confirmou a atribuição.");
-
-    informarMasterLigfood(
-      entregadorId
-        ? "Entregador atribuído ao pedido #" + pedidoId + "."
-        : "Entregador retirado do pedido #" + pedidoId + "."
     );
 
-    // A assinatura dos pedidos inclui entregador_id; a lista será redesenhada.
+    if (error) throw error;
+    if (!data) throw new Error("O banco não confirmou a operação.");
+
+    informarMasterLigfood(
+      novoId
+        ? (pedidoAtual.entregador_id
+          ? "Entregador substituído no pedido #" + pedidoId + ". Histórico preservado."
+          : "Entregador atribuído ao pedido #" + pedidoId + ".")
+        : "Entregador liberado do pedido #" + pedidoId + ". Histórico preservado."
+    );
     ultimoEstadoPedidosLigfood = "";
   } catch (erro) {
-    console.error("Erro ao atribuir entregador:", erro);
-    alert(erro.message || "Não foi possível salvar a atribuição.");
+    console.error("Erro na atribuição segura do entregador:", erro);
+    alert(erro.message || "Não foi possível concluir a atribuição.");
   } finally {
     idsPedidosEmAtualizacaoLigfood.delete(identificador);
     await carregarPedidosAdminLigfood(true);
@@ -6291,59 +6276,36 @@ async function atribuirEntregadorPedidoLigfood(pedidoId, entregadorId, seletor, 
 
 
 async function liberarPedidoEntregadorMasterLigfood(pedidoId, botao) {
-  if (!window.bancoLigfood || idsPedidosEmAtualizacaoLigfood.has(String(pedidoId))) return;
+  const banco = window.bancoLigfood || obterBancoLigfood();
+  if (!banco || idsPedidosEmAtualizacaoLigfood.has(String(pedidoId))) return;
 
-  const confirmar = confirm(
-    "ATENÇÃO: confirme somente se este pedido é de TESTE e não está realmente com o entregador na rua.\n\nA liberação retira o entregador e reinicia a etapa de entrega, mas mantém o pedido e seus itens registrados. Deseja continuar?"
+  const confirma = confirm(
+    "CONFIRMAR LIBERAÇÃO DO ENTREGADOR\n\nA liberação só será permitida antes da retirada no restaurante. O histórico será preservado e o pedido e o acompanhamento do cliente não serão reiniciados.\n\nDeseja continuar?"
   );
-  if (!confirmar) return;
+  if (!confirma) return;
 
   const identificador = String(pedidoId);
   idsPedidosEmAtualizacaoLigfood.add(identificador);
   if (botao) botao.disabled = true;
 
   try {
-    const { data: pedidoAtual, error: erroConsulta } = await window.bancoLigfood
-      .from("pedidos")
-      .select("id,status,entregador_id,etapa_entrega")
-      .eq("id", pedidoId)
-      .maybeSingle();
+    const { data, error } = await banco.rpc(
+      "ligfood_master_gerenciar_entregador_pedido",
+      {
+        p_pedido_id: Number(pedidoId),
+        p_novo_entregador_id: null,
+        p_motivo: "Liberação solicitada pelo Master antes da retirada."
+      }
+    );
 
-    if (erroConsulta) throw erroConsulta;
-    if (!pedidoAtual || !pedidoAtual.entregador_id) {
-      throw new Error("Este pedido já não está atribuído a um entregador.");
-    }
+    if (error) throw error;
+    if (!data) throw new Error("O banco não confirmou a liberação.");
 
-    const statusAtual = String(pedidoAtual.status || "").toLowerCase();
-    const etapaAtual = String(pedidoAtual.etapa_entrega || "").toLowerCase();
-    if (
-      ["delivered", "cancelled"].includes(statusAtual) ||
-      etapaAtual === "entregue"
-    ) {
-      throw new Error("Este pedido já foi finalizado ou cancelado. A liberação está bloqueada.");
-    }
-
-    const { data: atualizado, error: erroAtualizacao } = await window.bancoLigfood
-      .from("pedidos")
-      .update({
-        entregador_id: null,
-        status: statusAtual === "out_for_delivery" ? "ready" : pedidoAtual.status,
-        status_aceite_entregador: "pending",
-        resposta_entregador_em: null,
-        etapa_entrega: "aguardando_entregador"
-      })
-      .eq("id", pedidoId)
-      .eq("entregador_id", pedidoAtual.entregador_id)
-      .select("id")
-      .maybeSingle();
-
-    if (erroAtualizacao) throw erroAtualizacao;
-    if (!atualizado) throw new Error("O pedido mudou durante a operação. Atualize a Área Master e tente novamente.");
-
-    alert("Pedido liberado do entregador. O registro do pedido foi mantido.");
+    alert("Entregador liberado. O histórico e o acompanhamento do cliente foram preservados.");
+    ultimoEstadoPedidosLigfood = "";
   } catch (erro) {
-    console.error("Erro ao liberar pedido do entregador:", erro);
-    alert(erro.message || "Não foi possível liberar o pedido.");
+    console.error("Erro ao liberar entregador:", erro);
+    alert(erro.message || "Não foi possível liberar o entregador.");
   } finally {
     idsPedidosEmAtualizacaoLigfood.delete(identificador);
     await carregarPedidosAdminLigfood(true);
