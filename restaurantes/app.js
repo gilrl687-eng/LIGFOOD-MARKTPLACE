@@ -293,7 +293,7 @@ $("historyPrev").addEventListener("click",()=>{if(historyPage>0){historyPage--;l
 $("historyNext").addEventListener("click",()=>{if((historyPage+1)*HISTORY_PAGE_SIZE<historyTotal){historyPage++;loadHistory();}});
 
 async function loadOrders(){
- const {data,error}=await db.from("pedidos").select("id,nome_cliente,endereco_entrega,itens,subtotal,taxa_entrega,desconto,total,forma_pagamento,observacoes,status,status_aceite_entregador,etapa_entrega,resposta_entregador_em,criado_em").eq("restaurante_id",restaurantId).order("criado_em",{ascending:false}).limit(30);
+ const {data,error}=await db.from("pedidos").select("id,nome_cliente,endereco_entrega,itens,subtotal,taxa_entrega,desconto,total,forma_pagamento,observacoes,status,entregador_id,status_aceite_entregador,etapa_entrega,resposta_entregador_em,criado_em").eq("restaurante_id",restaurantId).order("criado_em",{ascending:false}).limit(30);
  if(error){$("ordersList").innerHTML='<p class="muted">Não foi possível carregar pedidos.</p>';return;}
  const orders=data||[];$("statOrders").textContent=orders.length;$("statOpen").textContent=orders.filter(o=>!["delivered","cancelled","cancelled_by_restaurant"].includes(o.status)).length;
  $("ordersList").innerHTML=orders.length?orders.map(o=>{
@@ -322,9 +322,19 @@ async function loadOrders(){
   const statusAceite=String(o.status_aceite_entregador||"").toLowerCase();
   const statusPedido=String(o.status||"").toLowerCase();
   let avisoEntrega="";
-  if(statusAceite==="accepted"&&!["cancelled","cancelled_by_restaurant"].includes(statusPedido)){
-   let textoEntrega="ENTREGADOR CONFIRMADO — A CAMINHO DA RETIRADA";
-   let detalheEntrega="O entregador aceitou o pedido e está se dirigindo ao restaurante.";
+  const pedidoAtivo=!["cancelled","cancelled_by_restaurant","delivered"].includes(statusPedido);
+  let textoEntrega="",detalheEntrega="",corEntrega="green";
+  if(pedidoAtivo&&o.entregador_id==null){
+   textoEntrega="AGUARDANDO NOVO ENTREGADOR";
+   detalheEntrega="A equipe LIGFOOD está buscando um entregador para este pedido.";
+   corEntrega="amber";
+  }else if(pedidoAtivo&&statusAceite==="pending"&&o.entregador_id!=null){
+   textoEntrega="NOVO ENTREGADOR AGUARDANDO CONFIRMAÇÃO";
+   detalheEntrega="O pedido foi atribuído a um entregador e aguarda a confirmação dele.";
+   corEntrega="amber";
+  }else if(statusAceite==="accepted"&&!["cancelled","cancelled_by_restaurant"].includes(statusPedido)){
+   textoEntrega="ENTREGADOR CONFIRMADO — A CAMINHO DA RETIRADA";
+   detalheEntrega="O entregador aceitou o pedido e está se dirigindo ao restaurante.";
    if(["chegou_restaurante","chegou_ao_restaurante"].includes(etapaEntrega)){
     textoEntrega="ENTREGADOR CHEGOU AO RESTAURANTE";
     detalheEntrega="O entregador já chegou para retirar o pedido.";
@@ -335,7 +345,10 @@ async function loadOrders(){
     textoEntrega="PEDIDO ENTREGUE AO CLIENTE";
     detalheEntrega="A entrega foi concluída.";
    }
-   avisoEntrega='<section class="order-delivery-notice" role="status" style="margin:10px 0;padding:11px 12px;border:1px solid #b9e3c8;border-radius:12px;background:#effaf2;color:#176b36"><strong style="display:block;font-size:13px">🚴 '+textoEntrega+'</strong><span style="display:block;margin-top:4px;font-size:12px">'+detalheEntrega+'</span></section>';
+  }
+  if(textoEntrega){
+   const estilo=corEntrega==="amber"?'border:1px solid #f2d49a;background:#fff8e8;color:#80520b':'border:1px solid #b9e3c8;background:#effaf2;color:#176b36';
+   avisoEntrega='<section class="order-delivery-notice" role="status" style="margin:10px 0;padding:11px 12px;'+estilo+';border-radius:12px"><strong style="display:block;font-size:13px">🚴 '+textoEntrega+'</strong><span style="display:block;margin-top:4px;font-size:12px">'+detalheEntrega+'</span></section>';
   }
   return '<article class="order-item"><div class="order-top"><span>Pedido #'+esc(String(o.id).padStart(4,"0"))+' · '+esc(o.nome_cliente)+'</span><span class="order-status">'+esc(statusLabel(o.status))+'</span></div>'+avisoEntrega+'<p>'+items+'</p><p>'+esc(o.endereco_entrega||"Endereço não informado")+'</p>'+pagamento+observacoes+financeiro+'<div class="order-top"><small>'+new Date(o.criado_em).toLocaleString("pt-BR")+'</small></div><div class="order-actions">'+action+cancel+'</div></article>';
  }).join(""):'<p class="muted">Nenhum pedido encontrado para esta loja.</p>';
