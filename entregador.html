@@ -55,7 +55,15 @@
     .disp-titulo{font-size:16px;font-weight:800}.disp-texto{font-size:12px;color:#d1e3d6;margin-top:4px;line-height:1.4}
     .botao-disp{border:0;border-radius:12px;background:#fff;color:#17442e;padding:18px 17px;font-size:13px;font-weight:850;min-width:145px}
     .botao-disp.off{background:#f0b34e;color:#39280b}
-    /* INÍCIO — NOVA ORGANIZAÇÃO: MAPA, PEDIDOS E DISPONIBILIDADE */
+    /* Painel principal enxuto durante uma entrega: o mapa concentra o acompanhamento. */
+     .principal.ligfood-entrega-ativa #painel-resumo-entrega,
+     .principal.ligfood-entrega-ativa #lista-pedidos,
+     .principal.ligfood-entrega-ativa .central-ocorrencias-menu{display:none!important}
+     .principal.ligfood-entrega-ativa #pagina-atual .secao-cabecalho{margin-bottom:14px}
+     .principal.ligfood-entrega-ativa #pagina-atual .secao-cabecalho h2{font-size:17px}
+     .principal.ligfood-entrega-ativa #pagina-atual .secao-cabecalho .atualizacao{display:none}
+     .principal.ligfood-entrega-ativa #pagina-atual{min-height:70px}
+     /* INÍCIO — NOVA ORGANIZAÇÃO: MAPA, PEDIDOS E DISPONIBILIDADE */
     .area-mapa{background:#fff;border:1px solid var(--borda);border-radius:19px;padding:17px;margin:0 0 20px;box-shadow:0 5px 18px #183d2408}
     .mapa-cabecalho{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:13px}
     .mapa-etiqueta{font-size:9px;letter-spacing:1.5px;font-weight:950;color:#168a45}
@@ -219,7 +227,7 @@
 
     .botao-aceite{flex:1;min-width:0;border:0;border-radius:11px;padding:13px 8px;background:linear-gradient(120deg,#168a45,#116c37);color:#fff;font-size:12px;font-weight:900}.botao-aceite.recusar{background:#fff0f0;color:#a52c2c;border:1px solid #f1cccc}.botao-aceite:disabled{opacity:.6;cursor:wait}.ajuda-aceite{margin:9px 0 0;color:#78847c;font-size:11px;line-height:1.45}.resposta-entrega{margin-top:12px;padding:11px 12px;border-radius:11px;background:#edf7ef;color:#24613a;font-size:12px;font-weight:750;line-height:1.5}.resposta-entrega.recusada{background:#fff2f0;color:#a33b32}
     /* INÍCIO — MODAL PERSONALIZADO LIGFOOD */
-    .ligfood-modal-fundo{position:fixed;inset:0;z-index:9999;background:rgba(7,25,16,.72);display:grid;place-items:center;padding:20px;backdrop-filter:blur(4px);animation:ligfood-fade .18s ease-out}
+    .ligfood-modal-fundo{position:fixed;inset:0;z-index:2147483647!important;background:rgba(7,25,16,.72);display:grid;place-items:center;padding:20px;backdrop-filter:blur(4px);animation:ligfood-fade .18s ease-out}
     .ligfood-modal{width:min(100%,420px);background:#fff;border-radius:24px;padding:26px 22px 20px;text-align:center;box-shadow:0 24px 80px #0005;animation:ligfood-pop .2s ease-out}
     .ligfood-modal-icone{width:66px;height:66px;border-radius:20px;background:#eaf6ed;display:grid;place-items:center;margin:0 auto 15px;font-size:32px}
     .ligfood-modal h2{font-size:21px;line-height:1.25;color:#173b29;margin:0 0 10px}
@@ -532,7 +540,7 @@
     .rota-oferta-metrica{background:#fff;border:1px solid #e1ebe2;border-radius:10px;padding:10px}
     .rota-oferta-metrica small{display:block;color:#68786e;font-size:10px;font-weight:800}
     .rota-oferta-metrica strong{display:block;color:#168a45;font-size:19px;margin-top:4px}
-    .rota-oferta-mapa{position:relative;height:250px;margin-top:11px;border-radius:12px;overflow:hidden;background:#e8efe8}
+    .rota-oferta-mapa{position:relative;height:70vh;height:70dvh;min-height:500px;max-height:none;margin-top:11px;border-radius:12px;overflow:hidden;background:#e8efe8}
     .rota-mapa-abrir,.rota-mapa-fechar{border:0;border-radius:11px;padding:12px 14px;font-size:12px;font-weight:950}
     .rota-mapa-abrir{display:block;width:100%;margin-top:10px;background:#174b35;color:#fff}
     .rota-mapa-fechar{position:fixed;z-index:10002;top:max(14px,env(safe-area-inset-top));right:14px;background:#fff;color:#174b35;box-shadow:0 3px 15px #0004}
@@ -833,9 +841,12 @@
       <section id="pagina-atual">
         <div class="secao-cabecalho">
           <h2>🛵 Entrega em andamento</h2>
+          <button id="botao-valor-dia" type="button" aria-label="Ocultar valor recebido hoje" aria-pressed="false" style="display:inline-flex;align-items:center;gap:7px;border:1px solid #cfe3d3;border-radius:20px;padding:6px 10px;background:#eef8f0;color:#176b36;font-size:13px;font-weight:850;white-space:nowrap;">
+            <span id="texto-valor-dia">Hoje: R$ 0,00</span><span id="icone-valor-dia" aria-hidden="true">👁️</span>
+          </button>
           <span id="ultima-atualizacao" class="atualizacao">Carregando pedidos...</span>
         </div>
-        <div id="aviso-pedido-pronto" class="aviso-pedido-pronto" role="status" aria-live="polite" hidden><strong>🔔 PEDIDO PRONTO PARA RETIRADA</strong><p id="texto-pedido-pronto"></p><button id="fechar-aviso-pronto" type="button">ENTENDI</button></div>
+        <div id="aviso-pedido-pronto" class="aviso-pedido-pronto" role="status" aria-live="polite" hidden><strong id="titulo-aviso-pedido-pronto">🔔 PEDIDO PRONTO PARA RETIRADA</strong><p id="texto-pedido-pronto"></p><button id="fechar-aviso-pronto" type="button">OK, ENTENDI</button></div>
         <div id="aviso-etapa-entrega" class="aviso-etapa-entrega" role="status" aria-live="polite"><strong id="titulo-aviso-etapa-entrega">🔔 ATUALIZAÇÃO DA ENTREGA</strong><p id="texto-aviso-etapa-entrega"></p><button id="fechar-aviso-etapa-entrega" type="button">ENTENDI</button></div>
         <section id="painel-resumo-entrega" class="painel-resumo-entrega" aria-live="polite" aria-label="Resumo da entrega atual">
           <div class="resumo-entrega-topo"><strong class="resumo-entrega-titulo">🛵 RESUMO DA SUA ENTREGA</strong><span id="resumo-entrega-pedido" class="resumo-entrega-pedido">Pedido —</span></div>
@@ -849,43 +860,7 @@
         <div id="lista-pedidos" class="lista-pedidos">
           <div class="vazio"><div class="vazio-icone">📦</div><strong>Buscando seus pedidos</strong>Um instante, estamos organizando sua área.</div>
         </div>
-        <details class="painel-recolhivel central-ocorrencias-menu">
-          <summary><span>🆘 Central de ajuda e ocorrências</span><small>Falar com o Master e consultar avisos</small></summary>
 
-          <h2 id="titulo-central-ocorrencias">🆘 Central de Ocorrências</h2>
-          <p class="ocorrencia-ajuda">Teve algum problema durante a entrega? Registre aqui para o Master acompanhar e ajudar.</p>
-          <form id="form-ocorrencia-entregador">
-            <label for="ocorrencia-pedido">PEDIDO RELACIONADO (OPCIONAL)</label>
-            <select id="ocorrencia-pedido"><option value="">Sem pedido específico</option></select>
-            <label for="ocorrencia-tipo">TIPO DE OCORRÊNCIA</label>
-            <select id="ocorrencia-tipo" required>
-              <option value="">Selecione o problema</option>
-              <option value="cliente_nao_atende">Cliente não atende</option>
-              <option value="endereco_incorreto">Endereço incorreto</option>
-              <option value="restaurante_atrasado">Restaurante atrasado</option>
-              <option value="problema_pedido">Problema com o pedido</option>
-              <option value="problema_veiculo">Problema com a moto/veículo</option>
-              <option value="acidente_emergencia">Acidente ou emergência</option>
-              <option value="outro">Outro problema</option>
-            </select>
-            <label for="ocorrencia-descricao">CONTE O QUE ACONTECEU</label>
-            <textarea id="ocorrencia-descricao" minlength="5" maxlength="1200" required placeholder="Descreva o problema para o Master entender e ajudar."></textarea>
-            <button id="botao-enviar-ocorrencia" class="botao-ocorrencia" type="submit">ENVIAR OCORRÊNCIA AO MASTER</button>
-            <p id="mensagem-ocorrencia" class="ocorrencia-mensagem" role="status" aria-live="polite"></p>
-          </form>
-          <div id="painel-historico-avisos" style="margin-top:18px;padding:14px;border:1px solid #dcebe1;border-radius:16px;background:#f7fcf8">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-              <strong>🔔 Histórico de avisos do Master</strong>
-              <span id="contador-historico-avisos" style="font-size:.78rem;color:#617568">0 avisos</span>
-            </div>
-            <div id="lista-historico-avisos" style="margin-top:10px;color:#718078;font-size:.88rem">Nenhum aviso recebido.</div>
-          </div>
-          <div style="margin-top:18px">
-            <strong>Minhas ocorrências</strong>
-            <div id="lista-minhas-ocorrencias" style="margin-top:8px;color:#718078;font-size:.88rem">Carregando...</div>
-          </div>
-
-        </details>
       </section>
 
       <section id="pagina-dia" hidden>
@@ -984,6 +959,46 @@
     </main>
   </div>
   <!-- FIM — PAINEL PRINCIPAL DO ENTREGADOR -->
+
+  <div id="central-ocorrencias-armazenada" hidden>
+        <details class="painel-recolhivel central-ocorrencias-menu">
+          <summary><span>🆘 Central de ajuda e ocorrências</span><small>Falar com o Master e consultar avisos</small></summary>
+
+          <h2 id="titulo-central-ocorrencias">🆘 Central de Ocorrências</h2>
+          <p class="ocorrencia-ajuda">Teve algum problema durante a entrega? Registre aqui para o Master acompanhar e ajudar.</p>
+          <form id="form-ocorrencia-entregador">
+            <label for="ocorrencia-pedido">PEDIDO RELACIONADO (OPCIONAL)</label>
+            <select id="ocorrencia-pedido"><option value="">Sem pedido específico</option></select>
+            <label for="ocorrencia-tipo">TIPO DE OCORRÊNCIA</label>
+            <select id="ocorrencia-tipo" required>
+              <option value="">Selecione o problema</option>
+              <option value="cliente_nao_atende">Cliente não atende</option>
+              <option value="endereco_incorreto">Endereço incorreto</option>
+              <option value="restaurante_atrasado">Restaurante atrasado</option>
+              <option value="problema_pedido">Problema com o pedido</option>
+              <option value="problema_veiculo">Problema com a moto/veículo</option>
+              <option value="acidente_emergencia">Acidente ou emergência</option>
+              <option value="outro">Outro problema</option>
+            </select>
+            <label for="ocorrencia-descricao">CONTE O QUE ACONTECEU</label>
+            <textarea id="ocorrencia-descricao" minlength="5" maxlength="1200" required placeholder="Descreva o problema para o Master entender e ajudar."></textarea>
+            <button id="botao-enviar-ocorrencia" class="botao-ocorrencia" type="submit">ENVIAR OCORRÊNCIA AO MASTER</button>
+            <p id="mensagem-ocorrencia" class="ocorrencia-mensagem" role="status" aria-live="polite"></p>
+          </form>
+          <div id="painel-historico-avisos" style="margin-top:18px;padding:14px;border:1px solid #dcebe1;border-radius:16px;background:#f7fcf8">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+              <strong>🔔 Histórico de avisos do Master</strong>
+              <span id="contador-historico-avisos" style="font-size:.78rem;color:#617568">0 avisos</span>
+            </div>
+            <div id="lista-historico-avisos" style="margin-top:10px;color:#718078;font-size:.88rem">Nenhum aviso recebido.</div>
+          </div>
+          <div style="margin-top:18px">
+            <strong>Minhas ocorrências</strong>
+            <div id="lista-minhas-ocorrencias" style="margin-top:8px;color:#718078;font-size:.88rem">Carregando...</div>
+          </div>
+
+        </details>
+  </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -1104,25 +1119,9 @@
 
     function prepararPushEntregador() {
       const botao = el("entregador-ativar-notificacoes");
-      if (!botao || botao.dataset.configurado === "sim") return;
-      botao.style.display = "block";
-      botao.dataset.configurado = "sim";
-      botao.addEventListener("click", ativarPushEntregador);
-      if (Notification.permission === "denied") {
-        estadoPushEntregador("As notificações estão bloqueadas. Altere a permissão do LIGFOOD nas configurações do Android/Chrome.", true);
-        return;
-      }
-      if ("serviceWorker" in navigator) {
-        navigator.serviceWorker.register("./service-worker-entregador.js", { scope: "./entregador.html" })
-          .then(registro => registro.pushManager.getSubscription())
-          .then(inscricao => {
-            if (inscricao && Notification.permission === "granted") {
-              botao.textContent = "✅ AVISOS ATIVADOS";
-              estadoPushEntregador("Este celular já está cadastrado para receber ofertas de entrega.");
-            }
-          })
-          .catch(erro => console.warn("Push do entregador ainda não preparado:", erro));
-      }
+      if (botao) botao.style.display = "none";
+      const estado = el("estado-push-entregador");
+      if (estado) estado.textContent = "As notificações push serão ativadas após a configuração do domínio próprio do LIGFOOD.";
     }
 
     let entregadorAtual = null;
@@ -1221,6 +1220,64 @@
     let fonteAlertaRepetidoEntregador = null;
     let iniciandoAlertaRepetidoEntregador = false;
     let ganhoAlertaRepetidoEntregador = null;
+    let fonteAlertaPedidoProntoEntregador = null;
+    let ganhoAlertaPedidoProntoEntregador = null;
+    let idsAvisoPedidoProntoEntregador = new Set();
+
+    async function iniciarAlertaPedidoProntoEntregador() {
+      if (!somEntregadorAtivo || !audioContextoEntregador || fonteAlertaPedidoProntoEntregador) return;
+      const contexto = audioContextoEntregador;
+      try {
+        if (contexto.state !== "running") await contexto.resume();
+        if (contexto.state !== "running" || !somEntregadorAtivo || fonteAlertaPedidoProntoEntregador) return;
+        // Repete a assinatura sonora enquanto o aviso de pedido pronto estiver aberto.
+        const duracao = 2.2;
+        const buffer = contexto.createBuffer(1, Math.floor(contexto.sampleRate * duracao), contexto.sampleRate);
+        const dados = buffer.getChannelData(0);
+        [{ inicio: 0.04, frequencia: 1046 }, { inicio: 0.42, frequencia: 784 }, { inicio: 0.82, frequencia: 523 }, { inicio: 1.28, frequencia: 698 }].forEach(function(nota) {
+          const inicioAmostra = Math.floor(nota.inicio * contexto.sampleRate);
+          const totalAmostras = Math.floor(0.17 * contexto.sampleRate);
+          for (let i = 0; i < totalAmostras && inicioAmostra + i < dados.length; i++) {
+            const progresso = i / totalAmostras;
+            const envelope = Math.min(1, i / (contexto.sampleRate * 0.018), (1 - progresso) / 0.22);
+            dados[inicioAmostra + i] += Math.sin(2 * Math.PI * nota.frequencia * i / contexto.sampleRate) * 0.34 * Math.max(0, envelope);
+          }
+        });
+        const fonte = contexto.createBufferSource();
+        const ganho = contexto.createGain();
+        fonte.buffer = buffer;
+        fonte.loop = true;
+        ganho.gain.value = 0.8;
+        fonte.connect(ganho);
+        ganho.connect(contexto.destination);
+        fonte.onended = function() {
+          if (fonteAlertaPedidoProntoEntregador === fonte) {
+            fonteAlertaPedidoProntoEntregador = null;
+            ganhoAlertaPedidoProntoEntregador = null;
+          }
+        };
+        fonteAlertaPedidoProntoEntregador = fonte;
+        ganhoAlertaPedidoProntoEntregador = ganho;
+        fonte.start();
+      } catch (erro) {
+        console.warn("Não foi possível repetir o alerta de pedido pronto:", erro);
+      }
+    }
+
+    function pararAlertaPedidoProntoEntregador() {
+      const fonte = fonteAlertaPedidoProntoEntregador;
+      if (!fonte) return;
+      try {
+        if (ganhoAlertaPedidoProntoEntregador && audioContextoEntregador) {
+          ganhoAlertaPedidoProntoEntregador.gain.setTargetAtTime(0.0001, audioContextoEntregador.currentTime, 0.02);
+        }
+        fonte.stop(audioContextoEntregador ? audioContextoEntregador.currentTime + 0.06 : 0);
+      } catch (erro) {
+        console.warn("Não foi possível parar o alerta de pedido pronto:", erro);
+      }
+      fonteAlertaPedidoProntoEntregador = null;
+      ganhoAlertaPedidoProntoEntregador = null;
+    }
 
     function chavePreferenciaSomEntregador() {
       const identificador = entregadorAtual && (entregadorAtual.auth_user_id || entregadorAtual.id);
@@ -1271,24 +1328,33 @@
       }
     }
 
-    function tocarAlertaSomEntregador() {
-      if (!somEntregadorAtivo || !audioContextoEntregador) return;
+    async function tocarAlertaSomEntregador() {
+      if (!audioContextoEntregador) return;
       const contexto = audioContextoEntregador;
-      if (contexto.state === "suspended") contexto.resume();
-      [0, 0.38, 0.76].forEach(function(atraso) {
-        const inicio = contexto.currentTime + atraso;
-        const oscilador = contexto.createOscillator();
-        const volume = contexto.createGain();
-        oscilador.type = "sine";
-        oscilador.frequency.setValueAtTime(880, inicio);
-        volume.gain.setValueAtTime(0.0001, inicio);
-        volume.gain.exponentialRampToValueAtTime(0.22, inicio + 0.025);
-        volume.gain.exponentialRampToValueAtTime(0.0001, inicio + 0.22);
-        oscilador.connect(volume);
-        volume.connect(contexto.destination);
-        oscilador.start(inicio);
-        oscilador.stop(inicio + 0.24);
-      });
+      try {
+        // No Android, o áudio pode ficar suspenso quando a tela fica em segundo plano.
+        // Espera a retomada antes de agendar os sinais sonoros.
+        if (contexto.state !== "running") await contexto.resume();
+        if (contexto.state !== "running") return;
+        somEntregadorAtivo = true;
+
+        [0, 0.38, 0.76].forEach(function(atraso) {
+          const inicio = contexto.currentTime + atraso;
+          const oscilador = contexto.createOscillator();
+          const volume = contexto.createGain();
+          oscilador.type = "sine";
+          oscilador.frequency.setValueAtTime(880, inicio);
+          volume.gain.setValueAtTime(0.0001, inicio);
+          volume.gain.exponentialRampToValueAtTime(0.28, inicio + 0.025);
+          volume.gain.exponentialRampToValueAtTime(0.0001, inicio + 0.25);
+          oscilador.connect(volume);
+          volume.connect(contexto.destination);
+          oscilador.start(inicio);
+          oscilador.stop(inicio + 0.27);
+        });
+      } catch (erro) {
+        console.warn("Não foi possível tocar o alerta sonoro:", erro);
+      }
     }
 
     // Alerta exclusivo: sequência de quatro notas repetida até aceitar ou recusar.
@@ -1433,7 +1499,9 @@
     }
 
     // INÍCIO — JANELAS PERSONALIZADAS DE AVISO E CONFIRMAÇÃO LIGFOOD
-    function abrirModalLigfood(titulo, mensagem, tipo = "aviso", textoConfirmar = "ENTENDI") {
+    function abrirModalLigfood(titulo, mensagem, tipo = "aviso", textoConfirmar = "ENTENDI", acaoExtra = null) {
+      // Evita duas janelas simultâneas se o toque for recebido mais de uma vez.
+      if (document.querySelector(".ligfood-modal-fundo")) return Promise.resolve(false);
       const confirmacao = tipo === "confirmacao";
       return new Promise(resolve => {
         const fundo = document.createElement("div");
@@ -1441,23 +1509,66 @@
         fundo.setAttribute("role", "presentation");
         fundo.innerHTML = '<section class="ligfood-modal" role="dialog" aria-modal="true"><div class="ligfood-modal-icone"></div><h2 class="titulo-modal-ligfood"></h2><p class="mensagem-modal-ligfood"></p><div class="ligfood-modal-acoes"></div></section>';
         const icone = fundo.querySelector(".ligfood-modal-icone");
-        icone.textContent = tipo === "erro" ? "⚠️" : tipo === "sucesso" ? "✓" : confirmacao ? "❔" : "ℹ️";
+        const sucesso = tipo === "sucesso" || tipo === "pagamento_entrega";
+        icone.textContent = tipo === "erro" ? "⚠️" : sucesso ? "✓" : confirmacao ? "❔" : "ℹ️";
         if (tipo === "erro") icone.classList.add("erro");
-        if (tipo === "sucesso") icone.classList.add("sucesso");
+        if (sucesso) icone.classList.add("sucesso");
         fundo.querySelector(".titulo-modal-ligfood").textContent = titulo;
-        fundo.querySelector(".mensagem-modal-ligfood").textContent = mensagem;
+        const mensagemModal = fundo.querySelector(".mensagem-modal-ligfood");
+        mensagemModal.textContent = mensagem;
+        if (tipo === "pagamento_entrega") {
+          mensagemModal.style.cssText = "white-space:pre-line!important;font-size:clamp(23px,7vw,32px)!important;line-height:1.35!important;font-weight:1000!important;color:#087a38!important;text-align:center!important;margin:18px 0 24px!important;";
+        }
         const acoes = fundo.querySelector(".ligfood-modal-acoes");
         if (!confirmacao) acoes.classList.add("somente-ok");
         if (confirmacao) {
+          if (acaoExtra && typeof acaoExtra.executar === "function") {
+            const botaoExtra = document.createElement("button");
+            botaoExtra.type = "button";
+            botaoExtra.className = "ligfood-modal-voltar";
+            botaoExtra.textContent = acaoExtra.texto || "ABRIR MAPA";
+            botaoExtra.style.cssText = "width:100%!important;min-height:48px!important;margin-bottom:8px!important;border:2px solid #168a45!important;color:#176b36!important;background:#eff9f1!important;font-weight:950!important;";
+            botaoExtra.addEventListener("click", function() {
+              const abriu = acaoExtra.executar();
+              if (abriu) {
+                if (acaoExtra.fecharAoExecutar) {
+                  fechar(true);
+                  return;
+                }
+                const botaoConfirmarSaida = acoes.querySelector(".ligfood-modal-confirmar");
+                if (botaoConfirmarSaida) {
+                  botaoConfirmarSaida.disabled = false;
+                  botaoConfirmarSaida.textContent = textoConfirmar;
+                  botaoConfirmarSaida.style.opacity = "1";
+                  botaoConfirmarSaida.style.cursor = "pointer";
+                }
+                botaoExtra.textContent = "✓ MAPA ABERTO — VOCÊ PODE VOLTAR";
+                botaoExtra.style.background = "#e5f4e8";
+              }
+            });
+            acoes.appendChild(botaoExtra);
+          }
           const voltar = document.createElement("button");
           voltar.type = "button"; voltar.className = "ligfood-modal-voltar"; voltar.textContent = "VOLTAR";
           voltar.addEventListener("click", () => fechar(false));
           acoes.appendChild(voltar);
         }
-        const ok = document.createElement("button");
-        ok.type = "button"; ok.className = "ligfood-modal-confirmar"; ok.textContent = confirmacao ? textoConfirmar : "ENTENDI";
-        ok.addEventListener("click", () => fechar(true));
-        acoes.appendChild(ok);
+        if (!(confirmacao && acaoExtra && acaoExtra.fecharAoExecutar)) {
+          const ok = document.createElement("button");
+          ok.type = "button"; ok.className = "ligfood-modal-confirmar";
+          ok.textContent = confirmacao && acaoExtra ? "ABRA O MAPA PRIMEIRO" : confirmacao ? textoConfirmar : "ENTENDI";
+          if (confirmacao && acaoExtra) {
+            ok.disabled = true;
+            ok.style.opacity = ".45";
+            ok.style.cursor = "not-allowed";
+          }
+          ok.addEventListener("click", () => { if (!ok.disabled) fechar(true); });
+          acoes.appendChild(ok);
+        }
+        // Modal no topo da página, acima do mapa em tela cheia.
+        // Estilos inline evitam que regras do overlay/mapa escondam a confirmação.
+        fundo.style.cssText = "position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;z-index:2147483647!important;background:rgba(7,25,16,.78)!important;display:grid!important;place-items:center!important;padding:20px!important;box-sizing:border-box!important;backdrop-filter:blur(4px)!important;";
+        fundo.style.pointerEvents = "auto";
         document.body.appendChild(fundo);
         const fechar = resposta => { fundo.remove(); resolve(resposta); };
         fundo.addEventListener("click", evento => { if (evento.target === fundo) fechar(false); });
@@ -1567,10 +1678,12 @@
       el("perfil-email").textContent = entregadorAtual.email || "Não informado";
       el("perfil-telefone").textContent = entregadorAtual.telefone || "Não informado";
       atualizarDisponibilidadeVisual();
-      mostrarPainel();
       prepararPushEntregador();
       prepararSomEntregador();
+      // Só mostra o painel depois de verificar se existe uma entrega ativa
+      // e, quando necessário, reconstruir o mapa grande.
       await carregarPedidos();
+      mostrarPainel();
       iniciarAtualizacaoAutomatica();
     }
     /* FIM — VALIDAR CADASTRO */
@@ -1662,6 +1775,35 @@
         const novosProntos = identificarPedidosQueFicaramProntos(resposta.data || []);
         const mudancasEtapa = identificarMudancasEtapaEntrega(resposta.data || []);
         pedidosAtuais = resposta.data || [];
+        // Se o Master desatribuiu um pedido, o RPC deixa de retorná-lo.
+        // Fecha o aviso de pedido pronto e interrompe o som imediatamente.
+        if (idsAvisoPedidoProntoEntregador.size) {
+          const idsAindaAtribuidos = new Set(pedidosAtuais.map(p => String(p.id)));
+          idsAvisoPedidoProntoEntregador.forEach(id => {
+            if (!idsAindaAtribuidos.has(id)) idsAvisoPedidoProntoEntregador.delete(id);
+          });
+          if (idsAvisoPedidoProntoEntregador.size === 0) {
+            pararAlertaPedidoProntoEntregador();
+            const avisoPronto = el("aviso-pedido-pronto");
+            if (avisoPronto) {
+              avisoPronto.hidden = true;
+              avisoPronto.style.display = "none";
+              avisoPronto.setAttribute("aria-modal", "false");
+            }
+          }
+        }
+        // Se o Master retirar este pedido da atribuição, o RPC deixa de retorná-lo.
+        // Nesse caso, fecha imediatamente o mapa grande deste pedido.
+        const mapaGrandeAberto = document.querySelector(".oferta-mapa-overlay");
+        if (mapaGrandeAberto && mapaGrandeAberto.dataset.pedidoId) {
+          const pedidoAindaAtribuido = pedidosAtuais.some(function(p) {
+            return String(p.id) === String(mapaGrandeAberto.dataset.pedidoId);
+          });
+          if (!pedidoAindaAtribuido) {
+            fecharOfertaMapaEntregador();
+            mostrarAvisoLigfood("Este pedido foi retirado da sua atribuição pelo Master.", "aviso");
+          }
+        }
         atualizarPainelResumoEntrega();
         limparAvisosDePedidosConcluidos();
         atualizarPedidosDaOcorrencia();
@@ -1674,6 +1816,9 @@
         // Mantém o cartão e o mapa no lugar enquanto o entregador consulta a rota.
         const manterMapaAtivo = preservarMapaEntregaAtiva(pedidosAtuais);
         if (!rotaOfertaEmConsulta && !manterMapaAtivo) desenharPedidos();
+        if (!document.querySelector(".oferta-mapa-overlay")) {
+          await recuperarMapaGrandeEntregaAtiva(pedidosAtuais);
+        }
         const pedidoAlvo = new URLSearchParams(window.location.search).get("pedido");
         if (pedidoAlvo) {
           const cartaoAlvo = document.getElementById("pedido-entrega-" + pedidoAlvo);
@@ -1779,15 +1924,59 @@
 
     function mostrarAvisoPedidosProntos(pedidos) {
       const aviso = el("aviso-pedido-pronto");
-      const numeros = pedidos.map(function(pedido) { return "#" + pedido.id; });
-      el("texto-pedido-pronto").textContent = numeros.length === 1
-        ? "O pedido " + numeros[0] + " foi marcado como pronto. Dirija-se ao restaurante quando estiver com a entrega atribuída e siga as etapas do painel."
-        : "Os pedidos " + numeros.join(", ") + " foram marcados como prontos. Confira suas entregas atribuídas no painel.";
+      if (!aviso || !pedidos || !pedidos.length) return;
+      idsAvisoPedidoProntoEntregador = new Set(pedidos.map(p => String(p.id)));
+
+      // Transforma o aviso em uma confirmação modal que fica acima do mapa,
+      // até o entregador tocar em OK.
+      let conteudo = aviso.querySelector(".aviso-pedido-pronto-conteudo");
+      if (!conteudo) {
+        conteudo = document.createElement("div");
+        conteudo.className = "aviso-pedido-pronto-conteudo";
+        while (aviso.firstChild) conteudo.appendChild(aviso.firstChild);
+        aviso.appendChild(conteudo);
+      }
+
+      const codigos = pedidos.map(function(pedido) {
+        const codigo = String(pedido.codigo_retirada || "").replace(/\\D/g, "").padStart(4, "0");
+        return codigo && codigo !== "0000" ? "#" + codigo : "código ainda não disponível";
+      });
+
+      el("titulo-aviso-pedido-pronto")?.replaceChildren(document.createTextNode("🔔 PEDIDO PRONTO!"));
+      el("texto-pedido-pronto").textContent = pedidos.length === 1
+        ? "O restaurante confirmou que o pedido " + codigos[0] + " está pronto para retirada. Apresente este código ao restaurante e faça a conferência antes de retirar."
+        : "O restaurante confirmou que estes pedidos estão prontos para retirada: " + codigos.join(", ") + ". Confira os códigos com o restaurante.";
+
+      aviso.style.cssText = "position:fixed!important;top:max(10px,env(safe-area-inset-top))!important;left:50%!important;right:auto!important;bottom:auto!important;transform:translateX(-50%)!important;width:min(390px,calc(100vw - 24px))!important;z-index:2147483647!important;display:block!important;padding:0!important;margin:0!important;box-sizing:border-box!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;pointer-events:none!important;";
+      conteudo.style.cssText = "width:100%!important;box-sizing:border-box!important;padding:13px 15px!important;border:2px solid #e8c66e!important;border-top:5px solid #e3a52e!important;border-radius:15px!important;background:#fff!important;color:#684b12!important;box-shadow:0 8px 24px rgba(0,0,0,.22)!important;text-align:center!important;pointer-events:auto!important;";
+      const titulo = conteudo.querySelector("strong");
+      if (titulo) titulo.style.cssText = "display:block!important;font-size:21px!important;line-height:1.25!important;margin:0 0 12px!important;color:#176b36!important;";
+      const texto = conteudo.querySelector("p");
+      if (texto) texto.style.cssText = "margin:0!important;font-size:15px!important;line-height:1.55!important;color:#344b3b!important;";
+      const botao = conteudo.querySelector("button");
+      if (botao) {
+        botao.textContent = "OK, ENTENDI";
+        botao.style.cssText = "display:block!important;width:100%!important;min-height:50px!important;margin:20px 0 0!important;border:0!important;border-radius:12px!important;padding:12px!important;background:#168a45!important;color:#fff!important;font-size:15px!important;font-weight:950!important;";
+      }
+      aviso.setAttribute("role", "alertdialog");
+      aviso.setAttribute("aria-modal", "true");
       aviso.hidden = false;
+
+      // Repete o alerta até o entregador confirmar que recebeu o aviso.
+      iniciarAlertaPedidoProntoEntregador();
+
+      if (navigator.vibrate) {
+        try { navigator.vibrate([180, 90, 180]); } catch (erro) {}
+      }
     }
 
     el("fechar-aviso-pronto").addEventListener("click", function() {
-      el("aviso-pedido-pronto").hidden = true;
+      pararAlertaPedidoProntoEntregador();
+      idsAvisoPedidoProntoEntregador.clear();
+      const aviso = el("aviso-pedido-pronto");
+      aviso.hidden = true;
+      aviso.style.display = "none";
+      aviso.setAttribute("aria-modal", "false");
     });
 
     function desenharIndicadores() {
@@ -1825,6 +2014,28 @@
       return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
     }
 
+    let valorDiaOculto = false;
+
+    function atualizarExibicaoValorDia(ganhos) {
+      const texto = el("texto-valor-dia");
+      const icone = el("icone-valor-dia");
+      const botao = el("botao-valor-dia");
+      if (!texto || !icone || !botao) return;
+      texto.textContent = valorDiaOculto ? "Hoje: ••••••" : "Hoje: " + formatarMoeda(ganhos);
+      icone.textContent = valorDiaOculto ? "🙈" : "👁️";
+      botao.setAttribute("aria-label", valorDiaOculto ? "Mostrar valor recebido hoje" : "Ocultar valor recebido hoje");
+      botao.setAttribute("aria-pressed", String(valorDiaOculto));
+    }
+
+    const botaoValorDia = el("botao-valor-dia");
+    if (botaoValorDia) {
+      botaoValorDia.addEventListener("click", function() {
+        valorDiaOculto = !valorDiaOculto;
+        const valorAtual = Number((el("ganhos-hoje-entregador")?.textContent || "0").replace(/[^0-9,]/g, "").replace(",", ".")) || 0;
+        atualizarExibicaoValorDia(valorAtual);
+      });
+    }
+
     function atualizarMetaDiaria() {
       const agora = new Date();
       const inicioHoje = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate());
@@ -1839,6 +2050,7 @@
       const percentual = Math.min(100, Math.max(0, (ganhos / meta) * 100));
       const falta = Math.max(0, meta - ganhos);
       el("ganhos-hoje-entregador").textContent = formatarMoeda(ganhos);
+      atualizarExibicaoValorDia(ganhos);
       el("quantidade-entregas-hoje").textContent = concluidasHoje.length + (concluidasHoje.length === 1 ? " entrega concluída" : " entregas concluídas");
       el("progresso-meta-entregador").style.width = percentual + "%";
       el("barra-meta-entregador").setAttribute("aria-valuenow", String(Math.round(percentual)));
@@ -2076,7 +2288,11 @@
         : disponiveis;
       // Só desloca a disponibilidade para baixo enquanto existe oferta aguardando aceite.
       const principalEntregador = document.querySelector(".principal");
-      if (principalEntregador) principalEntregador.classList.toggle("ligfood-oferta-aberta", !aceitosEmAndamento.length && disponiveis.length > 0);
+      if (principalEntregador) {
+        principalEntregador.classList.toggle("ligfood-oferta-aberta", !aceitosEmAndamento.length && disponiveis.length > 0);
+        // Durante a entrega, o mapa concentra os detalhes e a tela principal fica enxuta.
+        principalEntregador.classList.toggle("ligfood-entrega-ativa", aceitosEmAndamento.length > 0);
+      }
 
       const concluidosHoje = pedidosAtuais
         .filter(p => p.status === "delivered" && p.criado_em && mesmaData(new Date(p.criado_em), hoje))
@@ -2106,6 +2322,8 @@
 
     // Pausa somente o redesenho da lista enquanto o mapa da rota estiver em uso.
     let rotaOfertaEmConsulta = false;
+    let recuperacaoMapaEntregaEmAndamento = false;
+    let recuperacaoMapaEntregaPedidoId = null;
     let rotaAutomaticaPedidoId = null;
 
     // MAPA DA ENTREGA ACEITA — GPS somente no aparelho do entregador.
@@ -2318,6 +2536,15 @@
         const consulta = await bancoEntregador.rpc("ligfood_dados_rota_oferta_entregador", { p_pedido_id: pedido.id });
         if (consulta.error) throw consulta.error;
         const dados = consulta.data;
+        let nomeRestauranteOferta = pedido.nome_restaurante || pedido.restaurante_nome || pedido.restaurante || "";
+        try {
+          if (pedido.restaurante_id) {
+            const buscaRestaurante = await bancoEntregador.from("restaurantes").select("nome").eq("id", pedido.restaurante_id).maybeSingle();
+            if (!buscaRestaurante.error && buscaRestaurante.data && buscaRestaurante.data.nome) nomeRestauranteOferta = buscaRestaurante.data.nome;
+          }
+        } catch (erroNomeRestaurante) {
+          console.warn("Nome do restaurante indisponível nesta oferta:", erroNomeRestaurante);
+        }
         if (!dados || !dados.endereco_restaurante || !dados.endereco_cliente) {
           throw new Error("Não foi possível obter os endereços do restaurante e do cliente.");
         }
@@ -2598,6 +2825,479 @@
       }, 180);
     }
 
+    function abrirOfertaMapaTelaCheia(pedido, painel, mapaElemento, botaoAceitar, botaoRecusar, dadosOferta) {
+      if (document.querySelector(".oferta-mapa-overlay")) return;
+      const overlay = document.createElement("div");
+      overlay.className = "oferta-mapa-overlay";
+      overlay.dataset.pedidoId = String(pedido && pedido.id != null ? pedido.id : "");
+      overlay.style.cssText = "position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;z-index:2147483000!important;background:#fff!important;overflow:hidden!important;box-sizing:border-box!important;margin:0!important;padding:0!important;";
+      const mapaTela = document.createElement("div");
+      mapaTela.style.cssText = "position:absolute!important;inset:0 0 190px 0!important;width:100%!important;height:auto!important;z-index:1!important;background:#e8efe8!important;";
+      const fechar = document.createElement("button");
+      fechar.type = "button";
+      fechar.textContent = "🆘 SOS";
+      fechar.setAttribute("aria-label", "Abrir Central de Ajuda e Ocorrências");
+      fechar.style.cssText = "position:absolute!important;top:max(12px,env(safe-area-inset-top))!important;left:12px!important;z-index:10000!important;padding:12px 20px!important;border:1px solid #b42318!important;border-radius:12px!important;background:#fff5f5!important;color:#b42318!important;font-size:15px!important;font-weight:950!important;box-shadow:0 3px 15px #0005!important;";
+      fechar.addEventListener("click", function() {
+        const fundo = document.createElement("div");
+        fundo.style.cssText = "position:fixed!important;inset:0!important;z-index:2147483646!important;background:rgba(10,20,14,.76)!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:18px!important;box-sizing:border-box!important;";
+        const caixa = document.createElement("div");
+        caixa.style.cssText = "width:100%!important;max-width:390px!important;max-height:calc(100dvh - 36px)!important;overflow-y:auto!important;background:#fff!important;border-radius:18px!important;padding:20px!important;box-sizing:border-box!important;box-shadow:0 12px 40px rgba(0,0,0,.3)!important;";
+        const titulo = document.createElement("div");
+        titulo.textContent = "🆘 CENTRAL DE AJUDA E OCORRÊNCIAS";
+        titulo.style.cssText = "font-size:17px!important;font-weight:950!important;color:#183b2a!important;margin-bottom:7px!important;";
+        const subtitulo = document.createElement("div");
+        subtitulo.textContent = "Suporte para esta entrega em andamento.";
+        subtitulo.style.cssText = "font-size:13px!important;color:#53645a!important;margin-bottom:16px!important;";
+        caixa.append(titulo,subtitulo);
+        const centralArmazenada = document.getElementById("central-ocorrencias-armazenada");
+        let painelCentralMovido = null;
+        function devolverPainelCentral() {
+          if (painelCentralMovido && centralArmazenada) {
+            painelCentralMovido.open = false;
+            centralArmazenada.appendChild(painelCentralMovido);
+            painelCentralMovido = null;
+          }
+          fundo.remove();
+        }
+        function abrirPainelCentral(aba) {
+          const painel = painelCentralMovido || (centralArmazenada && centralArmazenada.querySelector(".central-ocorrencias-menu"));
+          if (!painel) {
+            mostrarAvisoLigfood("A central de ocorrências não está disponível neste momento.", "erro");
+            return;
+          }
+          painelCentralMovido = painel;
+          painel.open = true;
+          caixa.appendChild(painel);
+          const alvo = aba === "avisos"
+            ? painel.querySelector("#painel-historico-avisos")
+            : painel.querySelector("#form-ocorrencia-entregador");
+          if (alvo) setTimeout(function(){ alvo.scrollIntoView({behavior:"smooth",block:"nearest"}); }, 120);
+        }
+        function opcao(texto, detalhe, mensagem, acao) {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.textContent = texto + " — " + detalhe;
+          b.style.cssText = "display:block!important;width:100%!important;text-align:left!important;min-height:52px!important;padding:11px 12px!important;margin:0 0 9px!important;border:1px solid #dce7df!important;border-radius:11px!important;background:#f7faf8!important;color:#183b2a!important;font-size:13px!important;font-weight:850!important;white-space:normal!important;";
+          b.addEventListener("click", function() {
+            if (typeof acao === "function") { acao(); return; }
+            devolverPainelCentral();
+            mostrarAvisoLigfood(mensagem, "aviso");
+          });
+          caixa.appendChild(b);
+        }
+        opcao("💬 FALAR COM O MASTER","Pedir suporte durante a entrega","O canal de conversa com o Master será conectado na próxima etapa.");
+        opcao("⚠️ REGISTRAR OCORRÊNCIA","Informar um problema nesta entrega","",function(){ abrirPainelCentral("ocorrencia"); });
+        opcao("🔔 CONSULTAR AVISOS","Ver comunicados do LIGFOOD","",function(){ abrirPainelCentral("avisos"); });
+        const fecharCentral = document.createElement("button");
+        fecharCentral.type = "button";
+        fecharCentral.textContent = "FECHAR CENTRAL";
+        fecharCentral.style.cssText = "display:block!important;width:100%!important;min-height:43px!important;border:0!important;border-radius:10px!important;background:#168a45!important;color:#fff!important;font-size:13px!important;font-weight:950!important;margin-top:5px!important;";
+        fecharCentral.addEventListener("click", devolverPainelCentral);
+        caixa.appendChild(fecharCentral);
+        fundo.appendChild(caixa);
+        fundo.addEventListener("click", function(evento){ if(evento.target===fundo) devolverPainelCentral(); });
+        overlay.appendChild(fundo);
+      });
+      const painelInferior = document.createElement("div");
+      painelInferior.style.cssText = "position:absolute!important;left:0!important;right:0!important;bottom:0!important;z-index:9999!important;background:#fff!important;border-radius:18px 18px 0 0!important;padding:10px 14px max(10px,env(safe-area-inset-bottom))!important;box-shadow:0 -5px 22px #0003!important;box-sizing:border-box!important;color:#183b2a!important;font-family:Arial,sans-serif!important;";
+      const nome = dadosOferta && dadosOferta.nomeRestaurante ? dadosOferta.nomeRestaurante : "Restaurante";
+      const endereco = dadosOferta && dadosOferta.enderecoRestaurante ? dadosOferta.enderecoRestaurante : "Endereço do restaurante";
+      const valor = Number(pedido && (pedido.valor_entregador ?? pedido.valor_entrega) || 0);
+      const distancia = dadosOferta && dadosOferta.distancia ? dadosOferta.distancia : "—";
+      const tempo = dadosOferta && dadosOferta.tempo ? dadosOferta.tempo : "—";
+      const valorDestaque = document.createElement("div");
+      valorDestaque.textContent = valor ? valor.toLocaleString("pt-BR",{style:"currency",currency:"BRL"}) : "Consulte a oferta";
+      valorDestaque.style.cssText = "text-align:center!important;font-size:30px!important;line-height:1.1!important;font-weight:1000!important;color:#168a45!important;margin:0!important;";
+      const legendaTaxa = document.createElement("div");
+      legendaTaxa.textContent = "Taxa da rota";
+      legendaTaxa.style.cssText = "text-align:center!important;font-size:12px!important;line-height:1.2!important;font-weight:750!important;color:#65766b!important;margin:2px 0 9px!important;";
+      const metricas = document.createElement("div");
+      metricas.style.cssText = "display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px!important;text-align:center!important;margin:0 0 9px!important;";
+      const criarMetrica = function(rotulo, valorMetrica) {
+        const item = document.createElement("div");
+        item.style.cssText = "background:#f1f7f2!important;border-radius:10px!important;padding:6px 4px!important;";
+        const label = document.createElement("div");
+        label.textContent = rotulo;
+        label.style.cssText = "font-size:11px!important;color:#65766b!important;font-weight:750!important;margin-bottom:2px!important;";
+        const dado = document.createElement("div");
+        dado.textContent = valorMetrica;
+        dado.style.cssText = "font-size:17px!important;color:#174b35!important;font-weight:950!important;";
+        item.append(label,dado);
+        return item;
+      };
+      metricas.append(criarMetrica("DISTÂNCIA",distancia),criarMetrica("TEMPO",tempo));
+      const dadosRestaurante = document.createElement("div");
+      dadosRestaurante.style.cssText = "font-size:12px!important;line-height:1.35!important;margin:0 0 9px!important;overflow-wrap:anywhere!important;";
+      const nomeRestaurante = document.createElement("strong");
+      nomeRestaurante.textContent = nome;
+      nomeRestaurante.style.cssText = "display:block!important;font-size:13px!important;color:#183b2a!important;margin-bottom:4px!important;";
+      const enderecoRestaurante = document.createElement("span");
+      enderecoRestaurante.textContent = endereco;
+      enderecoRestaurante.style.cssText = "display:block!important;color:#53645a!important;";
+      dadosRestaurante.append(nomeRestaurante,enderecoRestaurante);
+      const acoes = document.createElement("div");
+      acoes.style.cssText = "display:flex!important;gap:9px!important;width:100%!important;";
+      const placeholders = [];
+      [botaoAceitar, botaoRecusar].forEach(function(botao) {
+        if (!botao) return;
+        const marcador = document.createComment("ligfood-botao-original");
+        botao.parentNode.insertBefore(marcador, botao);
+        placeholders.push({botao:botao,marcador:marcador});
+        botao.style.setProperty("flex","1","important");
+        botao.style.setProperty("min-height","46px","important");
+        botao.style.setProperty("font-size","13px","important");
+        acoes.appendChild(botao);
+      });
+      painelInferior.append(valorDestaque,legendaTaxa,metricas,dadosRestaurante,acoes);
+      overlay.append(mapaTela,fechar,painelInferior);
+      document.body.dataset.ligfoodOverflowAnterior = document.body.style.overflow || "";
+      document.body.style.overflow = "hidden";
+      document.documentElement.appendChild(overlay);
+      let mapaNovo = null;
+      function fecharMapa() {
+        if (mapaNovo) { mapaNovo.remove(); mapaNovo = null; }
+        placeholders.forEach(function(item) {
+          if (item.marcador.parentNode) {
+            item.marcador.parentNode.insertBefore(item.botao,item.marcador);
+            item.marcador.remove();
+          }
+          item.botao.style.removeProperty("flex");
+          item.botao.style.removeProperty("min-height");
+          item.botao.style.removeProperty("font-size");
+        });
+        overlay.remove();
+        document.body.style.overflow = document.body.dataset.ligfoodOverflowAnterior || "";
+        delete document.body.dataset.ligfoodOverflowAnterior;
+      }
+      // Depois do aceite, mantém este mesmo mapa aberto e troca apenas o cartão inferior.
+      overlay._ligfoodMostrarEtapaRestaurante = function() {
+        mapaTela.style.setProperty("bottom", "205px", "important");
+        painelInferior.replaceChildren();
+        const tituloEtapa = document.createElement("div");
+        tituloEtapa.textContent = "🛵 DESTINO: RESTAURANTE — RETIRADA DO PEDIDO";
+        tituloEtapa.style.cssText = "font-size:12px!important;font-weight:950!important;color:#168a45!important;margin:0 0 7px!important;";
+        const nomeEtapa = document.createElement("strong");
+        nomeEtapa.textContent = nome;
+        nomeEtapa.style.cssText = "display:block!important;font-size:17px!important;line-height:1.25!important;color:#183b2a!important;margin:0 0 5px!important;";
+        const enderecoEtapa = document.createElement("div");
+        enderecoEtapa.textContent = endereco;
+        enderecoEtapa.style.cssText = "font-size:13px!important;line-height:1.4!important;color:#53645a!important;overflow-wrap:anywhere!important;margin:0 0 11px!important;";
+        const botaoIndoRestaurante = document.createElement("button");
+        botaoIndoRestaurante.type = "button";
+        botaoIndoRestaurante.textContent = "🛵 ESTOU INDO PARA O RESTAURANTE";
+        botaoIndoRestaurante.style.cssText = "display:block!important;width:100%!important;min-height:64px!important;border:0!important;border-radius:13px!important;background:#168a45!important;color:#fff!important;font-size:16px!important;font-weight:1000!important;letter-spacing:.2px!important;box-shadow:0 4px 0 #096b35!important;margin:0 0 5px!important;";
+        const botaoGoogle = document.createElement("button");
+        botaoGoogle.type = "button";
+        botaoGoogle.textContent = "↗ MAPA OPCIONAL — GOOGLE MAPS";
+        botaoGoogle.style.cssText = "display:block!important;width:100%!important;min-height:38px!important;border:1px solid #cbd5ce!important;border-radius:9px!important;background:#f3f6f4!important;color:#53645a!important;font-size:11px!important;font-weight:750!important;margin-top:7px!important;opacity:.9!important;";
+        botaoGoogle.addEventListener("click", function() {
+          const destino = "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(endereco) + "&travelmode=driving&dir_action=navigate";
+          window.open(destino, "_blank");
+        });
+        const botaoCheguei = document.createElement("button");
+        botaoCheguei.type = "button";
+        botaoCheguei.textContent = "📍 CHEGUEI NO RESTAURANTE";
+        botaoCheguei.style.cssText = "display:none!important;width:100%!important;min-height:50px!important;border:0!important;border-radius:11px!important;background:#168a45!important;color:#fff!important;font-size:14px!important;font-weight:950!important;margin-top:9px!important;";
+        botaoCheguei.addEventListener("click", async function() {
+          const confirmouChegada = await confirmarAcaoLigfood(
+            "Você confirma que realmente chegou ao restaurante?",
+            "A chegada só será registrada depois que você confirmar.",
+            "SIM, CHEGUEI"
+          );
+          if (confirmouChegada) {
+            registrarEtapaEntrega(pedido.id, "chegou_restaurante", botaoCheguei);
+          }
+        });
+        botaoIndoRestaurante.addEventListener("click", async function() {
+          const destinoParaModal = String(endereco || "").trim();
+          const urlMapaParaModal = destinoParaModal
+            ? "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(destinoParaModal) + "&travelmode=driving&dir_action=navigate"
+            : "";
+          const abriuMapa = await abrirModalLigfood(
+            "Antes de iniciar a próxima etapa",
+            "Confira o endereço do restaurante. Toque em ABRIR GOOGLE MAPS para iniciar a navegação. Se fechar o mapa sem querer, você poderá reabri-lo nesta tela.",
+            "confirmacao",
+            "SIM, ESTOU INDO",
+            {
+              texto: "🗺️ ABRIR GOOGLE MAPS",
+              fecharAoExecutar: true,
+              executar: function() {
+                if (!urlMapaParaModal) {
+                  mostrarAvisoLigfood("O endereço do restaurante não está disponível para abrir a navegação.", "aviso");
+                  return false;
+                }
+                window.open(urlMapaParaModal, "_blank");
+                return true;
+              }
+            }
+          );
+          if (!abriuMapa) return;
+          botaoGoogle.style.display = "block";
+          botaoCheguei.style.display = "block";
+          botaoIndoRestaurante.replaceWith(botaoCheguei);
+        });
+        painelInferior.append(tituloEtapa, nomeEtapa, enderecoEtapa, botaoIndoRestaurante, botaoGoogle, botaoCheguei);
+      };
+      // Segunda validação: só registra a chegada depois da confirmação explícita.
+      overlay._ligfoodMostrarConfirmacaoChegada = function() {
+        painelInferior.replaceChildren();
+        const tituloConfirmacao = document.createElement("div");
+        tituloConfirmacao.textContent = "📍 CONFIRMAR CHEGADA";
+        tituloConfirmacao.style.cssText = "font-size:14px!important;font-weight:950!important;color:#168a45!important;margin:0 0 9px!important;";
+        const perguntaConfirmacao = document.createElement("div");
+        perguntaConfirmacao.textContent = "Você confirma que realmente chegou ao restaurante " + nome + "?";
+        perguntaConfirmacao.style.cssText = "font-size:15px!important;line-height:1.4!important;font-weight:800!important;color:#183b2a!important;margin:0 0 13px!important;";
+        const botaoVoltarConfirmacao = document.createElement("button");
+        botaoVoltarConfirmacao.type = "button";
+        botaoVoltarConfirmacao.textContent = "VOLTAR";
+        botaoVoltarConfirmacao.style.cssText = "display:block!important;width:100%!important;min-height:43px!important;border:1px solid #cbd5ce!important;border-radius:11px!important;background:#fff!important;color:#345342!important;font-size:13px!important;font-weight:950!important;margin:0 0 8px!important;";
+        botaoVoltarConfirmacao.addEventListener("click", function() {
+          overlay._ligfoodMostrarEtapaRestaurante();
+        });
+        const botaoSimCheguei = document.createElement("button");
+        botaoSimCheguei.type = "button";
+        botaoSimCheguei.textContent = "SIM, CHEGUEI";
+        botaoSimCheguei.style.cssText = "display:block!important;width:100%!important;min-height:45px!important;border:0!important;border-radius:11px!important;background:#168a45!important;color:#fff!important;font-size:13px!important;font-weight:950!important;";
+        botaoSimCheguei.addEventListener("click", function() {
+          registrarEtapaEntrega(pedido.id, "chegou_restaurante", botaoSimCheguei);
+        });
+        painelInferior.append(tituloConfirmacao, perguntaConfirmacao, botaoVoltarConfirmacao, botaoSimCheguei);
+      };
+      // Após confirmar a retirada, conserva o mesmo mapa e mostra o destino final.
+      overlay._ligfoodMostrarRotaCliente = function() {
+        mapaTela.style.setProperty("bottom", "0px", "important");
+        painelInferior.replaceChildren();
+        const tituloDestinoCliente = document.createElement("div");
+        tituloDestinoCliente.textContent = "🛵 PEDIDO RETIRADO — DESTINO: CLIENTE";
+        tituloDestinoCliente.style.cssText = "font-size:12px!important;font-weight:950!important;color:#168a45!important;margin:0 0 8px!important;";
+        const nomeCliente = document.createElement("strong");
+        nomeCliente.textContent = dadosOferta && dadosOferta.nomeCliente ? dadosOferta.nomeCliente : "Cliente";
+        nomeCliente.style.cssText = "display:block!important;font-size:19px!important;line-height:1.25!important;color:#183b2a!important;margin:0 0 6px!important;";
+        const enderecoCliente = document.createElement("div");
+        enderecoCliente.textContent = dadosOferta && dadosOferta.enderecoCliente ? dadosOferta.enderecoCliente : "Endereço de entrega não disponível";
+        enderecoCliente.style.cssText = "font-size:14px!important;line-height:1.45!important;color:#53645a!important;overflow-wrap:anywhere!important;margin:0 0 12px!important;";
+        const botaoGoogleCliente = document.createElement("button");
+        botaoGoogleCliente.type = "button";
+        botaoGoogleCliente.textContent = "↗ MAPA OPCIONAL — GOOGLE MAPS";
+        botaoGoogleCliente.style.cssText = "display:block!important;width:100%!important;min-height:38px!important;border:1px solid #cbd5ce!important;border-radius:9px!important;background:#f3f6f4!important;color:#53645a!important;font-size:11px!important;font-weight:750!important;margin-top:7px!important;opacity:.9!important;";
+        botaoGoogleCliente.addEventListener("click", function() {
+          const destino = String(dadosOferta && dadosOferta.enderecoCliente || "").trim();
+          if (!destino) {
+            mostrarAvisoLigfood("O endereço do cliente não está disponível para abrir a navegação.", "aviso");
+            return;
+          }
+          const url = "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(destino) + "&travelmode=driving&dir_action=navigate";
+          window.open(url, "_blank");
+        });
+        const botaoIndoCliente = document.createElement("button");
+        botaoIndoCliente.type = "button";
+        botaoIndoCliente.textContent = "🛵 ESTOU INDO PARA O CLIENTE";
+        botaoIndoCliente.style.cssText = "display:block!important;width:100%!important;min-height:64px!important;border:0!important;border-radius:13px!important;background:#168a45!important;color:#fff!important;font-size:16px!important;font-weight:1000!important;letter-spacing:.2px!important;box-shadow:0 4px 0 #096b35!important;margin:0 0 5px!important;";
+        botaoIndoCliente.addEventListener("click", async function() {
+          const destinoParaModal = String(dadosOferta && dadosOferta.enderecoCliente || "").trim();
+          const urlMapaParaModal = destinoParaModal
+            ? "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(destinoParaModal) + "&travelmode=driving&dir_action=navigate"
+            : "";
+          const confirmouSaida = await abrirModalLigfood(
+            "Antes de iniciar a próxima etapa",
+            "Confira o endereço do cliente. Toque em ABRIR GOOGLE MAPS para iniciar a navegação. Ao abrir o mapa, a saída será registrada e a tela avançará para a próxima etapa.",
+            "confirmacao",
+            "SIM, ESTOU INDO",
+            {
+              texto: "🗺️ ABRIR GOOGLE MAPS",
+              fecharAoExecutar: true,
+              executar: function() {
+                if (!urlMapaParaModal) {
+                  mostrarAvisoLigfood("O endereço do cliente não está disponível para abrir a navegação.", "aviso");
+                  return false;
+                }
+                window.open(urlMapaParaModal, "_blank");
+                return true;
+              }
+            }
+          );
+          if (!confirmouSaida) return;
+          confirmarSaidaEntrega(pedido.id, botaoIndoCliente, null, null, function() {
+            const botaoChegueiCliente = document.createElement("button");
+            botaoChegueiCliente.type = "button";
+            botaoChegueiCliente.textContent = "📍 CHEGUEI NO CLIENTE";
+            botaoChegueiCliente.style.cssText = "display:block!important;width:100%!important;min-height:50px!important;border:0!important;border-radius:11px!important;background:#168a45!important;color:#fff!important;font-size:14px!important;font-weight:950!important;margin-top:9px!important;";
+            botaoChegueiCliente.addEventListener("click", async function() {
+              const confirmouChegadaCliente = await confirmarAcaoLigfood(
+                "Confirma que chegou ao endereço do cliente?",
+                "A chegada será registrada no acompanhamento do pedido.",
+                "SIM, CHEGUEI AO CLIENTE"
+              );
+              if (confirmouChegadaCliente) {
+                // Só remove a opção de reabrir o Google Maps depois que a chegada ao cliente for confirmada.
+                botaoGoogleCliente.remove();
+                botaoChegueiCliente.remove();
+                registrarEtapaEntrega(pedido.id, "chegou_cliente", botaoChegueiCliente, overlay);
+              }
+            });
+            // Mantém o endereço e a opção de reabrir o Google Maps caso o entregador feche a navegação sem querer.
+            botaoGoogleCliente.textContent = "↗ REABRIR GOOGLE MAPS — ROTA DO CLIENTE";
+            botaoGoogleCliente.style.cssText = "display:block!important;width:100%!important;min-height:46px!important;border:1px solid #168a45!important;border-radius:10px!important;background:#eaf6ed!important;color:#176b36!important;font-size:12px!important;font-weight:900!important;margin-top:8px!important;opacity:1!important;";
+            botaoIndoCliente.replaceWith(botaoChegueiCliente);
+          });
+        });
+        painelInferior.append(tituloDestinoCliente, nomeCliente, enderecoCliente, botaoIndoCliente, botaoGoogleCliente);
+      };
+      overlay._ligfoodMostrarCodigoCliente = function() {
+        painelInferior.replaceChildren();
+        // Ao chegar ao cliente, remove os botões de navegação de toda a tela,
+        // inclusive o botão separado que fica no cartão do pedido fora do mapa.
+        document.querySelectorAll("button").forEach(function(botaoMapa) {
+          const textoBotao = String(botaoMapa.textContent || "");
+          if (/GOOGLE MAPS|ABRIR NO GOOGLE MAPS|ABRIR ROTA|NAVEGAR ATÉ O CLIENTE/i.test(textoBotao)) {
+            botaoMapa.remove();
+          }
+        });
+        const tituloCodigo = document.createElement("div");
+        tituloCodigo.textContent = "📍 CHEGOU AO CLIENTE";
+        tituloCodigo.style.cssText = "font-size:14px!important;font-weight:950!important;color:#168a45!important;margin:0 0 7px!important;";
+        const instrucaoCodigo = document.createElement("div");
+        instrucaoCodigo.textContent = "Peça ao cliente os 4 últimos dígitos do telefone cadastrado no LIGFOOD e digite abaixo para confirmar a entrega.";
+        instrucaoCodigo.style.cssText = "font-size:13px!important;line-height:1.45!important;color:#53645a!important;margin:0 0 10px!important;";
+        const campoCodigo = document.createElement("input");
+        campoCodigo.type = "text";
+        campoCodigo.inputMode = "numeric";
+        campoCodigo.maxLength = 4;
+        campoCodigo.placeholder = "4 últimos dígitos";
+        campoCodigo.setAttribute("aria-label", "Código de confirmação do cliente");
+        campoCodigo.style.cssText = "display:block!important;width:100%!important;box-sizing:border-box!important;padding:13px!important;border:1px solid #cbd9ce!important;border-radius:10px!important;margin:0 0 9px!important;font-size:22px!important;letter-spacing:7px!important;text-align:center!important;";
+        campoCodigo.addEventListener("input", function() {
+          campoCodigo.value = campoCodigo.value.replace(/\\D/g, "").slice(0, 4);
+        });
+        const botaoConfirmarEntrega = document.createElement("button");
+        botaoConfirmarEntrega.type = "button";
+        botaoConfirmarEntrega.textContent = "✓ CONFIRMAR ENTREGA";
+        botaoConfirmarEntrega.style.cssText = "display:block!important;width:100%!important;min-height:50px!important;border:0!important;border-radius:11px!important;background:#168a45!important;color:#fff!important;font-size:14px!important;font-weight:950!important;";
+        botaoConfirmarEntrega.addEventListener("click", function() {
+          confirmarEntregaPorTelefone(pedido.id, campoCodigo.value, botaoConfirmarEntrega, campoCodigo);
+        });
+        painelInferior.append(tituloCodigo, instrucaoCodigo, campoCodigo, botaoConfirmarEntrega);
+        campoCodigo.focus();
+      };
+      overlay._ligfoodMostrarChegadaRegistrada = function() {
+        // O cartão branco fica sobre o mapa; assim não sobra faixa vazia entre os dois.
+        mapaTela.style.setProperty("bottom", "0px", "important");
+        painelInferior.replaceChildren();
+        const tituloChegada = document.createElement("div");
+        tituloChegada.textContent = "✓ CHEGADA CONFIRMADA";
+        tituloChegada.style.cssText = "font-size:13px!important;font-weight:950!important;color:#168a45!important;margin:0 0 7px!important;";
+        const nomeRestaurante = document.createElement("strong");
+        nomeRestaurante.textContent = nome;
+        nomeRestaurante.style.cssText = "display:block!important;font-size:17px!important;line-height:1.25!important;color:#183b2a!important;margin:0 0 4px!important;";
+        const enderecoRestaurante = document.createElement("div");
+        enderecoRestaurante.textContent = endereco;
+        enderecoRestaurante.style.cssText = "font-size:12px!important;line-height:1.35!important;color:#53645a!important;overflow-wrap:anywhere!important;margin:0 0 8px!important;";
+        const numeroPedido = document.createElement("div");
+        const pedidoAtualizado = (Array.isArray(pedidosAtuais) ? pedidosAtuais : []).find(function(item) {
+          return String(item.id) === String(pedido.id);
+        });
+        const codigoRetiradaAtual = (dadosOferta && dadosOferta.codigoRetirada) || (pedidoAtualizado && pedidoAtualizado.codigo_retirada) || pedido.codigo_retirada || "";
+        numeroPedido.textContent = "🔐 CÓDIGO DE RETIRADA: " +
+          (codigoRetiradaAtual ? "#" + String(codigoRetiradaAtual).replace(/\\D/g, "").padStart(4, "0") : "AGUARDANDO GERAÇÃO");
+        numeroPedido.style.cssText = "font-size:18px!important;font-weight:950!important;letter-spacing:3px!important;text-align:center!important;color:#176b36!important;padding:12px 10px!important;margin:0 0 9px!important;background:#eaf6ed!important;border:1px solid #b9dfc4!important;border-radius:10px!important;";
+        const botaoRetirada = document.createElement("button");
+        botaoRetirada.type = "button";
+        botaoRetirada.textContent = "CONFIRMAR RETIRADA DO PEDIDO";
+        botaoRetirada.style.cssText = "display:block!important;width:100%!important;min-height:48px!important;border:0!important;border-radius:11px!important;background:#168a45!important;color:#fff!important;font-size:13px!important;font-weight:950!important;";
+        botaoRetirada.addEventListener("click", async function() {
+          const confirmouRetirada = await confirmarAcaoLigfood(
+            "Você confirma que retirou o pedido identificado pelo código " + (codigoRetiradaAtual || "ainda não gerado") + "?",
+            "Ao confirmar, a entrega avançará para a etapa de deslocamento até o cliente.",
+            "SIM, RETIREI O PEDIDO"
+          );
+          if (!confirmouRetirada) return;
+          overlay._ligfoodMostrarRotaCliente();
+        });
+        painelInferior.append(tituloChegada, nomeRestaurante, enderecoRestaurante, numeroPedido, botaoRetirada);
+      };
+      // Tela especial de missão cumprida: mantém o mapa até o entregador tocar em ENTENDI.
+      overlay._ligfoodMostrarConclusao = function(valorReceber) {
+        mapaTela.style.setProperty("bottom", "0px", "important");
+        painelInferior.replaceChildren();
+        const telaConclusao = document.createElement("div");
+        telaConclusao.style.cssText = "position:absolute!important;inset:0!important;z-index:10001!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:24px 20px max(24px,env(safe-area-inset-bottom))!important;box-sizing:border-box!important;background:linear-gradient(145deg,rgba(8,35,22,.94),rgba(13,73,42,.91))!important;backdrop-filter:blur(7px)!important;";
+        const cartaoConclusao = document.createElement("div");
+        cartaoConclusao.style.cssText = "width:100%!important;max-width:390px!important;box-sizing:border-box!important;padding:30px 23px 24px!important;border:1px solid #d8eadc!important;border-radius:26px!important;background:linear-gradient(160deg,#ffffff,#f1f8f2)!important;text-align:center!important;box-shadow:0 22px 65px #001b0d70!important;";
+        const seloConclusao = document.createElement("div");
+        seloConclusao.textContent = "✓";
+        seloConclusao.style.cssText = "display:grid!important;place-items:center!important;width:76px!important;height:76px!important;margin:0 auto 18px!important;border-radius:50%!important;background:linear-gradient(145deg,#dff5e5,#bce8c8)!important;border:3px solid #fff!important;box-shadow:0 0 0 5px #168a4520,0 8px 22px #168a4525!important;color:#168a45!important;font-size:42px!important;font-weight:1000!important;";
+        const tituloConclusao = document.createElement("div");
+        tituloConclusao.textContent = "PEDIDO CONCLUÍDO!";
+        tituloConclusao.style.cssText = "font-size:clamp(22px,6vw,27px)!important;line-height:1.15!important;font-weight:1000!important;letter-spacing:.2px!important;color:#173b29!important;margin:0 0 9px!important;";
+        const mensagemConclusao = document.createElement("div");
+        mensagemConclusao.textContent = "Entrega realizada com sucesso.";
+        mensagemConclusao.style.cssText = "font-size:14px!important;line-height:1.5!important;color:#617267!important;margin:0 0 24px!important;";
+        const faixaValor = document.createElement("div");
+        faixaValor.style.cssText = "padding:17px 12px 19px!important;border:1px solid #d5ead9!important;border-radius:17px!important;background:linear-gradient(135deg,#eaf7ed,#f7fcf8)!important;margin:0 0 22px!important;";
+        const legendaValor = document.createElement("div");
+        legendaValor.textContent = "VOCÊ RECEBEU";
+        legendaValor.style.cssText = "font-size:11px!important;letter-spacing:2px!important;font-weight:950!important;color:#52705b!important;margin:0 0 7px!important;";
+        const valorConclusao = document.createElement("div");
+        valorConclusao.textContent = formatarMoeda(valorReceber);
+        valorConclusao.style.cssText = "font-size:clamp(34px,10vw,43px)!important;line-height:1.1!important;font-weight:1000!important;letter-spacing:-1px!important;color:#168a45!important;";
+        faixaValor.append(legendaValor,valorConclusao);
+        const mensagemFinal = document.createElement("div");
+        mensagemFinal.textContent = "Obrigado por fazer parte do LIGFOOD. Bom trabalho!";
+        mensagemFinal.style.cssText = "font-size:12px!important;line-height:1.5!important;color:#718078!important;margin:0 0 21px!important;";
+        const botaoEntendi = document.createElement("button");
+        botaoEntendi.type = "button";
+        botaoEntendi.textContent = "ENTENDI";
+        botaoEntendi.style.cssText = "display:block!important;width:100%!important;min-height:56px!important;border:0!important;border-radius:14px!important;background:linear-gradient(120deg,#168a45,#096b35)!important;color:#fff!important;font-size:15px!important;font-weight:1000!important;letter-spacing:1px!important;box-shadow:0 5px 0 #075329,0 9px 20px #168a4530!important;";
+        botaoEntendi.addEventListener("click", async function() {
+          botaoEntendi.disabled = true;
+          botaoEntendi.textContent = "VOLTANDO AO PAINEL...";
+          // Encerra também o estado da oferta/rota para não reaparecer a confirmação de aceite.
+          fecharOfertaMapaEntregador();
+          await carregarPedidos();
+        });
+        cartaoConclusao.append(seloConclusao,tituloConclusao,mensagemConclusao,faixaValor,mensagemFinal,botaoEntendi);
+        telaConclusao.appendChild(cartaoConclusao);
+        overlay.appendChild(telaConclusao);
+      };
+      overlay._ligfoodFecharMapa = fecharMapa;
+      setTimeout(function() {
+        if (!window.L || typeof L.map !== "function") {
+          mapaTela.textContent = "Não foi possível carregar o mapa. Verifique a conexão.";
+          return;
+        }
+        try {
+          mapaNovo = L.map(mapaTela,{zoomControl:true,scrollWheelZoom:true,touchZoom:true,doubleClickZoom:true}).setView([-23.55,-46.63],12);
+          L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(mapaNovo);
+          const pontos = Array.isArray(dadosOferta && dadosOferta.pontos) ? dadosOferta.pontos : [];
+          const limites = [];
+          pontos.forEach(function(ponto,indice) {
+            const lat = Number(ponto.lat ?? ponto.latitud ?? ponto[0]);
+            const lon = Number(ponto.lon ?? ponto.lng ?? ponto.longitud ?? ponto[1]);
+            if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
+            limites.push([lat,lon]);
+            const rotulos = Array.isArray(dadosOferta && dadosOferta.rotulosPontos) ? dadosOferta.rotulosPontos : ["ENTREGADOR", "RESTAURANTE", "CLIENTE"];
+            L.marker([lat,lon]).addTo(mapaNovo).bindTooltip(rotulos[indice] || "PONTO DA ROTA",{permanent:true,direction:"top",offset:[0,-10]});
+          });
+          const linhas = Array.isArray(dadosOferta && dadosOferta.linhas) ? dadosOferta.linhas : [];
+          linhas.forEach(function(linha,indice) {
+            if (!Array.isArray(linha) || !linha.length) return;
+            const coordenadas = linha.map(function(p) {
+              return [Number(p.lat ?? p.latitud ?? p[0]),Number(p.lng ?? p.lon ?? p.longitud ?? p[1])];
+            }).filter(function(p){return Number.isFinite(p[0])&&Number.isFinite(p[1]);});
+            if (coordenadas.length) {
+              L.polyline(coordenadas,{color:indice===0?"#e58a19":"#168a45",weight:6,opacity:.95}).addTo(mapaNovo);
+              limites.push.apply(limites,coordenadas);
+            }
+          });
+          if (limites.length) mapaNovo.fitBounds(L.latLngBounds(limites),{padding:[35,35],maxZoom:16});
+          setTimeout(function(){if(mapaNovo){mapaNovo.invalidateSize(true);if(limites.length)mapaNovo.fitBounds(L.latLngBounds(limites),{padding:[35,35],maxZoom:16});}},250);
+        } catch(erroMapa) {
+          console.error("Erro ao abrir mapa em tela cheia:",erroMapa);
+          mapaTela.textContent = "Não foi possível montar o mapa desta oferta.";
+        }
+      },100);
+    }
     async function calcularRotaOfertaEntregador(pedido, painel, botao) {
       if (painel._ligfoodCalculando || painel.dataset.rotaPronta === "true") return;
       // Pausa o redesenho automático durante todo o cálculo e mantém o mapa após a conclusão.
@@ -2639,7 +3339,7 @@
           delete mapaElemento._ligfoodMap;
           delete mapaElemento._ligfoodBounds;
         }
-        mapa = L.map(mapaElemento, { zoomControl: true }).setView([-23.45, -46.53], 13);
+        mapa = L.map(mapaElemento, { zoomControl: true, touchZoom: true, doubleClickZoom: true, scrollWheelZoom: true }).setView([-23.45, -46.53], 13);
         // Mantém o mapa independente visível até uma camada de ruas confirmar
         // que carregou tiles. Assim, uma falha do servidor principal não deixa
         // o entregador diante de uma tela vazia.
@@ -2726,10 +3426,17 @@
         try {
           entregador = await obterLocalizacaoAtualEntregador();
         } catch (erroGps) {
-          throw new Error("Para ver a distância desde onde você está, permita a localização GPS do celular e toque em TENTAR NOVAMENTE. " + (erroGps.message || ""));
+          if (painel.dataset.ligfoodRecuperacao !== "sim") {
+            throw new Error("Para ver a distância desde onde você está, permita a localização GPS do celular e toque em TENTAR NOVAMENTE. " + (erroGps.message || ""));
+          }
+          avisoGps = "Localização do entregador indisponível após a atualização. O mapa foi reconstruído entre restaurante e cliente; o GPS pode ser ativado novamente na tela.";
+          entregador = null;
         }
-        const pontosRota = [
+        const pontosRota = entregador ? [
           { lat: entregador.lat, lon: entregador.lon },
+          { lat: restaurante.lat, lon: restaurante.lon },
+          { lat: cliente.lat, lon: cliente.lon }
+        ] : [
           { lat: restaurante.lat, lon: restaurante.lon },
           { lat: cliente.lat, lon: cliente.lon }
         ];
@@ -2866,12 +3573,32 @@
           mapa.invalidateSize(true);
           mapa.fitBounds(todosPontos, { padding: [20, 20] });
         }, 220);
+        abrirOfertaMapaTelaCheia(pedido, painel, mapaElemento, botaoAceitar, painel.closest(".pedido")?.querySelector(".oferta-mapa-acoes .botao-aceite.recusar"), {
+          nomeRestaurante: (pedido.restaurante || pedido.nome_restaurante || dados.nome_restaurante || "Restaurante"),
+          enderecoRestaurante: dados.endereco_restaurante,
+          nomeCliente: (pedido.nome_cliente || pedido.cliente_nome || dados.nome_cliente || "Cliente"),
+          enderecoCliente: dados.endereco_cliente,
+          codigoRetirada: dados.codigo_retirada || "",
+          distancia: kmTotal.toFixed(1).replace(".", ",") + " km",
+          tempo: formatarTempoRota(minTotal),
+          pontos: pontosRota,
+          rotulosPontos: entregador ? ["ENTREGADOR", "RESTAURANTE", "CLIENTE"] : ["RESTAURANTE", "CLIENTE"],
+          linhas: linhasRota.map(function(linha) { return linha.getLatLngs(); })
+        });
       } catch (erro) {
         // Mantém a consulta protegida contra a atualização automática que recriaria
         // o cartão e apagaria o mapa. A oferta continua disponível para decisão.
         rotaOfertaEmConsulta = true;
         const mapaFallback = painel._ligfoodMapaFallback;
-        if (mapaFallback) mapaFallback.style.display = "block";
+        // Exibe somente UM mapa: se o Leaflet já foi criado, ele permanece visível
+        // e o iframe alternativo fica oculto. O iframe só aparece se o mapa principal falhar.
+        if (mapaFallback) mapaFallback.style.display = mapa ? "none" : "block";
+        if (mapa) {
+          mapaElemento.hidden = false;
+          mapaElemento.style.display = "block";
+        } else {
+          mapaElemento.hidden = true;
+        }
         statusRota.textContent = "Mapa de ruas disponível. Não foi possível traçar a rota automática: " + (erro.message || String(erro));
         painel.dataset.rotaPronta = "false";
         botao.hidden = false;
@@ -2884,6 +3611,118 @@
         if (mapa) setTimeout(function() { mapa.invalidateSize(true); }, 250);
       } finally {
         painel._ligfoodCalculando = false;
+      }
+    }
+
+    // Após atualizar/reabrir a página, reconstrói o mapa grande usando a etapa
+    // já gravada no Supabase. Não altera o pedido nem repete aceite/retirada/saída.
+    async function recuperarMapaGrandeEntregaAtiva(pedidos) {
+      const pedido = (pedidos || []).find(function(item) {
+        const status = String(item.status || "").toLowerCase();
+        const etapa = String(item.etapa_entrega || "").toLowerCase();
+        return String(item.status_aceite_entregador || "").toLowerCase() === "accepted" &&
+          !["delivered", "cancelled"].includes(status) &&
+          !["entregue", "delivered", "cancelled", "cancelada", "cancelado"].includes(etapa);
+      });
+      if (!pedido) {
+        recuperacaoMapaEntregaPedidoId = null;
+        return;
+      }
+      const id = String(pedido.id);
+      if (document.querySelector(".oferta-mapa-overlay") ||
+          recuperacaoMapaEntregaEmAndamento ||
+          recuperacaoMapaEntregaPedidoId === id) return;
+
+      recuperacaoMapaEntregaEmAndamento = true;
+      recuperacaoMapaEntregaPedidoId = id;
+      rotaOfertaEmConsulta = true;
+      const suporte = document.createElement("div");
+      suporte.className = "pedido";
+      suporte.style.cssText = "position:fixed!important;left:-10000px!important;top:0!important;width:360px!important;display:block!important;visibility:hidden!important;";
+      const painel = document.createElement("section");
+      painel.className = "rota-oferta";
+      const status = document.createElement("div");
+      status.className = "rota-oferta-status";
+      const metricas = document.createElement("div");
+      metricas.className = "rota-oferta-metricas";
+      const mapa = document.createElement("div");
+      mapa.className = "rota-oferta-mapa";
+      mapa.style.cssText = "width:360px;height:300px;display:block;";
+      const fallback = document.createElement("iframe");
+      fallback.className = "rota-oferta-fallback";
+      const botaoCalcular = document.createElement("button");
+      botaoCalcular.className = "rota-oferta-botao";
+      const acoes = document.createElement("div");
+      acoes.className = "oferta-mapa-acoes";
+      const aceitar = document.createElement("button");
+      aceitar.className = "botao-aceite";
+      aceitar.type = "button";
+      aceitar.textContent = "ENTREGA JÁ ACEITA";
+      const recusar = document.createElement("button");
+      recusar.className = "botao-aceite recusar";
+      recusar.type = "button";
+      recusar.textContent = " ";
+      acoes.append(aceitar, recusar);
+      painel.append(status, metricas, mapa, fallback, botaoCalcular, acoes);
+      suporte.appendChild(painel);
+      document.body.appendChild(suporte);
+      painel._ligfoodMapaElemento = mapa;
+      painel._ligfoodMapaFallback = fallback;
+      painel.dataset.ligfoodRecuperacao = "sim";
+
+      try {
+        await calcularRotaOfertaEntregador(pedido, painel, botaoCalcular);
+        const overlay = document.querySelector(".oferta-mapa-overlay");
+        if (!overlay) {
+          throw new Error("Não foi possível reconstruir o mapa grande. A entrega continua registrada e será possível tentar novamente.");
+        }
+        // Aguardar a criação do mapa e dos cartões antes de restaurar a etapa.
+        setTimeout(function() {
+          const etapa = String(pedido.etapa_entrega || "").toLowerCase();
+          const statusPedido = String(pedido.status || "").toLowerCase();
+          // O código do cliente só pode aparecer depois que a saída para entrega
+          // estiver registrada no status do pedido e a chegada ao cliente confirmada.
+          if (etapa === "chegou_cliente" && statusPedido === "out_for_delivery") {
+            overlay._ligfoodMostrarCodigoCliente();
+          } else if (etapa === "saiu_para_entrega" || statusPedido === "out_for_delivery") {
+            overlay._ligfoodMostrarRotaCliente();
+            const botaoIndo = Array.from(overlay.querySelectorAll("button")).find(function(botao) {
+              return /ESTOU INDO PARA O CLIENTE/i.test(botao.textContent || "");
+            });
+            if (botaoIndo) {
+              const botaoCheguei = document.createElement("button");
+              botaoCheguei.type = "button";
+              botaoCheguei.textContent = "📍 CHEGUEI NO CLIENTE";
+              botaoCheguei.style.cssText = "display:block!important;width:100%!important;min-height:50px!important;border:0!important;border-radius:11px!important;background:#168a45!important;color:#fff!important;font-size:14px!important;font-weight:950!important;margin-top:9px!important;";
+              botaoCheguei.addEventListener("click", async function() {
+                const confirmou = await confirmarAcaoLigfood(
+                  "Confirma que chegou ao endereço do cliente?",
+                  "A chegada será registrada no acompanhamento do pedido.",
+                  "SIM, CHEGUEI AO CLIENTE"
+                );
+                if (confirmou) registrarEtapaEntrega(pedido.id, "chegou_cliente", botaoCheguei, overlay);
+              });
+              botaoIndo.replaceWith(botaoCheguei);
+            }
+            const tituloRota = Array.from(overlay.querySelectorAll("div")).find(function(item) {
+              return item.textContent === "🛵 PEDIDO RETIRADO — DESTINO: CLIENTE";
+            });
+            if (tituloRota) tituloRota.textContent = "🛵 EM ROTA — DESTINO: CLIENTE";
+          } else if (etapa === "chegou_restaurante") {
+            overlay._ligfoodMostrarChegadaRegistrada();
+          } else {
+            overlay._ligfoodMostrarEtapaRestaurante();
+          }
+          suporte.remove();
+        }, 450);
+      } catch (erro) {
+        console.error("Falha ao recuperar mapa grande da entrega:", erro);
+        suporte.remove();
+        rotaOfertaEmConsulta = false;
+        recuperacaoMapaEntregaPedidoId = null;
+        await mostrarAvisoLigfood("Seu pedido continua ativo. Não foi possível reabrir o mapa grande agora: " + (erro.message || "verifique a conexão e tente novamente."), "aviso");
+      } finally {
+        recuperacaoMapaEntregaEmAndamento = false;
       }
     }
 
@@ -3074,6 +3913,8 @@
           const metricasRotaOferta = document.createElement("div");
           metricasRotaOferta.className = "rota-oferta-metricas";
           metricasRotaOferta.hidden = true;
+          // Os cálculos continuam sendo feitos para a rota, mas a lista extensa não aparece na tela do entregador.
+          metricasRotaOferta.style.display = "none";
           const mapaRotaOferta = document.createElement("div");
           mapaRotaOferta.className = "rota-oferta-mapa";
           mapaRotaOferta.hidden = true;
@@ -3177,8 +4018,12 @@
           cartao.appendChild(painelMapaAtivo);
           prepararMapaEntregaAtiva(pedido, mapaAtivo, statusMapaAtivo, botaoAtivarGpsCliente);
 
-          // Navegação externa: restaurante antes da saída; cliente depois da saída.
-          if (pedido.endereco_entrega) {
+          // Navegação externa: restaurante antes da saída; cliente durante o trajeto.
+          // Ao registrar chegada ao cliente, o botão deixa de ser exibido.
+          const etapaAtualNavegacao = String(pedido.etapa_entrega || "aguardando_entregador").toLowerCase();
+          const jaChegouAoCliente = etapaAtualNavegacao === "chegou_cliente" || !!pedido.chegou_cliente_em ||
+            etapaAtualNavegacao === "entregue" || String(pedido.status || "").toLowerCase() === "delivered";
+          if (pedido.endereco_entrega && !jaChegouAoCliente) {
             const botaoNavegacao = document.createElement("button");
             botaoNavegacao.type = "button";
             botaoNavegacao.className = "botao-status";
@@ -3237,7 +4082,14 @@
             const botao = document.createElement("button");
             botao.type = "button"; botao.className = "botao-status";
             botao.textContent = "📍 CHEGUEI AO RESTAURANTE";
-            botao.addEventListener("click", () => registrarEtapaEntrega(pedido.id, "chegou_restaurante", botao));
+            botao.addEventListener("click", async () => {
+              const confirmouChegada = await confirmarAcaoLigfood(
+                "Você confirma que realmente chegou ao restaurante?",
+                "A chegada só será registrada depois que você confirmar.",
+                "SIM, CHEGUEI"
+              );
+              if (confirmouChegada) registrarEtapaEntrega(pedido.id, "chegou_restaurante", botao);
+            });
             acoes.appendChild(botao);
           }
           // ETAPA 2 — Saída com botão deslizante, sem bloquear se não estiver pronto.
@@ -3338,7 +4190,10 @@
 
     // Fecha a tela exclusiva do mapa depois que o banco confirmar a decisão.
     function fecharOfertaMapaEntregador() {
-      document.querySelectorAll(".oferta-mapa-overlay").forEach(function(overlay) { overlay.remove(); });
+      document.querySelectorAll(".oferta-mapa-overlay").forEach(function(overlay) {
+        if (typeof overlay._ligfoodFecharMapa === "function") overlay._ligfoodFecharMapa();
+        else overlay.remove();
+      });
       document.body.style.overflow = document.body.dataset.ligfoodOverflowAnterior || "";
       delete document.body.dataset.ligfoodOverflowAnterior;
       rotaOfertaEmConsulta = false;
@@ -3348,6 +4203,24 @@
     // INÍCIO — ACEITAR OU RECUSAR UMA ENTREGA
     async function responderEntregaEntregador(pedidoId, aceitar, botao) {
       if (!entregadorAtual || botao.disabled) return;
+
+      // Confirma a intenção antes de qualquer alteração no pedido.
+      if (aceitar) {
+        const confirmouAceite = await confirmarAcaoLigfood(
+          "Confirme a aceitação desta rota",
+          "Ao confirmar, esta entrega será atribuída a você.",
+          "CONFIRMAR E ACEITAR"
+        );
+        if (!confirmouAceite) return;
+      } else {
+        const confirmouRecusa = await confirmarAcaoLigfood(
+          "Tem certeza que deseja recusar esta rota?",
+          "A oferta deixará de ficar disponível para você. O pedido do cliente continuará ativo.",
+          "SIM, RECUSAR"
+        );
+        if (!confirmouRecusa) return;
+      }
+
       // Confere a disponibilidade atual no banco antes de aceitar uma nova oferta.
       if (aceitar) {
         try {
@@ -3371,10 +4244,6 @@
         }
       }
 
-      if (!aceitar && !(await confirmarAcaoLigfood("Recusar esta entrega?", "O pedido do cliente continuará ativo. Você apenas estará recusando a atribuição desta entrega.", "SIM, RECUSAR"))) {
-        return;
-      }
-
       const textoOriginal = botao.textContent;
       botao.disabled = true;
       botao.textContent = aceitar ? "ACEITANDO..." : "RECUSANDO...";
@@ -3390,8 +4259,20 @@
           throw new Error("O banco não confirmou sua resposta. Atualize a lista e tente novamente.");
         }
 
-        fecharOfertaMapaEntregador();
-        await carregarPedidos();
+        if (aceitar) {
+          // Mantém a tela exclusiva da oferta aberta. Não recarrega a lista aqui,
+          // pois a reconstrução do painel pode tirar o entregador do mapa.
+          rotaOfertaEmConsulta = true;
+          const mapaAtivo = document.querySelector(".oferta-mapa-overlay");
+          if (mapaAtivo && typeof mapaAtivo._ligfoodMostrarEtapaRestaurante === "function") {
+            mapaAtivo._ligfoodMostrarEtapaRestaurante();
+          } else {
+            await mostrarAvisoLigfood("A rota foi aceita, mas o cartão de retirada não foi localizado. Volte à lista para continuar.", "aviso");
+          }
+        } else {
+          fecharOfertaMapaEntregador();
+          await carregarPedidos();
+        }
       } catch (erro) {
         console.error("Erro ao responder à entrega:", erro);
         await mostrarAvisoLigfood(erro.message || "Não foi possível registrar sua resposta. Tente novamente.", "erro");
@@ -3402,7 +4283,7 @@
     // FIM — ACEITAR OU RECUSAR UMA ENTREGA
 
     // INÍCIO — CONFIRMAR SAÍDA SEM DEPENDER DO PREPARO DO MASTER
-    async function confirmarSaidaEntrega(pedidoId, botao, trilho, textoDeslize) {
+    async function confirmarSaidaEntrega(pedidoId, botao, trilho, textoDeslize, aoConfirmar) {
       if (!entregadorAtual || botao.disabled) return;
       botao.disabled = true;
       botao.textContent = "…";
@@ -3414,8 +4295,9 @@
         });
         if (error) throw error;
         if (data !== true) throw new Error("Não foi possível confirmar a saída. Confira se você já chegou ao restaurante e se o pedido continua atribuído a você.");
-        // Inicia o compartilhamento GPS imediatamente após o banco confirmar a saída,
-        // sem depender do tempo de recarga dos pedidos ou da preparação do mapa.
+        // Mantém o mapa de tela cheia e troca o cartão para o destino do cliente.
+        if (typeof aoConfirmar === "function") aoConfirmar();
+        // Inicia o compartilhamento GPS imediatamente após o banco confirmar a saída.
         iniciarGpsEntregaAtiva();
         await carregarPedidos();
       } catch (erro) {
@@ -3456,7 +4338,7 @@
     }
 
     // INÍCIO — REGISTRAR CHEGADAS DO ENTREGADOR
-    async function registrarEtapaEntrega(pedidoId, etapa, botao) {
+    async function registrarEtapaEntrega(pedidoId, etapa, botao, overlayAlvo) {
       if (!entregadorAtual || botao.disabled) return;
       const original = botao.textContent;
       botao.disabled = true; botao.textContent = "REGISTRANDO...";
@@ -3464,7 +4346,42 @@
         const { data, error } = await bancoEntregador.rpc("ligfood_registrar_etapa_entrega", { p_pedido_id: pedidoId, p_etapa: etapa });
         if (error) throw error;
         if (data !== true) throw new Error("O banco não confirmou esta etapa. Atualize e tente novamente.");
+        // Ao chegar ao cliente, troca o cartão imediatamente após a confirmação
+        // do banco. A atualização da lista não deve atrasar a abertura do código.
+        if (etapa === "chegou_cliente") {
+          // Remove imediatamente qualquer botão de navegação restante na tela.
+          document.querySelectorAll("button").forEach(function(botaoMapa) {
+            if (/GOOGLE MAPS|ABRIR NO GOOGLE MAPS|ABRIR ROTA|NAVEGAR ATÉ O CLIENTE/i.test(String(botaoMapa.textContent || ""))) {
+              botaoMapa.remove();
+            }
+          });
+          const mapaAtivo = overlayAlvo || document.querySelector(".oferta-mapa-overlay");
+          if (mapaAtivo && typeof mapaAtivo._ligfoodMostrarCodigoCliente === "function") {
+            mapaAtivo._ligfoodMostrarCodigoCliente();
+          } else {
+            throw new Error("O mapa da entrega não foi encontrado. Feche e abra novamente a rota.");
+          }
+          carregarPedidos().catch(function(erroAtualizacao) {
+            console.warn("LIGFOOD: não foi possível atualizar a lista após registrar a chegada:", erroAtualizacao);
+          });
+          return;
+        }
+        // Nas demais etapas, mantém a atualização normal da lista.
         await carregarPedidos();
+        if (etapa === "chegou_restaurante") {
+          // Busca novamente a lista diretamente no banco para garantir o código
+          // atualizado, mesmo se a atualização automática já estivesse em andamento.
+          const respostaAtualizada = await bancoEntregador.rpc("ligfood_listar_pedidos_entregador");
+          if (!respostaAtualizada.error && Array.isArray(respostaAtualizada.data)) {
+            pedidosAtuais = respostaAtualizada.data;
+          }
+          const mapaAtivo = document.querySelector(".oferta-mapa-overlay");
+          if (mapaAtivo && typeof mapaAtivo._ligfoodMostrarChegadaRegistrada === "function") {
+            mapaAtivo._ligfoodMostrarChegadaRegistrada();
+          } else {
+            console.warn("LIGFOOD: mapa da oferta não encontrado para exibir a confirmação de retirada.");
+          }
+        }
       } catch (erro) {
         console.error("Erro ao registrar etapa:", erro);
         await mostrarAvisoLigfood(erro.message || "Não foi possível registrar esta etapa.", "erro");
@@ -3483,12 +4400,39 @@
         const { data, error } = await bancoEntregador.rpc("ligfood_confirmar_entrega_por_telefone", { p_pedido_id: pedidoId, p_ultimos_digitos: digitos });
         if (error) throw error;
         if (data !== true) throw new Error("Código incorreto ou etapa ainda não autorizada. Confira os quatro dígitos com o cliente.");
+        // O código foi validado: remove do painel o aviso antigo de chegada que pedia os quatro dígitos.
+        const avisoEtapaConcluida = el("aviso-etapa-entrega");
+        const textoAvisoEtapa = el("texto-aviso-etapa-entrega");
+        if (avisoEtapaConcluida && textoAvisoEtapa &&
+            textoAvisoEtapa.textContent.includes("Pedido #" + pedidoId + ":")) {
+          avisoEtapaConcluida.classList.remove("visivel");
+          textoAvisoEtapa.textContent = "";
+        }
         try {
           await bancoEntregador.rpc("ligfood_encerrar_localizacao_entregador");
         } catch (erroLocalizacao) {
           console.warn("LIGFOOD: não foi possível encerrar o compartilhamento GPS:", erroLocalizacao);
         }
-        await carregarPedidos();
+        // Atualiza os dados para exibir a taxa real registrada para este entregador.
+        try {
+          const respostaFinal = await bancoEntregador.rpc("ligfood_listar_pedidos_entregador");
+          if (!respostaFinal.error && Array.isArray(respostaFinal.data)) {
+            pedidosAtuais = respostaFinal.data;
+          }
+        } catch (erroAtualizacaoFinal) {
+          console.warn("LIGFOOD: não foi possível atualizar os dados finais da entrega:", erroAtualizacaoFinal);
+        }
+        const pedidoConcluido = (Array.isArray(pedidosAtuais) ? pedidosAtuais : []).find(function(item) {
+          return String(item.id) === String(pedidoId);
+        });
+        const valorReceberEntregador = pedidoConcluido && pedidoConcluido.valor_entregador != null
+          ? Number(pedidoConcluido.valor_entregador)
+          : 0;
+        const mapaConclusao = document.querySelector(".oferta-mapa-overlay");
+        if (!mapaConclusao || typeof mapaConclusao._ligfoodMostrarConclusao !== "function") {
+          throw new Error("A entrega foi confirmada, mas não foi possível abrir a tela de conclusão. Atualize o painel para conferir.");
+        }
+        mapaConclusao._ligfoodMostrarConclusao(valorReceberEntregador);
       } catch (erro) {
         console.error("Erro ao confirmar entrega:", erro);
         await mostrarAvisoLigfood(erro.message || "Não foi possível confirmar a entrega.", "erro");
@@ -3881,22 +4825,26 @@
     function aguardarPrimeiraInteracaoParaLiberarSomEntregador() {
       let tentando = false;
       async function liberarNoPrimeiroToque() {
-        if (tentando || somEntregadorAtivo) return;
+        if (tentando) return;
         tentando = true;
         try {
           const AudioContexto = window.AudioContext || window.webkitAudioContext;
           if (!AudioContexto) throw new Error("Este navegador não oferece suporte ao áudio.");
           if (!audioContextoEntregador) audioContextoEntregador = new AudioContexto();
-          await audioContextoEntregador.resume();
+          // Tenta retomar o contexto imediatamente dentro do gesto do usuário.
+          const retomada = audioContextoEntregador.resume();
+          await retomada;
           if (audioContextoEntregador.state !== "running") throw new Error("O navegador ainda não liberou o áudio.");
           somEntregadorAtivo = true;
           salvarPreferenciaSomEntregador();
           window.removeEventListener("pointerdown", liberarNoPrimeiroToque, true);
+          window.removeEventListener("click", liberarNoPrimeiroToque, true);
+          window.removeEventListener("touchend", liberarNoPrimeiroToque, true);
           window.removeEventListener("keydown", liberarNoPrimeiroToque, true);
           const botao = el("botao-som-entregador");
           const estado = el("estado-som-entregador");
           if (botao) botao.style.display = "none";
-          if (estado) estado.textContent = "Som liberado automaticamente.";
+          if (estado) estado.textContent = "✅ Som reativado automaticamente neste primeiro toque.";
           tocarAlertaSomEntregador();
           atualizarDisponibilidadeVisual();
           if (pedidosComAlertaRepetidoEntregador.size > 0) iniciarAlertaRepetidoEntregador();
@@ -3906,6 +4854,9 @@
         }
       }
       window.addEventListener("pointerdown", liberarNoPrimeiroToque, true);
+      // Alguns aparelhos Android liberam o áudio no click/touchend, não no pointerdown.
+      window.addEventListener("click", liberarNoPrimeiroToque, true);
+      window.addEventListener("touchend", liberarNoPrimeiroToque, true);
       window.addEventListener("keydown", liberarNoPrimeiroToque, true);
     }
 
@@ -3915,6 +4866,9 @@
     async function tentarRecuperarSomAutomaticamenteEntregador() {
       const estado = el("estado-som-entregador");
       const botao = el("botao-som-entregador");
+      // Registra a recuperação por gesto SEMPRE. Alguns Androids informam
+      // AudioContext como running após refresh, mas só liberam a saída após toque.
+      aguardarPrimeiraInteracaoParaLiberarSomEntregador();
       try {
         const AudioContexto = window.AudioContext || window.webkitAudioContext;
         if (!AudioContexto) throw new Error("Este navegador não oferece suporte ao áudio.");
@@ -3934,23 +4888,14 @@
         return true;
       } catch (erro) {
         somEntregadorAtivo = false;
-        let preferenciaSalva = false;
-        try { preferenciaSalva = localStorage.getItem(chavePreferenciaSomEntregador()) === "sim"; } catch (erroStorage) {}
-        if (preferenciaSalva) {
-          if (botao) botao.style.display = "none";
-          if (estado) estado.textContent = "Sua preferência de som está salva. Toque em qualquer lugar da tela para tentar reativar o áudio.";
-          aguardarPrimeiraInteracaoParaLiberarSomEntregador();
-        } else {
-          if (botao) {
-            botao.style.display = "block";
-            botao.disabled = false;
-            botao.textContent = "🔊 ATIVAR SOM";
-          }
-          if (estado) estado.textContent = "O navegador não permitiu recuperar o som sozinho. Use ATIVAR SOM para liberar o áudio.";
-        }
-        console.warn("Recuperação automática do som não liberada:", erro);
+        // O Chrome pode exigir um gesto após cada atualização. Em vez de
+        // obrigar o entregador a procurar o botão, qualquer toque normal na tela
+        // tentará reativar o áudio automaticamente.
+        if (botao) botao.style.display = "none";
+        if (estado) estado.textContent = "Toque uma vez em qualquer lugar da tela para liberar o som automaticamente.";
+        console.warn("O navegador adiou a recuperação do som até o primeiro toque:", erro);
         atualizarDisponibilidadeVisual();
-        if (preferenciaSalva && botao) botao.style.display = "none";
+        if (botao) botao.style.display = "none";
         return false;
       }
     }
