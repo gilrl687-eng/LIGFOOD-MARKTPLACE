@@ -15,6 +15,7 @@
   let marcadorEntregadorCliente = null;
   let pedidoRastreadoCliente = null;
   let perfilClienteAtual = null;
+  let interacaoAvaliacaoAtiva = false;
 
   const el = id => document.getElementById(id);
   function dinheiro(valor) {
@@ -543,6 +544,8 @@
         throw error;
       }
       const pedidos = Array.isArray(data) ? data : [];
+      // Uma atualização que começou antes do toque não pode substituir a avaliação em uso.
+      if (interacaoAvaliacaoAtiva || document.activeElement?.closest?.(".avaliacao-pedido")) return;
       const lista = el("lista");
       lista.replaceChildren();
       if (!pedidos.length) {
@@ -590,6 +593,21 @@
       el("entrar").addEventListener("click", entrar);
       el("senha").addEventListener("keydown", e => { if(e.key === "Enter") entrar(); });
       el("atualizar").addEventListener("click", carregarPedidos);
+      // Suspender a atualização automática desde o primeiro toque na avaliação.
+      el("lista").addEventListener("focusin", evento => {
+        if (!evento.target.closest?.(".avaliacao-pedido")) return;
+        interacaoAvaliacaoAtiva = true;
+        if (intervalo) clearInterval(intervalo);
+        intervalo = null;
+      });
+      el("lista").addEventListener("focusout", () => {
+        setTimeout(async () => {
+          if (el("lista").contains(document.activeElement) && document.activeElement.closest?.(".avaliacao-pedido")) return;
+          interacaoAvaliacaoAtiva = false;
+          const { data: sessaoAtual } = await iniciarBanco().auth.getSession();
+          if (sessaoAtual.session?.user && !intervalo) intervalo = setInterval(carregarPedidos, 15000);
+        }, 250);
+      });
       const botaoCentralizar = el("centralizar-mapa-entregador");
       if (botaoCentralizar) botaoCentralizar.addEventListener("click", () => {
         if (mapaAcompanhamentoCliente && marcadorEntregadorCliente) {
