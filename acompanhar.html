@@ -77,9 +77,9 @@
       <p id="mensagem" class="mensagem" role="status" aria-live="polite">Verificando sua conta...</p>
     </section>
 
-    <section class="painel">
-      <h2>Seus pedidos</h2>
-      <div id="lista"><p>Entre na sua conta para consultar seus pedidos.</p></div>
+    <section class="painel" id="area-pedidos">
+      <h2>Pedido(s) em andamento</h2>
+      <div id="pedidos-em-andamento"><p>Entre na sua conta para consultar seus pedidos.</p></div>
     </section>
 
     <section class="painel futuro" id="painel-mapa-entregador" hidden>
@@ -89,6 +89,14 @@
       <button id="centralizar-mapa-entregador" type="button">🎯 CENTRALIZAR NO ENTREGADOR</button>
       <p id="status-mapa-entregador" aria-live="polite">Aguardando localização...</p>
       <p class="pequeno">A posição depende do GPS e da conexão do celular do entregador. Se ele abrir outro aplicativo, o envio pode ficar temporariamente limitado pelo aparelho.</p>
+    </section>
+
+    <section class="painel" id="painel-historico" hidden>
+      <details id="historico-pedidos">
+        <summary style="cursor:pointer;color:#176f3b;font-weight:800;font-size:17px;padding:4px 0">📂 Histórico de pedidos</summary>
+        <p class="pequeno">Pedidos entregues e cancelados ficam guardados aqui. Abra para consultar detalhes e avaliações.</p>
+        <div id="lista-historico"></div>
+      </details>
     </section>
   </main>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
