@@ -3233,7 +3233,7 @@
             if (consultaCliente.error) throw consultaCliente.error;
             dadosOferta.enderecoCliente = (consultaCliente.data && consultaCliente.data.endereco_cliente) ||
               dadosOferta.enderecoCliente || "";
-            overlay._ligfoodMostrarRotaCliente(nomeClienteRecuperado);
+            overlay._ligfoodMostrarRotaCliente(nomeConfirmado);
           });
         });
         painelInferior.append(tituloChegada, nomeRestaurante, enderecoRestaurante, numeroPedido, botaoRetirada);
@@ -3722,7 +3722,7 @@
           if (etapa === "chegou_cliente" && statusPedido === "out_for_delivery") {
             overlay._ligfoodMostrarCodigoCliente();
           } else if (etapa === "saiu_para_entrega" || statusPedido === "out_for_delivery") {
-            overlay._ligfoodMostrarRotaCliente();
+            overlay._ligfoodMostrarRotaCliente(nomeClienteRecuperado);
             const botaoIndo = Array.from(overlay.querySelectorAll("button")).find(function(botao) {
               return /ESTOU INDO PARA O CLIENTE/i.test(botao.textContent || "");
             });
