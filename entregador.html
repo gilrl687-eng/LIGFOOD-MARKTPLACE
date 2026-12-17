@@ -3072,7 +3072,8 @@
         painelInferior.append(tituloConfirmacao, perguntaConfirmacao, botaoVoltarConfirmacao, botaoSimCheguei);
       };
       // Após confirmar a retirada, conserva o mesmo mapa e mostra o destino final.
-      overlay._ligfoodMostrarRotaCliente = function() {
+      overlay._ligfoodMostrarRotaCliente = function(nomeClienteConfirmado) {
+        if (nomeClienteConfirmado) dadosOferta.nomeCliente = String(nomeClienteConfirmado).trim();
         mapaTela.style.setProperty("bottom", "0px", "important");
         painelInferior.replaceChildren();
         const tituloDestinoCliente = document.createElement("div");
@@ -3232,7 +3233,7 @@
             if (consultaCliente.error) throw consultaCliente.error;
             dadosOferta.enderecoCliente = (consultaCliente.data && consultaCliente.data.endereco_cliente) ||
               dadosOferta.enderecoCliente || "";
-            overlay._ligfoodMostrarRotaCliente();
+            overlay._ligfoodMostrarRotaCliente(nomeClienteRecuperado);
           });
         });
         painelInferior.append(tituloChegada, nomeRestaurante, enderecoRestaurante, numeroPedido, botaoRetirada);
@@ -3697,10 +3698,25 @@
         if (!overlay) {
           throw new Error("Não foi possível reconstruir o mapa grande. A entrega continua registrada e será possível tentar novamente.");
         }
+        // Recupera o nome pela RPC protegida quando a retirada já foi registrada.
+        // A lista geral de pedidos não entrega esse dado por segurança.
+        const etapa = String(pedido.etapa_entrega || "").toLowerCase();
+        const statusPedido = String(pedido.status || "").toLowerCase();
+        let nomeClienteRecuperado = "";
+        if (statusPedido === "out_for_delivery" &&
+            ["saiu_para_entrega", "chegou_cliente"].includes(etapa)) {
+          const consultaNome = await bancoEntregador.rpc("ligfood_obter_nome_cliente_entrega", {
+            p_pedido_id: pedido.id
+          });
+          if (consultaNome.error) throw consultaNome.error;
+          nomeClienteRecuperado = String(consultaNome.data || "").trim();
+          if (nomeClienteRecuperado) {
+            // Atualiza também o objeto usado pelo cartão da rota reconstruído.
+            pedido.nome_cliente = nomeClienteRecuperado;
+          }
+        }
         // Aguardar a criação do mapa e dos cartões antes de restaurar a etapa.
         setTimeout(function() {
-          const etapa = String(pedido.etapa_entrega || "").toLowerCase();
-          const statusPedido = String(pedido.status || "").toLowerCase();
           // O código do cliente só pode aparecer depois que a saída para entrega
           // estiver registrada no status do pedido e a chegada ao cliente confirmada.
           if (etapa === "chegou_cliente" && statusPedido === "out_for_delivery") {
