@@ -121,12 +121,21 @@ async function loadOrders(){
   const observacoes=o.observacoes?'<p><strong>Observações:</strong> '+esc(o.observacoes)+'</p>':'';
   const etapaEntrega=String(o.etapa_entrega||"").toLowerCase();
   const statusAceite=String(o.status_aceite_entregador||"").toLowerCase();
+  const statusPedido=String(o.status||"").toLowerCase();
   let avisoEntrega="";
-  if(statusAceite==="accepted"){
+  if(statusAceite==="accepted"&&!["cancelled","cancelled_by_restaurant"].includes(statusPedido)){
    let textoEntrega="ENTREGADOR CONFIRMADO — A CAMINHO DA RETIRADA";
    let detalheEntrega="O entregador aceitou o pedido e está se dirigindo ao restaurante.";
-   if(["chegou_restaurante","chegou_ao_restaurante"].includes(etapaEntrega)){textoEntrega="ENTREGADOR CHEGOU AO RESTAURANTE";detalheEntrega="O entregador já chegou para retirar o pedido.";}
-   else if(["saiu_para_entrega","chegou_cliente","entregue"].includes(etapaEntrega)){textoEntrega="PEDIDO RETIRADO PELO ENTREGADOR";detalheEntrega="O pedido já saiu do restaurante para entrega.";}
+   if(["chegou_restaurante","chegou_ao_restaurante"].includes(etapaEntrega)){
+    textoEntrega="ENTREGADOR CHEGOU AO RESTAURANTE";
+    detalheEntrega="O entregador já chegou para retirar o pedido.";
+   }else if(["saiu_para_entrega","chegou_cliente"].includes(etapaEntrega)&&["out_for_delivery","delivered"].includes(statusPedido)){
+    textoEntrega="PEDIDO RETIRADO PELO ENTREGADOR";
+    detalheEntrega="O pedido já saiu do restaurante para entrega.";
+   }else if(etapaEntrega==="entregue"&&statusPedido==="delivered"){
+    textoEntrega="PEDIDO ENTREGUE AO CLIENTE";
+    detalheEntrega="A entrega foi concluída.";
+   }
    avisoEntrega='<section class="order-delivery-notice" role="status" style="margin:10px 0;padding:11px 12px;border:1px solid #b9e3c8;border-radius:12px;background:#effaf2;color:#176b36"><strong style="display:block;font-size:13px">🚴 '+textoEntrega+'</strong><span style="display:block;margin-top:4px;font-size:12px">'+detalheEntrega+'</span></section>';
   }
   return '<article class="order-item"><div class="order-top"><span>Pedido #'+esc(String(o.id).padStart(4,"0"))+' · '+esc(o.nome_cliente)+'</span><span class="order-status">'+esc(statusLabel(o.status))+'</span></div>'+avisoEntrega+'<p>'+items+'</p><p>'+esc(o.endereco_entrega||"Endereço não informado")+'</p>'+pagamento+observacoes+financeiro+'<div class="order-top"><small>'+new Date(o.criado_em).toLocaleString("pt-BR")+'</small></div><div class="order-actions">'+action+cancel+'</div></article>';
