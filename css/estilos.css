@@ -7607,7 +7607,7 @@ body.ligfood-cardapio-aberto:not(.master-aberto) .botao-voltar-restaurante-flutu
   position: fixed !important;
   left: 50% !important;
   right: auto !important;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 14px) !important;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 82px) !important;
   z-index: 99999 !important;
   width: min( calc(100% - 28px), 520px ) !important;
   min-height: 50px !important;
