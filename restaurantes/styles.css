@@ -168,3 +168,13 @@ button.btn.product-availability-disable{background-color:#fde8e7!important;color
 /* Etapa 3: separar campos essenciais dos detalhes opcionais */
 .product-form-step{grid-column:1/-1;margin:12px 0 2px;padding-top:12px;border-top:1px solid var(--line);color:var(--green);font-size:14px;font-weight:800}
 .product-form-step.product-form-optional{margin-top:10px}
+
+/* Etapa 4: leitura mais clara da lista de produtos */
+.product-search-label{display:block;margin:10px 0 6px;font-weight:750}
+.product-search{width:100%;margin-bottom:12px}
+.product-item .order-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.product-item .product-availability,.product-item .product-edit{min-height:42px;padding:10px 14px;font-weight:750}
+.product-item .product-status{display:inline-block;margin-left:3px;padding:3px 8px;border-radius:999px;font-size:11px;font-weight:800}
+.product-item .product-status-available{background:#e7f5eb;color:#176b36}
+.product-item .product-status-unavailable{background:#fdecec;color:#a51f1f}
+@media(max-width:600px){.product-item .order-actions{display:grid;grid-template-columns:1fr}.product-item .product-availability,.product-item .product-edit{width:100%;min-height:44px}}
