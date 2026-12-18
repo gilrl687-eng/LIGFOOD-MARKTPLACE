@@ -7605,3 +7605,38 @@ body:not(.master-aberto) .logo-ligfood-slogan {
 body.ligfood-cardapio-aberto #rodape {
   display: none !important;
 }
+
+
+/* LIGFOOD — botão flutuante de retorno no cardápio do cliente */
+body.ligfood-cardapio-aberto:not(.master-aberto) .cartao-restaurante .cardapio > .botao-principal {
+  position: fixed !important;
+  left: 50% !important;
+  right: auto !important;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 14px) !important;
+  z-index: 99999 !important;
+  width: min( calc(100% - 28px), 520px ) !important;
+  min-height: 50px !important;
+  margin: 0 !important;
+  padding: 12px 18px !important;
+  transform: translateX(-50%) !important;
+  border: 0 !important;
+  border-radius: 14px !important;
+  background: #168a45 !important;
+  color: #ffffff !important;
+  box-shadow: 0 5px 20px rgba(0,0,0,.24) !important;
+  font-size: 13px !important;
+  font-weight: 900 !important;
+}
+
+body.ligfood-cardapio-aberto:not(.master-aberto) .cartao-restaurante .cardapio > .botao-principal:hover {
+  transform: translate(-50%, -1px) !important;
+  background: #096b35 !important;
+}
+
+body.ligfood-cardapio-aberto:not(.master-aberto) .cartao-restaurante .cardapio > .botao-principal:active {
+  transform: translate(-50%, 0) scale(.99) !important;
+}
+
+body.ligfood-cardapio-aberto:not(.master-aberto) .cartao-restaurante .cardapio {
+  padding-bottom: 88px !important;
+}
