@@ -321,3 +321,6 @@ button.btn.product-availability-disable{background-color:#fde8e7!important;color
 .order-item-compact .order-actions{margin-top:8px}
 .order-item-compact .order-actions .btn{min-height:40px}
 @media(max-width:520px){.orders-filter-bar{margin-right:-2px}.order-item-compact{padding:10px!important}.order-item-compact .order-top{font-size:12px}.order-item-compact .order-actions .btn{flex:1}.order-item-compact .order-actions .order-action-new{flex-basis:100%}}
+
+/* Respeita os cartões ocultados pelos filtros, mesmo com a categoria aberta */
+#productsList .product-category-content>.product-item[hidden]{display:none!important;}
