@@ -597,6 +597,22 @@ $("ordersList").addEventListener("click",e=>{
  if(action.classList.contains("order-cancel")&&confirm("Deseja realmente cancelar este pedido?"))updateOrder(action.dataset.order,"cancelled");
 });
 const productForm=$("productForm");
+const productPriceInput=productForm?.querySelector('[name="preco"]');
+const productPricePreview=$("productPricePreview");
+function updateProductPricePreview(){
+ if(!productPriceInput||!productPricePreview)return;
+ const physicalPrice=Number(String(productPriceInput.value||"").replace(",","."));
+ if(!Number.isFinite(physicalPrice)||physicalPrice<=0){
+  productPricePreview.textContent="Digite o preço físico para ver o valor que aparecerá no aplicativo.";
+  return;
+ }
+ const appPrice=Math.round((physicalPrice*1.3+Number.EPSILON)*100)/100;
+ const reserve=Math.round((appPrice-physicalPrice+Number.EPSILON)*100)/100;
+ const format=value=>value.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+ productPricePreview.textContent="No aplicativo: "+format(appPrice)+" · Restaurante recebe: "+format(physicalPrice)+" · Reserva LIGFOOD: "+format(reserve);
+}
+productPriceInput?.addEventListener("input",updateProductPricePreview);
+productForm?.addEventListener("reset",()=>setTimeout(updateProductPricePreview,0));
 if(productForm) productForm.addEventListener("submit",async e=>{
  e.preventDefault();
  const form=e.currentTarget, f=new FormData(form), button=form.querySelector('button[type="submit"]');
