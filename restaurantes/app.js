@@ -178,6 +178,28 @@ async function loadPerformance(){
  while(true){const {data,error}=await query.range(offset,offset+999);if(error){root.innerHTML='<p class="muted">Não foi possível calcular o desempenho. Tente atualizar.</p>';if(radar)radar.innerHTML='<p class="muted">Não foi possível analisar as vendas agora. Tente atualizar.</p>';if(traffic)traffic.innerHTML='<p class="muted">Não foi possível analisar os horários agora. Tente atualizar.</p>';return;}const batch=data||[];orders.push(...batch);if(batch.length<1000)break;offset+=1000;}
  const completed=orders.filter(o=>o.status==="delivered"),cancelled=orders.filter(o=>["cancelled","cancelled_by_restaurant"].includes(o.status));
  const revenue=completed.reduce((sum,o)=>sum+Number(o.total||0),0),repasses=completed.map(historyRepasse),repasseKnown=repasses.every(value=>value!==null),repasseTotal=repasseKnown?repasses.reduce((sum,value)=>sum+value,0):null;
+ const comparisonRoot=$("performanceComparison");
+ if(comparisonRoot){
+  comparisonRoot.innerHTML='<p class="muted">Comparando com o período anterior…</p>';
+  let comparisonMessage="Sem período anterior para comparar.";
+  if(period!=="all"){
+   const currentEnd=end||new Date(),duration=currentEnd.getTime()-start.getTime(),previousStart=new Date(start.getTime()-duration),previousEnd=new Date(start);
+   if(duration>0&&previousStart.getTime()>=cutoff.getTime()&&start.getTime()>=cutoff.getTime()){
+    let previousOrders=[],previousOffset=0,previousError=false;
+    let previousQuery=db.from("pedidos").select("id,total,status").eq("restaurante_id",restaurantId).gte("criado_em",previousStart.toISOString()).lt("criado_em",previousEnd.toISOString()).order("criado_em",{ascending:true});
+    while(true){const {data,error}=await previousQuery.range(previousOffset,previousOffset+999);if(error){previousError=true;break;}const batch=data||[];previousOrders.push(...batch);if(batch.length<1000)break;previousOffset+=1000;}
+    if(!previousError){
+     const previousCompleted=previousOrders.filter(o=>o.status==="delivered");
+     const previousRevenue=previousCompleted.reduce((sum,o)=>sum+Number(o.total||0),0);
+     const currentTicket=completed.length?revenue/completed.length:null,previousTicket=previousCompleted.length?previousRevenue/previousCompleted.length:null;
+     const metric=(label,current,previous,format)=>{const diff=current-previous,percent=previous>0?(diff/previous)*100:null,direction=diff>0?"up":diff<0?"down":"same",arrow=diff>0?"▲":diff<0?"▼":"→",change=format(diff),pct=percent===null?"Sem base anterior":(percent>0?"+":"")+percent.toFixed(1).replace(".",",")+"%";return '<article class="comparison-card"><span>'+label+'</span><strong>'+format(current)+'</strong><small>Anterior: '+format(previous)+'</small><div class="comparison-change '+direction+'"><b>'+arrow+' '+change+'</b><span>'+pct+'</span></div></article>';};
+     const countFormat=n=>Math.round(n).toLocaleString("pt-BR"),moneyFormat=n=>money(n);
+     comparisonRoot.innerHTML='<div class="comparison-head"><h3>Comparativo de desempenho</h3><p class="muted">Período atual × período anterior de mesma duração.</p></div><div class="comparison-grid">'+metric("Pedidos recebidos",orders.length,previousOrders.length,countFormat)+metric("Faturamento",revenue,previousRevenue,moneyFormat)+metric("Ticket médio",currentTicket??0,previousTicket??0,moneyFormat)+'</div>';
+     if(currentTicket===null||previousTicket===null)comparisonRoot.innerHTML+='<p class="comparison-note">Ticket médio disponível quando houver pedidos entregues nos dois períodos.</p>';
+    }else comparisonRoot.innerHTML='<p class="comparison-note">Não foi possível carregar o período anterior. Os indicadores atuais continuam disponíveis.</p>';
+   }else comparisonRoot.innerHTML='<p class="comparison-note">Não há um período anterior completo após a ativação do Radar para fazer uma comparação justa.</p>';
+  }else comparisonRoot.innerHTML='<p class="comparison-note">O filtro “Desde a ativação do Radar” reúne todo o histórico disponível e não possui período anterior válido.</p>';
+ }
  const cards=[["Pedidos recebidos",orders.length,"Desde a ativação do Radar"],["Pedidos concluídos",completed.length,"Entregues ao cliente"],["Pedidos cancelados",cancelled.length,"Cancelamentos no período"],["Faturamento",money(revenue),"Somente pedidos entregues"],["Repasse ao restaurante",repasseTotal===null?"Parcial/indisponível":money(repasseTotal),"Com base nos valores físicos registrados"]];
  root.innerHTML=cards.map((card,index)=>'<article class="performance-card'+(index===3?' performance-revenue':'')+'"><span>'+card[0]+'</span><strong>'+card[1]+'</strong><small>'+card[2]+'</small></article>').join("");
  if(!radar)return;
