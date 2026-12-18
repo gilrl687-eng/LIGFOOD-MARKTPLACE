@@ -7,7 +7,7 @@
 <meta name="description" content="Painel LIGFOOD para restaurantes parceiros: pedidos, cardápio e gestão da loja.">
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" href="./icons/ligfood-restaurantes.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./styles.css?v=42">
+<link rel="stylesheet" href="./styles.css?v=43">
 <title>LIGFOOD Restaurantes</title>
 </head>
 <body>
@@ -30,7 +30,8 @@
 <section id="pendingView" class="panel state-panel hidden"><div class="state-icon">◷</div><span class="eyebrow">SOLICITAÇÃO RECEBIDA</span><h1>Estamos conhecendo sua loja.</h1><p id="pendingText">Sua solicitação está aguardando análise da equipe LIGFOOD.</p><button id="refreshStatus" class="btn btn-primary">Atualizar situação</button><button id="logoutPending" class="btn btn-light">Sair</button></section>
 <section id="dashboardView" class="hidden">
 <div class="dashboard-heading"><div><span class="eyebrow">CENTRAL DO PARCEIRO</span><h1 id="shopName">Minha loja</h1><p id="shopAddress" class="muted"></p></div><div class="heading-actions"><span class="live"><i></i> Conectado</span><button id="logoutDashboard" class="btn btn-light">Sair</button></div></div>
-<section class="receiving-control" aria-live="polite"><div><strong id="receivingStatus">RECEBIMENTO ATIVO</strong><p>Ao pausar, nenhum novo pedido será aceito. Os pedidos em andamento continuam normalmente.</p></div><button id="toggleReceiving" class="btn btn-light" type="button">PAUSAR PEDIDOS</button></section>
+<section class="receiving-control" aria-live="polite"><div><strong id="receivingStatus">RECEBIMENTO ATIVO</strong><p>A pausa manual interrompe somente novos pedidos. Os pedidos em andamento continuam normalmente.</p></div><button id="toggleReceiving" class="btn btn-light" type="button">PAUSAR PEDIDOS</button></section>
+<section class="panel schedule-panel" aria-labelledby="scheduleTitle"><div class="section-head"><div><span class="eyebrow">ORGANIZAÇÃO DA LOJA</span><h2 id="scheduleTitle">Horário de funcionamento</h2><p class="muted">A loja abre e fecha automaticamente conforme os dias e horários cadastrados.</p></div><strong id="scheduleStatus" class="schedule-status schedule-status-closed">HORÁRIOS NÃO CONFIGURADOS</strong></div><form id="scheduleForm"><div class="schedule-time-grid"><label>Horário de abertura<input id="scheduleOpening" type="time" required></label><label>Horário de fechamento<input id="scheduleClosing" type="time" required></label></div><fieldset class="schedule-days"><legend>Dias em que a loja funciona</legend><div class="schedule-day-grid"><label><input type="checkbox" data-schedule-day value="segunda"> Segunda</label><label><input type="checkbox" data-schedule-day value="terca"> Terça</label><label><input type="checkbox" data-schedule-day value="quarta"> Quarta</label><label><input type="checkbox" data-schedule-day value="quinta"> Quinta</label><label><input type="checkbox" data-schedule-day value="sexta"> Sexta</label><label><input type="checkbox" data-schedule-day value="sabado"> Sábado</label><label><input type="checkbox" data-schedule-day value="domingo"> Domingo</label></div></fieldset><p id="scheduleDetail" class="schedule-detail"></p><button id="saveSchedule" class="btn btn-primary" type="submit">Salvar horário de funcionamento</button><p id="scheduleMessage" class="message" role="status" aria-live="polite"></p></form></section>
 
 <nav class="partner-quick-nav" aria-label="Atalhos do painel"><a href="#partnerOrders">Pedidos</a><a href="#partnerMenu">Cardápio</a><a href="#performanceTitle">Desempenho</a><a href="#reviewsTitle">Avaliações</a></nav>
 <div class="stats"><article class="stat-card"><span>Pedidos recebidos</span><strong id="statOrders">0</strong><small>Histórico disponível</small></article><article class="stat-card"><span>Em andamento</span><strong id="statOpen">0</strong><small>Pedidos não finalizados</small></article><article class="stat-card"><span>Produtos ativos</span><strong id="statProducts">0</strong><small>Itens no cardápio</small></article><article class="stat-card stat-card-unavailable"><span>Produtos indisponíveis</span><strong id="statUnavailable">0</strong><small>Fora do cardápio</small></article></div>
@@ -83,7 +84,7 @@
 <script>
 (function(){
  function load(src){return new Promise(function(resolve,reject){var s=document.createElement("script");s.src=src;s.onload=resolve;s.onerror=reject;document.head.appendChild(s);});}
- load("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2").catch(function(){return load("https://unpkg.com/@supabase/supabase-js@2");}).finally(function(){var app=document.createElement("script");app.src="./app.js?v=88";document.body.appendChild(app);});
+ load("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2").catch(function(){return load("https://unpkg.com/@supabase/supabase-js@2");}).finally(function(){var app=document.createElement("script");app.src="./app.js?v=89";document.body.appendChild(app);});
 })();
 </script>
 </body></html>
