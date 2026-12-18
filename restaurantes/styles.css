@@ -191,3 +191,13 @@ button.btn.product-availability-disable{background-color:#fde8e7!important;color
 .product-edit-form .order-actions .btn{min-height:44px;flex:1}
 .product-edit-form .message{margin:8px 0 0}
 @media(max-width:600px){.product-edit-form{grid-template-columns:1fr;gap:0}.product-edit-form .order-actions{display:grid;grid-template-columns:1fr}.product-edit-form .order-actions .btn{width:100%}}
+
+/* Organização das categorias em etapas simples */
+.category-step-title{margin:16px 0 8px;padding-top:13px;border-top:1px solid var(--line);color:var(--green);font-size:15px;font-weight:800}
+.category-create-form{margin-top:8px}
+.category-manager .category-manage-help{margin:0 0 9px;font-size:12px;line-height:1.5}
+.category-manager .category-search-label{margin-top:10px}
+.category-manager .category-group{margin-top:9px}
+.category-manager .category-card{background:#fff}
+.category-manager .category-actions .btn{min-height:40px}
+@media(max-width:600px){.category-manager .category-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.category-manager .category-actions .btn{width:100%;min-height:42px;padding:9px 7px;font-size:12px}}
