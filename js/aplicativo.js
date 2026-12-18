@@ -2106,74 +2106,18 @@ async function finalizarPedidoLigfood() {
 
 // VERIFICAR SE O RESTAURANTE ESTÁ DENTRO DO HORÁRIO
 function verificarFuncionamentoRestauranteLigfood(restaurante) {
-  const agora = new Date();
-
-  const diasSemana = [
-    "domingo",
-    "segunda",
-    "terca",
-    "quarta",
-    "quinta",
-    "sexta",
-    "sabado"
-  ];
-
-  const diaHoje = diasSemana[agora.getDay()];
-  const diaAnterior = diasSemana[(agora.getDay() + 6) % 7];
-
-  const dias = Array.isArray(restaurante.dias_funcionamento)
-    ? restaurante.dias_funcionamento
-    : diasSemana;
-
-  const abertura = (restaurante.horario_abertura || "").slice(0, 5);
-  const fechamento = (restaurante.horario_fechamento || "").slice(0, 5);
-
-  if (!abertura || !fechamento) {
-    return {
-      aberto: false,
-      mensagem: "HORÁRIO NÃO CADASTRADO"
-    };
-  }
-
-  const horarioAtual =
-    String(agora.getHours()).padStart(2, "0") +
-    ":" +
-    String(agora.getMinutes()).padStart(2, "0");
-
-  // FUNCIONAMENTO NORMAL: EXEMPLO 08:00 ATÉ 22:00
-  if (abertura < fechamento) {
-    const diaPermitido = dias.includes(diaHoje);
-    const dentroHorario =
-      horarioAtual >= abertura && horarioAtual < fechamento;
-
-    return {
-      aberto: diaPermitido && dentroHorario,
-      mensagem: diaPermitido && dentroHorario
-        ? "ABERTO"
-        : "FECHADO"
-    };
-  }
-
-  // FUNCIONAMENTO QUE ATRAVESSA A MEIA-NOITE
-  if (abertura > fechamento) {
-    const abertoHoje =
-      dias.includes(diaHoje) && horarioAtual >= abertura;
-
-    const abertoOntem =
-      dias.includes(diaAnterior) && horarioAtual < fechamento;
-
-    return {
-      aberto: abertoHoje || abertoOntem,
-      mensagem: abertoHoje || abertoOntem
-        ? "ABERTO"
-        : "FECHADO"
-    };
-  }
-
-  return {
-    aberto: false,
-    mensagem: "FECHADO"
-  };
+  const diasSemana=["domingo","segunda","terca","quarta","quinta","sexta","sabado"];
+  const partes=new Intl.DateTimeFormat("en-GB",{timeZone:"America/Sao_Paulo",weekday:"short",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date());
+  const obter=tipo=>partes.find(p=>p.type===tipo)?.value||"";
+  const mapaDia={Sun:"domingo",Mon:"segunda",Tue:"terca",Wed:"quarta",Thu:"quinta",Fri:"sexta",Sat:"sabado"};
+  const diaHoje=mapaDia[obter("weekday")],indice=diasSemana.indexOf(diaHoje),diaAnterior=diasSemana[(indice+6)%7];
+  const dias=Array.isArray(restaurante.dias_funcionamento)?restaurante.dias_funcionamento:[];
+  const abertura=(restaurante.horario_abertura||"").slice(0,5),fechamento=(restaurante.horario_fechamento||"").slice(0,5);
+  if(!abertura||!fechamento||abertura===fechamento||!dias.length)return {aberto:false,mensagem:"HORÁRIO NÃO CADASTRADO"};
+  const horarioAtual=obter("hour")+":"+obter("minute");
+  if(abertura<fechamento){const aberto=dias.includes(diaHoje)&&horarioAtual>=abertura&&horarioAtual<fechamento;return {aberto,mensagem:aberto?"ABERTO":"FECHADO"};}
+  const abertoHoje=dias.includes(diaHoje)&&horarioAtual>=abertura,abertoOntem=dias.includes(diaAnterior)&&horarioAtual<fechamento,aberto=abertoHoje||abertoOntem;
+  return {aberto,mensagem:aberto?"ABERTO":"FECHADO"};
 }
 
 
