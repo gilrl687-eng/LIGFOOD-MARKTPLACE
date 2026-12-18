@@ -442,6 +442,20 @@ html[data-a11y-theme="dark"] .accessibility-panel{color:#f1f5f1}
 @media(max-width:520px){.sales-radar{padding:12px}.sales-radar-head{flex-direction:column}.sales-radar-since{align-self:flex-start}.sales-radar-highlights{gap:6px}.sales-radar-highlights article{padding:9px}.sales-radar-highlights span{font-size:9px}.sales-radar-highlights strong{font-size:20px}.sales-radar-ranking li{gap:8px;padding:9px}.sales-radar-product strong{font-size:11px}.sales-radar-result strong{font-size:15px}}
 
 
+/* Comparativo entre períodos do desempenho */
+.performance-comparison{margin-top:14px;padding:15px;border:1px solid var(--line);border-radius:13px;background:#fbfdfb}
+.comparison-head h3{margin:0;color:var(--green);font-size:16px}.comparison-head p{margin:4px 0 12px;font-size:11px}
+.comparison-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:9px}
+.comparison-card{min-width:0;padding:12px;border:1px solid var(--line);border-radius:11px;background:#fff}
+.comparison-card>span,.comparison-card>strong,.comparison-card>small{display:block}
+.comparison-card>span{font-size:11px;color:var(--muted);font-weight:700}
+.comparison-card>strong{margin:6px 0;font-size:20px;color:var(--green);overflow-wrap:anywhere}
+.comparison-card>small{font-size:10px;color:var(--muted)}
+.comparison-change{display:flex;justify-content:space-between;gap:6px;margin-top:9px;font-size:12px}
+.comparison-change.up{color:#168a45}.comparison-change.down{color:#c43b35}.comparison-change.same{color:#68736b}
+.comparison-note{margin:10px 0 0;font-size:11px;line-height:1.5;color:var(--muted)}
+html[data-a11y-theme="dark"] .performance-comparison,html[data-a11y-theme="dark"] .comparison-card{background:#202f25;border-color:#405447}
+@media(prefers-color-scheme:dark){html[data-a11y-theme="auto"] .performance-comparison,html[data-a11y-theme="auto"] .comparison-card{background:#202f25;border-color:#405447}}
 /* Radar de movimento: horários e dias com mais pedidos */
 .sales-traffic{margin-top:14px}
 .sales-traffic-note{margin:0 0 12px;color:var(--muted);font-size:11px;line-height:1.5}
