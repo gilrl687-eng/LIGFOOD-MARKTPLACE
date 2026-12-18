@@ -7607,7 +7607,7 @@ body.ligfood-cardapio-aberto:not(.master-aberto) .botao-voltar-restaurante-flutu
   position: fixed !important;
   left: 50% !important;
   right: auto !important;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 82px) !important;
+  bottom: calc(var(--ligfood-barra-carrinho-altura, 82px) + 10px) !important;
   z-index: 99999 !important;
   width: min( calc(100% - 28px), 520px ) !important;
   min-height: 50px !important;
@@ -7623,10 +7623,10 @@ body.ligfood-cardapio-aberto:not(.master-aberto) .botao-voltar-restaurante-flutu
   font-weight: 900 !important;
 }
 
-/* Sem itens no carrinho: leva o botão de retorno para o topo da tela. */
+/* Carrinho vazio: o botão de voltar ocupa a posição inferior da barra do carrinho. */
 body.ligfood-cardapio-aberto:not(.master-aberto) .botao-voltar-restaurante-flutuante.sem-carrinho {
-  top: calc(env(safe-area-inset-top, 0px) + 88px) !important;
-  bottom: auto !important;
+  top: auto !important;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 18px) !important;
 }
 
 body.ligfood-cardapio-aberto:not(.master-aberto) .botao-voltar-restaurante-flutuante:hover {
