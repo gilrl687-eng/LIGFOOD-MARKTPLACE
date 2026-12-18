@@ -30,6 +30,8 @@ if(!window.supabase||typeof window.supabase.createClient!=="function"){
 }
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{storageKey:"ligfood-restaurante-pwa-auth",persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 let currentUser=null, restaurantId=null, realtimeChannel=null, installPrompt=null, ordersSyncTimer=null;
+let ordersLoadPromise=null, ordersLoadQueued=false, ordersRealtimeState="connecting", ordersLastUpdatedAt=null;
+function updateOrdersSyncStatus(message){const el=$("ordersSyncStatus");if(el)el.textContent=message;}
  let subcategoriesCache=[];
 const views=["authView","applicationView","pendingView","dashboardView"];
 function showView(id){views.forEach(v=>$(v).classList.toggle("hidden",v!==id));}
@@ -293,10 +295,18 @@ $("historySearch").addEventListener("input",()=>{clearTimeout(historySearchTimer
 $("historyPrev").addEventListener("click",()=>{if(historyPage>0){historyPage--;loadHistory();}});
 $("historyNext").addEventListener("click",()=>{if((historyPage+1)*HISTORY_PAGE_SIZE<historyTotal){historyPage++;loadHistory();}});
 
-async function loadOrders(){
+async function renderOrdersFromServer(){
  const {data,error}=await db.from("pedidos").select("id,nome_cliente,endereco_entrega,itens,subtotal,taxa_entrega,desconto,total,forma_pagamento,observacoes,status,entregador_id,status_aceite_entregador,etapa_entrega,resposta_entregador_em,criado_em").eq("restaurante_id",restaurantId).order("criado_em",{ascending:false}).limit(30);
- if(error){$("ordersList").innerHTML='<p class="muted">Não foi possível carregar pedidos.</p>';return;}
- const orders=data||[];$("statOrders").textContent=orders.length;$("statOpen").textContent=orders.filter(o=>!["delivered","cancelled","cancelled_by_restaurant"].includes(o.status)).length;
+ if(error){
+  updateOrdersSyncStatus("Falha ao atualizar os pedidos. Vamos tentar novamente automaticamente.");
+  const list=$("ordersList");if(!list.dataset.loaded)list.innerHTML='<p class="muted">Não foi possível carregar os pedidos agora. A atualização automática tentará novamente.</p>';
+  console.warn("Falha ao consultar pedidos do restaurante:",error);
+  return;
+ }
+ ordersLastUpdatedAt=new Date();
+ const updatedTime=ordersLastUpdatedAt.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});
+ updateOrdersSyncStatus((ordersRealtimeState==="connected"?"Tempo real conectado":"Atualização automática ativa")+" · Última atualização às "+updatedTime);
+ const orders=data||[];$("ordersList").dataset.loaded="true";$("statOrders").textContent=orders.length;$("statOpen").textContent=orders.filter(o=>!["delivered","cancelled","cancelled_by_restaurant"].includes(o.status)).length;
  $("ordersList").innerHTML=orders.length?orders.map(o=>{
   const itensPedido=Array.isArray(o.itens)?o.itens:[];
   const items=itensPedido.length?itensPedido.map(i=>{
@@ -353,6 +363,14 @@ async function loadOrders(){
   }
   return '<article class="order-item"><div class="order-top"><span>Pedido #'+esc(String(o.id).padStart(4,"0"))+' · '+esc(o.nome_cliente)+'</span><span class="order-status">'+esc(statusLabel(o.status))+'</span></div>'+avisoEntrega+'<p>'+items+'</p><p>'+esc(o.endereco_entrega||"Endereço não informado")+'</p>'+pagamento+observacoes+financeiro+'<div class="order-top"><small>'+new Date(o.criado_em).toLocaleString("pt-BR")+'</small></div><div class="order-actions">'+action+cancel+'</div></article>';
  }).join(""):'<p class="muted">Nenhum pedido encontrado para esta loja.</p>';
+}
+
+async function loadOrders(){
+ if(ordersLoadPromise){ordersLoadQueued=true;return ordersLoadPromise;}
+ ordersLoadPromise=(async()=>{
+  do{ordersLoadQueued=false;await renderOrdersFromServer();}while(ordersLoadQueued&&restaurantId);
+ })();
+ try{return await ordersLoadPromise;}finally{ordersLoadPromise=null;}
 }
 
 let categoriesCache=[];
@@ -922,8 +940,14 @@ function subscribeOrders(){
    loadHistory();
    loadPerformance();
   }).subscribe((status,error)=>{
-   if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"){
-    console.warn("Realtime do Portal do Parceiro indisponível; a atualização automática continuará pela verificação periódica.",error||"");
+   if(status==="SUBSCRIBED"){
+    ordersRealtimeState="connected";
+    const time=ordersLastUpdatedAt? " · Última atualização às "+ordersLastUpdatedAt.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}):"";
+    updateOrdersSyncStatus("Tempo real conectado"+time);
+   }else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"||status==="CLOSED"){
+    ordersRealtimeState="fallback";
+    updateOrdersSyncStatus("Tempo real temporariamente indisponível. Verificação automática ativa.");
+    console.warn("Realtime do Portal do Parceiro indisponível; a atualização automática continuará pela verificação periódica.",error||status);
    }
   });
  // Realtime entrega a atualização imediatamente; esta verificação protege contra
@@ -933,6 +957,8 @@ function subscribeOrders(){
   if(restaurantId&&document.visibilityState==="visible")loadOrders();
  },5000);
 }
+document.addEventListener("visibilitychange",()=>{if(restaurantId&&document.visibilityState==="visible")loadOrders();});
+window.addEventListener("online",()=>{if(restaurantId)loadOrders();});
 function clearAuthFields(){
  ["loginForm","signupForm"].forEach(id=>{
   const form=$(id);if(!form)return;
@@ -949,7 +975,9 @@ function clearAuthFields(){
  const message=$("authMessage");if(message){message.textContent="";message.style.color="";}
 }
 async function logout(){
- if(realtimeChannel)await db.removeChannel(realtimeChannel);
+ if(ordersSyncTimer){clearInterval(ordersSyncTimer);ordersSyncTimer=null;}
+ if(realtimeChannel){await db.removeChannel(realtimeChannel);realtimeChannel=null;}
+ ordersRealtimeState="connecting";ordersLastUpdatedAt=null;ordersLoadQueued=false;
  await db.auth.signOut();
  currentUser=null;restaurantId=null;
  clearAuthFields();
