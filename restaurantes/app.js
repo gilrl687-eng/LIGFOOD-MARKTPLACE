@@ -183,7 +183,7 @@ async function loadPerformance(){
   comparisonRoot.innerHTML='<p class="muted">Comparando com o período anterior…</p>';
   let comparisonMessage="Sem período anterior para comparar.";
   if(period!=="all"){
-   const currentEnd=end||new Date(),duration=currentEnd.getTime()-start.getTime(),previousStart=new Date(start.getTime()-duration),previousEnd=new Date(start);
+   const currentEnd=end||new Date(),duration=currentEnd.getTime()-start.getTime(),previousStart=new Date(start),previousEnd=new Date(start);if(period==="today"){previousStart.setDate(previousStart.getDate()-1);previousEnd=new Date(previousStart.getTime()+duration);}else{previousStart.setTime(start.getTime()-duration);}
    if(duration>0&&previousStart.getTime()>=cutoff.getTime()&&start.getTime()>=cutoff.getTime()){
     let previousOrders=[],previousOffset=0,previousError=false;
     let previousQuery=db.from("pedidos").select("id,total,status").eq("restaurante_id",restaurantId).gte("criado_em",previousStart.toISOString()).lt("criado_em",previousEnd.toISOString()).order("criado_em",{ascending:true});
@@ -192,10 +192,10 @@ async function loadPerformance(){
      const previousCompleted=previousOrders.filter(o=>o.status==="delivered");
      const previousRevenue=previousCompleted.reduce((sum,o)=>sum+Number(o.total||0),0);
      const currentTicket=completed.length?revenue/completed.length:null,previousTicket=previousCompleted.length?previousRevenue/previousCompleted.length:null;
-     const metric=(label,current,previous,format)=>{const diff=current-previous,percent=previous>0?(diff/previous)*100:null,direction=diff>0?"up":diff<0?"down":"same",arrow=diff>0?"▲":diff<0?"▼":"→",change=format(diff),pct=percent===null?"Sem base anterior":(percent>0?"+":"")+percent.toFixed(1).replace(".",",")+"%";return '<article class="comparison-card"><span>'+label+'</span><strong>'+format(current)+'</strong><small>Anterior: '+format(previous)+'</small><div class="comparison-change '+direction+'"><b>'+arrow+' '+change+'</b><span>'+pct+'</span></div></article>';};
+     const metric=(label,current,previous,format)=>{if(current===null||previous===null)return '<article class="comparison-card"><span>'+label+'</span><strong>—</strong><small>Disponível quando houver entregas nos dois períodos.</small></article>';const diff=current-previous,percent=previous>0?(diff/previous)*100:null,direction=diff>0?"up":diff<0?"down":"same",arrow=diff>0?"▲":diff<0?"▼":"→",change=format(diff),pct=percent===null?"Sem base anterior":(percent>0?"+":"")+percent.toFixed(1).replace(".",",")+"%";return '<article class="comparison-card"><span>'+label+'</span><strong>'+format(current)+'</strong><small>Anterior: '+format(previous)+'</small><div class="comparison-change '+direction+'"><b>'+arrow+' '+change+'</b><span>'+pct+'</span></div></article>';};
      const countFormat=n=>Math.round(n).toLocaleString("pt-BR"),moneyFormat=n=>money(n);
-     comparisonRoot.innerHTML='<div class="comparison-head"><h3>Comparativo de desempenho</h3><p class="muted">Período atual × período anterior de mesma duração.</p></div><div class="comparison-grid">'+metric("Pedidos recebidos",orders.length,previousOrders.length,countFormat)+metric("Faturamento",revenue,previousRevenue,moneyFormat)+metric("Ticket médio",currentTicket??0,previousTicket??0,moneyFormat)+'</div>';
-     if(currentTicket===null||previousTicket===null)comparisonRoot.innerHTML+='<p class="comparison-note">Ticket médio disponível quando houver pedidos entregues nos dois períodos.</p>';
+     comparisonRoot.innerHTML='<div class="comparison-head"><h3>Comparativo de desempenho</h3><p class="muted">Período atual × período anterior de mesma duração.</p></div><div class="comparison-grid">'+metric("Pedidos recebidos",orders.length,previousOrders.length,countFormat)+metric("Faturamento",revenue,previousRevenue,moneyFormat)+metric("Ticket médio",currentTicket,previousTicket,moneyFormat)+'</div>';
+
     }else comparisonRoot.innerHTML='<p class="comparison-note">Não foi possível carregar o período anterior. Os indicadores atuais continuam disponíveis.</p>';
    }else comparisonRoot.innerHTML='<p class="comparison-note">Não há um período anterior completo após a ativação do Radar para fazer uma comparação justa.</p>';
   }else comparisonRoot.innerHTML='<p class="comparison-note">O filtro “Desde a ativação do Radar” reúne todo o histórico disponível e não possui período anterior válido.</p>';
