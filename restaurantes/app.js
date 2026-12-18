@@ -629,6 +629,8 @@ productsList.addEventListener("input",e=>{
  preview.textContent="No aplicativo: "+money(app)+" · Restaurante recebe: "+money(physical)+" · Reserva LIGFOOD: "+money(reserve);
 });
 productsList.addEventListener("click",async e=>{
+ const manage=e.target.closest("[data-manage-complements]");
+ if(manage){await openComplements(manage.dataset.manageComplements);return;}
  const availability=e.target.closest("[data-toggle-product]");
  if(availability){
   const productId=availability.dataset.toggleProduct;
