@@ -206,3 +206,7 @@ button.btn.product-availability-disable{background-color:#fde8e7!important;color
 /* Orientações dos campos de categoria no cadastro de produtos */
 .field-help{display:block;margin:6px 0 12px;color:#718078;font-size:12px;line-height:1.45;font-weight:500}
 #productSubcategory:disabled{background:#f2f5f2;color:#849087;cursor:not-allowed;opacity:1}
+
+
+/* Prévia da foto escolhida no cadastro do produto */
+.product-image-preview{display:flex;align-items:center;gap:12px;margin:10px 0 14px;padding:10px;border:1px solid var(--line);border-radius:12px;background:#fff}.product-image-preview img{display:block;width:104px;height:104px;flex:none;object-fit:cover;border-radius:9px;background:#f2f5f2}.product-image-preview>div{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0}.product-image-preview .btn{width:auto;margin-top:4px;padding:8px 12px}@media(max-width:420px){.product-image-preview img{width:88px;height:88px}}
