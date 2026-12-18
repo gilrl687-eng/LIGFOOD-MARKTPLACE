@@ -2606,10 +2606,12 @@ async function carregarRestaurantes() {
           block: "start"
        });
 
-        // BOTÃO FLUTUANTE: acompanha o cliente durante a rolagem.
+        // BOTÃO FLUTUANTE: fica diretamente na tela, fora do cartão do restaurante.
+        document.querySelectorAll(".botao-voltar-restaurante-flutuante").forEach(botao => botao.remove());
+
         const botaoVoltar = criarElementoLigfood(
           "button",
-          "botao-principal",
+          "botao-voltar-restaurante-flutuante",
           "← VOLTAR AO RESTAURANTE"
         );
 
@@ -2628,7 +2630,7 @@ async function carregarRestaurantes() {
           window.location.href = "https://gilrl687-eng.github.io/LIGFOOD-MARKTPLACE/";
         });
 
-        cardapio.prepend(botaoVoltar);
+        document.body.appendChild(botaoVoltar);
         
 
       });
