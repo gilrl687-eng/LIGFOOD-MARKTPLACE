@@ -7794,3 +7794,19 @@ body.ligfood-cardapio-aberto:not(.master-aberto) #listaRestaurantes .cartao-rest
   }
 }
 /* FIM — PADRÃO ÚNICO DOS CARTÕES DO CARDÁPIO */
+
+/* AJUSTE — FAIXA COMPACTA DO NOME DA CATEGORIA NO CARDÁPIO */
+body:not(.master-aberto) .grade-produtos > .titulo-categoria-cardapio {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 0;
+  height: auto;
+  margin: 10px 0 2px;
+  padding: 7px 12px;
+  font-size: 15px;
+  line-height: 1.25;
+  text-align: left;
+}
