@@ -412,8 +412,8 @@ async function renderOrdersFromServer(){
   const totalRepasse=repasseDisponivel?itensPedido.reduce((soma,i)=>soma+(Number(i.preco_repasse)+((Array.isArray(i.opcoes)?i.opcoes:[]).reduce((subtotal,opcao)=>subtotal+Number(opcao.preco_repasse||0),0)))*Number(i.quantidade||i.quantity||1),0):null;
   const next=({pending:"received",received:"preparing",preparing:"ready"})[o.status];
   const labels={received:"Aceitar pedido",preparing:"Iniciar preparo",ready:"Marcar pronto"};
-  const action=next?'<button class="btn btn-primary order-action'+(o.status==="pending"?' order-action-new':'')+'" data-order="'+esc(o.id)+'" data-status="'+next+'">'+labels[next]+'</button>':"";
-  const cancel=!["delivered","cancelled","cancelled_by_restaurant","out_for_delivery"].includes(o.status)?'<button class="btn btn-light order-cancel" data-order="'+esc(o.id)+'">Cancelar</button>':"";
+  const action=next?'<button class="btn btn-primary order-action'+(o.status==="pending"?' order-action-new':'')+'" data-order="'+esc(o.id)+'" data-status="'+next+'" data-current-status="'+esc(o.status)+'">'+labels[next]+'</button>':"";
+  const cancel=!["delivered","cancelled","cancelled_by_restaurant","out_for_delivery"].includes(o.status)?'<button class="btn btn-light order-cancel" data-order="'+esc(o.id)+'" data-current-status="'+esc(o.status)+'">Cancelar</button>':"";
   const subtotal=Number(o.subtotal)||0,taxa=Number(o.taxa_entrega)||0,desconto=Number(o.desconto)||0,total=Number(o.total)||0;
   const financeiro='<section class="order-financial" style="margin:12px 0;padding:12px;border:1px solid #e3eae5;border-radius:12px;background:#f8fbf9"><strong style="display:block;margin-bottom:8px">Resumo financeiro</strong><div style="display:flex;justify-content:space-between;gap:12px"><span>Repasse dos produtos à loja</span><strong>'+(repasseDisponivel?money(totalRepasse):'Não disponível neste pedido antigo')+'</strong></div><div style="display:flex;justify-content:space-between;gap:12px;margin-top:5px"><span>Entrega (paga pelo cliente)</span><strong>'+money(taxa)+'</strong></div>'+(desconto>0?'<div style="display:flex;justify-content:space-between;gap:12px;margin-top:5px"><span>Desconto</span><strong>− '+money(desconto)+'</strong></div>':'')+'<div style="display:flex;justify-content:space-between;gap:12px;margin-top:9px;padding-top:9px;border-top:1px solid #d8e2db;font-size:16px"><strong>Total pago pelo cliente</strong><strong>'+money(total)+'</strong></div></section>';
   const pagamento=o.forma_pagamento?'<p><strong>Pagamento:</strong> '+esc(o.forma_pagamento)+'</p>':'';
@@ -978,19 +978,24 @@ productsList.addEventListener("change",event=>{
  if(preview){if(preview.dataset.previewUrl)URL.revokeObjectURL(preview.dataset.previewUrl);const url=URL.createObjectURL(file);preview.dataset.previewUrl=url;preview.src=url;preview.hidden=false;}
  if(empty)empty.hidden=true;
 });
-async function updateOrder(id,status){
- const allowed=["received","preparing","ready","cancelled"];
- if(!allowed.includes(status))return;
- const {data,error}=await db.from("pedidos").update({status}).eq("id",id).eq("restaurante_id",restaurantId).not("status","in","(delivered,cancelled)").select("id,status").maybeSingle();
+async function updateOrder(id,status,expectedStatus){
+ const transitions={received:"pending",preparing:"received",ready:"preparing"};
+ const cancellable=["pending","received","preparing","ready"];
+ if(status==="cancelled"){
+  if(!cancellable.includes(expectedStatus))return;
+ }else if(transitions[status]!==expectedStatus)return;
+ const {data,error}=await db.from("pedidos").update({status})
+  .eq("id",id).eq("restaurante_id",restaurantId).eq("status",expectedStatus)
+  .select("id,status").maybeSingle();
  if(error){alert("Não foi possível atualizar o pedido: "+error.message);return;}
- if(!data){alert("O pedido não foi alterado. Ele pode já ter sido finalizado.");return;}
+ if(!data){alert("Este pedido mudou de situação enquanto a tela estava aberta. Atualizaremos a lista para mostrar o estado correto.");await loadOrders();return;}
  await Promise.all([loadOrders(),loadPerformance()]);
 }
 document.querySelector(".orders-filter-bar")?.addEventListener("click",e=>{const button=e.target.closest("[data-orders-filter]");if(!button)return;activeOrdersFilter=button.dataset.ordersFilter;document.querySelectorAll("[data-orders-filter]").forEach(item=>{const selected=item===button;item.classList.toggle("active",selected);item.setAttribute("aria-pressed",selected?"true":"false");});document.querySelectorAll(".orders-group").forEach((group,index)=>{const map={"new":0,"preparing":1,"ready":2,"delivery":3};group.classList.toggle("orders-group-filtered",activeOrdersFilter!=="all"&&map[activeOrdersFilter]!==index);});});
 $("ordersList").addEventListener("click",e=>{
  const action=e.target.closest("[data-order]");if(!action)return;
- if(action.classList.contains("order-action"))updateOrder(action.dataset.order,action.dataset.status);
- if(action.classList.contains("order-cancel")&&confirm("Deseja realmente cancelar este pedido?"))updateOrder(action.dataset.order,"cancelled");
+ if(action.classList.contains("order-action"))updateOrder(action.dataset.order,action.dataset.status,action.dataset.currentStatus);
+ if(action.classList.contains("order-cancel")&&confirm("Deseja realmente cancelar este pedido?"))updateOrder(action.dataset.order,"cancelled",action.dataset.currentStatus);
 });
 const productForm=$("productForm");
 const productImageInput=productForm?.querySelector('[name="imagem"]');
