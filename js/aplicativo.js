@@ -305,7 +305,14 @@ function atualizarPosicaoBotaoVoltarLigfood() {
   const barra = document.getElementById("barraCarrinhoLigfood");
   if (!botaoVoltar) return;
 
-  botaoVoltar.classList.toggle("sem-carrinho", !barra || barra.hidden);
+  const carrinhoVisivel = Boolean(barra && !barra.hidden);
+  botaoVoltar.classList.toggle("sem-carrinho", !carrinhoVisivel);
+
+  if (carrinhoVisivel) {
+    botaoVoltar.style.setProperty("--ligfood-barra-carrinho-altura", barra.offsetHeight + "px");
+  } else {
+    botaoVoltar.style.removeProperty("--ligfood-barra-carrinho-altura");
+  }
 }
 
 function atualizarBarraCarrinhoLigfood() {
@@ -333,7 +340,6 @@ function atualizarBarraCarrinhoLigfood() {
   }
 
   barra.hidden = false;
-  atualizarPosicaoBotaoVoltarLigfood();
 
   const informacoes = criarElementoLigfood(
     "div",
@@ -362,6 +368,7 @@ function atualizarBarraCarrinhoLigfood() {
   botao.addEventListener("click", abrirCarrinhoLigfood);
 
   barra.append(informacoes, botao);
+  atualizarPosicaoBotaoVoltarLigfood();
 }
 
 function abrirCarrinhoLigfood() {
