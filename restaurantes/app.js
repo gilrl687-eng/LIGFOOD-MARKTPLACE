@@ -483,7 +483,7 @@ function renderCategories(){
   if(!items.length)return "";
   return '<details class="category-group"><summary class="category-group-title">'+group.title+' <span>'+items.length+'</span></summary><div class="category-group-content">'+items.map(c=>{
    const i=categoriesCache.findIndex(x=>String(x.id)===String(c.id));
-   return '<details class="category-card"><summary class="category-card-heading"><span>'+esc(c.nome)+'</span><span class="category-state '+(c.ativo?'category-state-on':'category-state-off')+'">'+(c.ativo?'Ativa':'Inativa')+'</span></summary><div class="category-card-content"><div class="category-actions"><button type="button" class="btn btn-light" data-category-rename="'+esc(c.id)+'">Renomear</button><button type="button" class="btn btn-light" data-category-toggle="'+esc(c.id)+'" data-active="'+(c.ativo?'true':'false')+'">'+(c.ativo?'Desativar':'Ativar')+'</button><button type="button" class="btn btn-light" data-category-move="'+esc(c.id)+'" data-direction="-1" '+(i===0?'disabled':'')+'>↑ Subir</button><button type="button" class="btn btn-light" data-category-move="'+esc(c.id)+'" data-direction="1" '+(i===categoriesCache.length-1?'disabled':'')+'>↓ Descer</button></div></div></details>';
+   return '<details class="category-card"><summary class="category-card-heading"><span>'+esc(c.nome)+'</span><span class="category-state '+(c.ativo?'category-state-on':'category-state-off')+'">'+(c.ativo?'Ativa':'Inativa')+'</span></summary><div class="category-card-content"><div class="category-actions"><button type="button" class="btn btn-light" data-category-rename="'+esc(c.id)+'">Renomear</button><button type="button" class="btn btn-light" data-category-toggle="'+esc(c.id)+'" data-active="'+(c.ativo?'true':'false')+'">'+(c.ativo?'Desativar':'Ativar')+'</button><button type="button" class="btn btn-light" data-category-delete="'+esc(c.id)+'">Excluir</button><button type="button" class="btn btn-light" data-category-move="'+esc(c.id)+'" data-direction="-1" '+(i===0?'disabled':'')+'>↑ Subir</button><button type="button" class="btn btn-light" data-category-move="'+esc(c.id)+'" data-direction="1" '+(i===categoriesCache.length-1?'disabled':'')+'>↓ Descer</button></div></div></details>';
   }).join("")+'</div></details>';
  }).join("");
 }
@@ -506,7 +506,7 @@ $("categoryForm").addEventListener("submit",async e=>{
 });
 $("categorySearch").addEventListener("input",renderCategories);
 $("categoriesList").addEventListener("click",async e=>{
- const rename=e.target.closest("[data-category-rename]"),toggle=e.target.closest("[data-category-toggle]"),move=e.target.closest("[data-category-move]");
+ const rename=e.target.closest("[data-category-rename]"),toggle=e.target.closest("[data-category-toggle]"),remove=e.target.closest("[data-category-delete]"),move=e.target.closest("[data-category-move]");
  if(rename){
   const c=categoriesCache.find(x=>String(x.id)===rename.dataset.categoryRename);if(!c)return;
   const value=prompt("Novo nome da categoria:",c.nome);if(value===null)return;const nome=value.trim();
@@ -522,6 +522,28 @@ $("categoriesList").addEventListener("click",async e=>{
   const {error}=await db.from("ligfood_categorias").update({ativo:!active}).eq("id",id).eq("restaurante_id",restaurantId);
   if(error){alert("Não foi possível alterar a categoria: "+error.message);toggle.disabled=false;return;}
   await loadCategories();msg("categoryMessage",active?"Categoria desativada. Produtos preservados.":"Categoria ativada.");return;
+ }
+ if(remove){
+  const id=remove.dataset.categoryDelete;
+  const category=categoriesCache.find(c=>String(c.id)===String(id));if(!category)return;
+  remove.disabled=true;
+  const [productsCheck,subcategoriesCheck]=await Promise.all([
+   db.from("produtos").select("id",{count:"exact",head:true}).eq("restaurante_id",restaurantId).eq("categoria_id",id),
+   db.from("ligfood_subcategorias").select("id",{count:"exact",head:true}).eq("restaurante_id",restaurantId).eq("categoria_id",id)
+  ]);
+  if(productsCheck.error||subcategoriesCheck.error){
+   alert("Não foi possível verificar os vínculos desta categoria. Nenhum dado foi excluído. "+(productsCheck.error||subcategoriesCheck.error).message);remove.disabled=false;return;
+  }
+  const productCount=productsCheck.count||0,subcategoryCount=subcategoriesCheck.count||0;
+  if(productCount||subcategoryCount){
+   const reasons=[];if(productCount)reasons.push(productCount+" produto(s) vinculado(s)");if(subcategoryCount)reasons.push(subcategoryCount+" subcategoria(s) vinculada(s)");
+   alert("Não é possível excluir \""+category.nome+"\" porque ela possui "+reasons.join(" e ")+". Reorganize esses itens primeiro. Para apenas ocultar a categoria, use Desativar.");remove.disabled=false;return;
+  }
+  if(!confirm("Excluir definitivamente a categoria \""+category.nome+"\"? Essa ação não pode ser desfeita.")){remove.disabled=false;return;}
+  const {data,error}=await db.from("ligfood_categorias").delete().eq("id",id).eq("restaurante_id",restaurantId).select("id");
+  if(error){alert("Não foi possível excluir a categoria: "+error.message);remove.disabled=false;return;}
+  if(!data||!data.length){alert("A categoria não foi excluída. Atualize a lista e tente novamente.");remove.disabled=false;return;}
+  await Promise.all([loadCategories(),loadSubcategories(),loadProducts()]);msg("categoryMessage","Categoria excluída com sucesso.");return;
  }
  if(move){
   const index=categoriesCache.findIndex(c=>String(c.id)===move.dataset.categoryMove),target=categoriesCache[index+Number(move.dataset.direction)];if(index<0||!target)return;
