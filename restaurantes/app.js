@@ -713,6 +713,8 @@ $("complementsContent")?.addEventListener("click",async e=>{
 const productsList=$("productsList");
 const productSearchInput=$("productSearch");
 if(productSearchInput)productSearchInput.addEventListener("input",applyProductSearch);
+const productStatusFilter=$("productStatusFilter");
+if(productStatusFilter)productStatusFilter.addEventListener("change",applyProductSearch);
 productsList.addEventListener("input",e=>{
  const field=e.target.closest('[data-product-edit-form] input[name="preco"]');
  if(!field)return;
