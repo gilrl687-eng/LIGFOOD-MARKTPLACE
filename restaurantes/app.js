@@ -638,7 +638,7 @@ document.addEventListener("submit",async e=>{
    const {data:group,error:groupError}=await db.from("ligfood_grupos_opcoes_produto").select("tipo").eq("id",groupId).eq("produto_id",complementsProduct?.id).maybeSingle();
    if(groupError||!group)throw groupError||new Error("Grupo não encontrado para este produto.");
    if(group.tipo==="gratis"&&physical!==0)throw new Error("As opções de um grupo grátis devem ter preço físico R$ 0,00.");
-   const {error}=await db.from("ligfood_opcoes_produto").insert({grupo_id:groupId,nome,preco_fisico:physical,ativo:true,ordem:0});
+   const {error}=await db.from("ligfood_opcoes_produto").insert({grupo_id:groupId,nome:name,preco_fisico:physical,ativo:true,ordem:0});
    if(error)throw error;
    await renderComplements();
    const feedback=$("complementsFeedback");
