@@ -540,7 +540,7 @@ function applyProductSearch(){
  const cards=[...productsList.querySelectorAll("[data-product-card]")];
  let visible=0;
  cards.forEach(card=>{
-  const name=card.querySelector(".product-card-title span:first-child")?.textContent||"";
+  const name=card.querySelector(".product-card-title > span:first-child")?.textContent||"";
   const category=card.querySelector(".product-card-category")?.textContent||"";
   const searchable=(name+" "+category).toLocaleLowerCase("pt-BR");
   const textMatch=!term||searchable.includes(term);
