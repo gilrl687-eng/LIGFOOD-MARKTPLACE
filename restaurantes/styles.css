@@ -286,3 +286,16 @@ button.btn.product-availability-disable{background-color:#fde8e7!important;color
 /* Pedidos organizados por etapa no Portal do Parceiro */
 .orders-list{display:grid;gap:16px}.orders-group{border:1px solid var(--line);border-radius:15px;background:#fbfdfb;padding:12px;min-width:0}.orders-group-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}.orders-group-head h3{margin:0;color:var(--green);font-size:16px}.orders-group-head p{margin:4px 0 0;color:var(--muted);font-size:11px;line-height:1.45}.orders-group-count{min-width:32px;height:32px;padding:0 9px;display:grid;place-items:center;border-radius:20px;background:#e7f3e9;color:var(--green);font-size:13px}.orders-group-list{display:grid;gap:10px}.orders-group-empty{margin:0;padding:12px;border:1px dashed #d7e2d9;border-radius:10px;color:var(--muted);font-size:12px;text-align:center}.orders-group .order-item{background:#fff}
 @media(max-width:520px){.orders-group{padding:10px}.orders-group-head h3{font-size:15px}.orders-group-count{min-width:29px;height:29px}}
+
+
+/* Destaque visual para pedidos novos aguardando aceitação */
+.orders-group:has(.order-item-new){border-color:#e7b45d;background:#fffaf0}
+.orders-group:has(.order-item-new) .orders-group-head h3{color:#89520a}
+.orders-group:has(.order-item-new) .orders-group-count{background:#ffe7b8;color:#784500;font-weight:900}
+.order-item-new{border:2px solid #e6ad4d!important;background:#fffdf8!important;box-shadow:0 3px 12px rgba(135,83,8,.09)}
+.new-order-banner{display:flex;align-items:center;gap:8px;margin:-2px -2px 11px;padding:9px 11px;border-radius:9px;background:#fff0cc;color:#784500;font-size:11px;font-weight:900;letter-spacing:.035em}
+.new-order-banner span{font-size:13px;color:#d88713}
+.order-item-new .order-status{background:#ffe7b8;color:#784500;font-weight:900}
+.order-actions .order-action-new{min-height:46px;padding:12px 18px;background:#168a45;color:#fff;font-size:13px;font-weight:900;box-shadow:0 3px 0 #0b5e2e}
+.order-actions .order-action-new:hover{background:#096b35}
+@media(max-width:520px){.new-order-banner{font-size:10px;line-height:1.4}.order-actions .order-action-new{width:100%;min-height:48px}}
