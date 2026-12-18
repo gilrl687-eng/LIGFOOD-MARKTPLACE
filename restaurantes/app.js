@@ -430,6 +430,23 @@ async function loadCategories(){
  await loadSubcategories();
 }
 
+const productSubcategoryPicker=$("productSubcategoryPicker"),productSubcategoryTrigger=$("productSubcategoryTrigger"),productSubcategoryValue=$("productSubcategoryValue"),productSubcategoryOptions=$("productSubcategoryOptions");
+function closeProductSubcategoryPicker(){if(!productSubcategoryPicker)return;productSubcategoryOptions.classList.add("hidden");productSubcategoryTrigger.setAttribute("aria-expanded","false");}
+function renderProductSubcategoryPicker(choices,parentId){
+ if(!productSubcategoryPicker)return;
+ const product=$("productSubcategory"),selected=choices.find(s=>String(s.id)===String(product.value));
+ productSubcategoryValue.textContent=selected?selected.nome:(parentId?(choices.length?"Sem subcategoria":"Esta categoria não tem subcategorias"):"Escolha uma categoria primeiro");
+ productSubcategoryTrigger.disabled=!parentId||!choices.length;
+ productSubcategoryOptions.innerHTML=choices.length?'<button type="button" class="subcategory-picker-option" role="option" aria-selected="'+(!product.value?'true':'false')+'" data-subcategory-option="">Sem subcategoria</button>'+choices.map(s=>'<button type="button" class="subcategory-picker-option" role="option" aria-selected="'+(String(s.id)===String(product.value)?'true':'false')+'" data-subcategory-option="'+esc(s.id)+'">'+esc(s.nome)+'</button>').join(""):'';
+ if(productSubcategoryTrigger.disabled)closeProductSubcategoryPicker();
+}
+if(productSubcategoryTrigger){
+ productSubcategoryTrigger.addEventListener("click",()=>{if(productSubcategoryTrigger.getAttribute("aria-expanded")==="true")closeProductSubcategoryPicker();else{productSubcategoryOptions.classList.remove("hidden");productSubcategoryTrigger.setAttribute("aria-expanded","true");}});
+ productSubcategoryOptions.addEventListener("click",event=>{const option=event.target.closest("[data-subcategory-option]");if(!option)return;$("productSubcategory").value=option.dataset.subcategoryOption;renderSubcategoryPickers();closeProductSubcategoryPicker();productSubcategoryTrigger.focus();});
+ productSubcategoryTrigger.addEventListener("keydown",event=>{if(event.key==="ArrowDown"&&!productSubcategoryTrigger.disabled){event.preventDefault();productSubcategoryOptions.classList.remove("hidden");productSubcategoryTrigger.setAttribute("aria-expanded","true");productSubcategoryOptions.querySelector('[role="option"]')?.focus();}});
+ productSubcategoryOptions.addEventListener("keydown",event=>{const options=[...productSubcategoryOptions.querySelectorAll('[role="option"]')],index=options.indexOf(document.activeElement);if(event.key==="Escape"){event.preventDefault();closeProductSubcategoryPicker();productSubcategoryTrigger.focus();}else if(event.key==="ArrowDown"&&options.length){event.preventDefault();options[(index+1)%options.length].focus();}else if(event.key==="ArrowUp"&&options.length){event.preventDefault();options[(index-1+options.length)%options.length].focus();}else if(event.key==="Tab")closeProductSubcategoryPicker();});
+ document.addEventListener("click",event=>{if(!productSubcategoryPicker.contains(event.target))closeProductSubcategoryPicker();});
+}
 function renderSubcategoryPickers(){
  const parent=$("subcategoryParent"),product=$("productSubcategory");
  const activeCats=categoriesCache.filter(c=>c.ativo);
@@ -439,7 +456,8 @@ function renderSubcategoryPickers(){
   const choices=subcategoriesCache.filter(s=>s.ativo&&String(s.categoria_id)===String(parentId));
   if(!parentId){product.innerHTML='<option value="">Escolha uma categoria primeiro</option>';product.disabled=true;}
   else if(!choices.length){product.innerHTML='<option value="">Esta categoria não tem subcategorias</option>';product.disabled=true;}
-  else{product.innerHTML='<option value="">Sem subcategoria</option>'+choices.map(s=>'<option value="'+esc(s.id)+'">'+esc(s.nome)+'</option>').join("");product.disabled=false;if(choices.some(s=>String(s.id)===prev))product.value=prev;}
+  else{product.innerHTML='<option value="">Sem subcategoria</option>'+choices.map(s=>'<option value="'+esc(s.id)+'">'+esc(s.nome)+'</option>').join("");product.disabled=false;if(choices.some(s=>String(s.id)===prev))product.value=prev;else product.value="";}
+  renderProductSubcategoryPicker(choices,parentId);
   const help=$("productSubcategoryHelp");
   if(help)help.textContent=!parentId?"Escolha a categoria principal primeiro.":choices.length?"Selecione uma subcategoria ou mantenha “Sem subcategoria”.":"Não há subcategorias cadastradas para esta categoria. Você pode continuar sem preencher este campo.";
  }
