@@ -299,3 +299,25 @@ button.btn.product-availability-disable{background-color:#fde8e7!important;color
 .order-actions .order-action-new{min-height:46px;padding:12px 18px;background:#168a45;color:#fff;font-size:13px;font-weight:900;box-shadow:0 3px 0 #0b5e2e}
 .order-actions .order-action-new:hover{background:#096b35}
 @media(max-width:520px){.new-order-banner{font-size:10px;line-height:1.4}.order-actions .order-action-new{width:100%;min-height:48px}}
+
+/* Cartoes compactos e filtros de pedidos */
+.orders-filter-bar{display:flex;gap:7px;overflow-x:auto;padding:3px 0 10px;margin:2px 0 8px;scrollbar-width:thin}
+.orders-filter{flex:0 0 auto;border:1px solid #d9e4dc;border-radius:22px;background:#fff;color:#385444;padding:9px 13px;font-size:12px;font-weight:800;white-space:nowrap;cursor:pointer}
+.orders-filter.active{background:#116b3b;border-color:#116b3b;color:#fff}
+.orders-group-filtered{display:none!important}
+.order-item-compact{padding:11px!important;border-radius:12px}
+.order-item-compact .order-top{align-items:flex-start;font-size:13px;line-height:1.4}
+.order-item-compact .order-status{flex:0 0 auto}
+.order-items-summary{margin:5px 0 7px!important;color:#53645a!important;font-size:12px!important;font-weight:700}
+.order-details{margin-top:7px;border-top:1px solid #edf1ed;padding-top:7px}
+.order-details summary{color:#176b3b;font-size:12px;font-weight:800;cursor:pointer;min-height:34px;display:flex;align-items:center}
+.order-details-content{padding-top:7px}
+.order-details-content p{overflow-wrap:anywhere}
+.order-products-full{font-size:12px}
+.order-created-at{display:block;color:var(--muted);font-size:11px;margin-top:9px}
+.order-item-compact .order-financial{margin:8px 0!important;padding:9px!important;font-size:12px}
+.order-item-compact .order-financial>strong{margin-bottom:5px!important}
+.order-item-compact .order-delivery-notice{margin:7px 0!important;padding:8px 10px!important}
+.order-item-compact .order-actions{margin-top:8px}
+.order-item-compact .order-actions .btn{min-height:40px}
+@media(max-width:520px){.orders-filter-bar{margin-right:-2px}.order-item-compact{padding:10px!important}.order-item-compact .order-top{font-size:12px}.order-item-compact .order-actions .btn{flex:1}.order-item-compact .order-actions .order-action-new{flex-basis:100%}}
