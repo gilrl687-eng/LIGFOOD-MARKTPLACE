@@ -210,3 +210,13 @@ button.btn.product-availability-disable{background-color:#fde8e7!important;color
 
 /* Prévia da foto escolhida no cadastro do produto */
 .product-image-preview{display:flex;align-items:center;gap:12px;margin:10px 0 14px;padding:10px;border:1px solid var(--line);border-radius:12px;background:#fff}.product-image-preview img{display:block;width:104px;height:104px;flex:none;object-fit:cover;border-radius:9px;background:#f2f5f2}.product-image-preview>div{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0}.product-image-preview .btn{width:auto;margin-top:4px;padding:8px 12px}@media(max-width:420px){.product-image-preview img{width:88px;height:88px}}
+
+
+/* Edição da foto do produto no cadastro existente */
+.product-edit-photo{grid-column:1/-1;margin:4px 0 12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:#f8fbf9}
+.product-edit-photo>strong{display:block;margin-bottom:9px;color:var(--green);font-size:13px}
+.product-edit-photo-preview{display:block;width:100%;max-width:240px;max-height:190px;aspect-ratio:4/3;object-fit:cover;border-radius:10px;margin:0 0 10px;background:#edf2ed}
+.product-edit-photo-preview[hidden],.product-edit-photo-empty[hidden]{display:none}
+.product-edit-photo label{display:block;margin:8px 0}
+.product-edit-photo input[type=file]{display:block;width:100%;margin-top:7px;font-size:13px}
+.product-edit-photo small{display:block;line-height:1.5}
