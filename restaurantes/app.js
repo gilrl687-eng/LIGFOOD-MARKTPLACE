@@ -613,7 +613,7 @@ document.addEventListener("submit",async e=>{
   if(!title||!["obrigatorio","gratis","pago"].includes(type)||!Number.isInteger(min)||min<0||(max!==null&&(!Number.isInteger(max)||max<0||max<min))||(type==="obrigatorio"&&min<1)){show("Confira o nome e os limites. Grupo obrigatório precisa ter mínimo de 1 escolha; o máximo deve ser igual ou maior que o mínimo.",true);return;}
   button.disabled=true;button.textContent="Salvando grupo…";show("Salvando grupo de escolhas…");
   try{
-   const {data,error}=await db.from("ligfood_grupos_opcoes_produto").insert({produto_id:productId,titulo:title,tipo,minimo_escolhas:min,maximo_escolhas:max,disponibilidade_texto:String(d.get("disponibilidade_texto")||"").trim()||null,ativo:true,ordem:0}).select("id").single();
+   const {data,error}=await db.from("ligfood_grupos_opcoes_produto").insert({produto_id:productId,titulo:title,tipo:type,minimo_escolhas:min,maximo_escolhas:max,disponibilidade_texto:String(d.get("disponibilidade_texto")||"").trim()||null,ativo:true,ordem:0}).select("id").single();
    if(error)throw error;
    await renderComplements();
    const feedback=$("complementsFeedback");
