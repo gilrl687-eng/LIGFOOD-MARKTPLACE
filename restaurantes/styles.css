@@ -145,3 +145,18 @@ button.btn.product-availability-disable{background-color:#fde8e7!important;color
 #partnerPerformance{margin-top:18px}
 #partnerReviews{margin-top:18px}
 @media(max-width:600px){.partner-quick-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:8px}.partner-quick-nav a{width:100%;font-size:12px;padding:9px 7px}.dashboard-heading{gap:10px}.dashboard-heading h1{overflow-wrap:anywhere}.receiving-control{gap:12px;align-items:flex-start}.receiving-control .btn{flex:none}}
+
+
+/* Etapa 2: cardápio organizado em três passos */
+#partnerMenu>.section-head{align-items:flex-start;margin-bottom:16px}
+#partnerMenu>.section-head .muted{margin:5px 0 0;font-size:12px}
+.category-manager{margin-top:0}
+.category-manager>h3{font-size:17px}
+.product-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
+.product-form h3,.product-form>p,.product-form>small,.product-form>.btn,.product-form>.message{grid-column:1/-1}
+.product-form>p.muted{margin:0 0 8px;line-height:1.5}
+.product-form label{min-width:0}
+.menu-products-head{margin:20px 0 8px;padding-top:16px;border-top:1px solid var(--line)}
+.menu-products-head h3{margin:0 0 5px;color:var(--green);font-size:17px}
+.menu-products-head .muted{margin:0;font-size:12px}
+@media(max-width:600px){.product-form{grid-template-columns:1fr;gap:0}.product-form label{margin:7px 0}.menu-products-head{margin-top:16px}}
