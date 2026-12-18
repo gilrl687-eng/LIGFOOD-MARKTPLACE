@@ -540,11 +540,13 @@ function applyProductSearch(){
  const cards=[...productsList.querySelectorAll("[data-product-card]")];
  let visible=0;
  cards.forEach(card=>{
-  const name=card.querySelector(".order-top span")?.textContent||"";
-  const nameMatch=name.toLocaleLowerCase("pt-BR").includes(term);
+  const name=card.querySelector(".product-card-title span:first-child")?.textContent||"";
+  const category=card.querySelector(".product-card-category")?.textContent||"";
+  const searchable=(name+" "+category).toLocaleLowerCase("pt-BR");
+  const textMatch=!term||searchable.includes(term);
   const active=card.querySelector(".product-status")?.textContent.trim()==="Disponível";
   const statusMatch=status==="all"||(status==="available"&&active)||(status==="unavailable"&&!active);
-  const match=nameMatch&&statusMatch;
+  const match=textMatch&&statusMatch;
   card.hidden=!match;
   if(match)visible++;
  });
