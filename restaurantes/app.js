@@ -556,6 +556,21 @@ async function openComplements(productId){
  complementsModal.classList.remove("hidden");
  await renderComplements();
 }
+/* Captura global do botão para garantir abertura da janela em dispositivos móveis */
+document.addEventListener("click",async function(e){
+ const manageButton=e.target.closest("[data-manage-complements]");
+ if(!manageButton)return;
+ e.preventDefault();
+ e.stopPropagation();
+ try{
+  await openComplements(manageButton.dataset.manageComplements);
+ }catch(error){
+  if(complementsModal)complementsModal.classList.remove("hidden");
+  const content=$("complementsContent");
+  if(content)content.innerHTML='<p class="message">Não foi possível abrir os complementos: '+esc(error?.message||"erro inesperado")+'</p>';
+ }
+},true);
+
 async function renderComplements(){
  if(!complementsProduct)return;
  const productId=complementsProduct.id;
