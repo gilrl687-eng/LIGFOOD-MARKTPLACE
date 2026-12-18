@@ -164,3 +164,7 @@ button.btn.product-availability-disable{background-color:#fde8e7!important;color
 /* Prévia transparente do preço do produto no aplicativo */
 .product-price-preview{grid-column:1/-1;margin:2px 0 12px;padding:12px 14px;border:1px solid #cfe5d2;border-radius:11px;background:#f1f8f2;color:#245b36;font-size:12px;font-weight:750;line-height:1.6}
 @media(max-width:600px){.product-price-preview{margin:4px 0 10px;font-size:12px}}
+
+/* Etapa 3: separar campos essenciais dos detalhes opcionais */
+.product-form-step{grid-column:1/-1;margin:12px 0 2px;padding-top:12px;border-top:1px solid var(--line);color:var(--green);font-size:14px;font-weight:800}
+.product-form-step.product-form-optional{margin-top:10px}
