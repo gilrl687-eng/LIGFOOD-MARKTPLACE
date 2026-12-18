@@ -386,3 +386,8 @@ button.btn.product-availability-disable{background-color:#fde8e7!important;color
 .subcategory-picker-options{position:absolute;top:calc(100% + 7px);left:0;right:0;z-index:25;max-height:230px;overflow:auto;padding:6px;background:#fff;border:1px solid #dce8de;border-radius:13px;box-shadow:0 12px 28px #173b2420}
 .subcategory-picker-option{display:block;width:100%;padding:12px;border:0;border-radius:8px;background:#fff;color:#26392e;text-align:left;font:inherit;font-size:14px;cursor:pointer}
 .subcategory-picker-option:hover,.subcategory-picker-option[aria-selected="true"]{background:#eaf5ec;color:var(--green);font-weight:800}
+
+/* Identificação dos grupos já vinculados ao produto atual */
+.complement-linked-status{display:flex;flex-direction:column;gap:3px;align-items:flex-start;padding:7px 10px;border:1px solid #b8dfc5;border-radius:9px;background:#eaf7ee;color:#116b3b}
+.complement-linked-status strong{font-size:12px;font-weight:800}
+.complement-linked-status small{font-size:11px;color:#276641}
