@@ -178,3 +178,16 @@ button.btn.product-availability-disable{background-color:#fde8e7!important;color
 .product-item .product-status-available{background:#e7f5eb;color:#176b36}
 .product-item .product-status-unavailable{background:#fdecec;color:#a51f1f}
 @media(max-width:600px){.product-item .order-actions{display:grid;grid-template-columns:1fr}.product-item .product-availability,.product-item .product-edit{width:100%;min-height:44px}}
+
+/* Edição de produto com orientação clara */
+.product-edit-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+.product-edit-form h4,.product-edit-form>p,.product-edit-form>.order-actions,.product-edit-form>.message{grid-column:1/-1}
+.product-edit-form h4{margin:0 0 4px;color:var(--green);font-size:16px}
+.product-edit-form>p.muted{margin:0 0 8px;line-height:1.5}
+.product-edit-form label{display:block;min-width:0}
+.product-edit-form input,.product-edit-form textarea{width:100%;min-width:0}
+.product-edit-form .product-edit-price-note{margin:2px 0 8px;padding:10px 12px;border-radius:9px;background:#eef6ef;color:#245b36;font-size:12px;line-height:1.5}
+.product-edit-form .order-actions{display:flex;gap:8px}
+.product-edit-form .order-actions .btn{min-height:44px;flex:1}
+.product-edit-form .message{margin:8px 0 0}
+@media(max-width:600px){.product-edit-form{grid-template-columns:1fr;gap:0}.product-edit-form .order-actions{display:grid;grid-template-columns:1fr}.product-edit-form .order-actions .btn{width:100%}}
