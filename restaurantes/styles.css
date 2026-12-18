@@ -263,3 +263,5 @@ button.btn.product-availability-disable{background-color:#fde8e7!important;color
 #productsList .product-category-content>.product-item>.order-actions{display:grid;width:100%;grid-template-columns:1fr;}
 #productsList .product-category-content>.product-item>.order-actions .btn{width:100%;}
 @media(max-width:380px){#productsList .product-category-content>.product-item .product-card-identity .product-photo,#productsList .product-category-content>.product-item .product-photo-placeholder{flex-basis:72px;width:72px;height:72px;}}
+
+@media(max-width:600px){#productsList .product-card-prices{grid-template-columns:1fr!important}#productsList .product-card-prices>div{width:100%;}}
