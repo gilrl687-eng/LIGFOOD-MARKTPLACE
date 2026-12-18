@@ -1502,11 +1502,6 @@ async function abrirPersonalizacaoProdutoLigfood(produto, restaurante) {
     grupos = resultadoGrupos.data || [];
   }
 
-  if (erroGrupos) {
-    console.error("LIGFOOD: erro ao carregar grupos do produto:", erroGrupos);
-    alert("Não foi possível carregar as opções deste produto. Tente novamente.");
-    return;
-  }
 
   if (!grupos || grupos.length === 0) {
     adicionarProdutoLigfood(produto, restaurante, []);
