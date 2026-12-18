@@ -399,7 +399,15 @@ function renderSubcategoryPickers(){
  const parent=$("subcategoryParent"),product=$("productSubcategory");
  const activeCats=categoriesCache.filter(c=>c.ativo);
  if(parent){const prev=parent.value;parent.innerHTML='<option value="">Selecione uma categoria</option>'+activeCats.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.nome)+'</option>').join("");if(activeCats.some(c=>String(c.id)===prev))parent.value=prev;}
- if(product){const parentId=$("productCategory")?.value||"",prev=product.value;const choices=subcategoriesCache.filter(s=>s.ativo&&String(s.categoria_id)===String(parentId));product.innerHTML='<option value="">Sem subcategoria</option>'+choices.map(s=>'<option value="'+esc(s.id)+'">'+esc(s.nome)+'</option>').join("");if(choices.some(s=>String(s.id)===prev))product.value=prev;}
+ if(product){
+  const parentId=$("productCategory")?.value||"",prev=product.value;
+  const choices=subcategoriesCache.filter(s=>s.ativo&&String(s.categoria_id)===String(parentId));
+  if(!parentId){product.innerHTML='<option value="">Escolha uma categoria primeiro</option>';product.disabled=true;}
+  else if(!choices.length){product.innerHTML='<option value="">Esta categoria não tem subcategorias</option>';product.disabled=true;}
+  else{product.innerHTML='<option value="">Sem subcategoria</option>'+choices.map(s=>'<option value="'+esc(s.id)+'">'+esc(s.nome)+'</option>').join("");product.disabled=false;if(choices.some(s=>String(s.id)===prev))product.value=prev;}
+  const help=$("productSubcategoryHelp");
+  if(help)help.textContent=!parentId?"Escolha a categoria principal primeiro.":choices.length?"Selecione uma subcategoria ou mantenha “Sem subcategoria”.":"Não há subcategorias cadastradas para esta categoria. Você pode continuar sem preencher este campo.";
+ }
 }
 async function loadSubcategories(){
  const {data,error}=await db.from("ligfood_subcategorias").select("id,categoria_id,nome,ordem,ativo").eq("restaurante_id",restaurantId).order("ordem").order("nome");
