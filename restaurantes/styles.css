@@ -391,3 +391,32 @@ button.btn.product-availability-disable{background-color:#fde8e7!important;color
 .complement-linked-status{display:flex;flex-direction:column;gap:3px;align-items:flex-start;padding:7px 10px;border:1px solid #b8dfc5;border-radius:9px;background:#eaf7ee;color:#116b3b}
 .complement-linked-status strong{font-size:12px;font-weight:800}
 .complement-linked-status small{font-size:11px;color:#276641}
+
+
+/* Painel de acessibilidade do parceiro: preferências locais, sem alterar dados da loja */
+.topbar-tools{display:flex;align-items:center;gap:8px}
+.accessibility-panel{position:fixed;z-index:60;top:82px;right:max(12px,calc((100vw - 1180px)/2));width:min(390px,calc(100vw - 24px));max-height:calc(100vh - 100px);overflow:auto;padding:18px;background:#fff;color:#17251d;border:1px solid #d7e3d9;border-radius:16px;box-shadow:0 16px 45px #10231935}
+.accessibility-panel h2{margin:5px 0 0;font-size:21px}
+.accessibility-panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.accessibility-panel label{font-size:14px}
+.accessibility-panel select{min-height:46px;font-size:16px}
+.accessibility-check{display:flex!important;align-items:center;gap:10px;min-height:44px}
+.accessibility-check input{width:22px;height:22px;margin:0;flex:none;accent-color:#116b3b}
+.accessibility-voice{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.accessibility-voice .btn{min-height:46px;padding:10px;font-size:13px}
+.accessibility-panel .field-help{font-size:12px;line-height:1.5}
+html[data-a11y-font="large"]{zoom:1.08}
+html[data-a11y-font="xlarge"]{zoom:1.16}
+html[data-a11y-contrast="high"] body{color:#101810}
+html[data-a11y-contrast="high"] .muted,html[data-a11y-contrast="high"] .field-help,html[data-a11y-contrast="high"] small{color:#35463a!important}
+html[data-a11y-contrast="high"] button,html[data-a11y-contrast="high"] input,html[data-a11y-contrast="high"] select,html[data-a11y-contrast="high"] textarea,html[data-a11y-contrast="high"] a{outline-offset:2px}
+html[data-a11y-contrast="high"] :focus-visible{outline:3px solid #c45c00!important;outline-offset:2px!important}
+html[data-a11y-theme="dark"] body{background:#111a14;color:#f1f5f1}
+html[data-a11y-theme="dark"] .topbar,html[data-a11y-theme="dark"] .panel,html[data-a11y-theme="dark"] .stat-card,html[data-a11y-theme="dark"] .performance-panel,html[data-a11y-theme="dark"] .partner-quick-nav,html[data-a11y-theme="dark"] .product-item,html[data-a11y-theme="dark"] .order-item,html[data-a11y-theme="dark"] .accessibility-panel{background:#1b2920;color:#f1f5f1;border-color:#405447}
+html[data-a11y-theme="dark"] .product-form,html[data-a11y-theme="dark"] .category-manager,html[data-a11y-theme="dark"] .orders-group,html[data-a11y-theme="dark"] .history-item,html[data-a11y-theme="dark"] .review-card{background:#202f25;color:#f1f5f1;border-color:#405447}
+html[data-a11y-theme="dark"] input,html[data-a11y-theme="dark"] select,html[data-a11y-theme="dark"] textarea{background:#111a14;color:#f1f5f1;border-color:#52685a}
+html[data-a11y-theme="dark"] .muted,html[data-a11y-theme="dark"] .field-help,html[data-a11y-theme="dark"] small{color:#c0cec3}
+html[data-a11y-theme="dark"] .accessibility-panel{color:#f1f5f1}
+@media(prefers-color-scheme:dark){html[data-a11y-theme="auto"] body{background:#111a14;color:#f1f5f1}html[data-a11y-theme="auto"] .topbar,html[data-a11y-theme="auto"] .panel,html[data-a11y-theme="auto"] .stat-card,html[data-a11y-theme="auto"] .performance-panel,html[data-a11y-theme="auto"] .partner-quick-nav,html[data-a11y-theme="auto"] .product-item,html[data-a11y-theme="auto"] .order-item,html[data-a11y-theme="auto"] .accessibility-panel{background:#1b2920;color:#f1f5f1;border-color:#405447}html[data-a11y-theme="auto"] input,html[data-a11y-theme="auto"] select,html[data-a11y-theme="auto"] textarea{background:#111a14;color:#f1f5f1;border-color:#52685a}html[data-a11y-theme="auto"] .muted,html[data-a11y-theme="auto"] .field-help,html[data-a11y-theme="auto"] small{color:#c0cec3}}
+@media(max-width:520px){.topbar{padding:0 12px}.topbar-tools{gap:6px}.topbar-tools .btn{padding:9px 10px;font-size:11px}.accessibility-panel{top:76px;right:8px;width:calc(100vw - 16px)}}
+@media(prefers-reduced-motion:reduce){.accessibility-panel *{transition:none!important;scroll-behavior:auto!important}}
