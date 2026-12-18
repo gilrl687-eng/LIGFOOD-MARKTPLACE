@@ -605,6 +605,33 @@ $("ordersList").addEventListener("click",e=>{
  if(action.classList.contains("order-cancel")&&confirm("Deseja realmente cancelar este pedido?"))updateOrder(action.dataset.order,"cancelled");
 });
 const productForm=$("productForm");
+const productImageInput=productForm?.querySelector('[name="imagem"]');
+const productImagePreview=$("productImagePreview");
+const productImagePreviewImg=$("productImagePreviewImg");
+const productImageRemove=$("productImageRemove");
+let productImageObjectUrl=null;
+function clearProductImagePreview(){
+ if(productImageObjectUrl){URL.revokeObjectURL(productImageObjectUrl);productImageObjectUrl=null;}
+ if(productImagePreviewImg)productImagePreviewImg.removeAttribute("src");
+ productImagePreview?.classList.add("hidden");
+}
+productImageInput?.addEventListener("change",()=>{
+ clearProductImagePreview();
+ const file=productImageInput.files?.[0];
+ if(!file)return;
+ if(file.size>5*1024*1024){msg("productMessage","A foto deve ter no máximo 5 MB.",true);productImageInput.value="";return;}
+ if(!["image/jpeg","image/png","image/webp"].includes(file.type)){msg("productMessage","Use uma foto JPG, PNG ou WEBP.",true);productImageInput.value="";return;}
+ productImageObjectUrl=URL.createObjectURL(file);
+ if(productImagePreviewImg)productImagePreviewImg.src=productImageObjectUrl;
+ productImagePreview?.classList.remove("hidden");
+ msg("productMessage","");
+});
+productImageRemove?.addEventListener("click",()=>{
+ if(productImageInput)productImageInput.value="";
+ clearProductImagePreview();
+ msg("productMessage","Foto removida. Você pode escolher outra ou cadastrar sem foto.");
+});
+productForm?.addEventListener("reset",()=>setTimeout(clearProductImagePreview,0));
 const productPriceInput=productForm?.querySelector('[name="preco"]');
 const productPricePreview=$("productPricePreview");
 function updateProductPricePreview(){
