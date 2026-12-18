@@ -420,3 +420,23 @@ html[data-a11y-theme="dark"] .accessibility-panel{color:#f1f5f1}
 @media(prefers-color-scheme:dark){html[data-a11y-theme="auto"] body{background:#111a14;color:#f1f5f1}html[data-a11y-theme="auto"] .topbar,html[data-a11y-theme="auto"] .panel,html[data-a11y-theme="auto"] .stat-card,html[data-a11y-theme="auto"] .performance-panel,html[data-a11y-theme="auto"] .partner-quick-nav,html[data-a11y-theme="auto"] .product-item,html[data-a11y-theme="auto"] .order-item,html[data-a11y-theme="auto"] .accessibility-panel{background:#1b2920;color:#f1f5f1;border-color:#405447}html[data-a11y-theme="auto"] input,html[data-a11y-theme="auto"] select,html[data-a11y-theme="auto"] textarea{background:#111a14;color:#f1f5f1;border-color:#52685a}html[data-a11y-theme="auto"] .muted,html[data-a11y-theme="auto"] .field-help,html[data-a11y-theme="auto"] small{color:#c0cec3}}
 @media(max-width:520px){.topbar{padding:0 12px}.topbar-tools{gap:6px}.topbar-tools .btn{padding:9px 10px;font-size:11px}.accessibility-panel{top:76px;right:8px;width:calc(100vw - 16px)}}
 @media(prefers-reduced-motion:reduce){.accessibility-panel *{transition:none!important;scroll-behavior:auto!important}}
+
+/* Radar inteligente de vendas: ranking baseado apenas no catálogo atual */
+.sales-radar{margin-top:18px;padding:16px;border:1px solid #d9e8dc;border-radius:15px;background:linear-gradient(145deg,#f7fbf7,#fff)}
+.sales-radar-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
+.sales-radar-head h3{margin:5px 0;color:var(--green);font-size:19px}.sales-radar-head p{margin:4px 0 0;font-size:12px;line-height:1.5}
+.sales-radar-since{flex:none;padding:6px 9px;border-radius:20px;background:#e8f4ea;color:#28623d;font-size:10px;font-weight:800}
+.sales-radar-highlights{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 18px}
+.sales-radar-highlights article{padding:11px;border:1px solid #e0e9e1;border-radius:11px;background:#fff}
+.sales-radar-highlights span,.sales-radar-highlights strong{display:block}.sales-radar-highlights span{font-size:10px;line-height:1.35;color:var(--muted);font-weight:700}.sales-radar-highlights strong{margin-top:5px;color:var(--green);font-size:23px}
+.sales-radar-block{margin-top:16px}.sales-radar-block h4{margin:0 0 9px;color:var(--green);font-size:14px}
+.sales-radar-ranking,.sales-radar-no-sales{list-style:none;margin:0;padding:0;display:grid;gap:7px}
+.sales-radar-ranking li{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid #e6eee7;border-radius:11px;background:#fff;min-width:0}
+.sales-radar-position{display:grid;place-items:center;flex:none;width:29px;height:29px;border-radius:50%;background:#e8f4ea;color:var(--green);font-weight:900;font-size:12px}
+.sales-radar-product{flex:1;min-width:0}.sales-radar-product strong,.sales-radar-product small,.sales-radar-result strong,.sales-radar-result small{display:block}
+.sales-radar-product strong{font-size:12px;overflow-wrap:anywhere}.sales-radar-product small,.sales-radar-result small{margin-top:3px;color:var(--muted);font-size:10px}
+.sales-radar-result{flex:none;text-align:right}.sales-radar-result strong{color:var(--green);font-size:17px}
+.sales-radar-no-sales li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 11px;border:1px solid #e6eee7;border-radius:10px;background:#fff;font-size:12px}
+.sales-radar-no-sales li span{font-weight:750;overflow-wrap:anywhere}.sales-radar-no-sales li small{flex:none;color:var(--muted);font-size:10px}
+.sales-radar-empty{padding:12px;border:1px dashed #d6e4d8;border-radius:10px;color:var(--muted);font-size:12px;line-height:1.5;background:#fff}
+@media(max-width:520px){.sales-radar{padding:12px}.sales-radar-head{flex-direction:column}.sales-radar-since{align-self:flex-start}.sales-radar-highlights{gap:6px}.sales-radar-highlights article{padding:9px}.sales-radar-highlights span{font-size:9px}.sales-radar-highlights strong{font-size:20px}.sales-radar-ranking li{gap:8px;padding:9px}.sales-radar-product strong{font-size:11px}.sales-radar-result strong{font-size:15px}}
