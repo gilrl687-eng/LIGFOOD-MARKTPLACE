@@ -23,8 +23,9 @@ if(tabs)tabs.addEventListener("click",event=>{
 const SUPABASE_URL="https://qhqueokgdvcsasnkasma.supabase.co";
 const SUPABASE_KEY="sb_publishable_uGmrlDRP7Ls6fuhobe0NZQ_os7NWSE2";
 if(!window.supabase||typeof window.supabase.createClient!=="function"){
+ ["loginForm","signupForm"].forEach(id=>{const form=$(id);if(form)form.addEventListener("submit",event=>{event.preventDefault();const message=$("authMessage");if(message){message.textContent="O serviço de acesso não carregou. Verifique sua conexão e tente novamente.";message.style.color="#b42318";}});});
  const message=$("authMessage");
- if(message)message.textContent="O serviço de acesso não carregou. Recarregue a página para tentar novamente.";
+ if(message){message.textContent="Carregando o serviço de acesso… Se não iniciar, atualize a página.";message.style.color="#b42318";}
  return;
 }
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{storageKey:"ligfood-restaurante-pwa-auth",persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
