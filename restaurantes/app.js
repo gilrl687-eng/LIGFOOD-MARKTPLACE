@@ -307,6 +307,7 @@ async function renderOrdersFromServer(){
  ordersLastUpdatedAt=new Date();
  const updatedTime=ordersLastUpdatedAt.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});
  updateOrdersSyncStatus((ordersRealtimeState==="connected"?"Tempo real conectado":"Atualização automática ativa")+" · Última atualização às "+updatedTime);
+ const expandedOrderIds=new Set([...$("ordersList").querySelectorAll("details.order-details[open]")].map(detail=>detail.dataset.orderDetails));
  const orders=data||[];$("ordersList").dataset.loaded="true";$("statOrders").textContent=orders.length;$("statOpen").textContent=orders.filter(o=>!["delivered","cancelled","cancelled_by_restaurant"].includes(o.status)).length;
  const renderOrderCards=items=>items.map(o=>{
   const itensPedido=Array.isArray(o.itens)?o.itens:[];
@@ -363,7 +364,7 @@ async function renderOrdersFromServer(){
    avisoEntrega='<section class="order-delivery-notice" role="status" style="margin:10px 0;padding:11px 12px;'+estilo+';border-radius:12px"><strong style="display:block;font-size:13px">🚴 '+textoEntrega+'</strong><span style="display:block;margin-top:4px;font-size:12px">'+detalheEntrega+'</span></section>';
   }
   const resumoItens=itensPedido.length?itensPedido.map(i=>esc(i.nome||i.name||"Item")+" × "+esc(Number(i.quantidade||i.quantity||1))).join(" · "):"Itens do pedido";
-  const detalhes='<details class="order-details"><summary>Ver itens, endereço e valores completos</summary><div class="order-details-content"><div class="order-products-full">'+items+'</div><p><strong>Endereço:</strong> '+esc(o.endereco_entrega||"Endereço não informado")+'</p>'+pagamento+observacoes+financeiro+'<small class="order-created-at">Recebido em '+new Date(o.criado_em).toLocaleString("pt-BR")+'</small></div></details>';
+  const detalhes='<details class="order-details" data-order-details="'+esc(o.id)+'"><summary>Ver itens, endereço e valores completos</summary><div class="order-details-content"><div class="order-products-full">'+items+'</div><p><strong>Endereço:</strong> '+esc(o.endereco_entrega||"Endereço não informado")+'</p>'+pagamento+observacoes+financeiro+'<small class="order-created-at">Recebido em '+new Date(o.criado_em).toLocaleString("pt-BR")+'</small></div></details>';
   return '<article class="order-item order-item-compact'+(o.status==="pending"?' order-item-new':'')+'">'+(o.status==="pending"?'<div class="new-order-banner"><span>●</span> NOVO PEDIDO — AGUARDANDO SUA ACEITAÇÃO</div>':'')+'<div class="order-top"><span>Pedido #'+esc(String(o.id).padStart(4,"0"))+' · '+esc(o.nome_cliente)+'</span><span class="order-status">'+esc(statusLabel(o.status))+'</span></div><p class="order-items-summary">'+resumoItens+'</p>'+avisoEntrega+detalhes+'<div class="order-actions">'+action+cancel+'</div></article>';
  }).join("");
  const orderGroups=[
@@ -374,6 +375,7 @@ async function renderOrdersFromServer(){
  ];
  const filterIndex={"new":0,"preparing":1,"ready":2,"delivery":3};
  $("ordersList").innerHTML=orderGroups.map((group,index)=>'<section class="orders-group'+(activeOrdersFilter!=="all"&&filterIndex[activeOrdersFilter]!==index?' orders-group-filtered':'')+'"><header class="orders-group-head"><div><h3>'+group.title+'</h3><p>'+group.description+'</p></div><strong class="orders-group-count">'+group.items.length+'</strong></header><div class="orders-group-list">'+(group.items.length?renderOrderCards(group.items):'<p class="orders-group-empty">Nenhum pedido nesta etapa.</p>')+'</div></section>').join("");
+ $("ordersList").querySelectorAll("details.order-details[data-order-details]").forEach(detail=>{if(expandedOrderIds.has(detail.dataset.orderDetails))detail.open=true;});
  const filterButtons=[...document.querySelectorAll("[data-orders-filter]")];
  filterButtons.forEach(button=>{const selected=button.dataset.ordersFilter===activeOrdersFilter;button.classList.toggle("active",selected);button.setAttribute("aria-pressed",selected?"true":"false");});
 
