@@ -265,3 +265,19 @@ button.btn.product-availability-disable{background-color:#fde8e7!important;color
 @media(max-width:380px){#productsList .product-category-content>.product-item .product-card-identity .product-photo,#productsList .product-category-content>.product-item .product-photo-placeholder{flex-basis:72px;width:72px;height:72px;}}
 
 @media(max-width:600px){#productsList .product-card-prices{grid-template-columns:1fr!important}#productsList .product-card-prices>div{width:100%;}}
+
+
+/* Gerenciador de complementos */
+.product-complements-button{width:100%;margin-top:8px;background:#fff8ed!important;color:#87520c!important;border:1px solid #f0d5a8!important}
+.complements-modal{position:fixed;inset:0;z-index:10000;background:rgba(12,25,16,.62);display:flex;align-items:flex-start;justify-content:center;padding:14px;overflow-y:auto}
+.complements-modal.hidden{display:none}.complements-panel{width:min(760px,100%);margin:auto;background:#fff;border-radius:18px;padding:18px;box-shadow:0 18px 60px rgba(0,0,0,.24)}
+.complements-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:16px}.complements-header h2{margin:4px 0;font-size:21px}.complements-header p{margin:4px 0 0}
+.complements-create-group,.complements-add-option{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:14px;border:1px solid var(--line);border-radius:13px;background:#f8fbf9;margin:12px 0}
+.complements-create-group h3{grid-column:1/-1;margin:0}.complements-create-group label,.complements-add-option label{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:700}
+.complements-create-group input,.complements-create-group select,.complements-add-option input{width:100%;min-width:0;padding:10px;border:1px solid #cfd9d1;border-radius:9px;background:#fff;color:var(--ink);font:inherit}
+.complements-create-group .wide,.complements-add-option .wide{grid-column:1/-1}.complements-create-group button,.complements-add-option button{grid-column:1/-1}
+.complement-group-card{border:1px solid var(--line);border-radius:13px;padding:14px;margin:12px 0;background:#fff}.complement-group-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.complement-group-head h3{margin:0 0 5px;font-size:17px}
+.complement-group-meta{font-size:12px;color:var(--muted);line-height:1.5}.complement-group-actions,.complement-option-actions{display:flex;gap:7px;flex-wrap:wrap}.complement-group-actions .btn,.complement-option-actions .btn{width:auto;padding:7px 10px;font-size:12px}
+.complement-option{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #edf1ed}.complement-option strong{display:block;font-size:14px}.complement-option small{display:block;color:var(--muted);font-size:12px;margin-top:3px}
+.complement-inactive{opacity:.58}.complements-note{padding:10px 12px;background:#fff8ed;border-radius:10px;color:#80510e;font-size:12px;line-height:1.5}
+@media(max-width:560px){.complements-modal{padding:8px;align-items:flex-start}.complements-panel{padding:14px;border-radius:14px}.complements-header{flex-direction:column}.complements-header>#complementsClose{width:100%}.complements-create-group,.complements-add-option{grid-template-columns:1fr}.complements-create-group h3,.complements-create-group .wide,.complements-add-option .wide,.complements-create-group button,.complements-add-option button{grid-column:1}.complement-group-head{flex-direction:column}.complement-option{align-items:flex-start;flex-direction:column}}
