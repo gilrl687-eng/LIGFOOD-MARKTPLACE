@@ -71,7 +71,7 @@ if(!window.supabase||typeof window.supabase.createClient!=="function"){
  return;
 }
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{storageKey:"ligfood-restaurante-pwa-auth",persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
-let currentUser=null, restaurantId=null, realtimeChannel=null, installPrompt=null, ordersSyncTimer=null;
+let currentUser=null, restaurantId=null, realtimeChannel=null, installPrompt=null, ordersSyncTimer=null, radarStartAt=null;
 let ordersLoadPromise=null, ordersLoadQueued=false, ordersRealtimeState="connecting", ordersLastUpdatedAt=null;
 function updateOrdersSyncStatus(message){const el=$("ordersSyncStatus");if(el)el.textContent=message;}
  let subcategoriesCache=[];
@@ -92,9 +92,9 @@ async function routeUser(){
  if(linkError){showView("authView");msg("authMessage","Não foi possível verificar seu acesso: "+linkError.message,true);return;}
  if(link){
   restaurantId=link.restaurante_id;
-  const {data:shop,error}=await db.from("restaurantes").select("id,nome,endereco,telefone,ativo,recebendo_pedidos").eq("id",restaurantId).maybeSingle();
+  const {data:shop,error}=await db.from("restaurantes").select("id,nome,endereco,telefone,ativo,recebendo_pedidos,radar_vendas_desde").eq("id",restaurantId).maybeSingle();
   if(error||!shop){showView("authView");msg("authMessage","Não foi possível carregar os dados da loja.",true);return;}
-  $("shopName").textContent=shop.nome;$("shopAddress").textContent=shop.endereco||"";  $("toggleReceiving").dataset.receiving=String(shop.recebendo_pedidos!==false);renderReceivingStatus(shop.recebendo_pedidos!==false);
+  radarStartAt=shop.radar_vendas_desde||new Date().toISOString();$("shopName").textContent=shop.nome;$("shopAddress").textContent=shop.endereco||"";  $("toggleReceiving").dataset.receiving=String(shop.recebendo_pedidos!==false);renderReceivingStatus(shop.recebendo_pedidos!==false);
   showView("dashboardView");await Promise.all([loadOrders(),loadHistory(),loadPerformance(),loadCategories(),loadProducts(),loadReviews()]);subscribeOrders();return;
  }
  const {data:request,error}=await db.from("ligfood_restaurante_solicitacoes_pwa").select("*").eq("user_id",currentUser.id).order("criado_em",{ascending:false}).limit(1).maybeSingle();
@@ -154,51 +154,49 @@ function historyRepasse(order){
  return sum;
 }
 async function loadPerformance(){
- const root=$("performanceStats"),period=$("performancePeriod").value;
- const customBox=$("performanceCustomDates"),dateMessage=$("performanceDateMessage");
- customBox.classList.toggle("hidden",period!=="custom");
- dateMessage.textContent="";
+ const root=$("performanceStats"),radar=$("salesRadarContent"),period=$("performancePeriod").value;
+ const customBox=$("performanceCustomDates"),dateMessage=$("performanceDateMessage"),since=$("salesRadarSince");
+ customBox.classList.toggle("hidden",period!=="custom");dateMessage.textContent="";
  root.innerHTML='<p class="muted">Calculando desempenho…</p>';
- let start=new Date(),end=null;
- start.setHours(0,0,0,0);
+ if(radar)radar.innerHTML='<p class="muted">Analisando as vendas dos produtos atuais…</p>';
+ let cutoff=new Date(radarStartAt||Date.now());if(!Number.isFinite(cutoff.getTime()))cutoff=new Date();
+ if(since)since.textContent="Dados a partir de "+cutoff.toLocaleDateString("pt-BR");
+ let start=new Date(),end=null;start.setHours(0,0,0,0);
  if(period==="yesterday"){start.setDate(start.getDate()-1);end=new Date(start);end.setDate(end.getDate()+1);}
- if(period==="7")start.setDate(start.getDate()-6);
- if(period==="30")start.setDate(start.getDate()-29);
+ if(period==="7")start.setDate(start.getDate()-6);if(period==="30")start.setDate(start.getDate()-29);
  if(period==="custom"){
-  const startValue=$("performanceStartDate").value,endValue=$("performanceEndDate").value;
-  if(!startValue||!endValue){root.innerHTML='<p class="muted">Selecione a data inicial e a data final para consultar.</p>';return;}
-  const partsStart=startValue.split("-").map(Number),partsEnd=endValue.split("-").map(Number);
-  start=new Date(partsStart[0],partsStart[1]-1,partsStart[2]);
-  end=new Date(partsEnd[0],partsEnd[1]-1,partsEnd[2]);end.setDate(end.getDate()+1);
-  if(start>end||startValue>endValue){dateMessage.textContent="A data inicial não pode ser posterior à data final.";root.innerHTML='<p class="muted">Corrija o intervalo de datas.</p>';return;}
+  const a=$("performanceStartDate").value,b=$("performanceEndDate").value;
+  if(!a||!b){root.innerHTML='<p class="muted">Selecione a data inicial e a data final para consultar.</p>';if(radar)radar.innerHTML='<p class="muted">Escolha o período para ver o Radar.</p>';return;}
+  const pa=a.split("-").map(Number),pb=b.split("-").map(Number);start=new Date(pa[0],pa[1]-1,pa[2]);end=new Date(pb[0],pb[1]-1,pb[2]);end.setDate(end.getDate()+1);
+  if(a>b){dateMessage.textContent="A data inicial não pode ser posterior à data final.";root.innerHTML='<p class="muted">Corrija o intervalo de datas.</p>';if(radar)radar.innerHTML='<p class="muted">Corrija o período para consultar o Radar.</p>';return;}
  }
- let query=db.from("pedidos").select("id,total,status,criado_em,itens").eq("restaurante_id",restaurantId).order("criado_em",{ascending:true});
- if(period!=="all"){
-  query=query.gte("criado_em",start.toISOString());
-  if(end)query=query.lt("criado_em",end.toISOString());
- }
+ const effectiveStart=new Date(Math.max(start.getTime(),cutoff.getTime()));
+ let query=db.from("pedidos").select("id,total,status,criado_em,itens").eq("restaurante_id",restaurantId).gte("criado_em",effectiveStart.toISOString()).order("criado_em",{ascending:true});
+ if(end)query=query.lt("criado_em",end.toISOString());
  let orders=[],offset=0;
- while(true){
-  const {data,error}=await query.range(offset,offset+999);
-  if(error){root.innerHTML='<p class="muted">Não foi possível calcular o desempenho. Tente atualizar.</p>';return;}
-  const batch=data||[];orders=orders.concat(batch);
-  if(batch.length<1000)break;
-  offset+=1000;
- }
- const completed=orders.filter(o=>o.status==="delivered");
- const cancelled=orders.filter(o=>["cancelled","cancelled_by_restaurant"].includes(o.status));
- const revenue=completed.reduce((sum,o)=>sum+Number(o.total||0),0);
- const repasses=completed.map(historyRepasse);
- const repasseKnown=repasses.every(value=>value!==null);
- const repasseTotal=repasseKnown?repasses.reduce((sum,value)=>sum+value,0):null;
- const cards=[
-  ["Pedidos recebidos",orders.length,"Todos os pedidos do período"],
-  ["Pedidos concluídos",completed.length,"Entregues ao cliente"],
-  ["Pedidos cancelados",cancelled.length,"Cancelamentos no período"],
-  ["Faturamento",money(revenue),"Somente pedidos entregues"],
-  ["Repasse ao restaurante",repasseTotal===null?"Parcial/indisponível":money(repasseTotal),"Com base nos valores físicos registrados"]
- ];
+ while(true){const {data,error}=await query.range(offset,offset+999);if(error){root.innerHTML='<p class="muted">Não foi possível calcular o desempenho. Tente atualizar.</p>';if(radar)radar.innerHTML='<p class="muted">Não foi possível analisar as vendas agora. Tente atualizar.</p>';return;}const batch=data||[];orders.push(...batch);if(batch.length<1000)break;offset+=1000;}
+ const completed=orders.filter(o=>o.status==="delivered"),cancelled=orders.filter(o=>["cancelled","cancelled_by_restaurant"].includes(o.status));
+ const revenue=completed.reduce((sum,o)=>sum+Number(o.total||0),0),repasses=completed.map(historyRepasse),repasseKnown=repasses.every(value=>value!==null),repasseTotal=repasseKnown?repasses.reduce((sum,value)=>sum+value,0):null;
+ const cards=[["Pedidos recebidos",orders.length,"Desde a ativação do Radar"],["Pedidos concluídos",completed.length,"Entregues ao cliente"],["Pedidos cancelados",cancelled.length,"Cancelamentos no período"],["Faturamento",money(revenue),"Somente pedidos entregues"],["Repasse ao restaurante",repasseTotal===null?"Parcial/indisponível":money(repasseTotal),"Com base nos valores físicos registrados"]];
  root.innerHTML=cards.map((card,index)=>'<article class="performance-card'+(index===3?' performance-revenue':'')+'"><span>'+card[0]+'</span><strong>'+card[1]+'</strong><small>'+card[2]+'</small></article>').join("");
+ if(!radar)return;
+ let products=[],productOffset=0;
+ while(true){const {data,error}=await db.from("produtos").select("id,nome,categoria,ativo").eq("restaurante_id",restaurantId).order("nome").range(productOffset,productOffset+499);if(error){radar.innerHTML='<p class="muted">Não foi possível carregar o cardápio atual para montar o Radar.</p>';return;}const batch=data||[];products.push(...batch);if(batch.length<500)break;productOffset+=500;}
+ const currentById=new Map(products.map(product=>[String(product.id),product])),salesByProduct=new Map();
+ completed.forEach(order=>(Array.isArray(order.itens)?order.itens:[]).forEach(item=>{
+  const productId=item.produto_id??item.product_id;if(productId===undefined||productId===null)return;
+  const key=String(productId);if(!currentById.has(key))return;
+  const quantity=Math.max(0,Number(item.quantidade??item.quantity??1)||0);if(!quantity)return;
+  let stats=salesByProduct.get(key);if(!stats){stats={quantity:0,orders:new Set()};salesByProduct.set(key,stats);}
+  stats.quantity+=quantity;stats.orders.add(String(order.id));
+ }));
+ const ranking=[...salesByProduct.entries()].map(([id,stats])=>({product:currentById.get(id),quantity:stats.quantity,orders:stats.orders.size})).sort((a,b)=>b.quantity-a.quantity||b.orders-a.orders||a.product.nome.localeCompare(b.product.nome,"pt-BR"));
+ const withoutSales=products.filter(product=>!salesByProduct.has(String(product.id))).sort((a,b)=>a.nome.localeCompare(b.nome,"pt-BR"));
+ const totalUnits=ranking.reduce((sum,item)=>sum+item.quantity,0);
+ const highlights='<div class="sales-radar-highlights"><article><span>Unidades vendidas</span><strong>'+totalUnits+'</strong></article><article><span>Produtos com vendas</span><strong>'+ranking.length+'</strong></article><article><span>Sem vendas no período</span><strong>'+withoutSales.length+'</strong></article></div>';
+ const rankingHtml=ranking.length?'<div class="sales-radar-block"><h4>Mais vendidos</h4><ol class="sales-radar-ranking">'+ranking.slice(0,10).map((item,index)=>'<li><span class="sales-radar-position">'+(index+1)+'</span><div class="sales-radar-product"><strong>'+esc(item.product.nome)+'</strong><small>'+esc(item.product.categoria||"Sem categoria")+' · '+(item.product.ativo?"Disponível":"Indisponível")+'</small></div><div class="sales-radar-result"><strong>'+item.quantity+'</strong><small>'+(item.quantity===1?"unidade":"unidades")+' · '+item.orders+' '+(item.orders===1?"pedido":"pedidos")+'</small></div></li>').join("")+'</ol></div>':'<p class="sales-radar-empty">Ainda não há vendas entregues de produtos do cardápio atual neste período.</p>';
+ const noSalesHtml=withoutSales.length?'<div class="sales-radar-block"><h4>Produtos sem vendas</h4><ul class="sales-radar-no-sales">'+withoutSales.map(product=>'<li><span>'+esc(product.nome)+'</span><small>'+(product.ativo?"Disponível":"Indisponível")+'</small></li>').join("")+'</ul></div>':'<p class="sales-radar-empty">Todos os produtos atuais tiveram pelo menos uma venda entregue neste período.</p>';
+ radar.innerHTML=highlights+rankingHtml+noSalesHtml;
 }
 let reviewsCache=[];
 async function loadReviews(){
