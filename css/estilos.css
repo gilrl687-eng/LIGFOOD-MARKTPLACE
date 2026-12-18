@@ -7810,3 +7810,17 @@ body:not(.master-aberto) .grade-produtos > .titulo-categoria-cardapio {
   line-height: 1.25;
   text-align: left;
 }
+
+/* CORREÇÃO DEFINITIVA — A FAIXA DA CATEGORIA NÃO HERDA A ALTURA DOS CARDS */
+body:not(.master-aberto) .cardapio .grade-produtos {
+  grid-auto-rows: auto !important;
+}
+body:not(.master-aberto) .cardapio .grade-produtos > .titulo-categoria-cardapio {
+  align-self: start !important;
+  justify-self: stretch !important;
+  min-height: 0 !important;
+  height: auto !important;
+  padding: 7px 12px !important;
+  margin: 10px 0 2px !important;
+  line-height: 1.25 !important;
+}
