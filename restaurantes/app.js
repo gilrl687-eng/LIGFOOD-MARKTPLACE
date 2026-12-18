@@ -1,6 +1,48 @@
 (() => {
 "use strict";
 const $=id=>document.getElementById(id);
+
+/* Preferências de acessibilidade: armazenadas somente neste aparelho */
+const accessibilityDefaults={font:"normal",theme:"auto",contrast:false};
+let accessibilitySettings={...accessibilityDefaults};
+try{const saved=JSON.parse(localStorage.getItem("ligfood_partner_accessibility")||"null");if(saved&&typeof saved==="object")accessibilitySettings={...accessibilityDefaults,...saved};}catch(_){}
+function applyAccessibilitySettings(){
+ const root=document.documentElement;
+ root.dataset.a11yFont=["normal","large","xlarge"].includes(accessibilitySettings.font)?accessibilitySettings.font:"normal";
+ root.dataset.a11yTheme=["auto","light","dark"].includes(accessibilitySettings.theme)?accessibilitySettings.theme:"auto";
+ root.dataset.a11yContrast=accessibilitySettings.contrast?"high":"normal";
+ const font=$("accessibilityFont"),theme=$("accessibilityTheme"),contrast=$("accessibilityContrast");
+ if(font)font.value=root.dataset.a11yFont;
+ if(theme)theme.value=root.dataset.a11yTheme;
+ if(contrast)contrast.checked=!!accessibilitySettings.contrast;
+}
+function saveAccessibilitySettings(){
+ try{localStorage.setItem("ligfood_partner_accessibility",JSON.stringify(accessibilitySettings));}catch(_){}
+ applyAccessibilitySettings();
+}
+applyAccessibilitySettings();
+const accessibilityPanel=$("accessibilityPanel"),accessibilityButton=$("accessibilityBtn");
+function closeAccessibilityPanel(){accessibilityPanel?.classList.add("hidden");accessibilityButton?.setAttribute("aria-expanded","false");}
+accessibilityButton?.addEventListener("click",()=>{const opening=accessibilityPanel.classList.contains("hidden");accessibilityPanel.classList.toggle("hidden",!opening);accessibilityButton.setAttribute("aria-expanded",String(opening));if(opening)$("accessibilityFont")?.focus();});
+$("accessibilityClose")?.addEventListener("click",closeAccessibilityPanel);
+$("accessibilityFont")?.addEventListener("change",e=>{accessibilitySettings.font=e.target.value;saveAccessibilitySettings();});
+$("accessibilityTheme")?.addEventListener("change",e=>{accessibilitySettings.theme=e.target.value;saveAccessibilitySettings();});
+$("accessibilityContrast")?.addEventListener("change",e=>{accessibilitySettings.contrast=e.target.checked;saveAccessibilitySettings();});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&accessibilityPanel&&!accessibilityPanel.classList.contains("hidden")){closeAccessibilityPanel();accessibilityButton?.focus();}});
+$("accessibilityRead")?.addEventListener("click",()=>{
+ if(!("speechSynthesis" in window)||!("SpeechSynthesisUtterance" in window)){ $("accessibilityMessage").textContent="A leitura em voz alta não está disponível neste navegador.";return; }
+ window.speechSynthesis.cancel();
+ const visibleView=[...document.querySelectorAll("#authView,#applicationView,#pendingView,#dashboardView")].find(view=>!view.classList.contains("hidden"));
+ const textToRead=(visibleView?.innerText||"").replace(/\s+/g," ").trim().slice(0,12000);
+ if(!textToRead){$("accessibilityMessage").textContent="Não há conteúdo disponível para leitura nesta tela.";return;}
+ const utterance=new SpeechSynthesisUtterance(textToRead);utterance.lang="pt-BR";
+ utterance.onstart=()=>{$("accessibilityMessage").textContent="Leitura em andamento.";};
+ utterance.onend=()=>{$("accessibilityMessage").textContent="Leitura concluída.";};
+ utterance.onerror=()=>{$("accessibilityMessage").textContent="Não foi possível concluir a leitura. Tente novamente.";};
+ window.speechSynthesis.speak(utterance);
+});
+$("accessibilityStop")?.addEventListener("click",()=>{if("speechSynthesis" in window)window.speechSynthesis.cancel();$("accessibilityMessage").textContent="Leitura interrompida.";});
+
 window.ligfoodAlternarSenha=function(toggle){const field=toggle&&toggle.closest(".password-field");const input=field&&field.querySelector("input");if(!input)return;const show=input.type==="password";input.type=show?"text":"password";toggle.setAttribute("aria-label",show?"Ocultar senha":"Mostrar senha");toggle.title=show?"Ocultar senha":"Mostrar senha";toggle.innerHTML=show?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 10.6a2 2 0 002.8 2.8"/><path d="M9.9 5.2A10.8 10.8 0 0112 5c6.4 0 10 7 10 7a16 16 0 01-3.1 3.8M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7c1.2 0 2.3-.2 3.3-.6"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';};
 window.ligfoodTrocarAba=function(tab){
  if(tab!=="login"&&tab!=="signup")return;
