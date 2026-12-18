@@ -295,6 +295,7 @@ $("historySearch").addEventListener("input",()=>{clearTimeout(historySearchTimer
 $("historyPrev").addEventListener("click",()=>{if(historyPage>0){historyPage--;loadHistory();}});
 $("historyNext").addEventListener("click",()=>{if((historyPage+1)*HISTORY_PAGE_SIZE<historyTotal){historyPage++;loadHistory();}});
 
+let activeOrdersFilter="all";
 async function renderOrdersFromServer(){
  const {data,error}=await db.from("pedidos").select("id,nome_cliente,endereco_entrega,itens,subtotal,taxa_entrega,desconto,total,forma_pagamento,observacoes,status,entregador_id,status_aceite_entregador,etapa_entrega,resposta_entregador_em,criado_em").eq("restaurante_id",restaurantId).order("criado_em",{ascending:false}).limit(30);
  if(error){
@@ -361,7 +362,9 @@ async function renderOrdersFromServer(){
    const estilo=corEntrega==="amber"?'border:1px solid #f2d49a;background:#fff8e8;color:#80520b':'border:1px solid #b9e3c8;background:#effaf2;color:#176b36';
    avisoEntrega='<section class="order-delivery-notice" role="status" style="margin:10px 0;padding:11px 12px;'+estilo+';border-radius:12px"><strong style="display:block;font-size:13px">🚴 '+textoEntrega+'</strong><span style="display:block;margin-top:4px;font-size:12px">'+detalheEntrega+'</span></section>';
   }
-  return '<article class="order-item'+(o.status==="pending"?' order-item-new':'')+'">'+(o.status==="pending"?'<div class="new-order-banner"><span>●</span> NOVO PEDIDO — AGUARDANDO SUA ACEITAÇÃO</div>':'')+'<div class="order-top"><span>Pedido #'+esc(String(o.id).padStart(4,"0"))+' · '+esc(o.nome_cliente)+'</span><span class="order-status">'+esc(statusLabel(o.status))+'</span></div>'+avisoEntrega+'<p>'+items+'</p><p>'+esc(o.endereco_entrega||"Endereço não informado")+'</p>'+pagamento+observacoes+financeiro+'<div class="order-top"><small>'+new Date(o.criado_em).toLocaleString("pt-BR")+'</small></div><div class="order-actions">'+action+cancel+'</div></article>';
+  const resumoItens=itensPedido.length?itensPedido.map(i=>esc(i.nome||i.name||"Item")+" × "+esc(Number(i.quantidade||i.quantity||1))).join(" · "):"Itens do pedido";
+  const detalhes='<details class="order-details"><summary>Ver itens, endereço e valores completos</summary><div class="order-details-content"><div class="order-products-full">'+items+'</div><p><strong>Endereço:</strong> '+esc(o.endereco_entrega||"Endereço não informado")+'</p>'+pagamento+observacoes+financeiro+'<small class="order-created-at">Recebido em '+new Date(o.criado_em).toLocaleString("pt-BR")+'</small></div></details>';
+  return '<article class="order-item order-item-compact'+(o.status==="pending"?' order-item-new':'')+'">'+(o.status==="pending"?'<div class="new-order-banner"><span>●</span> NOVO PEDIDO — AGUARDANDO SUA ACEITAÇÃO</div>':'')+'<div class="order-top"><span>Pedido #'+esc(String(o.id).padStart(4,"0"))+' · '+esc(o.nome_cliente)+'</span><span class="order-status">'+esc(statusLabel(o.status))+'</span></div><p class="order-items-summary">'+resumoItens+'</p>'+avisoEntrega+detalhes+'<div class="order-actions">'+action+cancel+'</div></article>';
  }).join("");
  const orderGroups=[
   {title:"Novos",description:"Pedidos aguardando aceitação da loja.",items:orders.filter(o=>o.status==="pending")},
@@ -369,7 +372,11 @@ async function renderOrdersFromServer(){
   {title:"Prontos",description:"Pedidos finalizados pela cozinha, aguardando retirada.",items:orders.filter(o=>o.status==="ready")},
   {title:"Em entrega e histórico",description:"Pedidos em rota, entregues ou cancelados.",items:orders.filter(o=>!["pending","received","preparing","ready"].includes(o.status))}
  ];
- $("ordersList").innerHTML=orderGroups.map(group=>'<section class="orders-group"><header class="orders-group-head"><div><h3>'+group.title+'</h3><p>'+group.description+'</p></div><strong class="orders-group-count">'+group.items.length+'</strong></header><div class="orders-group-list">'+(group.items.length?renderOrderCards(group.items):'<p class="orders-group-empty">Nenhum pedido nesta etapa.</p>')+'</div></section>').join("");
+ const filterIndex={"new":0,"preparing":1,"ready":2,"delivery":3};
+ $("ordersList").innerHTML=orderGroups.map((group,index)=>'<section class="orders-group'+(activeOrdersFilter!=="all"&&filterIndex[activeOrdersFilter]!==index?' orders-group-filtered':'')+'"><header class="orders-group-head"><div><h3>'+group.title+'</h3><p>'+group.description+'</p></div><strong class="orders-group-count">'+group.items.length+'</strong></header><div class="orders-group-list">'+(group.items.length?renderOrderCards(group.items):'<p class="orders-group-empty">Nenhum pedido nesta etapa.</p>')+'</div></section>').join("");
+ const filterButtons=[...document.querySelectorAll("[data-orders-filter]")];
+ filterButtons.forEach(button=>{const selected=button.dataset.ordersFilter===activeOrdersFilter;button.classList.toggle("active",selected);button.setAttribute("aria-pressed",selected?"true":"false");});
+
 }
 
 async function loadOrders(){
@@ -817,6 +824,7 @@ async function updateOrder(id,status){
  if(!data){alert("O pedido não foi alterado. Ele pode já ter sido finalizado.");return;}
  await Promise.all([loadOrders(),loadPerformance()]);
 }
+document.querySelector(".orders-filter-bar")?.addEventListener("click",e=>{const button=e.target.closest("[data-orders-filter]");if(!button)return;activeOrdersFilter=button.dataset.ordersFilter;document.querySelectorAll("[data-orders-filter]").forEach(item=>{const selected=item===button;item.classList.toggle("active",selected);item.setAttribute("aria-pressed",selected?"true":"false");});document.querySelectorAll(".orders-group").forEach((group,index)=>{const map={"new":0,"preparing":1,"ready":2,"delivery":3};group.classList.toggle("orders-group-filtered",activeOrdersFilter!=="all"&&map[activeOrdersFilter]!==index);});});
 $("ordersList").addEventListener("click",e=>{
  const action=e.target.closest("[data-order]");if(!action)return;
  if(action.classList.contains("order-action"))updateOrder(action.dataset.order,action.dataset.status);
