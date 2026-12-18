@@ -583,7 +583,7 @@ async function renderComplements(){
   const items=options.filter(o=>String(o.grupo_id)===String(g.id));
   return '<article class="complement-group-card '+(!g.ativo?'complement-inactive':'')+'" data-complement-group="'+g.id+'"><div class="complement-group-head"><div><h3>'+esc(g.titulo)+' '+(!g.ativo?'<small>(inativo)</small>':'')+'</h3><div class="complement-group-meta">'+(typeName[g.tipo]||g.tipo)+' · Mínimo: '+g.minimo_escolhas+' · Máximo: '+(g.maximo_escolhas==null?'Sem limite':g.maximo_escolhas)+(g.disponibilidade_texto?' · '+esc(g.disponibilidade_texto):'')+'</div></div><div class="complement-group-actions"><button type="button" class="btn btn-light" data-edit-complement-group="'+g.id+'">Editar</button><button type="button" class="btn btn-light" data-toggle-complement-group="'+g.id+'" data-active="'+g.ativo+'">'+(g.ativo?'Desativar':'Ativar')+'</button></div></div><div class="complement-options">'+(items.length?items.map(o=>'<div class="complement-option '+(!o.ativo?'complement-inactive':'')+'" data-complement-option="'+o.id+'"><div><strong>'+esc(o.nome)+(o.ativo?'':' (inativa)')+'</strong><small>Preço no aplicativo: '+money(o.preco_app)+' · Preço físico / repasse: '+money(o.preco_fisico)+' · Reserva: '+money(Number(o.preco_app||0)-Number(o.preco_fisico||0))+'</small></div><div class="complement-option-actions"><button type="button" class="btn btn-light" data-edit-complement-option="'+o.id+'">Editar</button><button type="button" class="btn btn-light" data-toggle-complement-option="'+o.id+'" data-active="'+o.ativo+'">'+(o.ativo?'Desativar':'Ativar')+'</button></div></div>').join(''):'<p class="muted">Nenhuma opção cadastrada neste grupo.</p>')+'</div><form class="complements-add-option" data-add-complement-option="'+g.id+'"><label class="wide">Nome da opção<input name="nome" required maxlength="120" placeholder="Ex.: Bacon extra"></label><label>Preço físico (R$)<input name="preco_fisico" type="number" min="0" step="0.01" value="0.00" required inputmode="decimal"></label><div class="wide"><small class="muted">O aplicativo acrescenta automaticamente 30% ao preço físico. '+(g.tipo==='gratis'?'Neste grupo, as opções precisam ser gratuitas (R$ 0,00).':'')+'</small></div><button class="btn btn-primary" type="submit">Adicionar opção</button><p class="message wide" role="status"></p></form></article>';
  }).join("");
- $("complementsContent").innerHTML='<form id="complementsGroupForm" class="complements-create-group"><h3>Criar novo grupo de escolhas</h3><label class="wide">Nome do grupo<input name="titulo" required maxlength="100" placeholder="Ex.: Escolha o tamanho"></label><label>Tipo do grupo<select name="tipo"><option value="obrigatorio">Obrigatório</option><option value="gratis">Grátis</option><option value="pago">Pago</option></select></label><label>Mínimo de escolhas<input name="minimo_escolhas" type="number" min="1" step="1" value="1" required></label><label>Máximo de escolhas<input name="maximo_escolhas" type="number" min="1" step="1" placeholder="Sem limite"></label><label class="wide">Orientação ao cliente (opcional)<input name="disponibilidade_texto" maxlength="160" placeholder="Ex.: Escolha apenas um tamanho"></label><button class="btn btn-primary" type="submit">Criar grupo</button><p id="complementsGroupMessage" class="message wide" role="status"></p></form><div class="complements-note">O banco calcula automaticamente: preço físico + 30% no aplicativo. O restaurante recebe o preço físico; a diferença é a reserva LIGFOOD.</div><h3>Grupos cadastrados</h3>'+(groupCards||'<p class="muted">Ainda não há grupos de complementos para este produto.</p>');
+ $("complementsContent").innerHTML='<p id="complementsFeedback" class="message wide" role="status" aria-live="polite"></p><form id="complementsGroupForm" class="complements-create-group"><h3>Criar novo grupo de escolhas</h3><label class="wide">Nome do grupo<input name="titulo" required maxlength="100" placeholder="Ex.: Escolha o tamanho"></label><label>Tipo do grupo<select name="tipo"><option value="obrigatorio">Obrigatório</option><option value="gratis">Grátis</option><option value="pago">Pago</option></select></label><label>Mínimo de escolhas<input name="minimo_escolhas" type="number" min="1" step="1" value="1" required></label><label>Máximo de escolhas<input name="maximo_escolhas" type="number" min="0" step="1" placeholder="Sem limite"></label><label class="wide">Orientação ao cliente (opcional)<input name="disponibilidade_texto" maxlength="160" placeholder="Ex.: Escolha apenas um tamanho"></label><button class="btn btn-primary" type="submit">Criar grupo</button><p id="complementsGroupMessage" class="message wide" role="status"></p></form><div class="complements-note">O banco calcula automaticamente: preço físico + 30% no aplicativo. O restaurante recebe o preço físico; a diferença é a reserva LIGFOOD.</div><h3>Grupos cadastrados</h3>'+(groupCards||'<p class="muted">Ainda não há grupos de complementos para este produto.</p>');
 }
 
 /* Mantém o mínimo coerente com o tipo escolhido */
@@ -594,26 +594,63 @@ $("complementsContent")?.addEventListener("change",e=>{
  if(e.target.value==="obrigatorio"){minimum.min="1";if(Number(minimum.value)<1)minimum.value="1";}
  else {minimum.min="0";if(Number(minimum.value)<0)minimum.value="0";}
 });
-$("complementsContent")?.addEventListener("submit",async e=>{
+/* Salvamento delegado no documento em fase de captura para não perder o envio do modal */
+document.addEventListener("submit",async e=>{
  const groupForm=e.target.closest("#complementsGroupForm");
  if(groupForm){
-  e.preventDefault();const d=new FormData(groupForm),title=String(d.get("titulo")||"").trim(),type=String(d.get("tipo")||"obrigatorio"),min=Number(d.get("minimo_escolhas")),maxText=String(d.get("maximo_escolhas")||"").trim(),max=maxText===""?null:Number(maxText),message=$("complementsGroupMessage");
-  if(!title||!["obrigatorio","gratis","pago"].includes(type)||!Number.isInteger(min)||min<0||(max!==null&&(!Number.isInteger(max)||max<1||max<min))||(type==="obrigatorio"&&min<1)){message.textContent="Confira o nome e os limites. Grupo obrigatório precisa ter mínimo de 1 escolha.";return;}
-  const button=groupForm.querySelector('button[type="submit"]');button.disabled=true;
-  const {error}=await db.from("ligfood_grupos_opcoes_produto").insert({produto_id:complementsProduct.id,titulo,tipo,minimo_escolhas:min,maximo_escolhas:max,disponibilidade_texto:String(d.get("disponibilidade_texto")||"").trim()||null,ativo:true,ordem:0});
-  button.disabled=false;if(error){message.textContent="Não foi possível criar: "+(error.message||"erro ao gravar o grupo.");return;}await renderComplements();return;
+  e.preventDefault();e.stopPropagation();
+  const message=$("complementsFeedback")||$("complementsGroupMessage");
+  const button=groupForm.querySelector('button[type="submit"]');
+  const d=new FormData(groupForm);
+  const title=String(d.get("titulo")||"").trim();
+  const type=String(d.get("tipo")||"obrigatorio");
+  const min=Number(d.get("minimo_escolhas"));
+  const maxText=String(d.get("maximo_escolhas")||"").trim();
+  const max=maxText===""?null:Number(maxText);
+  const productId=Number(complementsProduct?.id);
+  const show=(text,error=false)=>{if(message){message.textContent=text;message.style.color=error?"#b42318":"#116b3b";}};
+  if(!complementsProduct||!Number.isInteger(productId)||productId<=0){show("Não foi possível identificar o produto. Feche e abra os complementos novamente.",true);return;}
+  if(!title||!["obrigatorio","gratis","pago"].includes(type)||!Number.isInteger(min)||min<0||(max!==null&&(!Number.isInteger(max)||max<0||max<min))||(type==="obrigatorio"&&min<1)){show("Confira o nome e os limites. Grupo obrigatório precisa ter mínimo de 1 escolha; o máximo deve ser igual ou maior que o mínimo.",true);return;}
+  button.disabled=true;button.textContent="Salvando grupo…";show("Salvando grupo de escolhas…");
+  try{
+   const {data,error}=await db.from("ligfood_grupos_opcoes_produto").insert({produto_id:productId,titulo,tipo,minimo_escolhas:min,maximo_escolhas:max,disponibilidade_texto:String(d.get("disponibilidade_texto")||"").trim()||null,ativo:true,ordem:0}).select("id").single();
+   if(error)throw error;
+   await renderComplements();
+   const feedback=$("complementsFeedback");
+   if(feedback){feedback.textContent="Grupo criado com sucesso! Agora cadastre as opções e seus preços físicos.";feedback.style.color="#116b3b";}
+  }catch(error){
+   console.error("Erro ao criar grupo de complementos:",error);
+   show("Não foi possível criar o grupo: "+(error?.message||"erro inesperado. Confira sua conexão e tente novamente."),true);
+  }finally{
+   if(button.isConnected){button.disabled=false;button.textContent="Criar grupo";}
+  }
+  return;
  }
  const optionForm=e.target.closest("[data-add-complement-option]");
  if(optionForm){
-  e.preventDefault();const d=new FormData(optionForm),name=String(d.get("nome")||"").trim(),physical=Number(String(d.get("preco_fisico")||"").replace(",","."));
-  const groupId=Number(optionForm.dataset.addComplementOption),{data:group,error:groupError}=await db.from("ligfood_grupos_opcoes_produto").select("tipo").eq("id",groupId).eq("produto_id",complementsProduct.id).maybeSingle(),status=optionForm.querySelector(".message");
-  if(groupError||!group){status.textContent="Não foi possível confirmar o grupo.";return;}
-  if(!name||!Number.isFinite(physical)||physical<0||(group.tipo==="gratis"&&physical!==0)){status.textContent=group.tipo==="gratis"?"As opções de um grupo grátis devem ter preço físico R$ 0,00.":"Informe nome e preço físico válido.";return;}
-  const button=optionForm.querySelector('button[type="submit"]');button.disabled=true;
-  const {error}=await db.from("ligfood_opcoes_produto").insert({grupo_id:groupId,nome:name,preco_fisico:physical,ativo:true,ordem:0});
-  button.disabled=false;if(error){status.textContent="Não foi possível adicionar: "+(error.message||"erro ao gravar a opção.");return;}await renderComplements();
+  e.preventDefault();e.stopPropagation();
+  const d=new FormData(optionForm),name=String(d.get("nome")||"").trim(),physical=Number(String(d.get("preco_fisico")||"").replace(",","."));
+  const groupId=Number(optionForm.dataset.addComplementOption),status=optionForm.querySelector(".message"),button=optionForm.querySelector('button[type="submit"]');
+  const show=(text,error=false)=>{status.textContent=text;status.style.color=error?"#b42318":"#116b3b";};
+  if(!name||!Number.isFinite(physical)||physical<0){show("Informe um nome e um preço físico válido.",true);return;}
+  button.disabled=true;button.textContent="Salvando opção…";show("Salvando opção…");
+  try{
+   const {data:group,error:groupError}=await db.from("ligfood_grupos_opcoes_produto").select("tipo").eq("id",groupId).eq("produto_id",complementsProduct?.id).maybeSingle();
+   if(groupError||!group)throw groupError||new Error("Grupo não encontrado para este produto.");
+   if(group.tipo==="gratis"&&physical!==0)throw new Error("As opções de um grupo grátis devem ter preço físico R$ 0,00.");
+   const {error}=await db.from("ligfood_opcoes_produto").insert({grupo_id:groupId,nome,preco_fisico:physical,ativo:true,ordem:0});
+   if(error)throw error;
+   await renderComplements();
+   const feedback=$("complementsFeedback");
+   if(feedback){feedback.textContent="Opção adicionada. O preço do aplicativo foi calculado automaticamente.";feedback.style.color="#116b3b";}
+  }catch(error){
+   console.error("Erro ao adicionar opção de complemento:",error);
+   show("Não foi possível adicionar: "+(error?.message||"erro inesperado."),true);
+  }finally{
+   if(button.isConnected){button.disabled=false;button.textContent="Adicionar opção";}
+  }
  }
-});
+},true);
 $("complementsContent")?.addEventListener("click",async e=>{
  const editGroup=e.target.closest("[data-edit-complement-group]");
  if(editGroup){
