@@ -17,12 +17,10 @@
 
   <title>LIGFOOD Marketplace | Delivery de Restaurantes Perto de Você</title>
 
-  <!-- Evita mostrar a vitrine antes de restaurar o cardápio salvo. -->
+  <!-- Limpar a memória antiga do último cardápio; a página inicial não deve reabri-lo. -->
   <script>
     try {
-      if (localStorage.getItem("ligfood-cardapio-restaurante-v1")) {
-        document.documentElement.classList.add("ligfood-restaurando-cardapio");
-      }
+      localStorage.removeItem("ligfood-cardapio-restaurante-v1");
     } catch (erro) {}
   </script>
 
@@ -1185,7 +1183,7 @@
        ============================================ -->
 
   <script src="js/clientes.js?v=18"></script>
-  <script src="js/aplicativo.js?v=108"></script>
+  <script src="js/aplicativo.js?v=109"></script>
 
 </body>
 </html>
