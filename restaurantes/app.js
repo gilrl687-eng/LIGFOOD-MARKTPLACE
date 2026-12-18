@@ -73,6 +73,7 @@ if(!window.supabase||typeof window.supabase.createClient!=="function"){
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{storageKey:"ligfood-restaurante-pwa-auth",persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 let currentUser=null, restaurantId=null, realtimeChannel=null, installPrompt=null, ordersSyncTimer=null, radarStartAt=null,currentSchedule=null;
 let ordersLoadPromise=null, ordersLoadQueued=false, ordersRealtimeState="connecting", ordersLastUpdatedAt=null;
+let knownOrderIds=null;
 function updateOrdersSyncStatus(message){const el=$("ordersSyncStatus");if(el)el.textContent=message;}
  let subcategoriesCache=[];
 const views=["authView","applicationView","pendingView","dashboardView"];
@@ -395,7 +396,16 @@ async function renderOrdersFromServer(){
  const updatedTime=ordersLastUpdatedAt.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});
  updateOrdersSyncStatus((ordersRealtimeState==="connected"?"Tempo real conectado":"Atualização automática ativa")+" · Última atualização às "+updatedTime);
  const expandedOrderIds=new Set([...$("ordersList").querySelectorAll("details.order-details[open]")].map(detail=>detail.dataset.orderDetails));
- const orders=data||[];$("ordersList").dataset.loaded="true";$("statOrders").textContent=orders.length;$("statOpen").textContent=orders.filter(o=>!["delivered","cancelled","cancelled_by_restaurant"].includes(o.status)).length;
+ const orders=data||[];
+ // Detecta pedidos que chegaram desde a última consulta bem-sucedida.
+ const currentOrderIds=new Set(orders.map(order=>String(order.id)));
+ if(knownOrderIds===null){knownOrderIds=currentOrderIds;}
+ else{
+  const hasNewOrder=orders.some(order=>!knownOrderIds.has(String(order.id)));
+  if(hasNewOrder)startOrderAlarm();
+  for(const id of currentOrderIds)knownOrderIds.add(id);
+ }
+ $("ordersList").dataset.loaded="true";$("statOrders").textContent=orders.length;$("statOpen").textContent=orders.filter(o=>!["delivered","cancelled","cancelled_by_restaurant"].includes(o.status)).length;
  const renderOrderCards=items=>items.map(o=>{
   const itensPedido=Array.isArray(o.itens)?o.itens:[];
   const items=itensPedido.length?itensPedido.map(i=>{
@@ -1117,7 +1127,10 @@ function subscribeOrders(){
  if(realtimeChannel)db.removeChannel(realtimeChannel);
  realtimeChannel=db.channel("restaurante-pwa-pedidos-"+restaurantId)
   .on("postgres_changes",{event:"*",schema:"public",table:"pedidos",filter:"restaurante_id=eq."+restaurantId},payload=>{
-   if(payload.eventType==="INSERT")startOrderAlarm();
+   if(payload.eventType==="INSERT"){
+    if(payload.new?.id!==undefined&&knownOrderIds)knownOrderIds.add(String(payload.new.id));
+    startOrderAlarm();
+   }
    loadOrders();
    loadHistory();
    loadPerformance();
@@ -1159,7 +1172,7 @@ function clearAuthFields(){
 async function logout(){
  if(ordersSyncTimer){clearInterval(ordersSyncTimer);ordersSyncTimer=null;}
  if(realtimeChannel){await db.removeChannel(realtimeChannel);realtimeChannel=null;}
- ordersRealtimeState="connecting";ordersLastUpdatedAt=null;ordersLoadQueued=false;
+ ordersRealtimeState="connecting";ordersLastUpdatedAt=null;ordersLoadQueued=false;knownOrderIds=null;
  await db.auth.signOut();
  currentUser=null;restaurantId=null;
  clearAuthFields();
