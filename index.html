@@ -17,6 +17,15 @@
 
   <title>LIGFOOD Marketplace | Delivery de Restaurantes Perto de Você</title>
 
+  <!-- Evita mostrar a vitrine antes de restaurar o cardápio salvo. -->
+  <script>
+    try {
+      if (localStorage.getItem("ligfood-cardapio-restaurante-v1")) {
+        document.documentElement.classList.add("ligfood-restaurando-cardapio");
+      }
+    } catch (erro) {}
+  </script>
+
   <!-- Se a última sessão confirmada foi Master, ocultar a vitrine enquanto o Supabase revalida.
        Este indicador não autoriza acesso; a validação real ocorre no aplicativo. -->
   <script>
@@ -28,7 +37,7 @@
   </script>
 
   <!-- Aparência do aplicativo -->
-  <link rel="stylesheet" href="css/estilos.css?v=77">
+  <link rel="stylesheet" href="css/estilos.css?v=78">
      <meta name="google-site-verification" content="0NKGomoXk_2qIu1sFsDrPTunNMrPadmuNRM1kfB2WhQ" />
 </head>
 
@@ -1176,7 +1185,7 @@
        ============================================ -->
 
   <script src="js/clientes.js?v=18"></script>
-  <script src="js/aplicativo.js?v=104"></script>
+  <script src="js/aplicativo.js?v=105"></script>
 
 </body>
 </html>
