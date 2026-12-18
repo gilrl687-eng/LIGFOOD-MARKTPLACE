@@ -161,7 +161,7 @@ async function loadPerformance(){
  if(radar)radar.innerHTML='<p class="muted">Analisando as vendas dos produtos atuais…</p>';
  let cutoff=new Date(radarStartAt||Date.now());if(!Number.isFinite(cutoff.getTime()))cutoff=new Date();
  if(since)since.textContent="Dados a partir de "+cutoff.toLocaleDateString("pt-BR");
- let start=new Date(),end=null;start.setHours(0,0,0,0);
+ let start=new Date(),end=null;start.setHours(0,0,0,0);if(period==="all")start=new Date(cutoff);
  if(period==="yesterday"){start.setDate(start.getDate()-1);end=new Date(start);end.setDate(end.getDate()+1);}
  if(period==="7")start.setDate(start.getDate()-6);if(period==="30")start.setDate(start.getDate()-29);
  if(period==="custom"){
