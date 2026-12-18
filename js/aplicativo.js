@@ -2647,7 +2647,8 @@ async function carregarRestaurantes() {
           aplicarBuscaLigfood();
 
         });
-              cardapio.appendChild(botaoVoltar);
+        // Deixar o retorno no início do cardápio, sempre visível ao cliente.
+        cardapio.prepend(botaoVoltar);
         
 
       });
