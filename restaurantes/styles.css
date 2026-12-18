@@ -324,3 +324,14 @@ button.btn.product-availability-disable{background-color:#fde8e7!important;color
 
 /* Respeita os cartões ocultados pelos filtros, mesmo com a categoria aberta */
 #productsList .product-category-content>.product-item[hidden]{display:none!important;}
+
+
+/* Cardápio simplificado: navegação entre Produtos e Categorias */
+.menu-management-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 16px;padding:6px;border:1px solid var(--line);border-radius:13px;background:#f6f9f6}
+.menu-management-tab{min-height:46px;border:1px solid transparent;border-radius:9px;background:transparent;color:#52645a;font:inherit;font-size:13px;font-weight:850;cursor:pointer}
+.menu-management-tab.active{background:#116b3b;color:#fff;box-shadow:0 2px 6px rgba(17,107,59,.16)}
+.menu-management-tab:focus-visible{outline:3px solid #168a4540;outline-offset:2px}
+.menu-management-panel{min-width:0}
+.menu-management-panel.hidden{display:none!important}
+.menu-management-panel>.category-manager{margin-top:0}
+.menu-management-panel>.product-form{margin-top:0}
