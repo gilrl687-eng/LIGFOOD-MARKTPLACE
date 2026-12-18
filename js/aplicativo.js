@@ -1474,12 +1474,33 @@ async function abrirPersonalizacaoProdutoLigfood(produto, restaurante) {
     return;
   }
 
-  const { data: grupos, error: erroGrupos } = await banco
-    .from("ligfood_grupos_opcoes_produto")
-    .select("id,titulo,tipo,minimo_escolhas,maximo_escolhas,ordem")
-    .eq("produto_id", produto.id)
-    .eq("ativo", true)
-    .order("ordem", { ascending: true });
+  const { data: vinculos, error: erroVinculos } = await banco
+    .from("ligfood_produtos_grupos_complementos")
+    .select("grupo_id")
+    .eq("produto_id", produto.id);
+
+  if (erroVinculos) {
+    console.error("LIGFOOD: erro ao carregar vínculos de complementos:", erroVinculos);
+    alert("Não foi possível carregar as opções deste produto. Tente novamente.");
+    return;
+  }
+
+  const idsVinculados = (vinculos || []).map(v => v.grupo_id);
+  let grupos = [];
+  if (idsVinculados.length) {
+    const resultadoGrupos = await banco
+      .from("ligfood_grupos_opcoes_produto")
+      .select("id,titulo,tipo,minimo_escolhas,maximo_escolhas,ordem")
+      .in("id", idsVinculados)
+      .eq("ativo", true)
+      .order("ordem", { ascending: true });
+    if (resultadoGrupos.error) {
+      console.error("LIGFOOD: erro ao carregar grupos:", resultadoGrupos.error);
+      alert("Não foi possível carregar as opções deste produto. Tente novamente.");
+      return;
+    }
+    grupos = resultadoGrupos.data || [];
+  }
 
   if (erroGrupos) {
     console.error("LIGFOOD: erro ao carregar grupos do produto:", erroGrupos);
