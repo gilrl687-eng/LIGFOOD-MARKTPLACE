@@ -7603,7 +7603,7 @@ body.ligfood-cardapio-aberto #rodape {
 
 
 /* LIGFOOD — botão flutuante de retorno no cardápio do cliente */
-body.ligfood-cardapio-aberto:not(.master-aberto) .cartao-restaurante .cardapio > .botao-principal {
+body.ligfood-cardapio-aberto:not(.master-aberto) .botao-voltar-restaurante-flutuante {
   position: fixed !important;
   left: 50% !important;
   right: auto !important;
@@ -7623,12 +7623,12 @@ body.ligfood-cardapio-aberto:not(.master-aberto) .cartao-restaurante .cardapio >
   font-weight: 900 !important;
 }
 
-body.ligfood-cardapio-aberto:not(.master-aberto) .cartao-restaurante .cardapio > .botao-principal:hover {
+body.ligfood-cardapio-aberto:not(.master-aberto) .botao-voltar-restaurante-flutuante:hover {
   transform: translate(-50%, -1px) !important;
   background: #096b35 !important;
 }
 
-body.ligfood-cardapio-aberto:not(.master-aberto) .cartao-restaurante .cardapio > .botao-principal:active {
+body.ligfood-cardapio-aberto:not(.master-aberto) .botao-voltar-restaurante-flutuante:active {
   transform: translate(-50%, 0) scale(.99) !important;
 }
 
