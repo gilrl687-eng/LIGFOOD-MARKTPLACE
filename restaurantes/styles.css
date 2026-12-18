@@ -245,3 +245,11 @@ button.btn.product-availability-disable{background-color:#fde8e7!important;color
 .product-card-heading .product-card-title>span:first-child{font-size:16px;line-height:1.3}
 .product-card-heading .product-card-prices{margin-top:9px}
 @media(max-width:380px){.product-card-identity{gap:10px}.product-card-identity .product-photo,.product-photo-placeholder{flex-basis:72px;width:72px;height:72px}.product-card-heading .product-card-title{flex-direction:column;align-items:flex-start}}
+
+
+/* Reserva LIGFOOD no cartão do produto */
+.product-card-prices .product-card-reserve{background:#fff8ed;border-color:#f2d7ad}
+.product-card-prices .product-card-reserve small{color:#87520c}
+.product-card-prices .product-card-reserve strong{color:#9a5b08}
+.product-card-prices .product-card-reserve small{font-size:10px}
+@media(max-width:380px){.product-card-prices .product-card-reserve{grid-column:1}}
