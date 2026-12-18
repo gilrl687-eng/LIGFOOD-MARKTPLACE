@@ -600,8 +600,8 @@ $("complementsContent")?.addEventListener("submit",async e=>{
   e.preventDefault();const d=new FormData(groupForm),title=String(d.get("titulo")||"").trim(),type=String(d.get("tipo")||"obrigatorio"),min=Number(d.get("minimo_escolhas")),maxText=String(d.get("maximo_escolhas")||"").trim(),max=maxText===""?null:Number(maxText),message=$("complementsGroupMessage");
   if(!title||!["obrigatorio","gratis","pago"].includes(type)||!Number.isInteger(min)||min<0||(max!==null&&(!Number.isInteger(max)||max<1||max<min))||(type==="obrigatorio"&&min<1)){message.textContent="Confira o nome e os limites. Grupo obrigatório precisa ter mínimo de 1 escolha.";return;}
   const button=groupForm.querySelector('button[type="submit"]');button.disabled=true;
-  const {error}=await db.from("ligfood_grupos_opcoes_produto").insert({produto_id:complementsProduct.id,titulo,tipo,minimo_escolhas:min,maximo_escolhas:max,disponibilidade_texto:String(d.get("disponibilidade_texto")||"").trim()||null,ativo:true,ordem:Date.now()});
-  button.disabled=false;if(error){message.textContent="Não foi possível criar: "+error.message;return;}await renderComplements();return;
+  const {error}=await db.from("ligfood_grupos_opcoes_produto").insert({produto_id:complementsProduct.id,titulo,tipo,minimo_escolhas:min,maximo_escolhas:max,disponibilidade_texto:String(d.get("disponibilidade_texto")||"").trim()||null,ativo:true,ordem:0});
+  button.disabled=false;if(error){message.textContent="Não foi possível criar: "+(error.message||"erro ao gravar o grupo.");return;}await renderComplements();return;
  }
  const optionForm=e.target.closest("[data-add-complement-option]");
  if(optionForm){
@@ -610,8 +610,8 @@ $("complementsContent")?.addEventListener("submit",async e=>{
   if(groupError||!group){status.textContent="Não foi possível confirmar o grupo.";return;}
   if(!name||!Number.isFinite(physical)||physical<0||(group.tipo==="gratis"&&physical!==0)){status.textContent=group.tipo==="gratis"?"As opções de um grupo grátis devem ter preço físico R$ 0,00.":"Informe nome e preço físico válido.";return;}
   const button=optionForm.querySelector('button[type="submit"]');button.disabled=true;
-  const {error}=await db.from("ligfood_opcoes_produto").insert({grupo_id:groupId,nome:name,preco_fisico:physical,ativo:true,ordem:Date.now()});
-  button.disabled=false;if(error){status.textContent="Não foi possível adicionar: "+error.message;return;}await renderComplements();
+  const {error}=await db.from("ligfood_opcoes_produto").insert({grupo_id:groupId,nome:name,preco_fisico:physical,ativo:true,ordem:0});
+  button.disabled=false;if(error){status.textContent="Não foi possível adicionar: "+(error.message||"erro ao gravar a opção.");return;}await renderComplements();
  }
 });
 $("complementsContent")?.addEventListener("click",async e=>{
