@@ -7625,7 +7625,7 @@ body.ligfood-cardapio-aberto:not(.master-aberto) .botao-voltar-restaurante-flutu
 
 /* Sem itens no carrinho: leva o botão de retorno para o topo da tela. */
 body.ligfood-cardapio-aberto:not(.master-aberto) .botao-voltar-restaurante-flutuante.sem-carrinho {
-  top: calc(env(safe-area-inset-top, 0px) + 14px) !important;
+  top: calc(env(safe-area-inset-top, 0px) + 88px) !important;
   bottom: auto !important;
 }
 
