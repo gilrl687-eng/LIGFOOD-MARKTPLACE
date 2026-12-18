@@ -501,21 +501,25 @@ $("categoriesList").addEventListener("click",async e=>{
 
 function applyProductSearch(){
  const term=String($("productSearch")?.value||"").trim().toLocaleLowerCase("pt-BR");
+ const status=String($("productStatusFilter")?.value||"all");
  const cards=[...productsList.querySelectorAll("[data-product-card]")];
  let visible=0;
  cards.forEach(card=>{
   const name=card.querySelector(".order-top span")?.textContent||"";
-  const match=name.toLocaleLowerCase("pt-BR").includes(term);
+  const nameMatch=name.toLocaleLowerCase("pt-BR").includes(term);
+  const active=card.querySelector(".product-status")?.textContent.trim()==="Disponível";
+  const statusMatch=status==="all"||(status==="available"&&active)||(status==="unavailable"&&!active);
+  const match=nameMatch&&statusMatch;
   card.hidden=!match;
   if(match)visible++;
  });
  productsList.querySelectorAll("[data-product-category]").forEach(group=>{
   const hasVisible=[...group.querySelectorAll("[data-product-card]")].some(card=>!card.hidden);
   group.hidden=!hasVisible;
-  if(term&&hasVisible)group.open=true;
+  if((term||status!=="all")&&hasVisible)group.open=true;
  });
  const empty=$("productSearchEmpty");
- if(empty)empty.classList.toggle("hidden",!term||visible>0);
+ if(empty)empty.classList.toggle("hidden",visible>0);
 }
 async function loadProducts(){
  const {data,error}=await db.from("produtos").select("id,nome,categoria,categoria_id,subcategoria_id,descricao,preco_app,preco,imagem_url,ativo").eq("restaurante_id",restaurantId).order("nome").limit(100);
