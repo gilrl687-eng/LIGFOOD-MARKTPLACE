@@ -7641,3 +7641,50 @@ body.ligfood-cardapio-aberto:not(.master-aberto) .botao-voltar-restaurante-flutu
 body.ligfood-cardapio-aberto:not(.master-aberto) .cartao-restaurante .cardapio {
   padding-bottom: 88px !important;
 }
+
+
+/* LIGFOOD — PADRONIZAÇÃO AUTOMÁTICA DAS IMAGENS DOS CARTÕES
+   As fotos preenchem seus espaços sem deformação; logos ficam inteiros. */
+body:not(.master-aberto) #listaRestaurantes .cartao-restaurante > img.capa-restaurante {
+  display: block !important;
+  width: 100% !important;
+  height: 250px !important;
+  max-width: 100% !important;
+  object-fit: cover !important;
+  object-position: center center !important;
+  border-radius: 16px !important;
+}
+
+body:not(.master-aberto) .grade-produtos .produto img.imagem-produto {
+  display: block !important;
+  width: calc(100% - 12px) !important;
+  height: 140px !important;
+  max-width: calc(100% - 12px) !important;
+  margin: 6px 6px 0 !important;
+  object-fit: cover !important;
+  object-position: center center !important;
+  border-radius: 12px !important;
+}
+
+body:not(.master-aberto) #listaRestaurantes .cartao-restaurante .logo-restaurante {
+  display: block !important;
+  width: 66px !important;
+  height: 66px !important;
+  max-width: 66px !important;
+  object-fit: contain !important;
+  object-position: center center !important;
+  padding: 3px !important;
+  box-sizing: border-box !important;
+  background: #ffffff !important;
+}
+
+@media (max-width: 600px) {
+  body:not(.master-aberto) #listaRestaurantes .cartao-restaurante > img.capa-restaurante {
+    height: 220px !important;
+  }
+
+  body:not(.master-aberto) .grade-produtos .produto img.imagem-produto {
+    height: 125px !important;
+  }
+}
+/* FIM — PADRONIZAÇÃO AUTOMÁTICA DAS IMAGENS */
