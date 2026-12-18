@@ -300,6 +300,14 @@ function salvarCarrinhoLigfood() {
   }
 }
 
+function atualizarPosicaoBotaoVoltarLigfood() {
+  const botaoVoltar = document.querySelector(".botao-voltar-restaurante-flutuante");
+  const barra = document.getElementById("barraCarrinhoLigfood");
+  if (!botaoVoltar) return;
+
+  botaoVoltar.classList.toggle("sem-carrinho", !barra || barra.hidden);
+}
+
 function atualizarBarraCarrinhoLigfood() {
   salvarCarrinhoLigfood();
   const barra = document.getElementById("barraCarrinhoLigfood");
@@ -320,10 +328,12 @@ function atualizarBarraCarrinhoLigfood() {
 
   if (quantidade === 0) {
     barra.hidden = true;
+    atualizarPosicaoBotaoVoltarLigfood();
     return;
   }
 
   barra.hidden = false;
+  atualizarPosicaoBotaoVoltarLigfood();
 
   const informacoes = criarElementoLigfood(
     "div",
@@ -2631,6 +2641,7 @@ async function carregarRestaurantes() {
         });
 
         document.body.appendChild(botaoVoltar);
+        atualizarPosicaoBotaoVoltarLigfood();
         
 
       });
