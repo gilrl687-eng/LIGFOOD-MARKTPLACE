@@ -531,7 +531,7 @@ const categoryGroups=new Map();
   });
   const groups=[...categoryGroups.values()].filter(g=>g.products.length).sort((a,b)=>a.order-b.order||a.name.localeCompare(b.name,"pt-BR"));
   if(uncategorized.products.length)groups.push(uncategorized);
-  $("productsList").innerHTML=groups.length?groups.map(group=>'<details class="product-category-card" open data-product-category="'+esc(group.id)+'"><summary class="product-category-heading"><span>'+esc(group.name)+'</span><span class="product-category-count">'+group.products.length+' '+(group.products.length===1?'produto':'produtos')+'</span></summary><div class="product-category-content">'+group.products.map(p=>{return '<article class="product-item" data-product-card="'+esc(p.id)+'">'+(p.imagem_url?'<img class="product-photo" src="'+esc(p.imagem_url)+'" alt="Foto de '+esc(p.nome)+'" loading="lazy">':"")+'<div class="order-top"><span>'+esc(p.nome)+'</span><span class="order-total">'+money(p.preco_app??p.preco)+'</span></div><p>'+esc(p.categoria||"Sem categoria")+' · '+'<span class="product-status '+(p.ativo?"product-status-available":"product-status-unavailable")+'">'+(p.ativo?"Disponível":"Indisponível")+'</span>'+'</p>'+(p.descricao?'<p>'+esc(p.descricao)+'</p>':"")+'<div class="order-actions"><button type="button" class="btn product-availability" style="'+(p.ativo?"background-color:#168a45;color:#ffffff;border:1px solid #116b3b":"background-color:#c62828;color:#ffffff;border:1px solid #a51f1f")+'" data-toggle-product="'+esc(p.id)+'" data-next-active="'+(p.ativo?"false":"true")+'">'+(p.ativo?"Marcar indisponível":"Reativar produto")+'</button><button type="button" class="btn btn-light product-edit" data-edit-product="'+esc(p.id)+'">Editar produto</button></div><form class="product-edit-form hidden" data-product-edit-form="'+esc(p.id)+'"><h4>Editar informações do produto</h4><p class="muted">Atualize os dados abaixo. O preço do aplicativo será recalculado ao salvar.</p><label>Nome<input name="nome" required maxlength="120" value="'+esc(p.nome)+'"></label><label>Categoria<input name="categoria" required maxlength="80" value="'+esc(p.categoria||"")+'"></label><label>Descrição<textarea name="descricao" rows="3" maxlength="1000">'+esc(p.descricao||"")+'</textarea></label><label>Preço físico (R$)<input name="preco" type="number" min="0.01" step="0.01" required inputmode="decimal" value="'+esc(p.preco??"")+'"></label><p class="product-edit-price-note product-edit-price-preview" aria-live="polite">No aplicativo: '+money(Math.round((Number(p.preco||0)*1.3+Number.EPSILON)*100)/100)+' · Restaurante recebe: '+money(Number(p.preco||0))+' · Reserva LIGFOOD: '+money(Math.round((Math.round((Number(p.preco||0)*1.3+Number.EPSILON)*100)/100-Number(p.preco||0)+Number.EPSILON)*100)/100)+'</p><div class="order-actions"><button class="btn btn-primary" type="submit">Salvar alterações</button><button class="btn btn-light product-edit-cancel" type="button">Cancelar</button></div><p class="message" role="status"></p></form></article>';}).join("")+'</div></details>').join(""):'<p class="muted">Nenhum produto cadastrado ainda.</p>';
+  $("productsList").innerHTML=groups.length?groups.map(group=>'<details class="product-category-card" open data-product-category="'+esc(group.id)+'"><summary class="product-category-heading"><span>'+esc(group.name)+'</span><span class="product-category-count">'+group.products.length+' '+(group.products.length===1?'produto':'produtos')+'</span></summary><div class="product-category-content">'+group.products.map(p=>{return '<article class="product-item" data-product-card="'+esc(p.id)+'">'+(p.imagem_url?'<img class="product-photo" src="'+esc(p.imagem_url)+'" alt="Foto de '+esc(p.nome)+'" loading="lazy">':"")+'<div class="order-top"><span>'+esc(p.nome)+'</span><span class="order-total">'+money(p.preco_app??p.preco)+'</span></div><p>'+esc(p.categoria||"Sem categoria")+' · '+'<span class="product-status '+(p.ativo?"product-status-available":"product-status-unavailable")+'">'+(p.ativo?"Disponível":"Indisponível")+'</span>'+'</p>'+(p.descricao?'<p>'+esc(p.descricao)+'</p>':"")+'<div class="order-actions"><button type="button" class="btn product-availability" style="'+(p.ativo?"background-color:#168a45;color:#ffffff;border:1px solid #116b3b":"background-color:#c62828;color:#ffffff;border:1px solid #a51f1f")+'" data-toggle-product="'+esc(p.id)+'" data-next-active="'+(p.ativo?"false":"true")+'">'+(p.ativo?"Marcar indisponível":"Reativar produto")+'</button><button type="button" class="btn btn-light product-edit" data-edit-product="'+esc(p.id)+'">Editar produto</button></div><form class="product-edit-form hidden" data-product-edit-form="'+esc(p.id)+'"><h4>Editar informações do produto</h4><p class="muted">Atualize os dados abaixo. O preço do aplicativo será recalculado ao salvar.</p><div class="product-edit-photo"><strong>Foto do produto</strong><img class="product-edit-photo-preview" src="'+(p.imagem_url?esc(p.imagem_url):"")+'" alt="Foto atual de '+esc(p.nome)+'" '+(p.imagem_url?'':'hidden')+'><p class="product-edit-photo-empty muted" '+(p.imagem_url?'hidden':'')+'>Este produto ainda não tem foto.</p><label>Escolher uma nova foto<input class="product-edit-photo-input" name="imagem" type="file" accept="image/jpeg,image/png,image/webp"></label><small class="muted">JPG, PNG ou WEBP · máximo 5 MB. A foto atual será mantida se você não escolher outra.</small></div><label>Nome<input name="nome" required maxlength="120" value="'+esc(p.nome)+'"></label><label>Categoria<input name="categoria" required maxlength="80" value="'+esc(p.categoria||"")+'"></label><label>Descrição<textarea name="descricao" rows="3" maxlength="1000">'+esc(p.descricao||"")+'</textarea></label><label>Preço físico (R$)<input name="preco" type="number" min="0.01" step="0.01" required inputmode="decimal" value="'+esc(p.preco??"")+'"></label><p class="product-edit-price-note product-edit-price-preview" aria-live="polite">No aplicativo: '+money(Math.round((Number(p.preco||0)*1.3+Number.EPSILON)*100)/100)+' · Restaurante recebe: '+money(Number(p.preco||0))+' · Reserva LIGFOOD: '+money(Math.round((Math.round((Number(p.preco||0)*1.3+Number.EPSILON)*100)/100-Number(p.preco||0)+Number.EPSILON)*100)/100)+'</p><div class="order-actions"><button class="btn btn-primary" type="submit">Salvar alterações</button><button class="btn btn-light product-edit-cancel" type="button">Cancelar</button></div><p class="message" role="status"></p></form></article>';}).join("")+'</div></details>').join(""):'<p class="muted">Nenhum produto cadastrado ainda.</p>';
   applyProductSearch();
   applyProductSearch();
 }
@@ -590,18 +590,48 @@ productsList.addEventListener("submit",async e=>{
  const name=String(data.get("nome")||"").trim();
   const categoriaProduto=String(data.get("categoria")||"").trim();
  const price=Number(String(data.get("preco")||"").replace(",","."));
+ const photoInput=form.querySelector(".product-edit-photo-input"),photoFile=photoInput?.files?.[0]||null;
  const button=form.querySelector('button[type="submit"]'),status=form.querySelector(".message");
  if(!name||!categoriaProduto||!Number.isFinite(price)||price<=0){status.textContent="Informe nome, categoria e preço físico válido.";status.style.color="#b42318";return;}
- button.disabled=true;button.textContent="Salvando…";status.textContent="Salvando alterações…";status.style.color="#116b3b";
+ if(photoFile&&photoFile.size>5*1024*1024){status.textContent="A foto deve ter no máximo 5 MB.";status.style.color="#b42318";return;}
+ if(photoFile&&!["image/jpeg","image/png","image/webp"].includes(photoFile.type)){status.textContent="Use uma foto JPG, PNG ou WEBP.";status.style.color="#b42318";return;}
+ button.disabled=true;button.textContent="Salvando…";status.textContent=photoFile?"Enviando foto e salvando alterações…":"Salvando alterações…";status.style.color="#116b3b";
+ let uploadedImagePath=null;
  try{
   const categoriaRegistro=await ensureCategory(categoriaProduto);
-  const {data:updated,error}=await db.from("produtos").update({nome:name,categoria:categoriaProduto,categoria_id:categoriaRegistro.id,descricao:String(data.get("descricao")||"").trim(),preco:price}).eq("id",productId).eq("restaurante_id",restaurantId).select("id").maybeSingle();
+  const changes={nome:name,categoria:categoriaProduto,categoria_id:categoriaRegistro.id,descricao:String(data.get("descricao")||"").trim(),preco:price};
+  if(photoFile){
+   const ext=({"image/jpeg":"jpg","image/png":"png","image/webp":"webp"})[photoFile.type];
+   uploadedImagePath=restaurantId+"/"+crypto.randomUUID()+"."+ext;
+   const upload=await db.storage.from("ligfood-produtos-parceiros").upload(uploadedImagePath,photoFile,{contentType:photoFile.type,upsert:false});
+   if(upload.error)throw upload.error;
+   changes.imagem_url=db.storage.from("ligfood-produtos-parceiros").getPublicUrl(uploadedImagePath).data.publicUrl;
+  }
+  const {data:updated,error}=await db.from("produtos").update(changes).eq("id",productId).eq("restaurante_id",restaurantId).select("id").maybeSingle();
   if(error)throw error;
   if(!updated)throw new Error("Produto não foi alterado. Verifique o acesso da loja.");
+  uploadedImagePath=null;
   await loadProducts();
-  msg("productMessage","Produto atualizado com sucesso! O preço do aplicativo foi recalculado.");
- }catch(error){status.textContent="Não foi possível salvar: "+(error.message||"erro inesperado");status.style.color="#b42318";}
+  msg("productMessage","Produto atualizado com sucesso! Os dados e a foto foram salvos.");
+ }catch(error){
+  if(uploadedImagePath)await db.storage.from("ligfood-produtos-parceiros").remove([uploadedImagePath]);
+  status.textContent="Não foi possível salvar: "+(error.message||"erro inesperado");status.style.color="#b42318";
+ }
  finally{button.disabled=false;button.textContent="Salvar alterações";}
+});
+productsList.addEventListener("change",event=>{
+ const input=event.target.closest(".product-edit-photo-input");
+ if(!input)return;
+ const form=input.closest("[data-product-edit-form]"),preview=form?.querySelector(".product-edit-photo-preview"),empty=form?.querySelector(".product-edit-photo-empty");
+ const file=input.files?.[0];
+ if(!file)return;
+ if(file.size>5*1024*1024||!["image/jpeg","image/png","image/webp"].includes(file.type)){
+  alert(file.size>5*1024*1024?"A foto deve ter no máximo 5 MB.":"Use uma foto JPG, PNG ou WEBP.");
+  input.value="";
+  return;
+ }
+ if(preview){if(preview.dataset.previewUrl)URL.revokeObjectURL(preview.dataset.previewUrl);const url=URL.createObjectURL(file);preview.dataset.previewUrl=url;preview.src=url;preview.hidden=false;}
+ if(empty)empty.hidden=true;
 });
 async function updateOrder(id,status){
  const allowed=["received","preparing","ready","cancelled"];
