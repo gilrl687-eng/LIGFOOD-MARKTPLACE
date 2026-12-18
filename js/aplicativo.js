@@ -393,6 +393,9 @@ function fecharCarrinhoLigfood() {
 
   if (painel) painel.hidden = true;
 
+  // Reexibir o botão ao sair do Painel do Carrinho.
+  document.querySelector(".botao-voltar-restaurante-flutuante")?.style.removeProperty("display");
+
   atualizarBarraCarrinhoLigfood();
 }
 
@@ -436,6 +439,9 @@ function removerProdutoLigfood(indice) {
 function mostrarCarrinhoLigfood() {
   const painel = document.getElementById("carrinhoLigfood");
   if (!painel) return;
+
+  // Ocultar o botão flutuante somente enquanto o Painel do Carrinho estiver aberto.
+  document.querySelector(".botao-voltar-restaurante-flutuante")?.style.setProperty("display", "none", "important");
 
   // QUALQUER CAMINHO QUE EXIBA O CARRINHO DEVE PRESERVAR ESSA TELA
   // CASO O CLIENTE ATUALIZE A PÁGINA.
