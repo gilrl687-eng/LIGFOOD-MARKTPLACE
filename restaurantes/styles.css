@@ -201,3 +201,8 @@ button.btn.product-availability-disable{background-color:#fde8e7!important;color
 .category-manager .category-card{background:#fff}
 .category-manager .category-actions .btn{min-height:40px}
 @media(max-width:600px){.category-manager .category-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.category-manager .category-actions .btn{width:100%;min-height:42px;padding:9px 7px;font-size:12px}}
+
+
+/* Orientações dos campos de categoria no cadastro de produtos */
+.field-help{display:block;margin:6px 0 12px;color:#718078;font-size:12px;line-height:1.45;font-weight:500}
+#productSubcategory:disabled{background:#f2f5f2;color:#849087;cursor:not-allowed;opacity:1}
