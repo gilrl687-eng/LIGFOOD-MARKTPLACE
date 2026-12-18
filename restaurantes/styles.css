@@ -160,3 +160,7 @@ button.btn.product-availability-disable{background-color:#fde8e7!important;color
 .menu-products-head h3{margin:0 0 5px;color:var(--green);font-size:17px}
 .menu-products-head .muted{margin:0;font-size:12px}
 @media(max-width:600px){.product-form{grid-template-columns:1fr;gap:0}.product-form label{margin:7px 0}.menu-products-head{margin-top:16px}}
+
+/* Prévia transparente do preço do produto no aplicativo */
+.product-price-preview{grid-column:1/-1;margin:2px 0 12px;padding:12px 14px;border:1px solid #cfe5d2;border-radius:11px;background:#f1f8f2;color:#245b36;font-size:12px;font-weight:750;line-height:1.6}
+@media(max-width:600px){.product-price-preview{margin:4px 0 10px;font-size:12px}}
