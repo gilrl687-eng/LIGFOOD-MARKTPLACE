@@ -650,14 +650,18 @@ document.addEventListener("click",async function(e){
 async function renderComplements(){
  if(!complementsProduct)return;
  const productId=complementsProduct.id;
- const {data:groups,error}=await db.from("ligfood_grupos_opcoes_produto").select("id,produto_id,titulo,tipo,minimo_escolhas,maximo_escolhas,disponibilidade_texto,ativo,ordem").eq("produto_id",productId).order("ordem").order("id");
- if(error){$("complementsContent").innerHTML='<p class="message">Não foi possível carregar os complementos: '+esc(error.message)+'</p>';return;}
+ const {data:groups,error}=await db.from("ligfood_grupos_opcoes_produto").select("id,restaurante_id,titulo,tipo,minimo_escolhas,maximo_escolhas,disponibilidade_texto,ativo,ordem").eq("restaurante_id",restaurantId).order("ordem").order("id");
+ if(error){$("complementsContent").innerHTML='<p class="message">Não foi possível carregar a biblioteca de complementos: '+esc(error.message)+'</p>';return;}
+ const {data:links, error:linksError}=await db.from("ligfood_produtos_grupos_complementos").select("grupo_id").eq("produto_id",productId).eq("restaurante_id",restaurantId);
+ if(linksError){$("complementsContent").innerHTML='<p class="message">Não foi possível carregar os vínculos: '+esc(linksError.message)+'</p>';return;}
+ const linkedIds=new Set((links||[]).map(x=>String(x.grupo_id)));
  const ids=(groups||[]).map(g=>g.id);let options=[];
  if(ids.length){const result=await db.from("ligfood_opcoes_produto").select("id,grupo_id,nome,preco_fisico,preco_app,ativo,ordem").in("grupo_id",ids).order("ordem").order("id");if(result.error){$("complementsContent").innerHTML='<p class="message">Não foi possível carregar as opções: '+esc(result.error.message)+'</p>';return;}options=result.data||[];}
  const typeName={obrigatorio:"Obrigatório",gratis:"Grátis",pago:"Pago"};
  const groupCards=(groups||[]).map(g=>{
   const items=options.filter(o=>String(o.grupo_id)===String(g.id));
-  return '<article class="complement-group-card '+(!g.ativo?'complement-inactive':'')+'" data-complement-group="'+g.id+'"><div class="complement-group-head"><div><h3>'+esc(g.titulo)+' '+(!g.ativo?'<small>(inativo)</small>':'')+'</h3><div class="complement-group-meta">'+(typeName[g.tipo]||g.tipo)+' · Mínimo: '+g.minimo_escolhas+' · Máximo: '+(g.maximo_escolhas==null?'Sem limite':g.maximo_escolhas)+(g.disponibilidade_texto?' · '+esc(g.disponibilidade_texto):'')+'</div></div><div class="complement-group-actions"><button type="button" class="btn btn-light" data-edit-complement-group="'+g.id+'">Editar</button><button type="button" class="btn btn-light" data-toggle-complement-group="'+g.id+'" data-active="'+g.ativo+'">'+(g.ativo?'Desativar':'Ativar')+'</button></div></div><div class="complement-options">'+(items.length?items.map(o=>'<div class="complement-option '+(!o.ativo?'complement-inactive':'')+'" data-complement-option="'+o.id+'"><div><strong>'+esc(o.nome)+(o.ativo?'':' (inativa)')+'</strong><small>Preço no aplicativo: '+money(o.preco_app)+' · Preço físico / repasse: '+money(o.preco_fisico)+' · Reserva: '+money(Number(o.preco_app||0)-Number(o.preco_fisico||0))+'</small></div><div class="complement-option-actions"><button type="button" class="btn btn-light" data-edit-complement-option="'+o.id+'">Editar</button><button type="button" class="btn btn-light" data-toggle-complement-option="'+o.id+'" data-active="'+o.ativo+'">'+(o.ativo?'Desativar':'Ativar')+'</button></div></div>').join(''):'<p class="muted">Nenhuma opção cadastrada neste grupo.</p>')+'</div><form class="complements-add-option" data-add-complement-option="'+g.id+'"><label class="wide">Nome da opção<input name="nome" required maxlength="120" placeholder="Ex.: Bacon extra"></label><label>Preço físico (R$)<input name="preco_fisico" type="number" min="0" step="0.01" value="0.00" required inputmode="decimal"></label><div class="wide"><small class="muted">O aplicativo acrescenta automaticamente 30% ao preço físico. '+(g.tipo==='gratis'?'Neste grupo, as opções precisam ser gratuitas (R$ 0,00).':'')+'</small></div><button class="btn btn-primary" type="submit">Adicionar opção</button><p class="message wide" role="status"></p></form></article>';
+  const linked=linkedIds.has(String(g.id));
+  return '<article class="complement-group-card '+(!g.ativo?'complement-inactive':'')+'" data-complement-group="'+g.id+'"><div class="complement-group-head"><div><h3>'+esc(g.titulo)+' '+(!g.ativo?'<small>(inativo)</small>':'')+'</h3><div class="complement-group-meta">'+(typeName[g.tipo]||g.tipo)+' · Mínimo: '+g.minimo_escolhas+' · Máximo: '+(g.maximo_escolhas==null?'Sem limite':g.maximo_escolhas)+(g.disponibilidade_texto?' · '+esc(g.disponibilidade_texto):'')+'</div></div><div class="complement-group-actions"><button type="button" class="btn btn-light" data-link-complement-group="'+g.id+'" data-linked="'+linked+'">'+(linked?'Vinculado a este produto · Remover vínculo':'Vincular a este produto')+'</button><button type="button" class="btn btn-light" data-edit-complement-group="'+g.id+'">Editar</button><button type="button" class="btn btn-light" data-toggle-complement-group="'+g.id+'" data-active="'+g.ativo+'">'+(g.ativo?'Desativar':'Ativar')+'</button></div></div><div class="complement-options">'+(items.length?items.map(o=>'<div class="complement-option '+(!o.ativo?'complement-inactive':'')+'" data-complement-option="'+o.id+'"><div><strong>'+esc(o.nome)+(o.ativo?'':' (inativa)')+'</strong><small>Preço no aplicativo: '+money(o.preco_app)+' · Preço físico / repasse: '+money(o.preco_fisico)+' · Reserva: '+money(Number(o.preco_app||0)-Number(o.preco_fisico||0))+'</small></div><div class="complement-option-actions"><button type="button" class="btn btn-light" data-edit-complement-option="'+o.id+'">Editar</button><button type="button" class="btn btn-light" data-toggle-complement-option="'+o.id+'" data-active="'+o.ativo+'">'+(o.ativo?'Desativar':'Ativar')+'</button></div></div>').join(''):'<p class="muted">Nenhuma opção cadastrada neste grupo.</p>')+'</div><form class="complements-add-option" data-add-complement-option="'+g.id+'"><label class="wide">Nome da opção<input name="nome" required maxlength="120" placeholder="Ex.: Bacon extra"></label><label>Preço físico (R$)<input name="preco_fisico" type="number" min="0" step="0.01" value="0.00" required inputmode="decimal"></label><div class="wide"><small class="muted">O aplicativo acrescenta automaticamente 30% ao preço físico. '+(g.tipo==='gratis'?'Neste grupo, as opções precisam ser gratuitas (R$ 0,00).':'')+'</small></div><button class="btn btn-primary" type="submit">Adicionar opção</button><p class="message wide" role="status"></p></form></article>';
  }).join("");
  $("complementsContent").innerHTML='<p id="complementsFeedback" class="message wide" role="status" aria-live="polite"></p><form id="complementsGroupForm" class="complements-create-group"><h3>Criar novo grupo de escolhas</h3><label class="wide">Nome do grupo<input name="titulo" required maxlength="100" placeholder="Ex.: Escolha o tamanho"></label><label>Tipo do grupo<select name="tipo"><option value="obrigatorio">Obrigatório</option><option value="gratis">Grátis</option><option value="pago">Pago</option></select></label><label>Mínimo de escolhas<input name="minimo_escolhas" type="number" min="1" step="1" value="1" required></label><label>Máximo de escolhas<input name="maximo_escolhas" type="number" min="0" step="1" placeholder="Sem limite"></label><label class="wide">Orientação ao cliente (opcional)<input name="disponibilidade_texto" maxlength="160" placeholder="Ex.: Escolha apenas um tamanho"></label><button class="btn btn-primary" type="submit">Criar grupo</button><p id="complementsGroupMessage" class="message wide" role="status"></p></form><div class="complements-note">O banco calcula automaticamente: preço físico + 30% no aplicativo. O restaurante recebe o preço físico; a diferença é a reserva LIGFOOD.</div><h3>Grupos cadastrados</h3>'+(groupCards||'<p class="muted">Ainda não há grupos de complementos para este produto.</p>');
 }
@@ -689,7 +693,7 @@ document.addEventListener("submit",async e=>{
   if(!title||!["obrigatorio","gratis","pago"].includes(type)||!Number.isInteger(min)||min<0||(max!==null&&(!Number.isInteger(max)||max<0||max<min))||(type==="obrigatorio"&&min<1)){show("Confira o nome e os limites. Grupo obrigatório precisa ter mínimo de 1 escolha; o máximo deve ser igual ou maior que o mínimo.",true);return;}
   button.disabled=true;button.textContent="Salvando grupo…";show("Salvando grupo de escolhas…");
   try{
-   const {data,error}=await db.from("ligfood_grupos_opcoes_produto").insert({produto_id:productId,titulo:title,tipo:type,minimo_escolhas:min,maximo_escolhas:max,disponibilidade_texto:String(d.get("disponibilidade_texto")||"").trim()||null,ativo:true,ordem:0}).select("id").single();
+   const {data,error}=await db.from("ligfood_grupos_opcoes_produto").insert({produto_id:null,restaurante_id:restaurantId,titulo:title,tipo:type,minimo_escolhas:min,maximo_escolhas:max,disponibilidade_texto:String(d.get("disponibilidade_texto")||"").trim()||null,ativo:true,ordem:0}).select("id").single();
    if(error)throw error;
    await renderComplements();
    const feedback=$("complementsFeedback");
@@ -711,7 +715,7 @@ document.addEventListener("submit",async e=>{
   if(!name||!Number.isFinite(physical)||physical<0){show("Informe um nome e um preço físico válido.",true);return;}
   button.disabled=true;button.textContent="Salvando opção…";show("Salvando opção…");
   try{
-   const {data:group,error:groupError}=await db.from("ligfood_grupos_opcoes_produto").select("tipo").eq("id",groupId).eq("produto_id",complementsProduct?.id).maybeSingle();
+   const {data:group,error:groupError}=await db.from("ligfood_grupos_opcoes_produto").select("tipo").eq("id",groupId).eq("restaurante_id",restaurantId).maybeSingle();
    if(groupError||!group)throw groupError||new Error("Grupo não encontrado para este produto.");
    if(group.tipo==="gratis"&&physical!==0)throw new Error("As opções de um grupo grátis devem ter preço físico R$ 0,00.");
    const {error}=await db.from("ligfood_opcoes_produto").insert({grupo_id:groupId,nome:name,preco_fisico:physical,ativo:true,ordem:0});
@@ -728,24 +732,40 @@ document.addEventListener("submit",async e=>{
  }
 },true);
 $("complementsContent")?.addEventListener("click",async e=>{
+ const linkGroup=e.target.closest("[data-link-complement-group]");
+ if(linkGroup){
+  const groupId=Number(linkGroup.dataset.linkComplementGroup),linked=linkGroup.dataset.linked==="true";
+  linkGroup.disabled=true;
+  try{
+   let result;
+   if(linked){
+    result=await db.from("ligfood_produtos_grupos_complementos").delete().eq("produto_id",complementsProduct.id).eq("grupo_id",groupId).eq("restaurante_id",restaurantId);
+   }else{
+    result=await db.from("ligfood_produtos_grupos_complementos").insert({produto_id:complementsProduct.id,grupo_id:groupId,restaurante_id:restaurantId});
+   }
+   if(result.error)throw result.error;
+   await renderComplements();
+  }catch(error){linkGroup.disabled=false;alert("Não foi possível alterar o vínculo: "+(error.message||"erro inesperado."));}
+  return;
+ }
  const editGroup=e.target.closest("[data-edit-complement-group]");
  if(editGroup){
-  const id=Number(editGroup.dataset.editComplementGroup),{data:g,error}=await db.from("ligfood_grupos_opcoes_produto").select("*").eq("id",id).eq("produto_id",complementsProduct.id).maybeSingle();if(error||!g)return alert("Não foi possível abrir este grupo.");
+  const id=Number(editGroup.dataset.editComplementGroup),{data:g,error}=await db.from("ligfood_grupos_opcoes_produto").select("*").eq("id",id).eq("restaurante_id",restaurantId).maybeSingle();if(error||!g)return alert("Não foi possível abrir este grupo.");
   const title=prompt("Nome do grupo:",g.titulo);if(title===null)return;const type=prompt("Tipo: obrigatorio, gratis ou pago",g.tipo);if(type===null)return;if(!["obrigatorio","gratis","pago"].includes(type.trim()))return alert("Tipo inválido.");
   const minText=prompt("Mínimo de escolhas:",String(g.minimo_escolhas));if(minText===null)return;const maxText=prompt("Máximo de escolhas (vazio = sem limite):",g.maximo_escolhas==null?"":String(g.maximo_escolhas));if(maxText===null)return;
   const min=Number(minText),max=maxText.trim()===""?null:Number(maxText);if(!title.trim()||!Number.isInteger(min)||min<0||(type.trim()==="obrigatorio"&&min<1)||(max!==null&&(!Number.isInteger(max)||max<1||max<min)))return alert("Confira o nome e os limites. Grupo obrigatório precisa de mínimo 1.");
-  const {error:saveError}=await db.from("ligfood_grupos_opcoes_produto").update({titulo:title.trim(),tipo:type.trim(),minimo_escolhas:min,maximo_escolhas:max}).eq("id",id).eq("produto_id",complementsProduct.id);if(saveError)alert("Não foi possível salvar: "+saveError.message);else await renderComplements();return;
+  const {error:saveError}=await db.from("ligfood_grupos_opcoes_produto").update({titulo:title.trim(),tipo:type.trim(),minimo_escolhas:min,maximo_escolhas:max}).eq("id",id).eq("restaurante_id",restaurantId);if(saveError)alert("Não foi possível salvar: "+saveError.message);else await renderComplements();return;
  }
  const editOption=e.target.closest("[data-edit-complement-option]");
  if(editOption){
   const id=Number(editOption.dataset.editComplementOption),{data:o,error}=await db.from("ligfood_opcoes_produto").select("id,grupo_id,nome,preco_fisico").eq("id",id).maybeSingle();if(error||!o)return alert("Não foi possível abrir esta opção.");
   const name=prompt("Nome da opção:",o.nome);if(name===null)return;const priceText=prompt("Preço físico (R$):",String(o.preco_fisico));if(priceText===null)return;const physical=Number(priceText.replace(",","."));
-  const {data:g}=await db.from("ligfood_grupos_opcoes_produto").select("tipo").eq("id",o.grupo_id).eq("produto_id",complementsProduct.id).maybeSingle();
+  const {data:g}=await db.from("ligfood_grupos_opcoes_produto").select("tipo").eq("id",o.grupo_id).eq("restaurante_id",restaurantId).maybeSingle();
   if(!name.trim()||!Number.isFinite(physical)||physical<0||(g?.tipo==="gratis"&&physical!==0))return alert(g?.tipo==="gratis"?"Opções grátis devem custar R$ 0,00.":"Nome ou preço inválido.");
   const {error:saveError}=await db.from("ligfood_opcoes_produto").update({nome:name.trim(),preco_fisico:physical}).eq("id",id);if(saveError)alert("Não foi possível salvar: "+saveError.message);else await renderComplements();return;
  }
  const tg=e.target.closest("[data-toggle-complement-group]");
- if(tg){const id=Number(tg.dataset.toggleComplementGroup),active=tg.dataset.active!=="true",{error}=await db.from("ligfood_grupos_opcoes_produto").update({ativo:active}).eq("id",id).eq("produto_id",complementsProduct.id);if(error)alert("Não foi possível alterar: "+error.message);else await renderComplements();return;}
+ if(tg){const id=Number(tg.dataset.toggleComplementGroup),active=tg.dataset.active!=="true",{error}=await db.from("ligfood_grupos_opcoes_produto").update({ativo:active}).eq("id",id).eq("restaurante_id",restaurantId);if(error)alert("Não foi possível alterar: "+error.message);else await renderComplements();return;}
  const to=e.target.closest("[data-toggle-complement-option]");
  if(to){const id=Number(to.dataset.toggleComplementOption),active=to.dataset.active!=="true",{error}=await db.from("ligfood_opcoes_produto").update({ativo:active}).eq("id",id);if(error)alert("Não foi possível alterar: "+error.message);else await renderComplements();}
 });
