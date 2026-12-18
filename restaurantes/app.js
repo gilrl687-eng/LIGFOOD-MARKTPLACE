@@ -154,11 +154,12 @@ function historyRepasse(order){
  return sum;
 }
 async function loadPerformance(){
- const root=$("performanceStats"),radar=$("salesRadarContent"),period=$("performancePeriod").value;
+ const root=$("performanceStats"),radar=$("salesRadarContent"),traffic=$("salesTrafficContent"),period=$("performancePeriod").value;
  const customBox=$("performanceCustomDates"),dateMessage=$("performanceDateMessage"),since=$("salesRadarSince");
  customBox.classList.toggle("hidden",period!=="custom");dateMessage.textContent="";
  root.innerHTML='<p class="muted">Calculando desempenho…</p>';
  if(radar)radar.innerHTML='<p class="muted">Analisando as vendas dos produtos atuais…</p>';
+ if(traffic)traffic.innerHTML='<p class="muted">Analisando os horários e dias de movimento…</p>';
  let cutoff=new Date(radarStartAt||Date.now());if(!Number.isFinite(cutoff.getTime()))cutoff=new Date();
  if(since)since.textContent="Dados a partir de "+cutoff.toLocaleDateString("pt-BR");
  let start=new Date(),end=null;start.setHours(0,0,0,0);if(period==="all")start=new Date(cutoff);
@@ -166,15 +167,15 @@ async function loadPerformance(){
  if(period==="7")start.setDate(start.getDate()-6);if(period==="30")start.setDate(start.getDate()-29);
  if(period==="custom"){
   const a=$("performanceStartDate").value,b=$("performanceEndDate").value;
-  if(!a||!b){root.innerHTML='<p class="muted">Selecione a data inicial e a data final para consultar.</p>';if(radar)radar.innerHTML='<p class="muted">Escolha o período para ver o Radar.</p>';return;}
+  if(!a||!b){root.innerHTML='<p class="muted">Selecione a data inicial e a data final para consultar.</p>';if(radar)radar.innerHTML='<p class="muted">Escolha o período para ver o Radar.</p>';if(traffic)traffic.innerHTML='<p class="muted">Escolha o período para analisar o movimento.</p>';return;}
   const pa=a.split("-").map(Number),pb=b.split("-").map(Number);start=new Date(pa[0],pa[1]-1,pa[2]);end=new Date(pb[0],pb[1]-1,pb[2]);end.setDate(end.getDate()+1);
-  if(a>b){dateMessage.textContent="A data inicial não pode ser posterior à data final.";root.innerHTML='<p class="muted">Corrija o intervalo de datas.</p>';if(radar)radar.innerHTML='<p class="muted">Corrija o período para consultar o Radar.</p>';return;}
+  if(a>b){dateMessage.textContent="A data inicial não pode ser posterior à data final.";root.innerHTML='<p class="muted">Corrija o intervalo de datas.</p>';if(radar)radar.innerHTML='<p class="muted">Corrija o período para consultar o Radar.</p>';if(traffic)traffic.innerHTML='<p class="muted">Corrija o período para analisar o movimento.</p>';return;}
  }
  const effectiveStart=new Date(Math.max(start.getTime(),cutoff.getTime()));
  let query=db.from("pedidos").select("id,total,status,criado_em,itens").eq("restaurante_id",restaurantId).gte("criado_em",effectiveStart.toISOString()).order("criado_em",{ascending:true});
  if(end)query=query.lt("criado_em",end.toISOString());
  let orders=[],offset=0;
- while(true){const {data,error}=await query.range(offset,offset+999);if(error){root.innerHTML='<p class="muted">Não foi possível calcular o desempenho. Tente atualizar.</p>';if(radar)radar.innerHTML='<p class="muted">Não foi possível analisar as vendas agora. Tente atualizar.</p>';return;}const batch=data||[];orders.push(...batch);if(batch.length<1000)break;offset+=1000;}
+ while(true){const {data,error}=await query.range(offset,offset+999);if(error){root.innerHTML='<p class="muted">Não foi possível calcular o desempenho. Tente atualizar.</p>';if(radar)radar.innerHTML='<p class="muted">Não foi possível analisar as vendas agora. Tente atualizar.</p>';if(traffic)traffic.innerHTML='<p class="muted">Não foi possível analisar os horários agora. Tente atualizar.</p>';return;}const batch=data||[];orders.push(...batch);if(batch.length<1000)break;offset+=1000;}
  const completed=orders.filter(o=>o.status==="delivered"),cancelled=orders.filter(o=>["cancelled","cancelled_by_restaurant"].includes(o.status));
  const revenue=completed.reduce((sum,o)=>sum+Number(o.total||0),0),repasses=completed.map(historyRepasse),repasseKnown=repasses.every(value=>value!==null),repasseTotal=repasseKnown?repasses.reduce((sum,value)=>sum+value,0):null;
  const cards=[["Pedidos recebidos",orders.length,"Desde a ativação do Radar"],["Pedidos concluídos",completed.length,"Entregues ao cliente"],["Pedidos cancelados",cancelled.length,"Cancelamentos no período"],["Faturamento",money(revenue),"Somente pedidos entregues"],["Repasse ao restaurante",repasseTotal===null?"Parcial/indisponível":money(repasseTotal),"Com base nos valores físicos registrados"]];
@@ -196,7 +197,23 @@ async function loadPerformance(){
  const highlights='<div class="sales-radar-highlights"><article><span>Unidades vendidas</span><strong>'+totalUnits+'</strong></article><article><span>Produtos com vendas</span><strong>'+ranking.length+'</strong></article><article><span>Sem vendas no período</span><strong>'+withoutSales.length+'</strong></article></div>';
  const rankingHtml=ranking.length?'<div class="sales-radar-block"><h4>Mais vendidos</h4><ol class="sales-radar-ranking">'+ranking.slice(0,10).map((item,index)=>'<li><span class="sales-radar-position">'+(index+1)+'</span><div class="sales-radar-product"><strong>'+esc(item.product.nome)+'</strong><small>'+esc(item.product.categoria||"Sem categoria")+' · '+(item.product.ativo?"Disponível":"Indisponível")+'</small></div><div class="sales-radar-result"><strong>'+item.quantity+'</strong><small>'+(item.quantity===1?"unidade":"unidades")+' · '+item.orders+' '+(item.orders===1?"pedido":"pedidos")+'</small></div></li>').join("")+'</ol></div>':'<p class="sales-radar-empty">Ainda não há vendas entregues de produtos do cardápio atual neste período.</p>';
  const noSalesHtml=withoutSales.length?'<div class="sales-radar-block"><h4>Produtos sem vendas</h4><ul class="sales-radar-no-sales">'+withoutSales.map(product=>'<li><span>'+esc(product.nome)+'</span><small>'+(product.ativo?"Disponível":"Indisponível")+'</small></li>').join("")+'</ul></div>':'<p class="sales-radar-empty">Todos os produtos atuais tiveram pelo menos uma venda entregue neste período.</p>';
+ const trafficOrders=orders.filter(order=>!["cancelled","cancelled_by_restaurant"].includes(order.status));
+ const hourCounts=Array(24).fill(0),dayCounts=Array(7).fill(0);
+ trafficOrders.forEach(order=>{
+  const created=new Date(order.criado_em);
+  if(!Number.isFinite(created.getTime()))return;
+  hourCounts[created.getHours()]++;
+  dayCounts[created.getDay()]++;
+ });
+ const hourRanking=hourCounts.map((count,hour)=>({label:String(hour).padStart(2,"0")+"h–"+String((hour+1)%24).padStart(2,"0")+"h",count})).filter(item=>item.count>0).sort((a,b)=>b.count-a.count||a.label.localeCompare(b.label)).slice(0,5);
+ const dayNames=["Domingo","Segunda-feira","Terça-feira","Quarta-feira","Quinta-feira","Sexta-feira","Sábado"];
+ const dayRanking=dayCounts.map((count,day)=>({label:dayNames[day],count})).filter(item=>item.count>0).sort((a,b)=>b.count-a.count||a.label.localeCompare(b.label,"pt-BR"));
+ const renderTrafficRows=(items,max)=>items.map(item=>'<li class="sales-traffic-row"><div><strong>'+esc(item.label)+'</strong><span>'+item.count+' '+(item.count===1?'pedido':'pedidos')+'</span></div><div class="sales-traffic-track"><i style="width:'+Math.max(6,Math.round(item.count/max*100))+'%"></i></div></li>').join("");
+ const trafficHtml=trafficOrders.length
+  ?'<p class="sales-traffic-note">Contagem de pedidos recebidos e não cancelados, dentro do período selecionado e desde a ativação do Radar.</p><div class="sales-traffic-grid"><div class="sales-radar-block"><h4>Horários com mais pedidos</h4><ol class="sales-traffic-list">'+renderTrafficRows(hourRanking,hourRanking[0]?.count||1)+'</ol></div><div class="sales-radar-block"><h4>Dias da semana com mais pedidos</h4><ol class="sales-traffic-list">'+renderTrafficRows(dayRanking,dayRanking[0]?.count||1)+'</ol></div></div>'
+  :'<p class="sales-radar-empty">Ainda não há pedidos válidos suficientes para identificar os horários e dias de maior movimento.</p>';
  radar.innerHTML=highlights+rankingHtml+noSalesHtml;
+ if(traffic)traffic.innerHTML=trafficHtml;
 }
 let reviewsCache=[];
 async function loadReviews(){
