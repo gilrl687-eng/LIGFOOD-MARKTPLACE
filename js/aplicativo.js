@@ -2606,48 +2606,28 @@ async function carregarRestaurantes() {
           block: "start"
        });
 
-        // CRIAR BOTÃO PARA VOLTAR
+        // BOTÃO FLUTUANTE: acompanha o cliente durante a rolagem.
         const botaoVoltar = criarElementoLigfood(
           "button",
           "botao-principal",
-          "VOLTAR AOS RESTAURANTES"
+          "← VOLTAR AO RESTAURANTE"
         );
 
         botaoVoltar.type = "button";
+        botaoVoltar.setAttribute("aria-label", "Voltar à página inicial do LIGFOOD");
+        botaoVoltar.style.cssText = "position:fixed;right:16px;bottom:18px;z-index:10060;max-width:calc(100vw - 32px);padding:13px 18px;border-radius:999px;box-shadow:0 4px 16px rgba(0,0,0,.28);";
 
+        // Limpa o cardápio salvo para a página inicial não reabri-lo.
         botaoVoltar.addEventListener("click", () => {
-
-          cardapio.hidden = true;
-          botaoCardapio.hidden = false;
-
-          // O CLIENTE VOLTOU À VITRINE; LIMPAR O CARDÁPIO SALVO.
           try {
             localStorage.removeItem("ligfood-cardapio-restaurante-v1");
           } catch (erro) {
             console.warn("LIGFOOD: não foi possível limpar o cardápio salvo.", erro);
           }
 
-          // RESTAURAR A VITRINE COMPLETA DO CLIENTE
-          document.body.classList.remove("ligfood-cardapio-aberto");
-
-           // VOLTAR SUAVEMENTE À LISTA DE RESTAURANTES
-         document.getElementById("restaurantes").scrollIntoView({
-            behavior: "smooth",
-           block: "start"
-         });
-
-          // MOSTRAR NOVAMENTE TODOS OS RESTAURANTES
-          document.querySelectorAll(".cartao-restaurante").forEach(outroCartao => {
-            outroCartao.style.display = "block";
-          });
-
-          botaoVoltar.remove();
-
-          aplicarFiltroCategoriaLigfood();
-          aplicarBuscaLigfood();
-
+          window.location.href = "https://gilrl687-eng.github.io/LIGFOOD-MARKTPLACE/";
         });
-        // Deixar o retorno no início do cardápio, sempre visível ao cliente.
+
         cardapio.prepend(botaoVoltar);
         
 
