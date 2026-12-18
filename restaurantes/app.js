@@ -641,9 +641,18 @@ function applyProductSearch(){
  if(empty)empty.classList.toggle("hidden",visible>0);
 }
 async function loadProducts(){
- const {data,error}=await db.from("produtos").select("id,nome,categoria,categoria_id,subcategoria_id,descricao,preco_app,preco,imagem_url,ativo").eq("restaurante_id",restaurantId).order("nome").limit(100);
- if(error){$("productsList").innerHTML='<p class="muted">Não foi possível carregar o cardápio.</p>';return;}
- const products=data||[];$("statProducts").textContent=products.filter(p=>p.ativo).length;$("statUnavailable").textContent=products.filter(p=>!p.ativo).length;
+ const products=[];
+ const pageSize=500;
+ let offset=0;
+ while(true){
+  const {data,error}=await db.from("produtos").select("id,nome,categoria,categoria_id,subcategoria_id,descricao,preco_app,preco,imagem_url,ativo").eq("restaurante_id",restaurantId).order("nome").range(offset,offset+pageSize-1);
+  if(error){$("productsList").innerHTML='<p class="muted">Não foi possível carregar o cardápio.</p>';return;}
+  const page=data||[];
+  products.push(...page);
+  if(page.length<pageSize)break;
+  offset+=pageSize;
+ }
+$("statProducts").textContent=products.filter(p=>p.ativo).length;$("statUnavailable").textContent=products.filter(p=>!p.ativo).length;
 const categoryGroups=new Map();
   categoriesCache.forEach(c=>categoryGroups.set(String(c.id),{id:String(c.id),name:c.nome,order:Number(c.ordem)||0,products:[]}));
   const uncategorized={id:"uncategorized",name:"Sem categoria",order:Number.MAX_SAFE_INTEGER,products:[]};
