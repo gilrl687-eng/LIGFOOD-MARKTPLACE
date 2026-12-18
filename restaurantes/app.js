@@ -858,19 +858,6 @@ $("ordersList").addEventListener("click",e=>{
  if(action.classList.contains("order-action"))updateOrder(action.dataset.order,action.dataset.status);
  if(action.classList.contains("order-cancel")&&confirm("Deseja realmente cancelar este pedido?"))updateOrder(action.dataset.order,"cancelled");
 });
-// Navegação simples entre as duas áreas do cardápio, sem alterar os formulários ou dados.
-document.querySelectorAll("[data-menu-tab]").forEach(tab=>{
- tab.addEventListener("click",()=>{
-  const selected=tab.dataset.menuTab;
-  document.querySelectorAll("[data-menu-tab]").forEach(button=>{
-   const active=button===tab;
-   button.classList.toggle("active",active);
-   button.setAttribute("aria-selected",active?"true":"false");
-  });
-  $("menuCategoriesPanel")?.classList.toggle("hidden",selected!=="categories");
-  $("menuProductsPanel")?.classList.toggle("hidden",selected!=="products");
- });
-});
 const productForm=$("productForm");
 const productImageInput=productForm?.querySelector('[name="imagem"]');
 const productImagePreview=$("productImagePreview");
