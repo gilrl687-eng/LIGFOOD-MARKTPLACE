@@ -455,15 +455,15 @@ async function renderOrdersFromServer(){
   let avisoEntrega="";
   const pedidoAtivo=!["cancelled","cancelled_by_restaurant","delivered"].includes(statusPedido);
   let textoEntrega="",detalheEntrega="",corEntrega="green";
-  if(pedidoAtivo&&o.entregador_id==null){
+  if(statusPedido!=="pending"&&pedidoAtivo&&o.entregador_id==null){
    textoEntrega="AGUARDANDO NOVO ENTREGADOR";
    detalheEntrega="A equipe LIGFOOD está buscando um entregador para este pedido.";
    corEntrega="amber";
-  }else if(pedidoAtivo&&statusAceite==="pending"&&o.entregador_id!=null){
+  }else if(statusPedido!=="pending"&&pedidoAtivo&&statusAceite==="pending"&&o.entregador_id!=null){
    textoEntrega="NOVO ENTREGADOR AGUARDANDO CONFIRMAÇÃO";
    detalheEntrega="O pedido foi atribuído a um entregador e aguarda a confirmação dele.";
    corEntrega="amber";
-  }else if(statusAceite==="accepted"&&!["cancelled","cancelled_by_restaurant"].includes(statusPedido)){
+  }else if(statusPedido!=="pending"&&statusAceite==="accepted"&&!["cancelled","cancelled_by_restaurant"].includes(statusPedido)){
    textoEntrega="ENTREGADOR CONFIRMADO — A CAMINHO DA RETIRADA";
    detalheEntrega="O entregador aceitou o pedido e está se dirigindo ao restaurante.";
    if(["chegou_restaurante","chegou_ao_restaurante"].includes(etapaEntrega)){
