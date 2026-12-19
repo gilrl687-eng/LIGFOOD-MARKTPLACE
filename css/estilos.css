@@ -7846,3 +7846,12 @@ body:not(.master-aberto) #listaRestaurantes .cartao-restaurante > .cartao-conteu
   font-size: 11px !important;
   line-height: 1.3 !important;
 }
+
+
+/* LIGFOOD — separar o tempo de preparo da avaliação na vitrine. */
+body:not(.master-aberto) #listaRestaurantes .cartao-restaurante > .cartao-conteudo > .avaliacao-restaurante {
+  grid-column: 2 !important;
+  grid-row: 4 !important;
+  justify-self: start !important;
+  align-self: start !important;
+}
