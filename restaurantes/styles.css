@@ -491,3 +491,16 @@ html[data-a11y-theme="dark"] .performance-comparison,html[data-a11y-theme="dark"
 
 /* Acordeão visual dos grupos de complementos — sem alterar dados ou regras */
 .complement-accordion{padding:0;overflow:hidden}.complement-accordion-summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px;cursor:pointer;list-style:none;min-height:62px}.complement-accordion-summary::-webkit-details-marker{display:none}.complement-accordion-summary h3{margin:0 0 5px;font-size:16px;color:var(--green)}.complement-accordion-indicator{width:30px;height:30px;flex:none;display:grid;place-items:center;border-radius:50%;background:#e8f4eb;color:#116b3b;font-size:22px;font-weight:800}.complement-accordion-indicator::before{content:"+"}.complement-accordion[open] .complement-accordion-indicator::before{content:"−"}.complement-accordion[open] .complement-accordion-summary{border-bottom:1px solid var(--line);background:#f8fbf9}.complement-accordion-body{padding:12px 14px 14px}.complement-accordion-body>.complement-group-actions{margin-bottom:10px}.complement-accordion-summary:focus-visible{outline:3px solid #168a45;outline-offset:-3px}@media(max-width:560px){.complement-accordion-summary{padding:12px}.complement-accordion-body{padding:10px}.complement-accordion-summary h3{font-size:15px}}
+
+
+/* Histórico compacto: recolhido para liberar espaço ao cardápio */
+.partner-history-accordion{margin-top:12px;padding-top:10px}
+.partner-history-toggle{list-style:none;display:flex;align-items:center;gap:7px 10px;flex-wrap:wrap;min-height:42px;padding:9px 12px;border:1px solid var(--line);border-radius:11px;background:#f8fbf9;cursor:pointer}
+.partner-history-toggle::-webkit-details-marker{display:none}
+.partner-history-toggle::marker{content:""}
+.partner-history-toggle .eyebrow{font-size:10px;margin:0;color:var(--green)}
+.partner-history-toggle strong{font-size:14px;color:var(--green)}
+.partner-history-toggle small{font-size:11px;color:var(--muted)}
+.partner-history-arrow{width:9px;height:9px;margin-left:auto;border-right:2px solid var(--green);border-bottom:2px solid var(--green);transform:rotate(45deg);transition:transform .18s ease}
+.partner-history-accordion[open] .partner-history-arrow{transform:rotate(225deg)}
+.partner-history-content{padding-top:10px}
