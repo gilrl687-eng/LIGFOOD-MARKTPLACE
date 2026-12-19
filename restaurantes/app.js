@@ -1081,6 +1081,7 @@ $("ordersList").addEventListener("click",e=>{
  if(action.classList.contains("order-cancel")&&confirm("Deseja realmente cancelar este pedido?"))updateOrder(action.dataset.order,"cancelled",action.dataset.currentStatus);
 });
 const productForm=$("productForm");
+const productCreateDetails=productForm?.closest(".product-create-details");
 const productImageInput=productForm?.querySelector('[name="imagem"]');
 const productImagePreview=$("productImagePreview");
 const productImagePreviewImg=$("productImagePreviewImg");
@@ -1149,6 +1150,7 @@ if(productForm) productForm.addEventListener("submit",async e=>{
   if(error)throw error;
   form.reset();msg("productMessage","Produto cadastrado! O preço do aplicativo foi calculado automaticamente.");
   await loadProducts();
+  if(productCreateDetails)productCreateDetails.open=false;
  }catch(error){
   if(imagePath)await db.storage.from("ligfood-produtos-parceiros").remove([imagePath]);
   msg("productMessage","Não foi possível cadastrar: "+(error.message||"erro inesperado"),true);
