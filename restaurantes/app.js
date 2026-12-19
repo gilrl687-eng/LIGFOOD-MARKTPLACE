@@ -143,7 +143,8 @@ function renderReceivingStatus(receiving){
  status.textContent=active?"RECEBIMENTO ATIVO":"PEDIDOS TEMPORARIAMENTE PAUSADOS";
  status.classList.toggle("receiving-paused",!active);
  button.textContent=active?"PAUSAR PEDIDOS":"RETOMAR PEDIDOS";
- button.classList.toggle("btn-primary",!active);
+ button.classList.toggle("btn-danger",!active);
+ button.classList.toggle("btn-primary",false);
  button.classList.toggle("btn-light",active);
  button.disabled=false;
 }
