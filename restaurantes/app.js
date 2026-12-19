@@ -88,46 +88,18 @@ function showSessionRecovery(message){showView("sessionRecoveryView");const targ
 function esc(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function money(v){return Number(v||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});}
 function statusLabel(s){return ({received:"Recebido",pending:"Pendente",preparing:"Em preparo",ready:"Pronto",out_for_delivery:"Saiu para entrega",delivered:"Entregue",cancelled:"Cancelado",cancelled_by_restaurant:"Cancelado"})[s]||s||"—";}
-function start(){
- // Confirma a sessão por duas fontes do próprio Supabase para evitar abrir o login antes da restauração do armazenamento.
- let initialEventReady=false,initialEventSession=null,getSessionReady=false,storedSession=null,getSessionError=null,startupHandled=false;
- const finishStartup=(session,error=null)=>{
-  if(startupHandled)return;
-  startupHandled=true;
-  if(session){
-   currentUser=session.user;
-   Promise.resolve().then(()=>routeUser()).catch(routeError=>{
-    console.error("Erro ao restaurar o painel do parceiro:",routeError);
-    showSessionRecovery("Sua sessão foi localizada, mas não foi possível carregar o painel. Toque em Tentar novamente.");
-   });
-   return;
-  }
-  if(error){
-   console.error("Não foi possível recuperar a sessão salva do parceiro:",error);
-   showSessionRecovery("Não foi possível confirmar sua sessão por enquanto. Ela não foi encerrada. Verifique sua conexão e tente novamente.");
-   return;
-  }
-  showView("authView");
- };
- db.auth.onAuthStateChange((event,session)=>{
-  if(event==="INITIAL_SESSION"){
-   initialEventReady=true;
-   initialEventSession=session;
-   if(session)finishStartup(session);
-   else if(getSessionReady)finishStartup(storedSession,getSessionError);
-  }
- });
- db.auth.getSession().then(({data,error})=>{
-  getSessionReady=true;
-  getSessionError=error||null;
-  storedSession=data?.session||null;
-  if(storedSession)finishStartup(storedSession);
-  else if(initialEventReady)finishStartup(initialEventSession,getSessionError);
- }).catch(error=>{
-  getSessionReady=true;
-  getSessionError=error;
-  if(initialEventReady)finishStartup(initialEventSession,error);
- });
+async function start(){
+ try{
+  const {data,error}=await db.auth.getSession();
+  if(error)throw error;
+  const session=data?.session;
+  if(!session){showView("authView");return;}
+  currentUser=session.user;
+  await routeUser();
+ }catch(error){
+  console.error("Erro ao restaurar a sessão do Portal do Parceiro:",error);
+  showSessionRecovery("Não foi possível recuperar sua sessão agora. Seu acesso não foi encerrado. Verifique a conexão e toque em Tentar novamente.");
+ }
 }
 async function routeUser(){
  const {data:link,error:linkError}=await db.from("restaurante_usuarios").select("restaurante_id").eq("user_id",currentUser.id).maybeSingle();
