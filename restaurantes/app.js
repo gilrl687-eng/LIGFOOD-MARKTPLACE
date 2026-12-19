@@ -101,7 +101,21 @@ async function routeUser(){
   const {data:shop,error}=await db.from("restaurantes").select("id,nome,endereco,telefone,ativo,recebendo_pedidos,radar_vendas_desde,horario_abertura,horario_fechamento,dias_funcionamento,tempo_preparo_minimo_minutos,tempo_preparo_maximo_minutos").eq("id",restaurantId).maybeSingle();
   if(error||!shop){showView("authView");msg("authMessage","Não foi possível carregar os dados da loja.",true);return;}
   radarStartAt=shop.radar_vendas_desde||new Date().toISOString();$("shopName").textContent=shop.nome;$("shopAddress").textContent=shop.endereco||"";currentSchedule={abertura:(shop.horario_abertura||"").slice(0,5),fechamento:(shop.horario_fechamento||"").slice(0,5),dias:Array.isArray(shop.dias_funcionamento)?shop.dias_funcionamento:[]};$("scheduleOpening").value=currentSchedule.abertura;$("scheduleClosing").value=currentSchedule.fechamento;$("prepTimeMinimum").value=shop.tempo_preparo_minimo_minutos??"";$("prepTimeMaximum").value=shop.tempo_preparo_maximo_minutos??"";document.querySelectorAll("[data-schedule-day]").forEach(el=>{el.checked=currentSchedule.dias.includes(el.value);});renderScheduleStatus();$("toggleReceiving").dataset.receiving=String(shop.recebendo_pedidos!==false);renderReceivingStatus(shop.recebendo_pedidos!==false);
-  showView("dashboardView");await Promise.all([loadOrders(),loadHistory(),loadPerformance(),loadReviews()]);await loadCategories();await loadProducts();subscribeOrders();return;
+  showView("dashboardView");
+   const loadArea=async(name,task,target,fallback)=>{
+    try{await task();}
+    catch(error){console.error("Erro ao carregar "+name+" no Portal do Parceiro:",error);const area=$(target);if(area)area.innerHTML='<p class="muted">'+fallback+'</p>';}
+   };
+   subscribeOrders();
+   await loadArea("pedidos",loadOrders,"ordersList","Não foi possível atualizar os pedidos agora. A sessão continua ativa; toque em Atualizar para tentar novamente.");
+   await Promise.all([
+    loadArea("histórico",loadHistory,"historyList","Não foi possível carregar o histórico agora."),
+    loadArea("desempenho",loadPerformance,"performanceStats","Não foi possível carregar o desempenho agora."),
+    loadArea("avaliações",loadReviews,"reviewsList","Não foi possível carregar as avaliações agora.")
+   ]);
+   await loadArea("categorias",loadCategories,"categoriesList","Não foi possível carregar as categorias agora.");
+   await loadArea("produtos",loadProducts,"productsList","Não foi possível carregar os produtos agora.");
+   return;
  }
  const {data:request,error}=await db.from("ligfood_restaurante_solicitacoes_pwa").select("*").eq("user_id",currentUser.id).order("criado_em",{ascending:false}).limit(1).maybeSingle();
  if(error){showView("authView");msg("authMessage","Acesso não localizado. Tente novamente. "+error.message,true);return;}
