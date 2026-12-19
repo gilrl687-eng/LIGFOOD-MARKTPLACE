@@ -7824,3 +7824,10 @@ body:not(.master-aberto) .cardapio .grade-produtos > .titulo-categoria-cardapio 
   margin: 10px 0 2px !important;
   line-height: 1.25 !important;
 }
+
+/* LIGFOOD — mostrar o tempo de preparo individual na vitrine do cliente. */
+body:not(.master-aberto) #listaRestaurantes .cartao-restaurante > .cartao-conteudo > .tempo-entrega-restaurante {
+  display: inline-block !important;
+  grid-column: 2;
+  grid-row: 5;
+}
