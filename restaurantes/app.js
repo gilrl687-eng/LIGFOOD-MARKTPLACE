@@ -148,14 +148,34 @@ function renderReceivingStatus(receiving){
  button.classList.toggle("btn-light",active);
  button.disabled=false;
 }
+let receivingConfirmResolver=null;
+function closeReceivingConfirm(result){
+ $("receivingConfirmModal").classList.add("hidden");
+ if(receivingConfirmResolver){const resolve=receivingConfirmResolver;receivingConfirmResolver=null;resolve(result);}
+}
+function confirmReceivingAction(next){
+ const modal=$("receivingConfirmModal"),title=$("receivingConfirmTitle"),message=$("receivingConfirmMessage"),accept=$("acceptReceivingConfirm");
+ title.textContent=next?"Retomar recebimento?":"Pausar recebimento?";
+ message.textContent=next
+  ?"Deseja reativar o recebimento de novos pedidos? A loja voltará a aceitar novos pedidos."
+  :"Deseja pausar temporariamente os novos pedidos? Os pedidos já recebidos continuarão normalmente.";
+ accept.textContent=next?"Sim, retomar pedidos":"Sim, pausar pedidos";
+ accept.classList.toggle("btn-danger",!next);
+ accept.classList.toggle("btn-primary",next);
+ modal.classList.remove("hidden");
+ $("cancelReceivingConfirm").focus();
+ return new Promise(resolve=>{receivingConfirmResolver=resolve;});
+}
+$("cancelReceivingConfirm").addEventListener("click",()=>closeReceivingConfirm(false));
+$("acceptReceivingConfirm").addEventListener("click",()=>closeReceivingConfirm(true));
+$("receivingConfirmModal").addEventListener("click",e=>{if(e.target.id==="receivingConfirmModal")closeReceivingConfirm(false);});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("receivingConfirmModal").classList.contains("hidden"))closeReceivingConfirm(false);});
 async function toggleReceiving(){
  const button=$("toggleReceiving");
  const next=button.dataset.receiving==="false";
   if(next&&!scheduleIsConfigured(currentSchedule)){alert("Antes de retomar os pedidos, cadastre os dias e horários de funcionamento da loja.");$("scheduleForm").scrollIntoView({behavior:"smooth",block:"center"});return;}
- const confirmText=next
-  ?"Deseja retomar o recebimento de novos pedidos?"
-  :"Deseja pausar temporariamente os novos pedidos? Os pedidos já recebidos continuarão normalmente.";
- if(!confirm(confirmText))return;
+ const confirmed=await confirmReceivingAction(next);
+ if(!confirmed)return;
  button.disabled=true;
  button.textContent=next?"Retomando…":"Pausando…";
  const {data,error}=await db.rpc("ligfood_definir_recebimento_pedidos",{p_recebendo:next});
