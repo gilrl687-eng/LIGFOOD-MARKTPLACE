@@ -483,3 +483,7 @@ html[data-a11y-theme="dark"] .performance-comparison,html[data-a11y-theme="dark"
 .complement-type-options input{width:17px;height:17px;flex:none;margin:0;padding:0;accent-color:var(--green)}
 .complement-type-options label:has(input:checked){border-color:var(--green);background:#e8f4eb;color:var(--green)}
 @media(max-width:380px){.complement-type-options{grid-template-columns:1fr}.complement-type-options label{justify-content:flex-start;padding-left:12px}}
+
+
+/* Confirmação personalizada para excluir uma opção de complemento */
+.custom-confirm-modal{position:fixed;inset:0;z-index:11000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(12,25,16,.68)}.custom-confirm-modal.hidden{display:none}.custom-confirm-panel{width:min(430px,100%);padding:22px;border-radius:16px;background:#fff;box-shadow:0 18px 60px rgba(0,0,0,.28)}.custom-confirm-panel h3{margin:8px 0;color:var(--ink);font-size:19px}.custom-confirm-panel p{line-height:1.55}.custom-confirm-actions{display:flex;justify-content:flex-end;gap:9px;flex-wrap:wrap;margin-top:18px}.btn-danger{border:0;background:#b42318;color:#fff}.btn-danger:hover{background:#8f1c13}.complement-delete-option{color:#a32119;border-color:#efc9c5}.complement-delete-option:hover{background:#fff1f0}@media(max-width:420px){.custom-confirm-actions{display:grid;grid-template-columns:1fr}.custom-confirm-actions button{width:100%}}
