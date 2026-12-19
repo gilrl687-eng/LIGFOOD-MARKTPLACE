@@ -5,6 +5,7 @@ const HISTORY_PAGE_SIZE=20;
 let historyPage=0,historyTotal=0,historyRequest=0;
 let reviewsCache=[];
 let activeOrdersFilter="new";
+let categoriesCache=[];
 
 /* Preferências de acessibilidade: armazenadas somente neste aparelho */
 const accessibilityDefaults={font:"normal",theme:"auto",contrast:false};
@@ -528,7 +529,7 @@ async function loadOrders(){
  try{return await ordersLoadPromise;}finally{ordersLoadPromise=null;}
 }
 
-let categoriesCache=[];
+
 const categoryPicker=$("categoryPicker"),categoryPickerTrigger=$("categoryPickerTrigger"),categoryPickerValue=$("categoryPickerValue"),categoryPickerOptions=$("categoryPickerOptions"),categoryPickerInput=$("productCategory");
 function closeCategoryPicker(){if(!categoryPicker)return;categoryPickerOptions.classList.add("hidden");categoryPickerTrigger.setAttribute("aria-expanded","false");}
 function openCategoryPicker(focusFirst=false){if(!categoryPicker||categoryPickerTrigger.disabled)return;categoryPickerOptions.classList.remove("hidden");categoryPickerTrigger.setAttribute("aria-expanded","true");if(focusFirst){const first=categoryPickerOptions.querySelector('[role="option"]');if(first)first.focus();}}
