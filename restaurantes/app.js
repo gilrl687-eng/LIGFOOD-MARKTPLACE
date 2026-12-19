@@ -104,6 +104,13 @@ function start(){
   console.error("O Supabase não confirmou a sessão inicial dentro do prazo.");
   showSessionRecovery("Estamos verificando seu acesso. Sua sessão não foi encerrada. Toque em Tentar novamente.");
  },10000);
+ db.auth.getSession().then(({data,error})=>{
+  if(error)throw error;
+  finishInitialSession(data?.session||null);
+ }).catch(error=>{
+  console.error("Erro ao recuperar a sessão salva do parceiro:",error);
+  if(!initialSessionResolved)showSessionRecovery("Não foi possível confirmar seu acesso agora. Sua sessão não foi encerrada. Toque em Tentar novamente.");
+ });
 }
 async function routeUser(){
  if(!currentUser?.id){showView("authView");return;}
