@@ -474,3 +474,12 @@ html[data-a11y-theme="dark"] .performance-comparison,html[data-a11y-theme="dark"
 
 /* Formulários internos para editar grupos e opções */
 .complement-edit-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:14px;margin:12px 0 4px;border:1px solid #b9d8c2;border-radius:12px;background:#f5faf6}.complement-edit-form h4{grid-column:1/-1;margin:0;color:var(--green);font-size:15px}.complement-edit-form label{display:flex;flex-direction:column;gap:5px;margin:0;font-size:13px;font-weight:750}.complement-edit-form input,.complement-edit-form select{width:100%;min-width:0;padding:10px;border:1px solid #cfd9d1;border-radius:9px;background:#fff;color:var(--ink);font:inherit}.complement-edit-form .wide{grid-column:1/-1}.complement-edit-actions{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}.complement-edit-form .message{grid-column:1/-1;margin:0}.complement-option-edit-form{margin:10px 0 4px}@media(max-width:560px){.complement-edit-form{grid-template-columns:1fr}.complement-edit-form h4,.complement-edit-form .wide,.complement-edit-actions,.complement-edit-form .message{grid-column:1}}
+
+/* Seleção visível do tipo de grupo no formulário de edição */
+.complement-type-choice{min-width:0;margin:0;padding:10px;border:1px solid #cfd9d1;border-radius:10px;background:#fff}
+.complement-type-choice legend{padding:0 5px;font-size:12px;font-weight:800;color:var(--green)}
+.complement-type-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.complement-type-options label{display:flex;align-items:center;justify-content:center;gap:6px;min-height:43px;padding:8px 5px;border:1px solid #d7e2d9;border-radius:9px;background:#f8fbf8;font-size:12px;font-weight:800;text-align:center;cursor:pointer}
+.complement-type-options input{width:17px;height:17px;flex:none;margin:0;padding:0;accent-color:var(--green)}
+.complement-type-options label:has(input:checked){border-color:var(--green);background:#e8f4eb;color:var(--green)}
+@media(max-width:380px){.complement-type-options{grid-template-columns:1fr}.complement-type-options label{justify-content:flex-start;padding-left:12px}}
