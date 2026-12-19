@@ -93,9 +93,9 @@ async function routeUser(){
  if(linkError){showView("authView");msg("authMessage","Não foi possível verificar seu acesso: "+linkError.message,true);return;}
  if(link){
   restaurantId=link.restaurante_id;
-  const {data:shop,error}=await db.from("restaurantes").select("id,nome,endereco,telefone,ativo,recebendo_pedidos,radar_vendas_desde,horario_abertura,horario_fechamento,dias_funcionamento").eq("id",restaurantId).maybeSingle();
+  const {data:shop,error}=await db.from("restaurantes").select("id,nome,endereco,telefone,ativo,recebendo_pedidos,radar_vendas_desde,horario_abertura,horario_fechamento,dias_funcionamento,tempo_preparo_minimo_minutos,tempo_preparo_maximo_minutos").eq("id",restaurantId).maybeSingle();
   if(error||!shop){showView("authView");msg("authMessage","Não foi possível carregar os dados da loja.",true);return;}
-  radarStartAt=shop.radar_vendas_desde||new Date().toISOString();$("shopName").textContent=shop.nome;$("shopAddress").textContent=shop.endereco||"";currentSchedule={abertura:(shop.horario_abertura||"").slice(0,5),fechamento:(shop.horario_fechamento||"").slice(0,5),dias:Array.isArray(shop.dias_funcionamento)?shop.dias_funcionamento:[]};$("scheduleOpening").value=currentSchedule.abertura;$("scheduleClosing").value=currentSchedule.fechamento;document.querySelectorAll("[data-schedule-day]").forEach(el=>{el.checked=currentSchedule.dias.includes(el.value);});renderScheduleStatus();$("toggleReceiving").dataset.receiving=String(shop.recebendo_pedidos!==false);renderReceivingStatus(shop.recebendo_pedidos!==false);
+  radarStartAt=shop.radar_vendas_desde||new Date().toISOString();$("shopName").textContent=shop.nome;$("shopAddress").textContent=shop.endereco||"";currentSchedule={abertura:(shop.horario_abertura||"").slice(0,5),fechamento:(shop.horario_fechamento||"").slice(0,5),dias:Array.isArray(shop.dias_funcionamento)?shop.dias_funcionamento:[]};$("scheduleOpening").value=currentSchedule.abertura;$("scheduleClosing").value=currentSchedule.fechamento;$("prepTimeMinimum").value=shop.tempo_preparo_minimo_minutos??"";$("prepTimeMaximum").value=shop.tempo_preparo_maximo_minutos??"";document.querySelectorAll("[data-schedule-day]").forEach(el=>{el.checked=currentSchedule.dias.includes(el.value);});renderScheduleStatus();$("toggleReceiving").dataset.receiving=String(shop.recebendo_pedidos!==false);renderReceivingStatus(shop.recebendo_pedidos!==false);
   showView("dashboardView");await Promise.all([loadOrders(),loadHistory(),loadPerformance(),loadCategories(),loadProducts(),loadReviews()]);subscribeOrders();return;
  }
  const {data:request,error}=await db.from("ligfood_restaurante_solicitacoes_pwa").select("*").eq("user_id",currentUser.id).order("criado_em",{ascending:false}).limit(1).maybeSingle();
@@ -114,7 +114,28 @@ function scheduleIsConfigured(s=currentSchedule){return !!(s&&s.abertura&&s.fech
 function scheduleIsOpen(s=currentSchedule){if(!scheduleIsConfigured(s))return false;const n=scheduleNow(),i=scheduleDayOrder.indexOf(n.day),prev=scheduleDayOrder[(i+6)%7];if(s.abertura<s.fechamento)return s.dias.includes(n.day)&&n.time>=s.abertura&&n.time<s.fechamento;return(s.dias.includes(n.day)&&n.time>=s.abertura)||(s.dias.includes(prev)&&n.time<s.fechamento);}
 function renderScheduleStatus(){const el=$("scheduleStatus"),detail=$("scheduleDetail");if(!el||!detail)return;const valid=scheduleIsConfigured(),open=valid&&scheduleIsOpen();el.textContent=!valid?"HORÁRIOS NÃO CONFIGURADOS":open?"DENTRO DO HORÁRIO DE FUNCIONAMENTO":"FORA DO HORÁRIO DE FUNCIONAMENTO";el.classList.toggle("schedule-status-open",!!open);el.classList.toggle("schedule-status-closed",!open);const days=(currentSchedule?.dias||[]).slice().sort((x,y)=>scheduleDayOrder.indexOf(x)-scheduleDayOrder.indexOf(y)).map(x=>scheduleDayNames[x]||x);detail.textContent=valid?currentSchedule.abertura+" às "+currentSchedule.fechamento+" · "+days.join(", "):"Cadastre os horários e os dias em que sua loja funciona para começar a receber pedidos.";}
 async function saveSchedule(){const opening=$("scheduleOpening").value,closing=$("scheduleClosing").value,days=[...document.querySelectorAll("[data-schedule-day]:checked")].map(x=>x.value);if(!opening||!closing){msg("scheduleMessage","Informe os horários de abertura e fechamento.",true);return;}if(opening===closing){msg("scheduleMessage","A abertura e o fechamento não podem ser iguais. Para funcionar à noite, informe horários diferentes.",true);return;}if(!days.length){msg("scheduleMessage","Selecione pelo menos um dia de funcionamento.",true);return;}const b=$("saveSchedule");b.disabled=true;b.textContent="Salvando…";const{error}=await db.rpc("ligfood_salvar_horario_funcionamento",{p_abertura:opening,p_fechamento:closing,p_dias:days});if(error){b.disabled=false;b.textContent="Salvar horário de funcionamento";msg("scheduleMessage","Não foi possível salvar: "+(error.message||"erro inesperado."),true);return;}const{data:saved}=await db.from("restaurantes").select("horario_abertura,horario_fechamento,dias_funcionamento").eq("id",restaurantId).maybeSingle();currentSchedule={abertura:(saved?.horario_abertura||opening).slice(0,5),fechamento:(saved?.horario_fechamento||closing).slice(0,5),dias:Array.isArray(saved?.dias_funcionamento)?saved.dias_funcionamento:days};$("scheduleOpening").value=currentSchedule.abertura;$("scheduleClosing").value=currentSchedule.fechamento;document.querySelectorAll("[data-schedule-day]").forEach(el=>{el.checked=currentSchedule.dias.includes(el.value);});renderScheduleStatus();b.disabled=false;b.textContent="Salvar horário de funcionamento";msg("scheduleMessage","Horários salvos e situação atualizada.");}
-$("scheduleForm").addEventListener("submit",e=>{e.preventDefault();saveSchedule();});setInterval(renderScheduleStatus,30000);
+$("scheduleForm").addEventListener("submit",e=>{e.preventDefault();saveSchedule();});
+async function savePrepTime(){
+ const minimum=Number($("prepTimeMinimum").value),maximum=Number($("prepTimeMaximum").value);
+ if(!Number.isInteger(minimum)||!Number.isInteger(maximum)||minimum<5||maximum>240||maximum<minimum){
+  msg("prepTimeMessage","Informe minutos inteiros: mínimo a partir de 5, máximo até 240 e máximo igual ou maior que o mínimo.",true);return;
+ }
+ const button=$("savePrepTime");button.disabled=true;button.textContent="Salvando…";
+ try{
+  const{error}=await db.rpc("ligfood_parceiro_definir_tempo_preparo",{p_tempo_minimo:minimum,p_tempo_maximo:maximum});
+  if(error)throw error;
+  const{data:shop,error:readError}=await db.from("restaurantes").select("tempo_preparo_minimo_minutos,tempo_preparo_maximo_minutos").eq("id",restaurantId).maybeSingle();
+  if(readError)throw readError;
+  $("prepTimeMinimum").value=shop?.tempo_preparo_minimo_minutos??minimum;
+  $("prepTimeMaximum").value=shop?.tempo_preparo_maximo_minutos??maximum;
+  msg("prepTimeMessage","Tempo de preparo salvo com sucesso.");
+ }catch(error){
+  console.error("Erro ao salvar tempo de preparo:",error);
+  msg("prepTimeMessage","Não foi possível salvar: "+(error.message||"erro inesperado."),true);
+ }finally{button.disabled=false;button.textContent="Salvar tempo de preparo";}
+}
+$("prepTimeForm").addEventListener("submit",e=>{e.preventDefault();savePrepTime();});
+setInterval(renderScheduleStatus,30000);
 function renderReceivingStatus(receiving){
  const status=$("receivingStatus"),button=$("toggleReceiving");
  if(!status||!button)return;
