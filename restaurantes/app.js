@@ -1,6 +1,8 @@
 (() => {
 "use strict";
 const $=id=>document.getElementById(id);
+const HISTORY_PAGE_SIZE=20;
+let historyPage=0,historyTotal=0,historyRequest=0;
 
 /* Preferências de acessibilidade: armazenadas somente neste aparelho */
 const accessibilityDefaults={font:"normal",theme:"auto",contrast:false};
@@ -190,8 +192,6 @@ async function toggleReceiving(){
 }
 $("toggleReceiving").addEventListener("click",toggleReceiving);
 
-const HISTORY_PAGE_SIZE=20;
-let historyPage=0,historyTotal=0,historyRequest=0;
 function historyRepasse(order){
  const items=Array.isArray(order.itens)?order.itens:[];
  if(!items.length)return null;
