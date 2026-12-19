@@ -404,7 +404,7 @@ $("historySearch").addEventListener("input",()=>{clearTimeout(historySearchTimer
 $("historyPrev").addEventListener("click",()=>{if(historyPage>0){historyPage--;loadHistory();}});
 $("historyNext").addEventListener("click",()=>{if((historyPage+1)*HISTORY_PAGE_SIZE<historyTotal){historyPage++;loadHistory();}});
 
-let activeOrdersFilter="all";
+let activeOrdersFilter="new";
 async function renderOrdersFromServer(){
  const {data,error}=await db.from("pedidos").select("id,nome_cliente,endereco_entrega,itens,subtotal,taxa_entrega,desconto,total,forma_pagamento,observacoes,status,entregador_id,status_aceite_entregador,etapa_entrega,resposta_entregador_em,criado_em").eq("restaurante_id",restaurantId).order("criado_em",{ascending:false}).limit(30);
  if(error){
