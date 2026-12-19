@@ -3,6 +3,7 @@
 const $=id=>document.getElementById(id);
 const HISTORY_PAGE_SIZE=20;
 let historyPage=0,historyTotal=0,historyRequest=0;
+let reviewsCache=[];
 
 /* Preferências de acessibilidade: armazenadas somente neste aparelho */
 const accessibilityDefaults={font:"normal",theme:"auto",contrast:false};
@@ -288,7 +289,6 @@ async function loadPerformance(){
  radar.innerHTML=highlights+rankingHtml+noSalesHtml;
  if(traffic)traffic.innerHTML=trafficHtml;
 }
-let reviewsCache=[];
 async function loadReviews(){
  const summary=$("reviewsSummary"),distribution=$("reviewsDistribution"),list=$("reviewsList"),message=$("reviewsMessage");
  if(!restaurantId||!summary||!distribution||!list)return;
