@@ -4,6 +4,7 @@ const $=id=>document.getElementById(id);
 const HISTORY_PAGE_SIZE=20;
 let historyPage=0,historyTotal=0,historyRequest=0;
 let reviewsCache=[];
+let activeOrdersFilter="new";
 
 /* Preferências de acessibilidade: armazenadas somente neste aparelho */
 const accessibilityDefaults={font:"normal",theme:"auto",contrast:false};
@@ -425,7 +426,6 @@ $("historySearch").addEventListener("input",()=>{clearTimeout(historySearchTimer
 $("historyPrev").addEventListener("click",()=>{if(historyPage>0){historyPage--;loadHistory();}});
 $("historyNext").addEventListener("click",()=>{if((historyPage+1)*HISTORY_PAGE_SIZE<historyTotal){historyPage++;loadHistory();}});
 
-let activeOrdersFilter="new";
 async function renderOrdersFromServer(){
  const {data,error}=await db.from("pedidos").select("id,nome_cliente,endereco_entrega,itens,subtotal,taxa_entrega,desconto,total,forma_pagamento,observacoes,status,entregador_id,status_aceite_entregador,etapa_entrega,resposta_entregador_em,criado_em").eq("restaurante_id",restaurantId).order("criado_em",{ascending:false}).limit(30);
  if(error){
