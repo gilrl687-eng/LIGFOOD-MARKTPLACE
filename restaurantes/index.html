@@ -28,6 +28,7 @@
 <label class="wide">Endereço completo<input name="endereco" required placeholder="Rua, número e bairro"></label><label>Cidade<input name="cidade" value="Guarulhos" required></label><label>Estado<input name="uf" value="SP" maxlength="2" required></label><label>CEP<input name="cep" inputmode="numeric"></label><label class="wide">Conte um pouco sobre a loja<textarea name="descricao" rows="3"></textarea></label>
 <div class="wide"><button class="btn btn-primary" type="submit">Enviar para análise</button></div></form><p id="applicationMessage" class="message" role="status"></p></section>
 <section id="pendingView" class="panel state-panel hidden"><div class="state-icon">◷</div><span class="eyebrow">SOLICITAÇÃO RECEBIDA</span><h1>Estamos conhecendo sua loja.</h1><p id="pendingText">Sua solicitação está aguardando análise da equipe LIGFOOD.</p><button id="refreshStatus" class="btn btn-primary">Atualizar situação</button><button id="logoutPending" class="btn btn-light">Sair</button></section>
+<section id="sessionRecoveryView" class="panel state-panel hidden"><div class="state-icon">↻</div><span class="eyebrow">ACESSO DO PARCEIRO</span><h1>Estamos reconectando sua loja.</h1><p id="sessionRecoveryMessage">Sua sessão continua preservada. Aguarde ou tente novamente.</p><button id="retrySessionRecovery" class="btn btn-primary">Tentar novamente</button><button id="logoutSessionRecovery" class="btn btn-light">Sair</button></section>
 <section id="dashboardView" class="hidden">
 <div class="dashboard-heading"><div><span class="eyebrow">CENTRAL DO PARCEIRO</span><h1 id="shopName">Minha loja</h1><p id="shopAddress" class="muted"></p></div><div class="heading-actions"><span class="live"><i></i> Conectado</span><button id="logoutDashboard" class="btn btn-light">Sair</button></div></div>
 
@@ -114,7 +115,7 @@
 <script>
 (function(){
  function load(src){return new Promise(function(resolve,reject){var s=document.createElement("script");s.src=src;s.onload=resolve;s.onerror=reject;document.head.appendChild(s);});}
- load("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2").catch(function(){return load("https://unpkg.com/@supabase/supabase-js@2");}).finally(function(){var app=document.createElement("script");app.src="./app.js?v=113";document.body.appendChild(app);});
+ load("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2").catch(function(){return load("https://unpkg.com/@supabase/supabase-js@2");}).finally(function(){var app=document.createElement("script");app.src="./app.js?v=114";document.body.appendChild(app);});
 })();
 </script>
 
