@@ -7855,3 +7855,12 @@ body:not(.master-aberto) #listaRestaurantes .cartao-restaurante > .cartao-conteu
   justify-self: start !important;
   align-self: start !important;
 }
+
+
+/* LIGFOOD — borda discreta somente na parte inferior do cartão do restaurante. */
+body:not(.master-aberto) #listaRestaurantes .cartao-restaurante > .cartao-conteudo {
+  border: 1px solid #e4eae5 !important;
+  border-top: 1px solid #e4eae5 !important;
+  border-radius: 0 0 14px 14px !important;
+  box-sizing: border-box !important;
+}
