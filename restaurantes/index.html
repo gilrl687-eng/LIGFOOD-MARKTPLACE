@@ -56,8 +56,9 @@
 <p id="reviewsMessage" class="message" role="status"></p>
 </section>
 <div class="dashboard-grid"><section class="panel" id="partnerOrders"><div class="section-head"><div><span class="eyebrow">ACOMPANHAMENTO</span><h2>Pedidos recentes</h2></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button id="enableOrderSound" class="btn btn-light" type="button">Ativar som</button><button id="stopOrderAlarm" class="btn btn-primary hidden" type="button">Parar alarme</button><button id="refreshOrders" class="btn btn-light">Atualizar</button></div></div><p id="ordersSyncStatus" class="muted" role="status" aria-live="polite">Conectando atualização dos pedidos…</p><nav class="orders-filter-bar" aria-label="Filtrar pedidos"><button type="button" class="orders-filter active" data-orders-filter="all" aria-pressed="true">Todos</button><button type="button" class="orders-filter" data-orders-filter="new" aria-pressed="false">Novos</button><button type="button" class="orders-filter" data-orders-filter="preparing" aria-pressed="false">Em preparo</button><button type="button" class="orders-filter" data-orders-filter="ready" aria-pressed="false">Prontos</button><button type="button" class="orders-filter" data-orders-filter="delivery" aria-pressed="false">Entregas</button></nav><div id="ordersList" class="orders-list"><p class="muted">Carregando pedidos…</p></div>
-<div class="partner-history" aria-labelledby="historyTitle">
- <div class="section-head"><div><span class="eyebrow">CONSULTA</span><h3 id="historyTitle">Histórico de pedidos</h3><p class="muted">Consulte pedidos anteriores por período ou número.</p></div></div>
+<details class="partner-history partner-history-accordion" aria-labelledby="historyTitle">
+ <summary class="partner-history-toggle"><span class="eyebrow">CONSULTA</span><strong id="historyTitle">Histórico de pedidos</strong><small>Toque para consultar pedidos anteriores</small><span class="partner-history-arrow" aria-hidden="true"></span></summary>
+ <div class="partner-history-content">
  <div class="history-filters">
   <label>Período<select id="historyPeriod"><option value="today">Hoje</option><option value="7" selected>Últimos 7 dias</option><option value="30">Últimos 30 dias</option><option value="all">Todo o histórico</option></select></label>
   <label>Buscar pedido ou cliente<input id="historySearch" type="search" placeholder="Número do pedido ou nome" autocomplete="off"></label>
@@ -66,7 +67,8 @@
  <div id="historyList" class="history-list"><p class="muted">Carregando…</p></div>
  <div id="historyDetailModal" class="history-detail-modal hidden" role="dialog" aria-modal="true" aria-labelledby="historyDetailTitle" aria-hidden="true"><section class="history-detail-panel"><div class="history-detail-head"><div><span class="eyebrow">DETALHES DO PEDIDO</span><h3 id="historyDetailTitle">Pedido do histórico</h3></div><button id="historyDetailClose" class="btn btn-light" type="button">Fechar</button></div><div id="historyDetailContent"><p class="muted">Selecione um pedido.</p></div></section></div>
  <div class="history-pagination"><button id="historyPrev" class="btn btn-light" type="button" disabled>Anterior</button><span id="historyPageLabel">Página 1</span><button id="historyNext" class="btn btn-light" type="button" disabled>Próxima</button></div>
-</div></section>
+ </div>
+</details></section>
 <section class="panel" id="partnerMenu"><div class="section-head"><div><span class="eyebrow">CARDÁPIO</span><h2>Seu cardápio</h2><p class="muted">Cadastre seus produtos aqui. As categorias ficam organizadas logo abaixo.</p></div></div>
 
 <div id="menuProductsPanel" class="menu-management-panel">
@@ -97,7 +99,7 @@
 <script>
 (function(){
  function load(src){return new Promise(function(resolve,reject){var s=document.createElement("script");s.src=src;s.onload=resolve;s.onerror=reject;document.head.appendChild(s);});}
- load("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2").catch(function(){return load("https://unpkg.com/@supabase/supabase-js@2");}).finally(function(){var app=document.createElement("script");app.src="./app.js?v=102";document.body.appendChild(app);});
+ load("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2").catch(function(){return load("https://unpkg.com/@supabase/supabase-js@2");}).finally(function(){var app=document.createElement("script");app.src="./app.js?v=103";document.body.appendChild(app);});
 })();
 </script>
 
