@@ -394,7 +394,8 @@ async function renderOrdersFromServer(){
  }
  ordersLastUpdatedAt=new Date();
  const updatedTime=ordersLastUpdatedAt.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});
- updateOrdersSyncStatus((ordersRealtimeState==="connected"?"Tempo real conectado":"Atualização automática ativa")+" · Última atualização às "+updatedTime);
+ const fallbackTestMode=new URLSearchParams(window.location.search).get("testeFallback")==="1";
+ updateOrdersSyncStatus((fallbackTestMode?"TESTE: tempo real pausado. Verificação automática a cada 5 segundos.":"")+(fallbackTestMode?" · ":"")+(ordersRealtimeState==="connected"?"Tempo real conectado":"Atualização automática ativa")+" · Última atualização às "+updatedTime);
  const expandedOrderIds=new Set([...$("ordersList").querySelectorAll("details.order-details[open]")].map(detail=>detail.dataset.orderDetails));
  const orders=data||[];
  // Detecta pedidos que chegaram desde a última consulta bem-sucedida.
