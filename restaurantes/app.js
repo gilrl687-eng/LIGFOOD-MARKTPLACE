@@ -75,7 +75,7 @@ if(!window.supabase||typeof window.supabase.createClient!=="function"){
  if(message){message.textContent="Carregando o serviço de acesso… Se não iniciar, atualize a página.";message.style.color="#b42318";}
  return;
 }
-const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{storageKey:"ligfood-restaurante-pwa-auth",persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{storageKey:"ligfood-restaurante-pwa-auth",storage:window.localStorage,persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 let currentUser=null, restaurantId=null, realtimeChannel=null, installPrompt=null, ordersSyncTimer=null, radarStartAt=null,currentSchedule=null;
 let ordersLoadPromise=null, ordersLoadQueued=false, ordersRealtimeState="connecting", ordersLastUpdatedAt=null;
 let knownOrderIds=null;
@@ -88,20 +88,25 @@ function showSessionRecovery(message){showView("sessionRecoveryView");const targ
 function esc(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function money(v){return Number(v||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});}
 function statusLabel(s){return ({received:"Recebido",pending:"Pendente",preparing:"Em preparo",ready:"Pronto",out_for_delivery:"Saiu para entrega",delivered:"Entregue",cancelled:"Cancelado",cancelled_by_restaurant:"Cancelado"})[s]||s||"—";}
-async function start(){
- try{
-  const {data,error}=await db.auth.getSession();
-  if(error)throw error;
-  const session=data?.session;
-  if(!session){showView("authView");return;}
-  currentUser=session.user;
-  await routeUser();
- }catch(error){
-  console.error("Erro ao restaurar a sessão do Portal do Parceiro:",error);
-  showSessionRecovery("Não foi possível recuperar sua sessão agora. Seu acesso não foi encerrado. Verifique a conexão e toque em Tentar novamente.");
- }
+let initialSessionResolved=false,initialSessionTimeout=null;
+function finishInitialSession(session){
+ if(initialSessionResolved)return;
+ initialSessionResolved=true;
+ if(initialSessionTimeout){clearTimeout(initialSessionTimeout);initialSessionTimeout=null;}
+ if(!session?.user){currentUser=null;showView("authView");return;}
+ currentUser=session.user;
+ setTimeout(()=>{Promise.resolve(routeUser()).catch(error=>{console.error("Erro ao abrir o painel após restaurar a sessão:",error);showSessionRecovery("Sua sessão foi recuperada, mas não foi possível abrir o painel agora. Toque em Tentar novamente.");});},0);
+}
+function start(){
+ if(initialSessionResolved)return;
+ initialSessionTimeout=setTimeout(()=>{
+  if(initialSessionResolved)return;
+  console.error("O Supabase não confirmou a sessão inicial dentro do prazo.");
+  showSessionRecovery("Estamos verificando seu acesso. Sua sessão não foi encerrada. Toque em Tentar novamente.");
+ },10000);
 }
 async function routeUser(){
+ if(!currentUser?.id){showView("authView");return;}
  const {data:link,error:linkError}=await db.from("restaurante_usuarios").select("restaurante_id").eq("user_id",currentUser.id).maybeSingle();
  if(linkError){console.error("Falha temporária ao verificar o vínculo do parceiro:",linkError);showSessionRecovery("Não foi possível consultar o vínculo da sua loja agora. Seu acesso continua salvo. Toque em Tentar novamente.");return;}
  if(link){
@@ -1299,9 +1304,10 @@ async function logout(){
  showView("authView");
 }
 ["logoutApplication","logoutPending","logoutSessionRecovery","logoutDashboard"].forEach(id=>$(id).addEventListener("click",logout));
-$("refreshStatus").addEventListener("click",routeUser);$("retrySessionRecovery").addEventListener("click",async()=>{const button=$("retrySessionRecovery");button.disabled=true;button.textContent="Verificando…";try{await routeUser();}catch(error){console.error("Erro ao recuperar o painel do parceiro:",error);showSessionRecovery("Ainda não foi possível carregar os dados. Sua sessão continua preservada. Tente novamente.");}finally{button.disabled=false;button.textContent="Tentar novamente";}});$("refreshOrders").addEventListener("click",()=>{loadOrders();loadHistory();loadPerformance();});
+$("refreshStatus").addEventListener("click",async()=>{try{const {data,error}=await db.auth.getSession();if(error)throw error;if(!data?.session?.user){currentUser=null;showView("authView");return;}currentUser=data.session.user;await routeUser();}catch(error){console.error("Erro ao atualizar o acesso do parceiro:",error);showSessionRecovery("Não foi possível verificar seu acesso agora. Sua sessão continua preservada. Tente novamente.");}});$("retrySessionRecovery").addEventListener("click",async()=>{const button=$("retrySessionRecovery");button.disabled=true;button.textContent="Verificando…";try{const {data,error}=await db.auth.getSession();if(error)throw error;if(!data?.session?.user){currentUser=null;showView("authView");return;}finishInitialSession(data.session);}catch(error){console.error("Erro ao recuperar a sessão do parceiro:",error);showSessionRecovery("Ainda não foi possível recuperar seu acesso. Verifique a conexão e tente novamente.");}finally{button.disabled=false;button.textContent="Tentar novamente";}});$("refreshOrders").addEventListener("click",()=>{loadOrders();loadHistory();loadPerformance();});
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;$("installBtn").classList.remove("hidden");});
 $("installBtn").addEventListener("click",async()=>{if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$("installBtn").classList.add("hidden");});
+db.auth.onAuthStateChange((event,session)=>{if(event==="INITIAL_SESSION")setTimeout(()=>finishInitialSession(session),0);});
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(console.error));
 start();
 })();
