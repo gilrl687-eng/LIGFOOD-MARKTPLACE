@@ -87,11 +87,21 @@ function msg(id,text,error=false){$(id).textContent=text;$(id).style.color=error
 function esc(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function money(v){return Number(v||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});}
 function statusLabel(s){return ({received:"Recebido",pending:"Pendente",preparing:"Em preparo",ready:"Pronto",out_for_delivery:"Saiu para entrega",delivered:"Entregue",cancelled:"Cancelado",cancelled_by_restaurant:"Cancelado"})[s]||s||"—";}
-async function start(){
- const {data:{session}}=await db.auth.getSession();
- if(!session){showView("authView");return;}
- currentUser=session.user;
- await routeUser();
+function start(){
+ // Aguarda o Supabase concluir a leitura da sessão persistida antes de escolher a tela inicial.
+ db.auth.onAuthStateChange((event,session)=>{
+  if(event!=="INITIAL_SESSION")return;
+  // Executa fora do callback para não manter o bloqueio interno de autenticação do Supabase.
+  Promise.resolve().then(async()=>{
+   if(!session){showView("authView");return;}
+   currentUser=session.user;
+   await routeUser();
+  }).catch(error=>{
+   console.error("Erro ao restaurar a sessão do Portal do Parceiro:",error);
+   showView("authView");
+   msg("authMessage","Não foi possível restaurar seu acesso. Atualize a página e tente novamente.",true);
+  });
+ });
 }
 async function routeUser(){
  const {data:link,error:linkError}=await db.from("restaurante_usuarios").select("restaurante_id").eq("user_id",currentUser.id).maybeSingle();
@@ -1295,5 +1305,5 @@ $("refreshStatus").addEventListener("click",routeUser);$("refreshOrders").addEve
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;$("installBtn").classList.remove("hidden");});
 $("installBtn").addEventListener("click",async()=>{if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$("installBtn").classList.add("hidden");});
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(console.error));
-start().catch(e=>{console.error(e);showView("authView");msg("authMessage","Não foi possível iniciar o portal. Atualize a página e tente novamente.",true);});
+start();
 })();
