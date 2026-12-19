@@ -100,4 +100,6 @@
  load("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2").catch(function(){return load("https://unpkg.com/@supabase/supabase-js@2");}).finally(function(){var app=document.createElement("script");app.src="./app.js?v=98";document.body.appendChild(app);});
 })();
 </script>
+
+ <div id="deleteComplementModal" class="custom-confirm-modal hidden" role="dialog" aria-modal="true" aria-labelledby="deleteComplementTitle"><section class="custom-confirm-panel"><span class="eyebrow">CONFIRMAÇÃO</span><h3 id="deleteComplementTitle">Excluir esta opção?</h3><p>Tem certeza de que deseja excluir a opção <strong id="deleteComplementName"></strong>?</p><p class="muted">Essa exclusão é definitiva. Se não tiver certeza, toque em Cancelar.</p><p id="deleteComplementError" class="message hidden" role="alert"></p><div class="custom-confirm-actions"><button id="cancelDeleteComplement" class="btn btn-light" type="button">Cancelar</button><button id="confirmDeleteComplement" class="btn btn-danger" type="button">Sim, excluir opção</button></div></section></div>
 </body></html>
