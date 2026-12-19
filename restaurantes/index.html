@@ -91,17 +91,9 @@
 <details class="menu-categories-details"><summary><span><strong>Organizar categorias</strong><small>Crie categorias e subcategorias ou ajuste as existentes.</small></span><span class="category-disclosure-icon" aria-hidden="true">＋</span></summary><div id="menuCategoriesPanel" class="menu-management-panel">
 <section class="category-manager">
 <h3>Organizar categorias</h3>
-<p class="muted">Crie e organize os grupos em que seus produtos serão encontrados. Subcategorias são opcionais.</p>
+<p class="muted">Crie e organize os grupos em que seus produtos serão encontrados.</p>
 <h4 class="category-step-title">Nova categoria</h4><form id="categoryForm" class="category-create-form"><label>Nova categoria<input name="nome" required maxlength="80" placeholder="Ex.: Doces, Refrigerantes, Lanches"></label><button class="btn btn-primary" type="submit">Criar categoria</button></form>
 <p id="categoryMessage" class="message" role="status"></p>
-<div class="subcategory-manager"><h4 class="category-step-title">Subcategorias (opcional)</h4>
-<p class="muted">Exemplo: na categoria “Bebidas”, você pode criar “Sucos” e “Refrigerantes”. A subcategoria é opcional.</p>
-<form id="subcategoryForm" class="subcategory-create-form">
-<label>Categoria principal<select name="categoria_id" id="subcategoryParent" required><option value="">Selecione uma categoria</option></select></label>
-<label>Nome da subcategoria<input name="nome" required maxlength="80" placeholder="Ex.: Hambúrgueres, Sucos, Bolos"></label>
-<button class="btn btn-primary" type="submit">Criar subcategoria</button></form>
-<p id="subcategoryMessage" class="message" role="status"></p>
-<div id="subcategoriesList" class="subcategories-list"><p class="muted">Carregando subcategorias…</p></div></div>
 <h4 class="category-step-title">Suas categorias</h4><p class="muted category-manage-help">Edite, organize ou altere a disponibilidade quando precisar.</p><label class="category-search-label" for="categorySearch">Buscar categoria pelo nome</label><input id="categorySearch" class="category-search" type="search" placeholder="Digite o nome da categoria…" autocomplete="off"><div id="categoriesList" class="categories-list"><p class="muted">Carregando categorias…</p></div>
 </section>
 </div>
