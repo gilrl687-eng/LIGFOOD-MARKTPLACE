@@ -675,11 +675,11 @@ $("categoriesList").addEventListener("click",async e=>{
    const reasons=[];if(productCount)reasons.push(productCount+" produto(s) vinculado(s)");if(subcategoryCount)reasons.push(subcategoryCount+" subcategoria(s) vinculada(s)");
    alert("Não é possível excluir \""+category.nome+"\" porque ela possui "+reasons.join(" e ")+". Reorganize esses itens primeiro. Para apenas ocultar a categoria, use Desativar.");remove.disabled=false;return;
   }
-  if(!confirm("Excluir definitivamente a categoria \""+category.nome+"\"? Essa ação não pode ser desfeita.")){remove.disabled=false;return;}
-  const {data,error}=await db.from("ligfood_categorias").delete().eq("id",id).eq("restaurante_id",restaurantId).select("id");
-  if(error){alert("Não foi possível excluir a categoria: "+error.message);remove.disabled=false;return;}
-  if(!data||!data.length){alert("A categoria não foi excluída. Atualize a lista e tente novamente.");remove.disabled=false;return;}
-  await Promise.all([loadCategories(),loadSubcategories(),loadProducts()]);msg("categoryMessage","Categoria excluída com sucesso.");return;
+  pendingCategoryDelete={id,category,button:remove};
+  $("deleteCategoryName").textContent=category.nome;
+  $("deleteCategoryModal").classList.remove("hidden");
+  $("cancelDeleteCategory").focus();
+  return;
  }
  if(move){
   const index=categoriesCache.findIndex(c=>String(c.id)===move.dataset.categoryMove),target=categoriesCache[index+Number(move.dataset.direction)];if(index<0||!target)return;
@@ -690,6 +690,29 @@ $("categoriesList").addEventListener("click",async e=>{
   if(swap){alert("A ordem foi atualizada parcialmente: "+swap.message);await loadCategories();return;}
   await loadCategories();
  }
+});
+
+
+let pendingCategoryDelete=null;
+function closeDeleteCategoryModal(){
+ $("deleteCategoryModal").classList.add("hidden");
+ if(pendingCategoryDelete?.button)pendingCategoryDelete.button.disabled=false;
+ pendingCategoryDelete=null;
+}
+$("cancelDeleteCategory").addEventListener("click",closeDeleteCategoryModal);
+$("deleteCategoryModal").addEventListener("click",e=>{if(e.target.id==="deleteCategoryModal")closeDeleteCategoryModal();});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("deleteCategoryModal").classList.contains("hidden"))closeDeleteCategoryModal();});
+$("confirmDeleteCategory").addEventListener("click",async()=>{
+ const pending=pendingCategoryDelete;if(!pending)return;
+ const button=$("confirmDeleteCategory");button.disabled=true;button.textContent="Excluindo…";
+ try{
+  const {data,error}=await db.from("ligfood_categorias").delete().eq("id",pending.id).eq("restaurante_id",restaurantId).select("id");
+  if(error)throw error;
+  if(!data||!data.length)throw new Error("A categoria não foi excluída. Atualize a lista e tente novamente.");
+  $("deleteCategoryModal").classList.add("hidden");pendingCategoryDelete=null;
+  await Promise.all([loadCategories(),loadSubcategories(),loadProducts()]);msg("categoryMessage","Categoria excluída com sucesso.");
+ }catch(error){alert("Não foi possível excluir a categoria: "+(error.message||"erro inesperado."));closeDeleteCategoryModal();}
+ finally{button.disabled=false;button.textContent="Excluir";}
 });
 
 function applyProductSearch(){
