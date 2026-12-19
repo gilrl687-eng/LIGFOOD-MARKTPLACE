@@ -4,6 +4,8 @@ const $=id=>document.getElementById(id);
 const HISTORY_PAGE_SIZE=20;
 let historyPage=0,historyTotal=0,historyRequest=0;
 let reviewsCache=[];
+let reviewNotificationTimer=null,reviewNotificationBusy=false,reviewNotificationRestaurantId=null;
+let reviewNotificationSeenIds=new Set(),reviewNotificationBaselineReady=false;
 let activeOrdersFilter="new";
 let categoriesCache=[];
 
@@ -126,6 +128,7 @@ async function routeUser(){
     loadArea("desempenho",loadPerformance,"performanceStats","Não foi possível carregar o desempenho agora."),
     loadArea("avaliações",loadReviews,"reviewsList","Não foi possível carregar as avaliações agora.")
    ]);
+   startReviewNotifications();
    await loadArea("categorias",loadCategories,"categoriesList","Não foi possível carregar as categorias agora.");
    await loadArea("produtos",loadProducts,"productsList","Não foi possível carregar os produtos agora.");
    return;
@@ -336,7 +339,7 @@ async function loadReviews(){
    summary.innerHTML='<p class="muted">Não foi possível carregar as avaliações. Tente atualizar.</p>';
    list.innerHTML="";
    console.error("Erro ao carregar avaliações:",error);
-   return;
+   return false;
   }
   const batch=data||[];
   rows=rows.concat(batch);
@@ -357,7 +360,68 @@ async function loadReviews(){
   const reply=item.resposta_restaurante||"";
   return '<article class="review-card" data-review-card="'+esc(item.id)+'"><div class="review-card-head"><div><strong>'+esc(item.nome_cliente||"Cliente")+'</strong><small>Pedido #'+esc(item.pedido_id)+' · '+esc(date)+'</small></div><span class="review-rating" aria-label="'+esc(item.nota)+' de 5 estrelas">'+"★".repeat(Number(item.nota))+"☆".repeat(5-Number(item.nota))+'</span></div>'+(item.comentario?'<p class="review-comment">'+esc(item.comentario)+'</p>':'<p class="review-no-comment">Cliente não deixou comentário.</p>')+'<form class="review-reply-form" data-review-reply="'+esc(item.id)+'"><label>Resposta da loja<textarea name="resposta" rows="3" maxlength="1000" placeholder="Escreva uma resposta respeitosa ao cliente…">'+esc(reply)+'</textarea></label><div class="review-reply-footer"><small>'+(item.respondida_em?'Respondida em '+new Date(item.respondida_em).toLocaleDateString("pt-BR"):'Ainda sem resposta')+'</small><button class="btn btn-primary" type="submit">'+(reply?'Atualizar resposta':'Enviar resposta')+'</button></div></form></div></details>';
  }).join(""):'<div class="reviews-empty"><strong>Você ainda não recebeu avaliações.</strong><p class="muted">Quando um cliente avaliar um pedido entregue, a avaliação aparecerá aqui.</p></div>';
+ return true;
 }
+function reviewNotificationStorageKey(){return "ligfood_partner_reviews_seen_"+restaurantId;}
+function updateReviewNotificationBadge(count){
+ const button=$("reviewNotificationsBtn"),badge=$("reviewNotificationsCount");
+ if(!button||!badge)return;
+ const total=Math.max(0,Number(count)||0);
+ badge.textContent=total>99?"99+":String(total);
+ badge.classList.toggle("hidden",total===0);
+ button.setAttribute("aria-label",total?total+" avaliação(ões) nova(s). Abrir avaliações dos clientes":"Abrir avaliações dos clientes");
+}
+async function checkReviewNotifications(){
+ if(!restaurantId||reviewNotificationBusy||document.visibilityState!=="visible")return;
+ reviewNotificationBusy=true;
+ try{
+  const {data,error}=await db.from("avaliacoes_restaurante")
+   .select("id")
+   .eq("restaurante_id",restaurantId)
+   .order("criado_em",{ascending:false})
+   .limit(200);
+  if(error)throw error;
+  const ids=(data||[]).map(item=>String(item.id));
+  if(!reviewNotificationBaselineReady){
+   ids.forEach(id=>reviewNotificationSeenIds.add(id));
+   reviewNotificationBaselineReady=true;
+   try{localStorage.setItem(reviewNotificationStorageKey(),JSON.stringify([...reviewNotificationSeenIds]));}catch(_){}
+  }
+  const pending=ids.filter(id=>!reviewNotificationSeenIds.has(id)).length;
+  updateReviewNotificationBadge(pending);
+ }catch(error){console.warn("Não foi possível verificar novas avaliações agora:",error);}
+ finally{reviewNotificationBusy=false;}
+}
+function startReviewNotifications(){
+ if(!restaurantId)return;
+ if(reviewNotificationTimer){clearInterval(reviewNotificationTimer);reviewNotificationTimer=null;}
+ if(reviewNotificationRestaurantId!==String(restaurantId)){
+  reviewNotificationRestaurantId=String(restaurantId);
+  reviewNotificationSeenIds=new Set();
+  reviewNotificationBaselineReady=false;
+  try{
+   const saved=localStorage.getItem(reviewNotificationStorageKey());
+   if(saved!==null){const parsed=JSON.parse(saved);if(Array.isArray(parsed)){reviewNotificationSeenIds=new Set(parsed.map(String));reviewNotificationBaselineReady=true;}}
+  }catch(_){}
+ }
+ checkReviewNotifications();
+ reviewNotificationTimer=setInterval(checkReviewNotifications,30000);
+}
+$("reviewNotificationsBtn")?.addEventListener("click",async()=>{
+ const management=$("partnerManagement"),section=$("partnerReviews");
+ if(management)management.open=true;
+ if(section)section.open=true;
+ if(section)section.scrollIntoView({behavior:"smooth",block:"start"});
+ const loaded=await loadReviews();
+ if(loaded){
+  reviewsCache.forEach(item=>reviewNotificationSeenIds.add(String(item.id)));
+  reviewNotificationBaselineReady=true;
+  try{localStorage.setItem(reviewNotificationStorageKey(),JSON.stringify([...reviewNotificationSeenIds].slice(-1000)));}catch(_){}
+  updateReviewNotificationBadge(0);
+ }
+});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")checkReviewNotifications();});
+window.addEventListener("online",checkReviewNotifications);
 $("refreshReviews")?.addEventListener("click",loadReviews);
 $("reviewsList")?.addEventListener("submit",async event=>{
  const form=event.target.closest("[data-review-reply]");
