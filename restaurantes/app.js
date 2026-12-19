@@ -1124,27 +1124,33 @@ $("stopOrderAlarm").addEventListener("click",()=>{
  $("enableOrderSound").textContent=orderSoundEnabled?"Som ativado":"Ativar som";
 });
 function subscribeOrders(){
- if(realtimeChannel)db.removeChannel(realtimeChannel);
- realtimeChannel=db.channel("restaurante-pwa-pedidos-"+restaurantId)
-  .on("postgres_changes",{event:"*",schema:"public",table:"pedidos",filter:"restaurante_id=eq."+restaurantId},payload=>{
-   if(payload.eventType==="INSERT"){
-    if(payload.new?.id!==undefined&&knownOrderIds)knownOrderIds.add(String(payload.new.id));
-    startOrderAlarm();
-   }
-   loadOrders();
-   loadHistory();
-   loadPerformance();
-  }).subscribe((status,error)=>{
-   if(status==="SUBSCRIBED"){
-    ordersRealtimeState="connected";
-    const time=ordersLastUpdatedAt? " · Última atualização às "+ordersLastUpdatedAt.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}):"";
-    updateOrdersSyncStatus("Tempo real conectado"+time);
-   }else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"||status==="CLOSED"){
-    ordersRealtimeState="fallback";
-    updateOrdersSyncStatus("Tempo real temporariamente indisponível. Verificação automática ativa.");
-    console.warn("Realtime do Portal do Parceiro indisponível; a atualização automática continuará pela verificação periódica.",error||status);
-   }
-  });
+ const forceFallbackTest=new URLSearchParams(window.location.search).get("testeFallback")==="1";
+ if(realtimeChannel){db.removeChannel(realtimeChannel);realtimeChannel=null;}
+ if(forceFallbackTest){
+  ordersRealtimeState="fallback";
+  updateOrdersSyncStatus("TESTE: tempo real pausado. Verificação automática a cada 5 segundos.");
+ }else{
+  realtimeChannel=db.channel("restaurante-pwa-pedidos-"+restaurantId)
+   .on("postgres_changes",{event:"*",schema:"public",table:"pedidos",filter:"restaurante_id=eq."+restaurantId},payload=>{
+    if(payload.eventType==="INSERT"){
+     if(payload.new?.id!==undefined&&knownOrderIds)knownOrderIds.add(String(payload.new.id));
+     startOrderAlarm();
+    }
+    loadOrders();
+    loadHistory();
+    loadPerformance();
+   }).subscribe((status,error)=>{
+    if(status==="SUBSCRIBED"){
+     ordersRealtimeState="connected";
+     const time=ordersLastUpdatedAt? " · Última atualização às "+ordersLastUpdatedAt.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}):"";
+     updateOrdersSyncStatus("Tempo real conectado"+time);
+    }else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"||status==="CLOSED"){
+     ordersRealtimeState="fallback";
+     updateOrdersSyncStatus("Tempo real temporariamente indisponível. Verificação automática ativa.");
+     console.warn("Realtime do Portal do Parceiro indisponível; a atualização automática continuará pela verificação periódica.",error||status);
+    }
+   });
+ }
  // Realtime entrega a atualização imediatamente; esta verificação protege contra
  // quedas temporárias da conexão em redes móveis.
  if(ordersSyncTimer)clearInterval(ordersSyncTimer);
