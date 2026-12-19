@@ -574,3 +574,15 @@ html[data-a11y-theme="dark"] .performance-comparison,html[data-a11y-theme="dark"
  .partner-management-performance>.stats{padding:11px 11px 0}
  .partner-management-section.partner-reviews-accordion>.partner-reviews-content{padding:11px}
 }
+
+
+/* Cardápio em tela exclusiva dentro da Gestão da minha loja */
+#dashboardView:has(#partnerManagement > .partner-management-content > .partner-management-section:first-child[open]) > .dashboard-heading,
+#dashboardView:has(#partnerManagement > .partner-management-content > .partner-management-section:first-child[open]) > .receiving-control,
+#dashboardView:has(#partnerManagement > .partner-management-content > .partner-management-section:first-child[open]) > .dashboard-grid{display:none}
+#partnerManagement:has(> .partner-management-content > .partner-management-section:first-child[open]) > .partner-management-toggle{display:none}
+#partnerManagement:has(> .partner-management-content > .partner-management-section:first-child[open]) > .partner-management-content{padding:0}
+#partnerManagement:has(> .partner-management-content > .partner-management-section:first-child[open]) > .partner-management-content > .partner-management-section:first-child{border:0;border-radius:0;overflow:visible}
+#partnerManagement:has(> .partner-management-content > .partner-management-section:first-child[open]) > .partner-management-content > .partner-management-section:first-child > .partner-management-section-toggle{display:none}
+#partnerManagement:has(> .partner-management-content > .partner-management-section:first-child[open]) > .partner-management-content > .partner-management-section:not(:first-child){display:none}
+#partnerMenu .menu-back-button{margin-bottom:16px}
