@@ -2309,12 +2309,29 @@ async function carregarRestaurantes() {
       });
       conteudo.appendChild(resumoAvaliacoes);
 
-      // TEMPO DE ENTREGA — VALOR DEMONSTRATIVO
-      conteudo.appendChild(criarElementoLigfood(
-        "p",
-        "tempo-entrega-restaurante",
-        "🕒 Previsão: 30 a 50 minutos"
-      ));
+      // TEMPO DE PREPARO — CONFIGURADO PELO RESTAURANTE
+      const tempoPreparoMinimo = Number(restaurante.tempo_preparo_minimo_minutos);
+      const tempoPreparoMaximo = Number(restaurante.tempo_preparo_maximo_minutos);
+      const tempoPreparoValido =
+        restaurante.tempo_preparo_minimo_minutos !== null &&
+        restaurante.tempo_preparo_minimo_minutos !== undefined &&
+        restaurante.tempo_preparo_minimo_minutos !== "" &&
+        restaurante.tempo_preparo_maximo_minutos !== null &&
+        restaurante.tempo_preparo_maximo_minutos !== undefined &&
+        restaurante.tempo_preparo_maximo_minutos !== "" &&
+        Number.isInteger(tempoPreparoMinimo) &&
+        Number.isInteger(tempoPreparoMaximo) &&
+        tempoPreparoMinimo >= 5 &&
+        tempoPreparoMaximo <= 240 &&
+        tempoPreparoMaximo >= tempoPreparoMinimo;
+
+      if (tempoPreparoValido) {
+        conteudo.appendChild(criarElementoLigfood(
+          "p",
+          "tempo-entrega-restaurante",
+          "🕒 Preparo: " + tempoPreparoMinimo + " a " + tempoPreparoMaximo + " min"
+        ));
+      }
 
 
       // INDICADOR DE ABERTO OU FECHADO
