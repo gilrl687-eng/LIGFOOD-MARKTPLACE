@@ -81,9 +81,10 @@ let ordersLoadPromise=null, ordersLoadQueued=false, ordersRealtimeState="connect
 let knownOrderIds=null;
 function updateOrdersSyncStatus(message){const el=$("ordersSyncStatus");if(el)el.textContent=message;}
  let subcategoriesCache=[];
-const views=["authView","applicationView","pendingView","dashboardView"];
+const views=["authView","applicationView","pendingView","sessionRecoveryView","dashboardView"];
 function showView(id){views.forEach(v=>$(v).classList.toggle("hidden",v!==id));}
 function msg(id,text,error=false){$(id).textContent=text;$(id).style.color=error?"#b42318":"#116b3b";}
+function showSessionRecovery(message){showView("sessionRecoveryView");const target=$("sessionRecoveryMessage");if(target)target.textContent=message||"Não foi possível carregar os dados da loja. Sua sessão foi preservada. Tente novamente."; }
 function esc(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function money(v){return Number(v||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});}
 function statusLabel(s){return ({received:"Recebido",pending:"Pendente",preparing:"Em preparo",ready:"Pronto",out_for_delivery:"Saiu para entrega",delivered:"Entregue",cancelled:"Cancelado",cancelled_by_restaurant:"Cancelado"})[s]||s||"—";}
@@ -105,11 +106,11 @@ function start(){
 }
 async function routeUser(){
  const {data:link,error:linkError}=await db.from("restaurante_usuarios").select("restaurante_id").eq("user_id",currentUser.id).maybeSingle();
- if(linkError){showView("authView");msg("authMessage","Não foi possível verificar seu acesso: "+linkError.message,true);return;}
+ if(linkError){console.error("Falha temporária ao verificar o vínculo do parceiro:",linkError);showSessionRecovery("Não foi possível consultar o vínculo da sua loja agora. Seu acesso continua salvo. Toque em Tentar novamente.");return;}
  if(link){
   restaurantId=link.restaurante_id;
   const {data:shop,error}=await db.from("restaurantes").select("id,nome,endereco,telefone,ativo,recebendo_pedidos,radar_vendas_desde,horario_abertura,horario_fechamento,dias_funcionamento,tempo_preparo_minimo_minutos,tempo_preparo_maximo_minutos").eq("id",restaurantId).maybeSingle();
-  if(error||!shop){showView("authView");msg("authMessage","Não foi possível carregar os dados da loja.",true);return;}
+  if(error||!shop){console.error("Falha ao carregar os dados da loja:",error);showSessionRecovery("Não foi possível carregar os dados da sua loja agora. Sua sessão continua ativa. Toque em Tentar novamente.");return;}
   radarStartAt=shop.radar_vendas_desde||new Date().toISOString();$("shopName").textContent=shop.nome;$("shopAddress").textContent=shop.endereco||"";currentSchedule={abertura:(shop.horario_abertura||"").slice(0,5),fechamento:(shop.horario_fechamento||"").slice(0,5),dias:Array.isArray(shop.dias_funcionamento)?shop.dias_funcionamento:[]};$("scheduleOpening").value=currentSchedule.abertura;$("scheduleClosing").value=currentSchedule.fechamento;$("prepTimeMinimum").value=shop.tempo_preparo_minimo_minutos??"";$("prepTimeMaximum").value=shop.tempo_preparo_maximo_minutos??"";document.querySelectorAll("[data-schedule-day]").forEach(el=>{el.checked=currentSchedule.dias.includes(el.value);});renderScheduleStatus();$("toggleReceiving").dataset.receiving=String(shop.recebendo_pedidos!==false);renderReceivingStatus(shop.recebendo_pedidos!==false);
   showView("dashboardView");
    const loadArea=async(name,task,target,fallback)=>{
@@ -128,11 +129,11 @@ async function routeUser(){
    return;
  }
  const {data:request,error}=await db.from("ligfood_restaurante_solicitacoes_pwa").select("*").eq("user_id",currentUser.id).order("criado_em",{ascending:false}).limit(1).maybeSingle();
- if(error){showView("authView");msg("authMessage","Acesso não localizado. Tente novamente. "+error.message,true);return;}
+ if(error){console.error("Falha ao consultar a solicitação do parceiro:",error);showSessionRecovery("Não foi possível consultar seu cadastro agora. Sua sessão continua ativa. Toque em Tentar novamente.");return;}
  if(!request){showView("applicationView");return;}
  if(request.status==="pendente"){showView("pendingView");$("pendingText").textContent="Solicitação de "+request.nome_restaurante+" recebida. Assim que a equipe analisar, o acesso será liberado aqui.";return;}
  if(request.status==="recusado"){showView("applicationView");msg("applicationMessage","Sua solicitação anterior não foi aprovada. Entre em contato com a equipe LIGFOOD para orientação.",true);return;}
- showView("authView");msg("authMessage","Cadastro aprovado, mas o vínculo da loja ainda não foi localizado. Fale com o suporte.",true);
+ showSessionRecovery("Seu cadastro foi aprovado, mas o vínculo da loja ainda não foi localizado. Sua sessão continua ativa. Entre em contato com o suporte LIGFOOD.");
 }
 $("loginForm").addEventListener("submit",async e=>{e.preventDefault();const f=new FormData(e.currentTarget);const b=e.currentTarget.querySelector("button");b.disabled=true;b.textContent="Entrando…";msg("authMessage","Verificando seu acesso…");try{const {data,error}=await db.auth.signInWithPassword({email:f.get("email"),password:f.get("password")});if(error)throw error;currentUser=data.user;await routeUser();}catch(error){console.error("Erro ao entrar no Portal do Parceiro:",error);showView("authView");msg("authMessage","Não foi possível entrar: "+(error.message||"erro inesperado. Confira seu e-mail e sua senha."),true);}finally{b.disabled=false;b.textContent="Entrar no painel";}});
 $("signupForm").addEventListener("submit",async e=>{e.preventDefault();const f=new FormData(e.currentTarget);const password=f.get("password"),confirmPassword=f.get("confirmPassword");if(password!==confirmPassword){msg("authMessage","As senhas não são iguais. Confira os dois campos e tente novamente.",true);f.get("confirmPassword")&&$("signupForm").elements.confirmPassword.focus();return;}const b=e.currentTarget.querySelector("button");b.disabled=true;b.textContent="Criando conta…";try{const {data,error}=await db.auth.signUp({email:f.get("email"),password});if(error)throw error;if(data.session){currentUser=data.user;await routeUser();}else msg("authMessage","Conta criada. Confirme seu e-mail, se solicitado, e depois entre com sua senha.");}catch(error){console.error("Erro ao criar acesso do parceiro:",error);msg("authMessage","Não foi possível criar a conta: "+(error.message||"erro inesperado."),true);}finally{b.disabled=false;b.textContent="Criar minha conta";}});
@@ -1300,8 +1301,8 @@ async function logout(){
  window.ligfoodTrocarAba("login");
  showView("authView");
 }
-["logoutApplication","logoutPending","logoutDashboard"].forEach(id=>$(id).addEventListener("click",logout));
-$("refreshStatus").addEventListener("click",routeUser);$("refreshOrders").addEventListener("click",()=>{loadOrders();loadHistory();loadPerformance();});
+["logoutApplication","logoutPending","logoutSessionRecovery","logoutDashboard"].forEach(id=>$(id).addEventListener("click",logout));
+$("refreshStatus").addEventListener("click",routeUser);$("retrySessionRecovery").addEventListener("click",async()=>{const button=$("retrySessionRecovery");button.disabled=true;button.textContent="Verificando…";try{await routeUser();}catch(error){console.error("Erro ao recuperar o painel do parceiro:",error);showSessionRecovery("Ainda não foi possível carregar os dados. Sua sessão continua preservada. Tente novamente.");}finally{button.disabled=false;button.textContent="Tentar novamente";}});$("refreshOrders").addEventListener("click",()=>{loadOrders();loadHistory();loadPerformance();});
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;$("installBtn").classList.remove("hidden");});
 $("installBtn").addEventListener("click",async()=>{if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$("installBtn").classList.add("hidden");});
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(console.error));
