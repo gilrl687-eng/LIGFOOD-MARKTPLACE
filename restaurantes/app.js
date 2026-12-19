@@ -104,13 +104,6 @@ function start(){
   console.error("O Supabase não confirmou a sessão inicial dentro do prazo.");
   showSessionRecovery("Estamos verificando seu acesso. Sua sessão não foi encerrada. Toque em Tentar novamente.");
  },10000);
- db.auth.getSession().then(({data,error})=>{
-  if(error)throw error;
-  finishInitialSession(data?.session||null);
- }).catch(error=>{
-  console.error("Erro ao recuperar a sessão salva do parceiro:",error);
-  if(!initialSessionResolved)showSessionRecovery("Não foi possível confirmar seu acesso agora. Sua sessão não foi encerrada. Toque em Tentar novamente.");
- });
 }
 async function routeUser(){
  if(!currentUser?.id){showView("authView");return;}
@@ -1311,7 +1304,7 @@ async function logout(){
  showView("authView");
 }
 ["logoutApplication","logoutPending","logoutSessionRecovery","logoutDashboard"].forEach(id=>$(id).addEventListener("click",logout));
-$("refreshStatus").addEventListener("click",async()=>{try{const {data,error}=await db.auth.getSession();if(error)throw error;if(!data?.session?.user){currentUser=null;showView("authView");return;}currentUser=data.session.user;await routeUser();}catch(error){console.error("Erro ao atualizar o acesso do parceiro:",error);showSessionRecovery("Não foi possível verificar seu acesso agora. Sua sessão continua preservada. Tente novamente.");}});$("retrySessionRecovery").addEventListener("click",async()=>{const button=$("retrySessionRecovery");button.disabled=true;button.textContent="Verificando…";try{const {data,error}=await db.auth.getSession();if(error)throw error;if(!data?.session?.user){currentUser=null;showView("authView");return;}currentUser=data.session.user;await routeUser();}catch(error){console.error("Erro ao recuperar a sessão do parceiro:",error);showSessionRecovery("Ainda não foi possível recuperar seu acesso. Verifique a conexão e tente novamente.");}finally{button.disabled=false;button.textContent="Tentar novamente";}});$("refreshOrders").addEventListener("click",()=>{loadOrders();loadHistory();loadPerformance();});
+$("refreshStatus").addEventListener("click",async()=>{try{const {data,error}=await db.auth.getSession();if(error)throw error;if(!data?.session?.user){currentUser=null;showView("authView");return;}currentUser=data.session.user;await routeUser();}catch(error){console.error("Erro ao atualizar o acesso do parceiro:",error);showSessionRecovery("Não foi possível verificar seu acesso agora. Sua sessão continua preservada. Tente novamente.");}});$("retrySessionRecovery").addEventListener("click",async()=>{const button=$("retrySessionRecovery");button.disabled=true;button.textContent="Verificando…";try{const {data,error}=await db.auth.getSession();if(error)throw error;if(!data?.session?.user){currentUser=null;showView("authView");return;}finishInitialSession(data.session);}catch(error){console.error("Erro ao recuperar a sessão do parceiro:",error);showSessionRecovery("Ainda não foi possível recuperar seu acesso. Verifique a conexão e tente novamente.");}finally{button.disabled=false;button.textContent="Tentar novamente";}});$("refreshOrders").addEventListener("click",()=>{loadOrders();loadHistory();loadPerformance();});
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;$("installBtn").classList.remove("hidden");});
 $("installBtn").addEventListener("click",async()=>{if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$("installBtn").classList.add("hidden");});
 db.auth.onAuthStateChange((event,session)=>{if(event==="INITIAL_SESSION")setTimeout(()=>finishInitialSession(session),0);});
