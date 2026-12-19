@@ -7831,3 +7831,18 @@ body:not(.master-aberto) #listaRestaurantes .cartao-restaurante > .cartao-conteu
   grid-column: 2;
   grid-row: 5;
 }
+
+
+/* TESTE VISUAL — tempo de preparo abaixo da categoria e antes do status. */
+body:not(.master-aberto) #listaRestaurantes .cartao-restaurante > .cartao-conteudo > .tempo-entrega-restaurante {
+  display: block !important;
+  grid-column: 2 !important;
+  grid-row: 3 !important;
+  justify-self: start !important;
+  align-self: start !important;
+  margin: 2px 0 0 !important;
+  padding: 0 !important;
+  text-align: left !important;
+  font-size: 11px !important;
+  line-height: 1.3 !important;
+}
