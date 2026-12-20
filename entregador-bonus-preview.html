@@ -3455,6 +3455,37 @@
         adicionarMetrica("TEMPO ESTIMADO", formatarTempoRota(minTotal));
         adicionarMetrica("TAXA COBRADA DO CLIENTE", formatarMoeda(pedido.taxa_entrega || 0), "#667085");
         adicionarMetrica("VALOR QUE VOCÊ RECEBE", formatarMoeda(pedido.valor_entregador || 0), "#168a45");
+        // Detalhamento permanente da remuneração no painel do mapa, durante toda a entrega.
+        const baseRemuneracao = Number(pedido.valor_entregador_base ?? pedido.valor_entregador ?? 0);
+        const bonusPromocional = Number(pedido.bonus_promocao_entregador || 0);
+        const bonusDemanda = Number(pedido.bonus_sob_demanda_entregador || 0);
+        const composicaoGanho = document.createElement("div");
+        composicaoGanho.className = "rota-oferta-aviso";
+        composicaoGanho.style.cssText = "grid-column:1/-1;margin-top:2px;padding:10px 12px;border:1px solid #dce9de;border-radius:11px;background:#f8fcf8;color:#31533d;font-size:12px;line-height:1.65;";
+        const tituloComposicao = document.createElement("strong");
+        tituloComposicao.textContent = "COMPOSIÇÃO DO SEU GANHO";
+        tituloComposicao.style.cssText = "display:block;margin-bottom:3px;font-size:10px;letter-spacing:.45px;";
+        composicaoGanho.appendChild(tituloComposicao);
+        const linhaBase = document.createElement("div");
+        linhaBase.textContent = "Valor-base: " + formatarMoeda(baseRemuneracao);
+        composicaoGanho.appendChild(linhaBase);
+        if (bonusPromocional > 0) {
+          const linhaPromo = document.createElement("div");
+          linhaPromo.textContent = "Bônus promocional: +" + formatarMoeda(bonusPromocional);
+          composicaoGanho.appendChild(linhaPromo);
+        }
+        if (bonusDemanda > 0) {
+          const linhaDemanda = document.createElement("div");
+          linhaDemanda.textContent = "Bônus sob demanda: +" + formatarMoeda(bonusDemanda);
+          composicaoGanho.appendChild(linhaDemanda);
+          if (pedido.bonus_sob_demanda_inicio_snapshot && pedido.bonus_sob_demanda_fim_snapshot) {
+            const linhaHorario = document.createElement("small");
+            linhaHorario.textContent = "Horário do bônus: " + String(pedido.bonus_sob_demanda_inicio_snapshot).slice(0,5) + " às " + String(pedido.bonus_sob_demanda_fim_snapshot).slice(0,5);
+            linhaHorario.style.cssText = "display:block;color:#64756a;font-size:10px;";
+            composicaoGanho.appendChild(linhaHorario);
+          }
+        }
+        metricas.appendChild(composicaoGanho);
         // Indicadores de rentabilidade da oferta, calculados somente com rota válida.
         const valorEntregador = Number(pedido.valor_entregador || 0);
         if (Number.isFinite(valorEntregador) && valorEntregador >= 0 && Number.isFinite(kmTotal) && kmTotal > 0) {
