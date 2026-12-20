@@ -10316,31 +10316,17 @@ async function abrirRelatorioSalvoLigfood(id) {
        Cada coluna agora possui seu próprio espaço.
        ===================================================== */
 
+    const relatorioNovoModelo = Object.prototype.hasOwnProperty.call(
+      dados, "total_reserva_ligfood"
+    );
     const linhasPedidos = pedidos.map(pedido => `
       <tr>
-        <td class="coluna-pedido">
-          ${escapar(pedido.pedido_id)}
-        </td>
-
-        <td class="coluna-data">
-          ${escapar(pedido.data)}
-        </td>
-
-        <td class="coluna-produtos">
-          ${escapar(pedido.produtos)}
-        </td>
-
-        <td class="coluna-valor">
-          ${reais(pedido.desconto)}
-        </td>
-
-        <td class="coluna-valor">
-          ${reais(pedido.comissao)}
-        </td>
-
-        <td class="coluna-valor">
-          ${reais(pedido.liquido)}
-        </td>
+        <td class="coluna-pedido">${escapar(pedido.pedido_id)}</td>
+        <td class="coluna-data">${escapar(pedido.data)}</td>
+        <td class="coluna-produtos">${escapar(pedido.produtos)}</td>
+        <td class="coluna-valor">${reais(pedido.desconto)}</td>
+        <td class="coluna-valor">${reais(relatorioNovoModelo ? pedido.reserva_ligfood : pedido.comissao)}</td>
+        <td class="coluna-valor">${reais(relatorioNovoModelo ? pedido.repasse_restaurante : pedido.liquido)}</td>
       </tr>
     `).join("");
 
@@ -10600,13 +10586,13 @@ async function abrirRelatorioSalvoLigfood(id) {
           ${reais(dados.total_descontos)}
         </strong></p>
 
-        <p>Comissão LIGFOOD: <strong>
-          ${reais(dados.total_comissao)}
+        <p>${relatorioNovoModelo ? "Reserva LIGFOOD" : "Comissão LIGFOOD"}: <strong>
+          ${reais(relatorioNovoModelo ? dados.total_reserva_ligfood : dados.total_comissao)}
         </strong></p>
 
         <p style="font-size:19px;color:#168a45;">
           Valor líquido: <strong>
-            ${reais(dados.total_liquido)}
+            ${reais(relatorioNovoModelo ? dados.total_repasse_restaurante : dados.total_liquido)}
           </strong>
         </p>
 
@@ -10630,8 +10616,8 @@ async function abrirRelatorioSalvoLigfood(id) {
                 <th>Data</th>
                 <th>Produtos</th>
                 <th>Desconto</th>
-                <th>Comissão</th>
-                <th>Líquido</th>
+                <th>${relatorioNovoModelo ? "Reserva LIGFOOD" : "Comissão"}</th>
+                <th>${relatorioNovoModelo ? "Repasse" : "Líquido"}</th>
               </tr>
             </thead>
 
