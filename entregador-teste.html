@@ -3850,6 +3850,21 @@
           const valorOferta = document.createElement("div");
           valorOferta.style.cssText = "padding:12px;border-radius:11px;background:#e8f6ec;color:#126b37;font-size:20px;font-weight:950;";
           valorOferta.textContent = "VOCÊ RECEBE: " + formatarMoeda(pedido.valor_entregador || 0);
+          const detalhamentoBonus = document.createElement("div");
+          detalhamentoBonus.style.cssText = "margin-top:8px;padding:10px;border:1px solid #dce9de;border-radius:10px;background:#fff;color:#52665a;font-size:12px;line-height:1.6;";
+          const baseOferta = Number(pedido.valor_entregador_base ?? pedido.valor_entregador ?? 0);
+          const bonusPromoOferta = Number(pedido.bonus_promocao_entregador || 0);
+          const bonusDemandaOferta = Number(pedido.bonus_sob_demanda_entregador || 0);
+          const linhasBonus = ["Valor-base: " + formatarMoeda(baseOferta)];
+          if (bonusPromoOferta > 0) linhasBonus.push("Bônus promocional: +" + formatarMoeda(bonusPromoOferta));
+          if (bonusDemandaOferta > 0) {
+            linhasBonus.push("Bônus sob demanda: +" + formatarMoeda(bonusDemandaOferta));
+            if (pedido.bonus_sob_demanda_inicio_snapshot && pedido.bonus_sob_demanda_fim_snapshot) {
+              linhasBonus.push("Horário do bônus: " + String(pedido.bonus_sob_demanda_inicio_snapshot).slice(0,5) + " às " + String(pedido.bonus_sob_demanda_fim_snapshot).slice(0,5));
+            }
+          }
+          detalhamentoBonus.textContent = linhasBonus.join(" · ");
+          valorOferta.appendChild(detalhamentoBonus);
           const taxaClienteOferta = document.createElement("div");
           taxaClienteOferta.style.cssText = "margin-top:7px;color:#52665a;font-size:12px;";
           taxaClienteOferta.textContent = "Cliente paga: " + formatarMoeda(pedido.taxa_entrega || 0);
