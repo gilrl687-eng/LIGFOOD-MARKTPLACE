@@ -86,7 +86,7 @@ let knownOrderIds=null;
 function updateOrdersSyncStatus(message){const el=$("ordersSyncStatus");if(el)el.textContent=message;}
  let subcategoriesCache=[];
 const views=["authView","applicationView","pendingView","sessionRecoveryView","dashboardView"];
-function showView(id){views.forEach(v=>$(v).classList.toggle("hidden",v!==id));}
+function showView(id){views.forEach(v=>$(v).classList.toggle("hidden",v!==id));["accessibilityBtn","reviewNotificationsBtn"].forEach(controlId=>{const control=$(controlId);if(control)control.classList.toggle("hidden",id!=="dashboardView");});}
 function msg(id,text,error=false){$(id).textContent=text;$(id).style.color=error?"#b42318":"#116b3b";}
 function showSessionRecovery(message){showView("sessionRecoveryView");const target=$("sessionRecoveryMessage");if(target)target.textContent=message||"Não foi possível carregar os dados da loja. Sua sessão foi preservada. Tente novamente."; }
 function esc(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
