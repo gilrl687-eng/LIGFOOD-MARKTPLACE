@@ -12017,6 +12017,127 @@ function iniciarTaxasBairroMasterLigfood() {
 }
 
 
+/* =========================================================
+   LIGFOOD — BÔNUS DO ENTREGADOR (MASTER)
+   Promoção e sob demanda independentes, válidos em todos os bairros.
+   A janela de demanda se repete diariamente no horário de Brasília.
+   ========================================================= */
+let bonusEntregadorMasterIniciado = false;
+
+async function carregarBonusEntregadorMasterLigfood() {
+  const banco = obterBancoLigfood();
+  const mensagem = document.getElementById("ligfood-bonus-entregador-msg");
+  if (!banco || !mensagem) return;
+  mensagem.textContent = "Carregando configuração...";
+  const { data, error } = await banco
+    .from("ligfood_bonus_entregador_config")
+    .select("id,promocao_ativa,promocao_valor,sob_demanda_ativa,sob_demanda_valor,sob_demanda_inicio,sob_demanda_fim,fuso_horario")
+    .eq("id", 1)
+    .maybeSingle();
+  if (error) {
+    mensagem.style.color = "#b42318";
+    mensagem.textContent = "Não foi possível carregar: " + error.message;
+    return;
+  }
+  if (!data) {
+    mensagem.style.color = "#b42318";
+    mensagem.textContent = "Configuração ainda não encontrada.";
+    return;
+  }
+  document.getElementById("ligfood-bonus-promocao-ativo").checked = !!data.promocao_ativa;
+  document.getElementById("ligfood-bonus-promocao-valor").value = Number(data.promocao_valor || 0).toFixed(2);
+  document.getElementById("ligfood-bonus-demanda-ativo").checked = !!data.sob_demanda_ativa;
+  document.getElementById("ligfood-bonus-demanda-valor").value = Number(data.sob_demanda_valor || 0).toFixed(2);
+  document.getElementById("ligfood-bonus-demanda-inicio").value = data.sob_demanda_inicio ? String(data.sob_demanda_inicio).slice(0,5) : "";
+  document.getElementById("ligfood-bonus-demanda-fim").value = data.sob_demanda_fim ? String(data.sob_demanda_fim).slice(0,5) : "";
+  mensagem.style.color = "#52665a";
+  mensagem.textContent = "Configuração carregada. Os bônus são independentes e podem ser somados.";
+}
+
+function iniciarBonusEntregadorMasterLigfood() {
+  if (bonusEntregadorMasterIniciado) {
+    carregarBonusEntregadorMasterLigfood();
+    return;
+  }
+  const painel = document.getElementById("master-painel");
+  if (!painel) return;
+  bonusEntregadorMasterIniciado = true;
+
+  const secao = document.createElement("section");
+  secao.id = "ligfood-bonus-entregador";
+  secao.style.cssText = "margin:24px 0;padding:18px;border:1px solid #dce8df;border-radius:16px;background:#fff;";
+  secao.innerHTML = `
+    <h3 style="margin-top:0">🎁 Bônus dos entregadores</h3>
+    <p style="color:#52665a;line-height:1.5">Configure valores adicionais à remuneração-base. Os dois bônus são independentes, cumulativos e valem para todos os bairros atendidos pelo LIGFOOD. Não alteram a taxa paga pelo cliente.</p>
+    <div style="padding:14px;border:1px solid #dce8df;border-radius:12px;margin:12px 0">
+      <label style="display:flex;align-items:center;gap:9px;font-weight:850"><input id="ligfood-bonus-promocao-ativo" type="checkbox"> Ativar bônus promocional</label>
+      <label style="display:block;margin:12px 0 5px;font-weight:700">Valor adicional por entrega (R$)</label>
+      <input id="ligfood-bonus-promocao-valor" type="number" min="0" step="0.01" value="0.00" style="width:100%;padding:12px;border:1px solid #ccd9cf;border-radius:9px">
+    </div>
+    <div style="padding:14px;border:1px solid #dce8df;border-radius:12px;margin:12px 0">
+      <label style="display:flex;align-items:center;gap:9px;font-weight:850"><input id="ligfood-bonus-demanda-ativo" type="checkbox"> Ativar bônus sob demanda</label>
+      <label style="display:block;margin:12px 0 5px;font-weight:700">Valor adicional por entrega (R$)</label>
+      <input id="ligfood-bonus-demanda-valor" type="number" min="0" step="0.01" value="0.00" style="width:100%;padding:12px;border:1px solid #ccd9cf;border-radius:9px">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px">
+        <div><label for="ligfood-bonus-demanda-inicio" style="display:block;margin:0 0 5px;font-weight:700">Começa</label><input id="ligfood-bonus-demanda-inicio" type="time" style="box-sizing:border-box;width:100%;padding:12px;border:1px solid #ccd9cf;border-radius:9px"></div>
+        <div><label for="ligfood-bonus-demanda-fim" style="display:block;margin:0 0 5px;font-weight:700">Termina</label><input id="ligfood-bonus-demanda-fim" type="time" style="box-sizing:border-box;width:100%;padding:12px;border:1px solid #ccd9cf;border-radius:9px"></div>
+      </div>
+      <small style="display:block;color:#718078;margin-top:8px">O horário se repete diariamente (Brasília). Também aceita horários que passam da meia-noite.</small>
+    </div>
+    <button id="ligfood-bonus-entregador-salvar" type="button" style="border:0;border-radius:10px;padding:13px 16px;background:#168a45;color:#fff;font-weight:850;width:100%">Salvar bônus</button>
+    <p id="ligfood-bonus-entregador-msg" role="status" style="font-size:13px;line-height:1.5"></p>
+  `;
+  painel.appendChild(secao);
+
+  document.getElementById("ligfood-bonus-entregador-salvar").addEventListener("click", async () => {
+    const banco = obterBancoLigfood();
+    const mensagem = document.getElementById("ligfood-bonus-entregador-msg");
+    const botao = document.getElementById("ligfood-bonus-entregador-salvar");
+    const promocaoAtiva = document.getElementById("ligfood-bonus-promocao-ativo").checked;
+    const promocaoValor = Number(document.getElementById("ligfood-bonus-promocao-valor").value);
+    const demandaAtiva = document.getElementById("ligfood-bonus-demanda-ativo").checked;
+    const demandaValor = Number(document.getElementById("ligfood-bonus-demanda-valor").value);
+    const inicio = document.getElementById("ligfood-bonus-demanda-inicio").value;
+    const fim = document.getElementById("ligfood-bonus-demanda-fim").value;
+    if (!Number.isFinite(promocaoValor) || promocaoValor < 0 || !Number.isFinite(demandaValor) || demandaValor < 0) {
+      mensagem.style.color = "#b42318";
+      mensagem.textContent = "Informe valores válidos, iguais ou maiores que zero.";
+      return;
+    }
+    if (demandaAtiva && (!inicio || !fim || inicio === fim)) {
+      mensagem.style.color = "#b42318";
+      mensagem.textContent = "Para ativar o bônus sob demanda, informe início e término diferentes.";
+      return;
+    }
+    botao.disabled = true;
+    botao.textContent = "Salvando...";
+    mensagem.textContent = "";
+    try {
+      const { error } = await banco.from("ligfood_bonus_entregador_config").update({
+        promocao_ativa: promocaoAtiva,
+        promocao_valor: promocaoValor,
+        sob_demanda_ativa: demandaAtiva,
+        sob_demanda_valor: demandaValor,
+        sob_demanda_inicio: inicio || null,
+        sob_demanda_fim: fim || null,
+        fuso_horario: "America/Sao_Paulo",
+        atualizado_em: new Date().toISOString()
+      }).eq("id", 1);
+      if (error) throw error;
+      mensagem.style.color = "#168a45";
+      mensagem.textContent = "✓ Bônus salvos. Novas atribuições usarão os valores e horários configurados; entregas já atribuídas preservam o valor registrado.";
+    } catch (erro) {
+      mensagem.style.color = "#b42318";
+      mensagem.textContent = erro.message || "Não foi possível salvar os bônus.";
+    } finally {
+      botao.disabled = false;
+      botao.textContent = "Salvar bônus";
+    }
+  });
+  carregarBonusEntregadorMasterLigfood();
+}
+
+
 let eventosCentralOcorrenciasMasterLigfood = false;
 
 function rotuloTipoOcorrenciaMasterLigfood(tipo) {
@@ -12196,6 +12317,8 @@ function iniciarPainelMasterLigfood() {
   prepararMenuMasterLigfood();
 
   iniciarTaxasBairroMasterLigfood();
+
+  iniciarBonusEntregadorMasterLigfood();
 
   iniciarCadastroRestauranteLigfood();
 
