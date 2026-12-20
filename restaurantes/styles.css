@@ -605,3 +605,12 @@ html[data-a11y-theme="dark"] .performance-comparison,html[data-a11y-theme="dark"
 .review-notifications-btn svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .review-notification-count{position:absolute;top:-5px;right:-5px;min-width:19px;height:19px;padding:0 5px;display:flex;align-items:center;justify-content:center;border:2px solid #fff;border-radius:20px;background:#d92d20;color:#fff;font-size:10px;font-weight:900;line-height:1}
 @media(max-width:520px){.topbar-tools{gap:6px}.review-notifications-btn{width:40px;min-width:40px;height:40px}}
+
+
+/* Paginação das avaliações do parceiro */
+.reviews-pagination-controls{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:12px 0;padding:10px 0;border-top:1px solid var(--border,#e3e9e4)}
+.reviews-pagination-controls>span{font-size:13px;color:var(--muted);text-align:center;flex:1;min-width:120px}
+.reviews-pagination-controls>span strong{color:var(--green)}
+.reviews-pagination-controls>span small{display:block;font-size:11px;margin-top:2px}
+.reviews-pagination-controls button:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:420px){.reviews-pagination-controls{gap:6px}.reviews-pagination-controls button{padding:9px 10px;font-size:12px}.reviews-pagination-controls>span{order:-1;flex-basis:100%}}
