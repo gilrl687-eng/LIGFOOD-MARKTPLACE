@@ -82,7 +82,7 @@
 <details class="panel partner-reviews partner-reviews-accordion partner-management-section" id="partnerReviews" name="partner-management-section" aria-labelledby="reviewsTitle">
 <summary class="partner-reviews-toggle"><span class="eyebrow">RELACIONAMENTO COM CLIENTES</span><strong id="reviewsTitle">Avaliações dos clientes</strong><small>Toque para ver as notas e responder aos comentários</small><span class="partner-reviews-arrow" aria-hidden="true"></span></summary>
 <div class="partner-reviews-content">
-<div class="reviews-toolbar"><button id="refreshReviews" class="btn btn-light" type="button">Atualizar avaliações</button></div>
+<div class="reviews-toolbar"><button id="backFromReviews" class="btn btn-light" type="button" onclick="document.getElementById('partnerReviews').open=false;document.getElementById('partnerManagement').scrollIntoView({behavior:'smooth',block:'start'});">← Voltar à Gestão da minha loja</button><button id="refreshReviews" class="btn btn-light" type="button">Atualizar avaliações</button></div>
 <div id="reviewsSummary" class="reviews-summary" aria-live="polite"><p class="muted">Carregando avaliações…</p></div>
 <div id="reviewsDistribution" class="reviews-distribution"></div>
 <div id="reviewsList" class="reviews-list"><p class="muted">Carregando comentários…</p></div>
