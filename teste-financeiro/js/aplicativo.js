@@ -10591,7 +10591,7 @@ async function abrirRelatorioSalvoLigfood(id) {
         </strong></p>
 
         <p style="font-size:19px;color:#168a45;">
-          Valor líquido: <strong>
+          ${relatorioNovoModelo ? "Repasse dos restaurantes" : "Valor líquido"}: <strong>
             ${reais(relatorioNovoModelo ? dados.total_repasse_restaurante : dados.total_liquido)}
           </strong>
         </p>
