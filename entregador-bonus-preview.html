@@ -2851,7 +2851,7 @@
         overlay.appendChild(fundo);
       });
       const painelInferior = document.createElement("div");
-      painelInferior.style.cssText = "position:absolute!important;left:0!important;right:0!important;bottom:0!important;z-index:9999!important;background:#fff!important;border-radius:18px 18px 0 0!important;padding:10px 14px max(10px,env(safe-area-inset-bottom))!important;box-shadow:0 -5px 22px #0003!important;box-sizing:border-box!important;color:#183b2a!important;font-family:Arial,sans-serif!important;";
+      painelInferior.style.cssText = "position:absolute!important;left:0!important;right:0!important;bottom:0!important;z-index:9999!important;background:#fff!important;border-radius:18px 18px 0 0!important;padding:10px 14px max(10px,env(safe-area-inset-bottom))!important;box-shadow:0 -5px 22px #0003!important;box-sizing:border-box!important;color:#183b2a!important;font-family:Arial,sans-serif!important;max-height:58dvh!important;overflow-y:auto!important;overscroll-behavior:contain!important;";
       const nome = dadosOferta && dadosOferta.nomeRestaurante ? dadosOferta.nomeRestaurante : "Restaurante";
       const endereco = dadosOferta && dadosOferta.enderecoRestaurante ? dadosOferta.enderecoRestaurante : "Endereço do restaurante";
       const valor = Number(pedido && (pedido.valor_entregador ?? pedido.valor_entrega) || 0);
@@ -2864,7 +2864,7 @@
       legendaTaxa.textContent = "Taxa da rota";
       legendaTaxa.style.cssText = "text-align:center!important;font-size:12px!important;line-height:1.2!important;font-weight:750!important;color:#65766b!important;margin:2px 0 7px!important;";
       const composicaoGanhoMapa = document.createElement("div");
-      composicaoGanhoMapa.style.cssText = "display:grid!important;grid-template-columns:1fr 1fr!important;gap:3px 10px!important;padding:7px 10px!important;margin:0 0 8px!important;border:1px solid #dce9de!important;border-radius:10px!important;background:#f8fcf8!important;color:#31533d!important;font-size:11px!important;line-height:1.35!important;";
+      composicaoGanhoMapa.style.cssText = "display:grid!important;grid-template-columns:1fr 1fr!important;gap:4px 10px!important;padding:9px 11px!important;margin:0 0 9px!important;border:1px solid #b9d9c0!important;border-radius:10px!important;background:#f0f8f1!important;color:#244b31!important;font-size:12px!important;line-height:1.4!important;";
       const tituloComposicaoMapa = document.createElement("strong");
       tituloComposicaoMapa.textContent = "COMPOSIÇÃO DO SEU GANHO";
       tituloComposicaoMapa.style.cssText = "grid-column:1/-1!important;font-size:9px!important;letter-spacing:.5px!important;margin-bottom:1px!important;";
