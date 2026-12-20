@@ -517,7 +517,7 @@ html[data-a11y-theme="dark"] .performance-comparison,html[data-a11y-theme="dark"
 .partner-reviews-arrow{width:9px;height:9px;margin-left:auto;border-right:2px solid var(--green);border-bottom:2px solid var(--green);transform:rotate(45deg);transition:transform .18s ease}
 .partner-reviews-accordion[open] .partner-reviews-arrow{transform:rotate(225deg)}
 .partner-reviews-content{padding-top:12px}
-.reviews-toolbar{display:flex;justify-content:flex-end;margin-bottom:8px}
+.reviews-toolbar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
 @media(max-width:520px){.partner-reviews-accordion{padding:9px 10px}.partner-reviews-toggle{gap:5px 8px}.partner-reviews-toggle small{flex-basis:calc(100% - 4px)}}
 
 
