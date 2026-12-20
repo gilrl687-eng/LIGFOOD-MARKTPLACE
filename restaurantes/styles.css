@@ -629,3 +629,18 @@ html[data-a11y-theme="dark"] .performance-comparison,html[data-a11y-theme="dark"
 #partnerManagement.reviews-focus>.partner-management-content>#partnerReviews>.partner-reviews-content{padding:14px!important}
 #reviewsList{max-height:min(55vh,520px);overflow-y:auto;overscroll-behavior:contain;padding:0 5px 0 0;scrollbar-gutter:stable}
 @media(max-width:520px){#partnerManagement.reviews-focus>.partner-management-content>#partnerReviews>.partner-reviews-content{padding:11px!important}#reviewsList{max-height:52vh}}
+
+
+/* Horário de funcionamento em tela exclusiva */
+#dashboardView.schedule-focus>.dashboard-heading,
+#dashboardView.schedule-focus>.receiving-control,
+#dashboardView.schedule-focus>.dashboard-grid{display:none!important}
+#partnerManagement.schedule-focus{margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;overflow:visible!important}
+#partnerManagement.schedule-focus>.partner-management-toggle{display:none!important}
+#partnerManagement.schedule-focus>.partner-management-content{display:block!important;padding:0!important}
+#partnerManagement.schedule-focus>.partner-management-content>.partner-management-section:not(.partner-schedule-section){display:none!important}
+#partnerManagement.schedule-focus>.partner-management-content>.partner-schedule-section{display:block!important;margin:0!important;border:0!important;border-radius:0!important;overflow:visible!important}
+#partnerManagement.schedule-focus>.partner-management-content>.partner-schedule-section>.partner-management-section-toggle{display:none!important}
+#partnerManagement.schedule-focus .schedule-panel{padding:14px!important}
+#partnerManagement.schedule-focus .schedule-back-button{margin-bottom:16px}
+@media(max-width:520px){#partnerManagement.schedule-focus .schedule-panel{padding:11px!important}}
