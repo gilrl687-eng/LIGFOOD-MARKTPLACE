@@ -4,6 +4,8 @@ const $=id=>document.getElementById(id);
 const HISTORY_PAGE_SIZE=20;
 let historyPage=0,historyTotal=0,historyRequest=0;
 let reviewsCache=[];
+let reviewsCurrentPage=1;
+const REVIEWS_PAGE_SIZE=10;
 let reviewNotificationTimer=null,reviewNotificationBusy=false,reviewNotificationRestaurantId=null;
 let reviewNotificationSeenIds=new Set(),reviewNotificationBaselineReady=false;
 let activeOrdersFilter="new";
@@ -355,12 +357,32 @@ async function loadReviews(){
   const percent=count?Math.round(total/count*100):0;
   return '<div class="review-bar-row"><span>'+star+' ★</span><div class="review-bar"><i style="width:'+percent+'%"></i></div><small>'+total+'</small></div>';
  }).join("");
- list.innerHTML=count?rows.map(item=>{
+ renderReviewsPage();
+ return true;
+}
+function renderReviewsPage(){
+ const list=$("reviewsList"),top=$("reviewsPaginationTop"),bottom=$("reviewsPaginationBottom");
+ if(!list)return;
+ const count=reviewsCache.length;
+ const totalPages=Math.max(1,Math.ceil(count/REVIEWS_PAGE_SIZE));
+ reviewsCurrentPage=Math.min(Math.max(1,reviewsCurrentPage),totalPages);
+ const start=(reviewsCurrentPage-1)*REVIEWS_PAGE_SIZE;
+ const pageRows=reviewsCache.slice(start,start+REVIEWS_PAGE_SIZE);
+ list.innerHTML=count?pageRows.map(item=>{
   const date=item.criado_em?new Date(item.criado_em).toLocaleDateString("pt-BR"):"Data não informada";
   const reply=item.resposta_restaurante||"";
   return '<article class="review-card" data-review-card="'+esc(item.id)+'"><div class="review-card-head"><div><strong>'+esc(item.nome_cliente||"Cliente")+'</strong><small>Pedido #'+esc(item.pedido_id)+' · '+esc(date)+'</small></div><span class="review-rating" aria-label="'+esc(item.nota)+' de 5 estrelas">'+"★".repeat(Number(item.nota))+"☆".repeat(5-Number(item.nota))+'</span></div>'+(item.comentario?'<p class="review-comment">'+esc(item.comentario)+'</p>':'<p class="review-no-comment">Cliente não deixou comentário.</p>')+'<form class="review-reply-form" data-review-reply="'+esc(item.id)+'"><label>Resposta da loja<textarea name="resposta" rows="3" maxlength="1000" placeholder="Escreva uma resposta respeitosa ao cliente…">'+esc(reply)+'</textarea></label><div class="review-reply-footer"><small>'+(item.respondida_em?'Respondida em '+new Date(item.respondida_em).toLocaleDateString("pt-BR"):'Ainda sem resposta')+'</small><button class="btn btn-primary" type="submit">'+(reply?'Atualizar resposta':'Enviar resposta')+'</button></div></form></div></details>';
  }).join(""):'<div class="reviews-empty"><strong>Você ainda não recebeu avaliações.</strong><p class="muted">Quando um cliente avaliar um pedido entregue, a avaliação aparecerá aqui.</p></div>';
- return true;
+ const pagination=count>REVIEWS_PAGE_SIZE?'<div class="reviews-pagination-controls"><button class="btn btn-light" type="button" data-review-page="'+(reviewsCurrentPage-1)+'" '+(reviewsCurrentPage===1?'disabled':'')+'>← Anterior</button><span>Página <strong>'+reviewsCurrentPage+'</strong> de '+totalPages+' <small>· '+count+' avaliações</small></span><button class="btn btn-light" type="button" data-review-page="'+(reviewsCurrentPage+1)+'" '+(reviewsCurrentPage===totalPages?'disabled':'')+'>Próxima →</button></div>':"";
+ if(top)top.innerHTML=pagination;
+ if(bottom)bottom.innerHTML=pagination;
+}
+function handleReviewPagination(event){
+ const button=event.target.closest("[data-review-page]");
+ if(!button||button.disabled)return;
+ reviewsCurrentPage=Number(button.dataset.reviewPage)||1;
+ renderReviewsPage();
+ $("reviewsList")?.scrollIntoView({behavior:"smooth",block:"start"});
 }
 function reviewNotificationStorageKey(){return "ligfood_partner_reviews_seen_"+restaurantId;}
 function updateReviewNotificationBadge(count){
@@ -422,6 +444,8 @@ $("reviewNotificationsBtn")?.addEventListener("click",async()=>{
 });
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")checkReviewNotifications();});
 window.addEventListener("online",checkReviewNotifications);
+$("reviewsPaginationTop")?.addEventListener("click",handleReviewPagination);
+$("reviewsPaginationBottom")?.addEventListener("click",handleReviewPagination);
 $("refreshReviews")?.addEventListener("click",loadReviews);
 $("reviewsList")?.addEventListener("submit",async event=>{
  const form=event.target.closest("[data-review-reply]");
