@@ -9596,7 +9596,7 @@ async function atualizarFinanceiroMasterLigfood() {
 
         opcao.value = String(restaurante.id);
 
-        opcao.textContent = restaurante.nome;
+        opcao.textContent = restaurante.nome + " (cadastro #" + restaurante.id + ")";
 
         seletorRelatorio.appendChild(opcao);
 
