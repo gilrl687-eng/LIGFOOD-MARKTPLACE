@@ -433,6 +433,8 @@ $("reviewNotificationsBtn")?.addEventListener("click",async()=>{
  const management=$("partnerManagement"),section=$("partnerReviews");
  if(management)management.open=true;
  if(section)section.open=true;
+ $("dashboardView")?.classList.add("reviews-focus");
+ management?.classList.add("reviews-focus");
  if(section)section.scrollIntoView({behavior:"smooth",block:"start"});
  const loaded=await loadReviews();
  if(loaded){
