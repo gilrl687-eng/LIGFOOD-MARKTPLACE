@@ -2862,7 +2862,30 @@
       valorDestaque.style.cssText = "text-align:center!important;font-size:30px!important;line-height:1.1!important;font-weight:1000!important;color:#168a45!important;margin:0!important;";
       const legendaTaxa = document.createElement("div");
       legendaTaxa.textContent = "Taxa da rota";
-      legendaTaxa.style.cssText = "text-align:center!important;font-size:12px!important;line-height:1.2!important;font-weight:750!important;color:#65766b!important;margin:2px 0 9px!important;";
+      legendaTaxa.style.cssText = "text-align:center!important;font-size:12px!important;line-height:1.2!important;font-weight:750!important;color:#65766b!important;margin:2px 0 7px!important;";
+      const composicaoGanhoMapa = document.createElement("div");
+      composicaoGanhoMapa.style.cssText = "display:grid!important;grid-template-columns:1fr 1fr!important;gap:3px 10px!important;padding:7px 10px!important;margin:0 0 8px!important;border:1px solid #dce9de!important;border-radius:10px!important;background:#f8fcf8!important;color:#31533d!important;font-size:11px!important;line-height:1.35!important;";
+      const tituloComposicaoMapa = document.createElement("strong");
+      tituloComposicaoMapa.textContent = "COMPOSIÇÃO DO SEU GANHO";
+      tituloComposicaoMapa.style.cssText = "grid-column:1/-1!important;font-size:9px!important;letter-spacing:.5px!important;margin-bottom:1px!important;";
+      composicaoGanhoMapa.appendChild(tituloComposicaoMapa);
+      const baseMapa = Number(pedido && (pedido.valor_entregador_base ?? pedido.valor_entregador ?? pedido.valor_entrega) || 0);
+      const promocaoMapa = Number(pedido && pedido.bonus_promocao_entregador || 0);
+      const demandaMapa = Number(pedido && pedido.bonus_sob_demanda_entregador || 0);
+      function adicionarLinhaGanhoMapa(rotulo, valorLinha) {
+        const linha = document.createElement("div");
+        linha.textContent = rotulo + ": " + formatarMoeda(valorLinha);
+        composicaoGanhoMapa.appendChild(linha);
+      }
+      adicionarLinhaGanhoMapa("Valor-base",baseMapa);
+      if (promocaoMapa > 0) adicionarLinhaGanhoMapa("Bônus promocional",promocaoMapa);
+      if (demandaMapa > 0) adicionarLinhaGanhoMapa("Bônus sob demanda",demandaMapa);
+      if (demandaMapa > 0 && pedido.bonus_sob_demanda_inicio_snapshot && pedido.bonus_sob_demanda_fim_snapshot) {
+        const horarioMapa = document.createElement("small");
+        horarioMapa.textContent = "Horário do bônus: " + String(pedido.bonus_sob_demanda_inicio_snapshot).slice(0,5) + " às " + String(pedido.bonus_sob_demanda_fim_snapshot).slice(0,5);
+        horarioMapa.style.cssText = "grid-column:1/-1!important;color:#64756a!important;font-size:9px!important;";
+        composicaoGanhoMapa.appendChild(horarioMapa);
+      }
       const metricas = document.createElement("div");
       metricas.style.cssText = "display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px!important;text-align:center!important;margin:0 0 9px!important;";
       const criarMetrica = function(rotulo, valorMetrica) {
@@ -2900,7 +2923,7 @@
         botao.style.setProperty("font-size","13px","important");
         acoes.appendChild(botao);
       });
-      painelInferior.append(valorDestaque,legendaTaxa,metricas,dadosRestaurante,acoes);
+      painelInferior.append(valorDestaque,legendaTaxa,composicaoGanhoMapa,metricas,dadosRestaurante,acoes);
       overlay.append(mapaTela,fechar,painelInferior);
       document.body.dataset.ligfoodOverflowAnterior = document.body.style.overflow || "";
       document.body.style.overflow = "hidden";
@@ -3455,37 +3478,6 @@
         adicionarMetrica("TEMPO ESTIMADO", formatarTempoRota(minTotal));
         adicionarMetrica("TAXA COBRADA DO CLIENTE", formatarMoeda(pedido.taxa_entrega || 0), "#667085");
         adicionarMetrica("VALOR QUE VOCÊ RECEBE", formatarMoeda(pedido.valor_entregador || 0), "#168a45");
-        // Detalhamento permanente da remuneração no painel do mapa, durante toda a entrega.
-        const baseRemuneracao = Number(pedido.valor_entregador_base ?? pedido.valor_entregador ?? 0);
-        const bonusPromocional = Number(pedido.bonus_promocao_entregador || 0);
-        const bonusDemanda = Number(pedido.bonus_sob_demanda_entregador || 0);
-        const composicaoGanho = document.createElement("div");
-        composicaoGanho.className = "rota-oferta-aviso";
-        composicaoGanho.style.cssText = "grid-column:1/-1;margin-top:2px;padding:10px 12px;border:1px solid #dce9de;border-radius:11px;background:#f8fcf8;color:#31533d;font-size:12px;line-height:1.65;";
-        const tituloComposicao = document.createElement("strong");
-        tituloComposicao.textContent = "COMPOSIÇÃO DO SEU GANHO";
-        tituloComposicao.style.cssText = "display:block;margin-bottom:3px;font-size:10px;letter-spacing:.45px;";
-        composicaoGanho.appendChild(tituloComposicao);
-        const linhaBase = document.createElement("div");
-        linhaBase.textContent = "Valor-base: " + formatarMoeda(baseRemuneracao);
-        composicaoGanho.appendChild(linhaBase);
-        if (bonusPromocional > 0) {
-          const linhaPromo = document.createElement("div");
-          linhaPromo.textContent = "Bônus promocional: +" + formatarMoeda(bonusPromocional);
-          composicaoGanho.appendChild(linhaPromo);
-        }
-        if (bonusDemanda > 0) {
-          const linhaDemanda = document.createElement("div");
-          linhaDemanda.textContent = "Bônus sob demanda: +" + formatarMoeda(bonusDemanda);
-          composicaoGanho.appendChild(linhaDemanda);
-          if (pedido.bonus_sob_demanda_inicio_snapshot && pedido.bonus_sob_demanda_fim_snapshot) {
-            const linhaHorario = document.createElement("small");
-            linhaHorario.textContent = "Horário do bônus: " + String(pedido.bonus_sob_demanda_inicio_snapshot).slice(0,5) + " às " + String(pedido.bonus_sob_demanda_fim_snapshot).slice(0,5);
-            linhaHorario.style.cssText = "display:block;color:#64756a;font-size:10px;";
-            composicaoGanho.appendChild(linhaHorario);
-          }
-        }
-        metricas.appendChild(composicaoGanho);
         // Indicadores de rentabilidade da oferta, calculados somente com rota válida.
         const valorEntregador = Number(pedido.valor_entregador || 0);
         if (Number.isFinite(valorEntregador) && valorEntregador >= 0 && Number.isFinite(kmTotal) && kmTotal > 0) {
