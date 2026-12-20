@@ -3782,7 +3782,7 @@ function prepararMenuMasterLigfood() {
         const status=criarElementoLigfood("span","",e.status_pagamento==="pago"?"✅ Pago em "+textoData(e.pago_em):"🕒 Pagamento pendente");
         status.style.fontWeight="700"; status.style.color=e.status_pagamento==="pago"?"#168a45":"#946200";
         cartao.append(cab,linha1,linha2,linha3,status);
-        if(e.status_pagamento==="pendente") {
+        if(e.status_pagamento==="pendente" && e.status==="delivered") {
           const pagar=criarElementoLigfood("button","botao-principal","Confirmar pagamento realizado");
           pagar.type="button"; pagar.style.minHeight="44px";
           pagar.addEventListener("click",async()=>{
