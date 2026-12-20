@@ -675,3 +675,24 @@ html[data-a11y-theme="dark"] .performance-comparison,html[data-a11y-theme="dark"
 #partnerManagement.performance-focus .partner-management-performance>.stats{margin:12px 14px}
 #partnerManagement.performance-focus .partner-management-performance>.performance-panel{margin:0 14px 14px}
 @media(max-width:520px){#partnerManagement.performance-focus .performance-back-button{margin:11px 11px 4px}#partnerManagement.performance-focus .partner-management-performance>.stats{margin:10px 11px}#partnerManagement.performance-focus .partner-management-performance>.performance-panel{margin:0 11px 11px}}
+
+
+/* Comanda do parceiro: destaque para preparo e valor de repasse */
+.order-product-details{margin:8px 0;padding:11px 12px;border:1px solid #dce8df;border-radius:11px;background:#fff}
+.order-product-name{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;color:#173d27;font-size:15px;line-height:1.4}
+.order-product-name span{flex:none;color:#176b3c;font-weight:950;white-space:nowrap}
+.order-complements{display:grid;gap:6px;margin-top:10px;padding-top:9px;border-top:1px dashed #d6e2d8}
+.order-complements>.order-section-label{color:#176b3c;font-size:10px;font-weight:900;letter-spacing:.07em}
+.order-complement-line{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;color:#45584b;font-size:12px;line-height:1.4}
+.order-complement-line>strong:last-child{flex:none;color:#176b3c;white-space:nowrap}
+.order-no-complements{margin-top:6px;color:#718075;font-size:11px}
+.order-financial{margin:12px 0;padding:13px;border:1px solid #c9e3d0;border-radius:12px;background:#f2faf4}
+.order-financial-title{display:block;margin-bottom:9px;color:#365b42;font-size:11px;font-weight:900;letter-spacing:.07em}
+.order-payout-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 12px;border-radius:9px;background:#dff3e4;color:#145c30}
+.order-payout-row span{font-size:11px;font-weight:900}
+.order-payout-row strong{font-size:19px;font-weight:950;white-space:nowrap}
+.order-fee-row{display:flex;justify-content:space-between;gap:10px;margin-top:8px;color:#526257;font-size:12px}
+.order-fee-row strong{color:#34483a;white-space:nowrap}
+.order-customer-total{display:flex;justify-content:space-between;gap:10px;margin-top:10px;padding-top:10px;border-top:1px solid #d2e3d6;color:#34483a;font-size:13px}
+.order-customer-total strong:last-child{white-space:nowrap}
+@media(max-width:420px){.order-product-details{padding:10px}.order-product-name{font-size:14px}.order-payout-row strong{font-size:17px}.order-payout-row span{font-size:10px}}
