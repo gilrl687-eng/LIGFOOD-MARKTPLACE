@@ -9205,6 +9205,48 @@ async function atualizarIndicadoresMasterLigfood() {
    INÍCIO
    ========================================================= */
 
+/* =========================================================
+   CÁLCULO FINANCEIRO — RESERVA LIGFOOD E REPASSE REAL
+   Usa os preços congelados no pedido, incluindo adicionais pagos.
+   ========================================================= */
+function calcularRepasseReservaPedidoLigfood(pedido) {
+  const itens = Array.isArray(pedido?.itens) ? pedido.itens : [];
+  if (!itens.length) return { completo: false, vendasItens: 0, repasse: 0, reserva: 0 };
+  let vendasItens = 0;
+  let repasse = 0;
+  let completo = true;
+  itens.forEach(item => {
+    const quantidade = Math.max(1, Number(item.quantidade) || 1);
+    const preco = Number(item.preco);
+    const precoRepasse = Number(item.preco_repasse);
+    if (!Number.isFinite(preco) || !Number.isFinite(precoRepasse)) {
+      completo = false;
+    } else {
+      vendasItens += preco * quantidade;
+      repasse += precoRepasse * quantidade;
+    }
+    (Array.isArray(item.opcoes) ? item.opcoes : []).forEach(opcao => {
+      const precoOpcao = Number(opcao.preco) || 0;
+      if (precoOpcao <= 0) return;
+      const repasseOpcao = Number(opcao.preco_repasse);
+      if (!Number.isFinite(repasseOpcao)) {
+        completo = false;
+      } else {
+        vendasItens += precoOpcao * quantidade;
+        repasse += repasseOpcao * quantidade;
+      }
+    });
+  });
+  if (!completo) return { completo: false, vendasItens, repasse: 0, reserva: 0 };
+  const reserva = Math.max(0, vendasItens - repasse);
+  return {
+    completo: true,
+    vendasItens: Math.round(vendasItens * 100) / 100,
+    repasse: Math.round(repasse * 100) / 100,
+    reserva: Math.round(reserva * 100) / 100
+  };
+}
+
 async function atualizarFinanceiroMasterLigfood() {
 
   const banco = obterBancoLigfood();
@@ -9309,7 +9351,7 @@ async function atualizarFinanceiroMasterLigfood() {
     let consulta = banco
       .from("pedidos")
       .select(
-        "id,restaurante_id,criado_em,subtotal,taxa_entrega,desconto,total"
+        "id,restaurante_id,criado_em,subtotal,taxa_entrega,desconto,total,itens"
       )
       .eq("status", "delivered")
       .order("criado_em", { ascending: false });
@@ -9585,8 +9627,9 @@ async function atualizarFinanceiroMasterLigfood() {
     let fretes = 0;
     let descontos = 0;
     let total = 0;
-    let comissaoLigfood = 0;
+    let reservaLigfood = 0;
     let valorRestaurantes = 0;
+    let pedidosSemRepasseCompleto = 0;
 
     // CRIAR AGRUPAMENTO FINANCEIRO POR RESTAURANTE.
     const resumosPorRestaurante = {};
@@ -9606,19 +9649,12 @@ async function atualizarFinanceiroMasterLigfood() {
       const desconto = Number(pedido.desconto) || 0;
       const totalPedido = Number(pedido.total) || 0;
 
-      // BASE DA COMISSÃO APÓS DESCONTOS.
-      const baseComissao = Math.max(
-        0,
-        subtotal - desconto
-      );
-
-      // COMISSÃO DE 10%, ARREDONDADA POR PEDIDO.
-      const comissao =
-        Math.round(baseComissao * 10) / 100;
-
-      // VALOR LÍQUIDO DOS PRODUTOS DO RESTAURANTE.
-      const liquidoRestaurante =
-        baseComissao - comissao;
+      // Usar os preços de repasse congelados no pedido.
+      // Descontos permanecem separados; não alteram o repasse contratado.
+      const calculo = calcularRepasseReservaPedidoLigfood(pedido);
+      if (!calculo.completo) pedidosSemRepasseCompleto += 1;
+      const reservaPedido = calculo.completo ? calculo.reserva : 0;
+      const repasseRestaurante = calculo.completo ? calculo.repasse : 0;
 
       // SOMAR INDICADORES GERAIS.
       vendas += subtotal;
@@ -9626,8 +9662,8 @@ async function atualizarFinanceiroMasterLigfood() {
       descontos += desconto;
       total += totalPedido;
 
-      comissaoLigfood += comissao;
-      valorRestaurantes += liquidoRestaurante;
+      reservaLigfood += reservaPedido;
+      valorRestaurantes += repasseRestaurante;
 
       // IDENTIFICAR RESTAURANTE.
       const idRestaurante = String(
@@ -9646,8 +9682,8 @@ async function atualizarFinanceiroMasterLigfood() {
           pedidos: 0,
           vendas: 0,
           descontos: 0,
-          comissao: 0,
-          liquido: 0
+          reserva: 0,
+          repasse: 0
         };
 
       }
@@ -9658,8 +9694,8 @@ async function atualizarFinanceiroMasterLigfood() {
       resumo.pedidos += 1;
       resumo.vendas += subtotal;
       resumo.descontos += desconto;
-      resumo.comissao += comissao;
-      resumo.liquido += liquidoRestaurante;
+      resumo.reserva += reservaPedido;
+      resumo.repasse += repasseRestaurante;
 
       // MONTAR LINHA DO HISTÓRICO.
       linhasHistorico += `
@@ -9668,8 +9704,8 @@ async function atualizarFinanceiroMasterLigfood() {
           <td>${escaparHTML(nomeRestaurante)}</td>
           <td>${formatarReais(subtotal)}</td>
           <td>${formatarReais(desconto)}</td>
-          <td>${formatarReais(comissao)}</td>
-          <td>${formatarReais(liquidoRestaurante)}</td>
+          <td>${formatarReais(reservaPedido)}</td>
+          <td>${formatarReais(repasseRestaurante)}</td>
           <td>${formatarReais(totalPedido)}</td>
         </tr>
       `;
@@ -9694,13 +9730,21 @@ async function atualizarFinanceiroMasterLigfood() {
 
     atualizarValor(
       "financeiro-comissao",
-      comissaoLigfood
+      reservaLigfood
     );
 
     atualizarValor(
       "financeiro-restaurantes",
       valorRestaurantes
     );
+
+    const avisoRepasses = document.getElementById("financeiro-aviso-repasses");
+    if (avisoRepasses) {
+      avisoRepasses.style.display = pedidosSemRepasseCompleto ? "block" : "none";
+      avisoRepasses.textContent = pedidosSemRepasseCompleto
+        ? pedidosSemRepasseCompleto + " pedido(s) entregue(s) sem snapshot completo de repasse. Esses registros não entram nos totais de reserva e repasse."
+        : "";
+    }
 
     // ATUALIZAR HISTÓRICO FINANCEIRO.
     if (tabelaHistorico) {
@@ -9762,8 +9806,8 @@ async function atualizarFinanceiroMasterLigfood() {
               <td>${resumo.pedidos}</td>
               <td>${formatarReais(resumo.vendas)}</td>
               <td>${formatarReais(resumo.descontos)}</td>
-              <td>${formatarReais(resumo.comissao)}</td>
-              <td>${formatarReais(resumo.liquido)}</td>
+              <td>${formatarReais(resumo.reserva)}</td>
+              <td>${formatarReais(resumo.repasse)}</td>
             </tr>
           `;
 
@@ -9872,8 +9916,8 @@ async function atualizarFinanceiroMasterLigfood() {
         let totalPedidosRelatorio = 0;
         let totalVendasRelatorio = 0;
         let totalDescontosRelatorio = 0;
-        let totalComissaoRelatorio = 0;
-        let totalLiquidoRelatorio = 0;
+        let totalReservaRelatorio = 0;
+        let totalRepasseRelatorio = 0;
 
         // SOMAR OS VALORES DE CADA PEDIDO.
         pedidosRestaurante.forEach(pedido => {
@@ -9881,22 +9925,14 @@ async function atualizarFinanceiroMasterLigfood() {
           const subtotal = Number(pedido.subtotal) || 0;
           const desconto = Number(pedido.desconto) || 0;
 
-          const baseComissao = Math.max(
-            0,
-            subtotal - desconto
-          );
-
-          const comissao =
-            Math.round(baseComissao * 10) / 100;
-
-          const liquidoRestaurante =
-            baseComissao - comissao;
-
+          const calculo = calcularRepasseReservaPedidoLigfood(pedido);
+          const reservaPedido = calculo.completo ? calculo.reserva : 0;
+          const repassePedido = calculo.completo ? calculo.repasse : 0;
           totalPedidosRelatorio += 1;
           totalVendasRelatorio += subtotal;
           totalDescontosRelatorio += desconto;
-          totalComissaoRelatorio += comissao;
-          totalLiquidoRelatorio += liquidoRestaurante;
+          totalReservaRelatorio += reservaPedido;
+          totalRepasseRelatorio += repassePedido;
 
         });
 
@@ -9905,8 +9941,8 @@ async function atualizarFinanceiroMasterLigfood() {
           totalPedidosRelatorio,
           totalVendasRelatorio,
           totalDescontosRelatorio,
-          totalComissaoRelatorio,
-          totalLiquidoRelatorio
+          totalReservaRelatorio,
+          totalRepasseRelatorio
         );
 
         // EXIBIR MENSAGEM SE NÃO HOUVER PEDIDOS.
@@ -9928,16 +9964,9 @@ async function atualizarFinanceiroMasterLigfood() {
             const subtotal = Number(pedido.subtotal) || 0;
             const desconto = Number(pedido.desconto) || 0;
 
-            const baseComissao = Math.max(
-              0,
-              subtotal - desconto
-            );
-
-            const comissao =
-              Math.round(baseComissao * 10) / 100;
-
-            const liquidoRestaurante =
-              baseComissao - comissao;
+            const calculo = calcularRepasseReservaPedidoLigfood(pedido);
+            const reservaPedido = calculo.completo ? calculo.reserva : 0;
+            const repassePedido = calculo.completo ? calculo.repasse : 0;
 
             return `
               <tr>
@@ -9945,8 +9974,8 @@ async function atualizarFinanceiroMasterLigfood() {
                 <td>#${escaparHTML(pedido.id)}</td>
                 <td>${formatarReais(subtotal)}</td>
                 <td>${formatarReais(desconto)}</td>
-                <td>${formatarReais(comissao)}</td>
-                <td>${formatarReais(liquidoRestaurante)}</td>
+                <td>${formatarReais(reservaPedido)}</td>
+                <td>${formatarReais(repassePedido)}</td>
               </tr>
             `;
 
@@ -9996,29 +10025,23 @@ async function atualizarFinanceiroMasterLigfood() {
                 total_pedidos: totalPedidosRelatorio,
                 total_vendas: totalVendasRelatorio,
                 total_descontos: totalDescontosRelatorio,
-                total_comissao: totalComissaoRelatorio,
-                total_liquido: totalLiquidoRelatorio,
+                total_reserva_ligfood: totalReservaRelatorio,
+                total_repasse_restaurante: totalRepasseRelatorio,
 
                 pedidos: pedidosRestaurante.map(pedido => {
 
                   const subtotal = Number(pedido.subtotal) || 0;
                   const desconto = Number(pedido.desconto) || 0;
 
-                  const baseComissao = Math.max(
-                    0,
-                    subtotal - desconto
-                  );
-
-                  const comissao =
-                    Math.round(baseComissao * 10) / 100;
-
+                  const calculo = calcularRepasseReservaPedidoLigfood(pedido);
                   return {
                     pedido_id: pedido.id,
                     data: pedido.criado_em,
                     produtos: subtotal,
                     desconto: desconto,
-                    comissao: comissao,
-                    liquido: baseComissao - comissao
+                    reserva_ligfood: calculo.completo ? calculo.reserva : null,
+                    repasse_restaurante: calculo.completo ? calculo.repasse : null,
+                    repasse_completo: calculo.completo
                   };
 
                 })
