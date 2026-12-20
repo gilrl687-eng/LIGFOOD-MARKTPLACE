@@ -3130,12 +3130,13 @@ function prepararMenuMasterLigfood() {
   const botaoCarteiras = criarElementoLigfood("button", "botao-principal", "🎁 Carteiras");
   const botaoEntregadores = criarElementoLigfood("button", "botao-principal", "🛵 Entregadores");
   const botaoMapaEntregadores = criarElementoLigfood("button", "botao-principal", "📍 Mapa dos entregadores");
-  [botaoVisaoGeral, botaoPedidos, botaoRestaurantes, botaoEntregadores, botaoMapaEntregadores, botaoFinanceiro, botaoFundoCentral, botaoCampanhas, botaoTaxasBairro, botaoPagamentosEntregadores, botaoIndicacoes, botaoCarteiras].forEach(botao => {
+  const botaoBonusEntregadores = criarElementoLigfood("button", "botao-principal", "🎁 Bônus dos entregadores");
+  [botaoVisaoGeral, botaoPedidos, botaoRestaurantes, botaoEntregadores, botaoMapaEntregadores, botaoFinanceiro, botaoFundoCentral, botaoCampanhas, botaoTaxasBairro, botaoPagamentosEntregadores, botaoIndicacoes, botaoCarteiras, botaoBonusEntregadores].forEach(botao => {
     botao.type = "button";
     botao.style.margin = "5px";
     botao.style.minHeight = "46px";
   });
-  botoes.append(botaoVisaoGeral, botaoPedidos, botaoRestaurantes, botaoEntregadores, botaoMapaEntregadores, botaoFinanceiro, botaoFundoCentral, botaoCampanhas, botaoTaxasBairro, botaoPagamentosEntregadores, botaoIndicacoes, botaoCarteiras);
+  botoes.append(botaoVisaoGeral, botaoPedidos, botaoRestaurantes, botaoEntregadores, botaoMapaEntregadores, botaoFinanceiro, botaoFundoCentral, botaoCampanhas, botaoTaxasBairro, botaoPagamentosEntregadores, botaoIndicacoes, botaoCarteiras, botaoBonusEntregadores);
   menu.append(titulo, descricao, botoes);
 
   const areaPedidos = criarElementoLigfood("div", "master-subarea");
@@ -3162,6 +3163,8 @@ function prepararMenuMasterLigfood() {
   areaIndicacoes.id = "master-area-indicacoes";
   const areaCarteiras = criarElementoLigfood("div", "master-subarea");
   areaCarteiras.id = "master-area-carteiras";
+  const areaBonusEntregadores = criarElementoLigfood("div", "master-subarea");
+  areaBonusEntregadores.id = "master-area-bonus-entregadores";
 
   const botaoVoltarPedidos = criarElementoLigfood("button", "botao-secundario", "← Voltar ao menu");
   const botaoVoltarRestaurantes = criarElementoLigfood("button", "botao-secundario", "← Voltar ao menu");
@@ -4446,6 +4449,7 @@ function prepararMenuMasterLigfood() {
   painel.insertBefore(areaPagamentosEntregadores, areaTaxasBairro.nextSibling);
   painel.insertBefore(areaIndicacoes, areaTaxasBairro.nextSibling);
   painel.insertBefore(areaCarteiras, areaIndicacoes.nextSibling);
+  painel.insertBefore(areaBonusEntregadores, areaCarteiras.nextSibling);
 
   // INÍCIO — MAPA AO VIVO DOS ENTREGADORES
   const tituloMapa = criarElementoLigfood("h2", "", "📍 Entregadores em tempo real");
@@ -4712,7 +4716,7 @@ function prepararMenuMasterLigfood() {
   // FIM — MAPA AO VIVO DOS ENTREGADORES
 
   function ocultarTodasAreasMaster() {
-    [areaPedidos, areaRestaurantes, areaEntregadores, areaMapaEntregadores, areaVisaoGeral, areaFinanceiro, areaFundoCentral, areaCampanhas, areaTaxasBairro, areaPagamentosEntregadores, areaIndicacoes, areaCarteiras]
+    [areaPedidos, areaRestaurantes, areaEntregadores, areaMapaEntregadores, areaVisaoGeral, areaFinanceiro, areaFundoCentral, areaCampanhas, areaTaxasBairro, areaPagamentosEntregadores, areaIndicacoes, areaCarteiras, areaBonusEntregadores]
       .forEach(area => area.style.display = "none");
   }
   function mostrarMenu() {
@@ -4812,6 +4816,15 @@ function prepararMenuMasterLigfood() {
     areaCarteiras.style.display = "block";
     pararAtualizacaoMapaMaster();
   }
+  function mostrarBonusEntregadores() {
+    salvarSecao("bonus-entregadores");
+    menu.style.display = "none";
+    ocultarTodasAreasMaster();
+    areaBonusEntregadores.style.display = "block";
+    pararAtualizacaoMapaMaster();
+    prepararPainelBonusEntregadoresMaster(areaBonusEntregadores);
+    carregarBonusEntregadoresMaster();
+  }
 
   botaoAtualizarMapa.addEventListener("click", atualizarMapaEntregadoresMaster);
   botaoVisaoGeral.addEventListener("click", mostrarVisaoGeral);
@@ -4826,6 +4839,7 @@ function prepararMenuMasterLigfood() {
   botaoPagamentosEntregadores.addEventListener("click", mostrarPagamentosEntregadores);
   botaoIndicacoes.addEventListener("click", mostrarIndicacoes);
   botaoCarteiras.addEventListener("click", mostrarCarteiras);
+  botaoBonusEntregadores.addEventListener("click", mostrarBonusEntregadores);
   botaoVoltarVisaoGeral.addEventListener("click", mostrarMenu);
   botaoVoltarFinanceiro.addEventListener("click", mostrarMenu);
   botaoVoltarPedidos.addEventListener("click", mostrarMenu);
@@ -4856,6 +4870,8 @@ function prepararMenuMasterLigfood() {
     mostrarIndicacoes();
   } else if (secaoSalva === "carteiras") {
     mostrarCarteiras();
+  } else if (secaoSalva === "bonus-entregadores") {
+    mostrarBonusEntregadores();
   } else if (secaoSalva === "visao-geral") {
     mostrarVisaoGeral();
   } else if (secaoSalva === "financeiro") {
@@ -12498,3 +12514,139 @@ if (document.readyState === "loading") {
    FIM DO ARQUIVO aplicativo.js
    LIGFOOD MARKETPLACE
    ========================================================= */
+
+
+/* =========================================================
+   LIGFOOD — CONFIGURAÇÃO DE BÔNUS DOS ENTREGADORES (MASTER)
+   ========================================================= */
+let bonusEntregadoresMasterPreparado = false;
+
+function prepararPainelBonusEntregadoresMaster(area) {
+  if (!area || bonusEntregadoresMasterPreparado) return;
+  bonusEntregadoresMasterPreparado = true;
+
+  const voltar = document.createElement("button");
+  voltar.type = "button";
+  voltar.textContent = "← Voltar ao menu";
+  voltar.style.cssText = "display:block;width:100%;min-height:48px;margin:0 0 16px;padding:12px 16px;background:#e8f5ec;color:#126b36;border:2px solid #168a45;border-radius:10px;font-size:16px;font-weight:700;";
+  voltar.addEventListener("click", () => {
+    const menu = document.getElementById("master-menu-principal");
+    if (menu) menu.style.display = "block";
+    area.style.display = "none";
+    try { localStorage.setItem("ligfoodMasterSecaoAtiva", "menu"); } catch (_) {}
+  });
+
+  const painel = document.createElement("section");
+  painel.id = "ligfood-bonus-entregadores";
+  painel.style.cssText = "margin:8px 0 24px;padding:18px;border:1px solid #dce8df;border-radius:16px;background:#fff;box-shadow:0 4px 16px rgba(20,70,35,.06);";
+  painel.innerHTML = `
+    <h2 style="margin:0 0 8px;color:#126b36">🎁 Bônus dos entregadores</h2>
+    <p style="color:#52665a;line-height:1.55">Configure separadamente o bônus promocional e o bônus por alta demanda. Os valores são aplicados em novas atribuições e não alteram remunerações já registradas.</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px;margin:18px 0">
+      <div style="padding:15px;border:1px solid #e0e9e2;border-radius:12px;background:#f8fbf8">
+        <label style="display:flex;align-items:center;gap:9px;font-weight:800;color:#176b39"><input id="ligfood-bonus-promocao-ativa" type="checkbox"> Ativar bônus de promoção</label>
+        <label for="ligfood-bonus-promocao-valor" style="display:block;margin:13px 0 5px;font-weight:700">Valor da promoção (R$)</label>
+        <input id="ligfood-bonus-promocao-valor" type="number" min="0" step="0.01" inputmode="decimal" style="box-sizing:border-box;width:100%;padding:12px;border:1px solid #ccd9cf;border-radius:9px">
+      </div>
+      <div style="padding:15px;border:1px solid #e0e9e2;border-radius:12px;background:#f8fbf8">
+        <label style="display:flex;align-items:center;gap:9px;font-weight:800;color:#176b39"><input id="ligfood-bonus-demanda-ativa" type="checkbox"> Ativar bônus sob demanda</label>
+        <label for="ligfood-bonus-demanda-valor" style="display:block;margin:13px 0 5px;font-weight:700">Valor sob demanda (R$)</label>
+        <input id="ligfood-bonus-demanda-valor" type="number" min="0" step="0.01" inputmode="decimal" style="box-sizing:border-box;width:100%;padding:12px;border:1px solid #ccd9cf;border-radius:9px">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px">
+          <div><label for="ligfood-bonus-demanda-inicio" style="display:block;margin-bottom:5px;font-weight:700">Início</label><input id="ligfood-bonus-demanda-inicio" type="time" style="box-sizing:border-box;width:100%;padding:10px;border:1px solid #ccd9cf;border-radius:9px"></div>
+          <div><label for="ligfood-bonus-demanda-fim" style="display:block;margin-bottom:5px;font-weight:700">Fim</label><input id="ligfood-bonus-demanda-fim" type="time" style="box-sizing:border-box;width:100%;padding:10px;border:1px solid #ccd9cf;border-radius:9px"></div>
+        </div>
+      </div>
+    </div>
+    <p id="ligfood-bonus-fuso" style="margin:8px 0;color:#66756b;font-size:13px"></p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button id="ligfood-bonus-recarregar" type="button" style="min-height:44px;padding:11px 16px;border:1px solid #d5e2d8;border-radius:10px;background:#fff;color:#365342;font-weight:800">Recarregar configuração</button>
+      <button id="ligfood-bonus-salvar" type="button" style="min-height:44px;padding:11px 18px;border:0;border-radius:10px;background:#168a45;color:#fff;font-weight:850">Salvar configuração</button>
+    </div>
+    <p id="ligfood-bonus-mensagem" role="status" aria-live="polite" style="min-height:22px;margin:12px 0 0;font-weight:700"></p>
+    <p style="margin:10px 0 0;padding:12px;border-radius:10px;background:#fff8e8;color:#765b13;font-size:13px;line-height:1.5">Atenção: ao salvar, a configuração passa a valer para novas atribuições/reatribuições. Pedidos que já receberam um snapshot de bônus mantêm o valor registrado.</p>
+  `;
+  area.replaceChildren(voltar, painel);
+  document.getElementById("ligfood-bonus-recarregar").addEventListener("click", carregarBonusEntregadoresMaster);
+  document.getElementById("ligfood-bonus-salvar").addEventListener("click", salvarBonusEntregadoresMaster);
+}
+
+async function carregarBonusEntregadoresMaster() {
+  const banco = obterBancoLigfood();
+  const mensagem = document.getElementById("ligfood-bonus-mensagem");
+  if (!banco || !mensagem) return;
+  mensagem.style.color = "#52665a";
+  mensagem.textContent = "Carregando configuração...";
+  const botao = document.getElementById("ligfood-bonus-recarregar");
+  if (botao) botao.disabled = true;
+  try {
+    const { data, error } = await banco
+      .from("ligfood_bonus_entregador_config")
+      .select("id,promocao_ativa,promocao_valor,sob_demanda_ativa,sob_demanda_valor,sob_demanda_inicio,sob_demanda_fim,fuso_horario,atualizado_em")
+      .eq("id", 1)
+      .single();
+    if (error) throw error;
+    document.getElementById("ligfood-bonus-promocao-ativa").checked = !!data.promocao_ativa;
+    document.getElementById("ligfood-bonus-promocao-valor").value = Number(data.promocao_valor || 0).toFixed(2);
+    document.getElementById("ligfood-bonus-demanda-ativa").checked = !!data.sob_demanda_ativa;
+    document.getElementById("ligfood-bonus-demanda-valor").value = Number(data.sob_demanda_valor || 0).toFixed(2);
+    document.getElementById("ligfood-bonus-demanda-inicio").value = String(data.sob_demanda_inicio || "00:00:00").slice(0,5);
+    document.getElementById("ligfood-bonus-demanda-fim").value = String(data.sob_demanda_fim || "23:59:00").slice(0,5);
+    document.getElementById("ligfood-bonus-fuso").textContent = "Fuso horário: " + (data.fuso_horario || "America/Sao_Paulo") +
+      (data.atualizado_em ? " · Última atualização: " + new Date(data.atualizado_em).toLocaleString("pt-BR") : "");
+    mensagem.style.color = "#16703a";
+    mensagem.textContent = "✓ Configuração carregada. Nenhum valor foi alterado.";
+  } catch (erro) {
+    mensagem.style.color = "#b42318";
+    mensagem.textContent = "Não foi possível carregar a configuração: " + (erro.message || "erro desconhecido");
+  } finally {
+    if (botao) botao.disabled = false;
+  }
+}
+
+async function salvarBonusEntregadoresMaster() {
+  const banco = obterBancoLigfood();
+  const mensagem = document.getElementById("ligfood-bonus-mensagem");
+  const botao = document.getElementById("ligfood-bonus-salvar");
+  if (!banco || !mensagem || !botao) return;
+  const promocaoValorTexto = document.getElementById("ligfood-bonus-promocao-valor").value;
+  const demandaValorTexto = document.getElementById("ligfood-bonus-demanda-valor").value;
+  const promocaoValor = Number(promocaoValorTexto);
+  const demandaValor = Number(demandaValorTexto);
+  const inicio = document.getElementById("ligfood-bonus-demanda-inicio").value;
+  const fim = document.getElementById("ligfood-bonus-demanda-fim").value;
+  if (promocaoValorTexto === "" || demandaValorTexto === "" ||
+      !Number.isFinite(promocaoValor) || promocaoValor < 0 ||
+      !Number.isFinite(demandaValor) || demandaValor < 0 || !inicio || !fim) {
+    mensagem.style.color = "#b42318";
+    mensagem.textContent = "Preencha os dois valores e os horários com dados válidos (valores não podem ser negativos).";
+    return;
+  }
+  const confirmacao = window.confirm("Salvar esta configuração de bônus? Ela será usada nas próximas atribuições e reatribuições. Valores já registrados nos pedidos serão preservados.");
+  if (!confirmacao) return;
+  botao.disabled = true;
+  mensagem.style.color = "#52665a";
+  mensagem.textContent = "Salvando configuração...";
+  try {
+    const atualizacao = {
+      promocao_ativa: document.getElementById("ligfood-bonus-promocao-ativa").checked,
+      promocao_valor: promocaoValor,
+      sob_demanda_ativa: document.getElementById("ligfood-bonus-demanda-ativa").checked,
+      sob_demanda_valor: demandaValor,
+      sob_demanda_inicio: inicio,
+      sob_demanda_fim: fim,
+      atualizado_em: new Date().toISOString()
+    };
+    const { error } = await banco.from("ligfood_bonus_entregador_config").update(atualizacao).eq("id", 1);
+    if (error) throw error;
+    await carregarBonusEntregadoresMaster();
+    mensagem.style.color = "#16703a";
+    mensagem.textContent = "✓ Configuração salva com sucesso. Ela será aplicada às próximas atribuições/reatribuições; pedidos anteriores mantêm seus valores.";
+  } catch (erro) {
+    mensagem.style.color = "#b42318";
+    mensagem.textContent = "Não foi possível salvar: " + (erro.message || "erro desconhecido");
+  } finally {
+    botao.disabled = false;
+  }
+}
+/* FIM — CONFIGURAÇÃO DE BÔNUS DOS ENTREGADORES (MASTER) */
