@@ -644,3 +644,18 @@ html[data-a11y-theme="dark"] .performance-comparison,html[data-a11y-theme="dark"
 #partnerManagement.schedule-focus .schedule-panel{padding:14px!important}
 #partnerManagement.schedule-focus .schedule-back-button{margin-bottom:16px}
 @media(max-width:520px){#partnerManagement.schedule-focus .schedule-panel{padding:11px!important}}
+
+
+/* Tempo de preparo em tela exclusiva */
+#dashboardView.prep-time-focus>.dashboard-heading,
+#dashboardView.prep-time-focus>.receiving-control,
+#dashboardView.prep-time-focus>.dashboard-grid{display:none!important}
+#partnerManagement.prep-time-focus{margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;overflow:visible!important}
+#partnerManagement.prep-time-focus>.partner-management-toggle{display:none!important}
+#partnerManagement.prep-time-focus>.partner-management-content{display:block!important;padding:0!important}
+#partnerManagement.prep-time-focus>.partner-management-content>.partner-management-section:not(.partner-prep-time-section){display:none!important}
+#partnerManagement.prep-time-focus>.partner-management-content>.partner-prep-time-section{display:block!important;margin:0!important;border:0!important;border-radius:0!important;overflow:visible!important}
+#partnerManagement.prep-time-focus>.partner-management-content>.partner-prep-time-section>.partner-management-section-toggle{display:none!important}
+#partnerManagement.prep-time-focus .prep-time-panel{padding:14px!important}
+#partnerManagement.prep-time-focus .prep-time-back-button{margin-bottom:16px}
+@media(max-width:520px){#partnerManagement.prep-time-focus .prep-time-panel{padding:11px!important}}
