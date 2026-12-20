@@ -7,7 +7,7 @@
 <meta name="description" content="Painel LIGFOOD para restaurantes parceiros: pedidos, cardápio e gestão da loja.">
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" href="./icons/ligfood-restaurantes.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./styles.css?v=49">
+<link rel="stylesheet" href="./styles.css?v=50">
 <title>LIGFOOD Restaurantes</title>
 </head>
 <body>
@@ -58,9 +58,10 @@
 <section class="panel schedule-panel"><button class="btn btn-light schedule-back-button" type="button" onclick="this.closest('.partner-schedule-section').open=false;document.getElementById('dashboardView').classList.remove('schedule-focus');document.getElementById('partnerManagement').classList.remove('schedule-focus');document.getElementById('partnerManagement').open=true;document.getElementById('partnerManagement').scrollIntoView({behavior:'smooth',block:'start'})">← Voltar à Gestão da minha loja</button><div class="section-head" aria-labelledby="scheduleTitle"><div class="section-head"><div><span class="eyebrow">ORGANIZAÇÃO DA LOJA</span><h2 id="scheduleTitle">Horário de funcionamento</h2><p class="muted">A loja abre e fecha automaticamente conforme os dias e horários cadastrados.</p></div><strong id="scheduleStatus" class="schedule-status schedule-status-closed">HORÁRIOS NÃO CONFIGURADOS</strong></div><form id="scheduleForm"><div class="schedule-time-grid"><label>Horário de abertura<input id="scheduleOpening" type="time" required></label><label>Horário de fechamento<input id="scheduleClosing" type="time" required></label></div><fieldset class="schedule-days"><legend>Dias em que a loja funciona</legend><div class="schedule-day-grid"><label><input type="checkbox" data-schedule-day value="segunda"> Segunda</label><label><input type="checkbox" data-schedule-day value="terca"> Terça</label><label><input type="checkbox" data-schedule-day value="quarta"> Quarta</label><label><input type="checkbox" data-schedule-day value="quinta"> Quinta</label><label><input type="checkbox" data-schedule-day value="sexta"> Sexta</label><label><input type="checkbox" data-schedule-day value="sabado"> Sábado</label><label><input type="checkbox" data-schedule-day value="domingo"> Domingo</label></div></fieldset><p id="scheduleDetail" class="schedule-detail"></p><button id="saveSchedule" class="btn btn-primary" type="submit">Salvar horário de funcionamento</button><p id="scheduleMessage" class="message" role="status" aria-live="polite"></p></form></section>
 </details>
 
-<details class="partner-management-section" name="partner-management-section">
-<summary class="partner-management-section-toggle"><span>Tempo de preparo</span><i aria-hidden="true"></i></summary>
+<details class="partner-management-section partner-prep-time-section" name="partner-management-section">
+<summary class="partner-management-section-toggle" onclick="document.getElementById('dashboardView').classList.add('prep-time-focus');document.getElementById('partnerManagement').classList.add('prep-time-focus')"><span>Tempo de preparo</span><i aria-hidden="true"></i></summary>
 <section class="panel schedule-panel prep-time-panel" aria-labelledby="prepTimeTitle">
+<button class="btn btn-light prep-time-back-button" type="button" onclick="this.closest('.partner-prep-time-section').open=false;document.getElementById('dashboardView').classList.remove('prep-time-focus');document.getElementById('partnerManagement').classList.remove('prep-time-focus');document.getElementById('partnerManagement').open=true;document.getElementById('partnerManagement').scrollIntoView({behavior:'smooth',block:'start'})">← Voltar à Gestão da minha loja</button>
 <div class="section-head"><div><span class="eyebrow">PREPARO DOS PEDIDOS</span><h2 id="prepTimeTitle">Tempo de preparo</h2><p class="muted">Defina quanto tempo sua loja normalmente precisa para preparar os pedidos.</p></div></div>
 <form id="prepTimeForm">
 <div class="schedule-time-grid">
