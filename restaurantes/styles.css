@@ -696,3 +696,8 @@ html[data-a11y-theme="dark"] .performance-comparison,html[data-a11y-theme="dark"
 .order-customer-total{display:flex;justify-content:space-between;gap:10px;margin-top:10px;padding-top:10px;border-top:1px solid #d2e3d6;color:#34483a;font-size:13px}
 .order-customer-total strong:last-child{white-space:nowrap}
 @media(max-width:420px){.order-product-details{padding:10px}.order-product-name{font-size:14px}.order-payout-row strong{font-size:17px}.order-payout-row span{font-size:10px}}
+
+/* Produtos e complementos ficam visíveis na comanda, sem precisar abrir os detalhes. */
+.order-items-summary{margin:10px 0 12px!important;padding:10px;background:#f7faf7;border:1px solid #dce8df;border-radius:12px}
+.order-items-summary>.order-section-label{display:block;margin:0 0 6px}
+.order-items-summary .order-products-full{display:grid;gap:2px}
