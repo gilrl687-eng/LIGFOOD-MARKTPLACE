@@ -1383,7 +1383,7 @@ function clearAuthFields(){
  });
  const message=$("authMessage");if(message){message.textContent="";message.style.color="";}
 }
-async function logout(){
+async function performLogout(){
  if(ordersSyncTimer){clearInterval(ordersSyncTimer);ordersSyncTimer=null;}
  if(realtimeChannel){await db.removeChannel(realtimeChannel);realtimeChannel=null;}
  ordersRealtimeState="connecting";ordersLastUpdatedAt=null;ordersLoadQueued=false;knownOrderIds=null;
@@ -1393,7 +1393,16 @@ async function logout(){
  window.ligfoodTrocarAba("login");
  showView("authView");
 }
-["logoutApplication","logoutPending","logoutSessionRecovery","logoutDashboard"].forEach(id=>$(id).addEventListener("click",logout));
+function requestLogout(){
+ const modal=$("logoutConfirmModal");
+ if(modal){modal.classList.remove("hidden");$("cancelLogoutConfirm").focus();}
+}
+$("cancelLogoutConfirm").addEventListener("click",()=>{$("logoutConfirmModal").classList.add("hidden");});
+$("acceptLogoutConfirm").addEventListener("click",async()=>{
+ $("logoutConfirmModal").classList.add("hidden");
+ await performLogout();
+});
+["logoutApplication","logoutPending","logoutSessionRecovery","logoutDashboard"].forEach(id=>$(id).addEventListener("click",requestLogout));
 $("refreshStatus").addEventListener("click",async()=>{try{const {data,error}=await db.auth.getSession();if(error)throw error;if(!data?.session?.user){currentUser=null;showView("authView");return;}currentUser=data.session.user;await routeUser();}catch(error){console.error("Erro ao atualizar o acesso do parceiro:",error);showSessionRecovery("Não foi possível verificar seu acesso agora. Sua sessão continua preservada. Tente novamente.");}});$("retrySessionRecovery").addEventListener("click",async()=>{const button=$("retrySessionRecovery");button.disabled=true;button.textContent="Verificando…";try{const {data,error}=await db.auth.getSession();if(error)throw error;if(!data?.session?.user){currentUser=null;showView("authView");return;}finishInitialSession(data.session);}catch(error){console.error("Erro ao recuperar a sessão do parceiro:",error);showSessionRecovery("Ainda não foi possível recuperar seu acesso. Verifique a conexão e tente novamente.");}finally{button.disabled=false;button.textContent="Tentar novamente";}});$("refreshOrders").addEventListener("click",()=>{loadOrders();loadHistory();loadPerformance();});
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;$("installBtn").classList.remove("hidden");});
 $("installBtn").addEventListener("click",async()=>{if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$("installBtn").classList.add("hidden");});
