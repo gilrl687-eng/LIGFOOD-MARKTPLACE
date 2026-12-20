@@ -659,3 +659,19 @@ html[data-a11y-theme="dark"] .performance-comparison,html[data-a11y-theme="dark"
 #partnerManagement.prep-time-focus .prep-time-panel{padding:14px!important}
 #partnerManagement.prep-time-focus .prep-time-back-button{margin-bottom:16px}
 @media(max-width:520px){#partnerManagement.prep-time-focus .prep-time-panel{padding:11px!important}}
+
+
+/* Desempenho da loja em tela exclusiva */
+#dashboardView.performance-focus>.dashboard-heading,
+#dashboardView.performance-focus>.receiving-control,
+#dashboardView.performance-focus>.dashboard-grid{display:none!important}
+#partnerManagement.performance-focus{margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;overflow:visible!important}
+#partnerManagement.performance-focus>.partner-management-toggle{display:none!important}
+#partnerManagement.performance-focus>.partner-management-content{display:block!important;padding:0!important}
+#partnerManagement.performance-focus>.partner-management-content>.partner-management-section:not(.partner-management-performance){display:none!important}
+#partnerManagement.performance-focus>.partner-management-content>.partner-management-performance{display:block!important;margin:0!important;border:0!important;border-radius:0!important;overflow:visible!important;padding:0!important}
+#partnerManagement.performance-focus>.partner-management-content>.partner-management-performance>.partner-management-section-toggle{display:none!important}
+#partnerManagement.performance-focus .performance-back-button{margin:14px 14px 4px}
+#partnerManagement.performance-focus .partner-management-performance>.stats{margin:12px 14px}
+#partnerManagement.performance-focus .partner-management-performance>.performance-panel{margin:0 14px 14px}
+@media(max-width:520px){#partnerManagement.performance-focus .performance-back-button{margin:11px 11px 4px}#partnerManagement.performance-focus .partner-management-performance>.stats{margin:10px 11px}#partnerManagement.performance-focus .partner-management-performance>.performance-panel{margin:0 11px 11px}}
