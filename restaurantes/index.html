@@ -7,7 +7,7 @@
 <meta name="description" content="Painel LIGFOOD para restaurantes parceiros: pedidos, cardápio e gestão da loja.">
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" href="./icons/ligfood-restaurantes.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./styles.css?v=46">
+<link rel="stylesheet" href="./styles.css?v=47">
 <title>LIGFOOD Restaurantes</title>
 </head>
 <body>
@@ -85,7 +85,9 @@
 <div class="reviews-toolbar"><button id="backFromReviews" class="btn btn-light" type="button" onclick="document.getElementById('partnerReviews').open=false;document.getElementById('partnerManagement').scrollIntoView({behavior:'smooth',block:'start'});">← Voltar à Gestão da minha loja</button><button id="refreshReviews" class="btn btn-light" type="button">Atualizar avaliações</button></div>
 <div id="reviewsSummary" class="reviews-summary" aria-live="polite"><p class="muted">Carregando avaliações…</p></div>
 <div id="reviewsDistribution" class="reviews-distribution"></div>
+<div id="reviewsPaginationTop" aria-label="Navegação das avaliações"></div>
 <div id="reviewsList" class="reviews-list"><p class="muted">Carregando comentários…</p></div>
+<div id="reviewsPaginationBottom" aria-label="Navegação das avaliações"></div>
 <p id="reviewsMessage" class="message" role="status"></p>
 </div>
 </details>
@@ -116,7 +118,7 @@
 <script>
 (function(){
  function load(src){return new Promise(function(resolve,reject){var s=document.createElement("script");s.src=src;s.onload=resolve;s.onerror=reject;document.head.appendChild(s);});}
- load("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2").catch(function(){return load("https://unpkg.com/@supabase/supabase-js@2");}).finally(function(){var app=document.createElement("script");app.src="./app.js?v=118";document.body.appendChild(app);});
+ load("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2").catch(function(){return load("https://unpkg.com/@supabase/supabase-js@2");}).finally(function(){var app=document.createElement("script");app.src="./app.js?v=119";document.body.appendChild(app);});
 })();
 </script>
 
