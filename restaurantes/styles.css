@@ -701,3 +701,7 @@ html[data-a11y-theme="dark"] .performance-comparison,html[data-a11y-theme="dark"
 .order-items-summary{margin:10px 0 12px!important;padding:10px;background:#f7faf7;border:1px solid #dce8df;border-radius:12px}
 .order-items-summary>.order-section-label{display:block;margin:0 0 6px}
 .order-items-summary .order-products-full{display:grid;gap:2px}
+
+
+/* Confirmação da localização do restaurante */
+.partner-location-panel{margin-top:14px}.partner-location-panel h2{margin-bottom:8px}.partner-location-map{height:340px;width:100%;margin:14px 0;border:1px solid var(--line);border-radius:14px;z-index:1;background:#edf2ed;overflow:hidden}.partner-location-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:10px 0}.partner-location-actions .btn{flex:0 0 auto}.partner-location-actions .field-help{flex:1;min-width:180px}.partner-location-coords{font-size:12px;color:var(--muted);padding:10px 12px;background:#f4f7f4;border-radius:10px;margin:10px 0}.partner-location-panel .full:disabled{opacity:.5;cursor:not-allowed}.partner-location-panel .leaflet-container{font:inherit}@media(max-width:600px){.partner-location-map{height:300px}.partner-location-actions{align-items:stretch}.partner-location-actions .btn{width:100%}}
