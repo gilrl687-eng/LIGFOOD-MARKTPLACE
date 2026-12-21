@@ -37,6 +37,7 @@ if "NativeGpsPlugin.class" not in source:
 
 xml = manifest.read_text(encoding="utf-8")
 permissions = [
+    '    <uses-permission android:name="android.permission.INTERNET" />',
     '    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />',
     '    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />',
     '    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />',
