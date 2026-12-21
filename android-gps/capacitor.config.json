@@ -1,0 +1,8 @@
+{
+  "appId": "br.com.ligfood.entregador.gps.experimental",
+  "appName": "LIGFOOD GPS Teste",
+  "webDir": "dist",
+  "android": {
+    "useLegacyBridge": true
+  }
+}
