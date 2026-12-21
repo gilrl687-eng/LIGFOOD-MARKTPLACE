@@ -45,7 +45,7 @@ async function iniciar() {
       backgroundTitle: "LIGFOOD — GPS em teste",
       requestPermissions: true,
       stale: false,
-      distanceFilter: 10
+      distanceFilter: 0
     }, (location, error) => {
       if (error) {
         estado("Falha no GPS: " + (error.message || error.code || "erro desconhecido"), true);
