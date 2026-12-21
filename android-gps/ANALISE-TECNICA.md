@@ -44,3 +44,18 @@ A escolha é preliminar até o primeiro build Android e teste no aparelho. O app
 ## Estado
 
 Somente análise e documentação. Nenhum APK foi gerado. Nenhuma alteração foi feita em `entregador-teste.html`, `entregador.html`, PWA, service worker, Supabase ou distribuição automática.
+
+## Verificação somente leitura no Supabase
+
+Em 2026-12-21, foram consultados os metadados de `public.localizacoes_entregadores` no projeto LIGFOOD-DELIVERY:
+
+- A chave primária/índice único é `entregador_id`, confirmando o alvo do conflito já usado pelo painel.
+- A role `authenticated` possui privilégios INSERT, SELECT e UPDATE; `anon` não apareceu entre os grants consultados.
+- As políticas RLS existentes permitem ao entregador autenticado consultar, inserir e atualizar somente a própria localização, vinculada a `entregadores.auth_user_id = auth.uid()` e cadastro ativo.
+- A política de INSERT exige `online = true`; a política de UPDATE verifica o mesmo vínculo e cadastro ativo.
+
+Conclusão: não há motivo identificado para alterar grants, RLS, índice ou tabela para este experimento. O transporte nativo terá de apresentar o JWT válido da sessão daquele entregador e respeitar o mesmo vínculo. O teste precisa confirmar o comportamento real de upsert (inclusive quando a linha já existe) antes de considerar a integração pronta.
+
+## Ambiente de build definido
+
+A base escolhida para o protótipo será Capacitor 8 + plugin comunitário de geolocalização v1.2.27, com versões fixadas no manifesto e lockfile. Capacitor 8 requer Node 22+ e Android SDK; o SDK alvo associado à linha 8 é API 36. A compilação será feita no GitHub Actions, sem exigir Android Studio instalado no telefone do usuário.
