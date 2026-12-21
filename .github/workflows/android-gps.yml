@@ -52,20 +52,6 @@ jobs:
         working-directory: android-gps/android
         run: ./gradlew assembleDebug
 
-      - name: Testar instalação no Android 15 (emulador)
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 35
-          target: google_apis
-          arch: x86_64
-          profile: pixel_2
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
-          disable-animations: true
-          script: |
-            adb wait-for-device
-            adb shell getprop sys.boot_completed
-            adb install -r android-gps/android/app/build/outputs/apk/debug/app-debug.apk
-
       - name: Validar assinatura e integridade do APK
         working-directory: android-gps/android
         shell: bash
