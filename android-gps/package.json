@@ -1,0 +1,20 @@
+{
+  "name": "ligfood-android-gps-experiment",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "cap:add": "cap add android",
+    "cap:sync": "cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.7.1",
+    "@capacitor/core": "8.7.1",
+    "@capacitor-community/background-geolocation": "1.2.27"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.7.1",
+    "vite": "6.0.7"
+  }
+}
