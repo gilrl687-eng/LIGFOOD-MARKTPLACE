@@ -38,6 +38,10 @@ function mostrarConta(nome, id) {
   $("iniciar").disabled = false;
   estado("Entregador autenticado e cadastro ativo.");
 }
+async function salvarSessaoNativa(session, courierId) {
+  if (!Capacitor.isNativePlatform() || !session) return;
+  await NativeGps.setSession({ accessToken: session.access_token, refreshToken: session.refresh_token, expiresAt: session.expires_at, entregadorId: courierId });
+}
 async function validarSessao() {
   const { data: { session }, error } = await supabase.auth.getSession();
   if (error) throw error;
@@ -52,6 +56,7 @@ async function validarSessao() {
     await supabase.auth.signOut();
     throw new Error("Este usuário não possui cadastro de entregador ativo.");
   }
+  await salvarSessaoNativa(session, data.id);
   mostrarConta(data.nome, data.id);
 }
 async function entrar() {
@@ -79,6 +84,9 @@ async function sair() {
   if (error) {
     estado("Falha ao sair: " + error.message, true);
     return;
+  }
+  if (Capacitor.isNativePlatform()) {
+    try { await NativeGps.clearSession(); } catch (clearError) { registrar("Aviso ao limpar sessão nativa: " + clearError.message); }
   }
   entregador = null;
   $("login").hidden = false;
@@ -174,8 +182,12 @@ $("parar").addEventListener("click", parar);
 window.addEventListener("pagehide", () => {
   // O serviço Android continua independente da tela.
 });
-supabase.auth.onAuthStateChange((_event, session) => {
-  if (!session) {
+supabase.auth.onAuthStateChange((event, session) => {
+  if (session && entregador && Capacitor.isNativePlatform() && ["TOKEN_REFRESHED", "SIGNED_IN"].includes(event)) {
+    Promise.resolve().then(() => salvarSessaoNativa(session, entregador.id))
+      .catch(error => registrar("Falha ao atualizar sessão nativa: " + error.message));
+  }
+  if (!session && event === "SIGNED_OUT") {
     entregador = null;
     $("login").hidden = false;
     $("conta").hidden = true;
