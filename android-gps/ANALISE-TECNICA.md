@@ -17,7 +17,7 @@ Arquivo analisado: `entregador-teste.html` (286 KB, HTML/CSS/JavaScript concentr
 
 ## Decisão técnica preliminar
 
-Adotar como base de avaliação Capacitor 8, com `@capacitor-community/background-geolocation` v1.2.27. A documentação do plugin declara que a versão 1 é a linha compatível com Capacitor 3 a 8 e que v1.2.27 adiciona suporte ao Capacitor 8. Não usar v2.0.0 com Capacitor 8: v2 exige Capacitor 9.
+Adotar como base de avaliação Capacitor 8, com `@capacitor-community/background-geolocation` v1.3.2. A documentação do plugin declara que a versão 1 é a linha compatível com Capacitor 3 a 8 e que v1.3.2 adiciona suporte ao Capacitor 8. Não usar v2.0.0 com Capacitor 8: v2 exige Capacitor 9.
 
 A escolha é preliminar até o primeiro build Android e teste no aparelho. O app deverá usar serviço de localização em primeiro plano do Android, com notificação persistente e permissões explícitas. No Android 13+, a notificação exige permissão de notificações. O plugin alerta que chamadas HTTP originadas do WebView podem sofrer limitação depois de cinco minutos em segundo plano; portanto, a publicação ao Supabase precisa ser validada com transporte nativo, não presumida como confiável.
 
@@ -58,12 +58,16 @@ Conclusão: não há motivo identificado para alterar grants, RLS, índice ou ta
 
 ## Ambiente de build definido
 
-A base escolhida para o protótipo será Capacitor 8 + plugin comunitário de geolocalização v1.2.27, com versões fixadas no manifesto e lockfile. Capacitor 8 requer Node 22+ e Android SDK; o SDK alvo associado à linha 8 é API 36. A compilação será feita no GitHub Actions, sem exigir Android Studio instalado no telefone do usuário.
+A base escolhida para o protótipo será Capacitor 8 + plugin comunitário de geolocalização v1.3.2, com versões fixadas no manifesto e lockfile. Capacitor 8 requer Node 22+ e Android SDK; o SDK alvo associado à linha 8 é API 36. A compilação será feita no GitHub Actions, sem exigir Android Studio instalado no telefone do usuário.
 
 ## Protótipo visual e primeiro pipeline
 
 Foi criada uma tela Android isolada para mostrar latitude, longitude, precisão e horário da última posição, com botões para iniciar e parar o watcher nativo. Ela não autentica no Supabase e não transmite localização ao servidor: esta primeira etapa serve somente para validar captura nativa e continuidade com a tela bloqueada.
 
-Dependências diretas estão fixadas em Capacitor 8.7.1, plugin comunitário de geolocalização 1.2.27, Local Notifications 8.3.2 e Vite 6.0.7. O plugin comunitário documenta que v1 atende Capacitor 3–8, exige notificação persistente para atualizações em segundo plano e recomenda `android.useLegacyBridge=true`; também alerta sobre limitação de HTTP do WebView após cinco minutos em segundo plano. Por isso, ainda não conectamos a localização ao banco.
+Dependências diretas estão fixadas em Capacitor 8.7.1, plugin comunitário de geolocalização 1.3.2, Local Notifications 8.3.2 e Vite 6.0.7. O plugin comunitário documenta que v1 atende Capacitor 3–8, exige notificação persistente para atualizações em segundo plano e recomenda `android.useLegacyBridge=true`; também alerta sobre limitação de HTTP do WebView após cinco minutos em segundo plano. Por isso, ainda não conectamos a localização ao banco.
 
 Foi adicionado workflow `.github/workflows/android-gps.yml` para construir APK de depuração e publicar artefato temporário. A primeira execução foi iniciada, mas terminou antes de instalar dependências: o cache npm apontava para um package-lock ainda inexistente. O workflow foi corrigido para não exigir esse arquivo inicial; a próxima execução verificará o avanço real da compilação.
+
+### Correção de versão do pacote
+
+A primeira compilação revelou que 1.2.27 aparece no changelog/documentação, mas não está publicada no registro npm. O histórico público do npm mostra a linha v1 publicada até 1.3.2, compatível com Capacitor 3–8; a dependência foi ajustada para 1.3.2. O próximo build confirma se todos os pacotes e o projeto Android resolvem corretamente.
