@@ -46,6 +46,9 @@ jobs:
       - name: Sincronizar plugins nativos
         run: npx cap sync android
 
+      - name: Instalar serviço GPS nativo experimental
+        run: python3 scripts/install-native-gps.py
+
       - name: Compilar APK de teste
         working-directory: android-gps/android
         run: ./gradlew assembleDebug
