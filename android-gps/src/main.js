@@ -2,9 +2,10 @@ import { Capacitor, registerPlugin } from "@capacitor/core";
 import { LocalNotifications } from "@capacitor/local-notifications";
 import "./style.css";
 
-const BackgroundGeolocation = registerPlugin("BackgroundGeolocation");
+const NativeGps = registerPlugin("NativeGps");
 const $ = (id) => document.getElementById(id);
-let watcherId = null;
+let timer = null;
+let running = false;
 
 function registrar(mensagem) {
   const linha = "[" + new Date().toLocaleTimeString("pt-BR") + "] " + mensagem;
@@ -20,67 +21,83 @@ function formatar(valor, casas = 6) {
   return Number.isFinite(Number(valor)) ? Number(valor).toFixed(casas) : "—";
 }
 
+async function atualizar() {
+  try {
+    const data = await NativeGps.getLatest();
+    if (data.latitude && data.longitude && Number(data.time) > 0) {
+      $("latitude").textContent = formatar(data.latitude);
+      $("longitude").textContent = formatar(data.longitude);
+      $("precisao").textContent = Number(data.accuracy) >= 0 ? formatar(data.accuracy, 1) + " m" : "—";
+      $("horario").textContent = new Date(Number(data.time)).toLocaleTimeString("pt-BR");
+    }
+    if (data.status) estado(data.status, !data.running && running);
+    if (data.count !== undefined) {
+      const atual = Number(data.count);
+      if (atual > (atualizar.ultimoContador || 0)) {
+        registrar("Nova posição GPS recebida. Total nesta execução: " + atual + ".");
+        atualizar.ultimoContador = atual;
+      }
+    }
+    if (!data.running && running) {
+      running = false;
+      limparConsulta();
+      $("iniciar").disabled = false;
+      $("parar").disabled = true;
+      registrar("O serviço nativo informou que o rastreamento foi encerrado.");
+    }
+  } catch (error) {
+    estado("Falha ao consultar serviço GPS: " + (error.message || String(error)), true);
+  }
+}
+
+function limparConsulta() {
+  if (timer) clearInterval(timer);
+  timer = null;
+}
+
 async function iniciar() {
   if (!Capacitor.isNativePlatform()) {
     estado("Este teste precisa ser executado no APK Android.", true);
     registrar("Plataforma não nativa: " + Capacitor.getPlatform());
     return;
   }
-  if (watcherId) return;
+  if (running) return;
   $("iniciar").disabled = true;
   estado("Solicitando permissões do Android…");
-  registrar("Verificando permissão de notificação necessária ao serviço em segundo plano.");
+  registrar("Solicitando permissão de notificação e iniciando serviço GPS nativo.");
   try {
     let notificacoes = await LocalNotifications.checkPermissions();
     if (notificacoes.display !== "granted") {
       notificacoes = await LocalNotifications.requestPermissions();
     }
     if (notificacoes.display !== "granted") {
-      throw new Error("Permissão de notificações negada. O Android precisa mostrar a notificação persistente do rastreamento.");
+      throw new Error("Permissão de notificações negada. Libere para visualizar a notificação persistente do teste.");
     }
-    estado("Permissões de notificação liberadas. Iniciando GPS…");
-    registrar("Permissão de notificação concedida.");
-    watcherId = await BackgroundGeolocation.addWatcher({
-      backgroundMessage: "O LIGFOOD está atualizando sua localização durante o teste.",
-      backgroundTitle: "LIGFOOD — GPS em teste",
-      requestPermissions: true,
-      stale: false,
-      distanceFilter: 0
-    }, (location, error) => {
-      if (error) {
-        estado("Falha no GPS: " + (error.message || error.code || "erro desconhecido"), true);
-        registrar("Erro recebido do serviço de localização: " + JSON.stringify(error));
-        return;
-      }
-      if (!location) return;
-      $("latitude").textContent = formatar(location.latitude);
-      $("longitude").textContent = formatar(location.longitude);
-      $("precisao").textContent = formatar(location.accuracy, 1) + " m";
-      $("horario").textContent = new Date(location.time).toLocaleTimeString("pt-BR");
-      estado("GPS nativo recebendo posições");
-      registrar("Posição recebida; precisão aproximada de " + formatar(location.accuracy, 1) + " m.");
-    });
+    await NativeGps.start();
+    running = true;
     $("parar").disabled = false;
-    estado("Rastreamento iniciado; aguardando primeira posição…");
-    registrar("Rastreamento iniciado. Deixe o app em segundo plano para o teste de tela bloqueada.");
+    estado("Serviço GPS nativo iniciado; aguardando posição…");
+    registrar("Serviço nativo iniciado. O Android fará a captura GPS; a tela apenas consulta os resultados.");
+    await atualizar();
+    timer = setInterval(atualizar, 1000);
   } catch (error) {
-    watcherId = null;
+    running = false;
     estado("Não foi possível iniciar: " + (error.message || String(error)), true);
     registrar("Falha ao iniciar: " + (error.stack || error.message || String(error)));
-  } finally {
-    $("iniciar").disabled = !!watcherId;
+    $("iniciar").disabled = false;
+    $("parar").disabled = true;
   }
 }
 
 async function parar() {
-  if (!watcherId) return;
-  const id = watcherId;
-  watcherId = null;
+  if (!running) return;
   $("parar").disabled = true;
   try {
-    await BackgroundGeolocation.removeWatcher({ id });
+    await NativeGps.stop();
+    running = false;
+    limparConsulta();
     estado("Rastreamento interrompido");
-    registrar("Rastreamento nativo encerrado pelo botão PARAR.");
+    registrar("Serviço GPS nativo encerrado pelo botão PARAR.");
   } catch (error) {
     estado("Erro ao parar: " + (error.message || String(error)), true);
     registrar("Falha ao parar: " + (error.message || String(error)));
@@ -92,7 +109,7 @@ async function parar() {
 $("iniciar").addEventListener("click", iniciar);
 $("parar").addEventListener("click", parar);
 window.addEventListener("pagehide", () => {
-  // Não remove o watcher ao esconder a tela: o teste precisa continuar bloqueado.
+  // Não encerra o serviço nativo: o teste deve continuar com a tela bloqueada.
 });
 if (!Capacitor.isNativePlatform()) {
   estado("Prévia de desenvolvimento. Instale o APK para testar o GPS nativo.");
