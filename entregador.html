@@ -1683,6 +1683,8 @@
       // Só mostra o painel depois de verificar se existe uma entrega ativa
       // e, quando necessário, reconstruir o mapa grande.
       await carregarPedidos();
+      // Se o entregador já estava ONLINE, retoma o GPS automaticamente ao abrir o PWA.
+      if (entregadorAtual.disponivel === true) iniciarGpsEntregaAtiva();
       mostrarPainel();
       iniciarAtualizacaoAutomatica();
     }
@@ -1745,6 +1747,18 @@
         if (error) throw error;
         if (data !== true) throw new Error("O banco não confirmou a alteração.");
         entregadorAtual.disponivel = novaDisponibilidade;
+        // O GPS acompanha a disponibilidade: inicia ao ficar ONLINE e encerra ao ficar OFFLINE.
+        if (novaDisponibilidade) {
+          iniciarGpsEntregaAtiva();
+        } else {
+          pararGpsEntregaAtiva();
+          try {
+            const encerramento = await bancoEntregador.rpc("ligfood_encerrar_localizacao_entregador");
+            if (encerramento.error) throw encerramento.error;
+          } catch (erroLocalizacao) {
+            console.warn("LIGFOOD: não foi possível marcar a localização como offline:", erroLocalizacao);
+          }
+        }
         // Mantém o áudio liberado mesmo quando o entregador fica indisponível.
         // Assim, ao voltar a ficar disponível, não precisa ativar o som novamente.
         atualizarDisponibilidadeVisual();
@@ -2368,9 +2382,9 @@
     let publicacaoGpsClienteEmAndamento = false;
 
     async function publicarGpsEntregadorParaCliente(posicao) {
-      if (!entregadorAtual || !posicao) return;
+      if (!entregadorAtual || !posicao) return null;
       const agora = Date.now();
-      if (publicacaoGpsClienteEmAndamento || agora - ultimaPublicacaoGpsClienteEm < 4000) return;
+      if (publicacaoGpsClienteEmAndamento || agora - ultimaPublicacaoGpsClienteEm < 4000) return null;
       publicacaoGpsClienteEmAndamento = true;
       ultimaPublicacaoGpsClienteEm = agora;
       try {
@@ -2387,9 +2401,11 @@
             atualizado_em: new Date().toISOString()
           }, { onConflict: "entregador_id" });
         if (error) throw error;
+        return true;
       } catch (erro) {
         console.warn("LIGFOOD: não foi possível compartilhar a posição com o cliente:", erro);
         ultimaPublicacaoGpsClienteEm = 0;
+        return false;
       } finally {
         publicacaoGpsClienteEmAndamento = false;
       }
@@ -2430,8 +2446,17 @@
       }
       if (mapaEntregaAtivaWatchId !== null) return;
       if (mapaEntregaAtivaStatusElemento) mapaEntregaAtivaStatusElemento.textContent = "Iniciando acompanhamento GPS automaticamente. Autorize a localização se o celular solicitar...";
-      mapaEntregaAtivaWatchId = navigator.geolocation.watchPosition(function(posicao) {
-        publicarGpsEntregadorParaCliente(posicao);
+      mapaEntregaAtivaWatchId = navigator.geolocation.watchPosition(async function(posicao) {
+        const resultadoPublicacaoGps = await publicarGpsEntregadorParaCliente(posicao);
+        const horarioGps = new Date().toLocaleTimeString("pt-BR");
+        if (!mapaEntregaAtivaMapa && entregadorAtual && entregadorAtual.disponivel === true) {
+          const textoDisponibilidade = el("texto-disponibilidade");
+          if (textoDisponibilidade && resultadoPublicacaoGps === true) {
+            textoDisponibilidade.textContent = "Você está ONLINE. GPS atualizado às " + horarioGps + ".";
+          } else if (textoDisponibilidade && resultadoPublicacaoGps === false) {
+            textoDisponibilidade.textContent = "Você está ONLINE, mas não foi possível enviar a localização ao servidor. Tentando novamente...";
+          }
+        }
         if (!mapaEntregaAtivaMapa) return;
         const lat = Number(posicao.coords.latitude);
         const lon = Number(posicao.coords.longitude);
@@ -2454,7 +2479,12 @@
           2: "Não foi possível obter a localização. Confira se o GPS do celular está ligado.",
           3: "O GPS demorou para responder. Mantenha a tela aberta e tente novamente na próxima atualização."
         };
-        if (mapaEntregaAtivaStatusElemento) mapaEntregaAtivaStatusElemento.textContent = (mensagens[erro.code] || "Não foi possível iniciar o GPS automaticamente.") + " O mapa e o botão do Google Maps continuam disponíveis.";
+        const mensagemGps = mensagens[erro.code] || "Não foi possível iniciar o GPS automaticamente.";
+        if (mapaEntregaAtivaStatusElemento) {
+          mapaEntregaAtivaStatusElemento.textContent = mensagemGps + " O mapa e o botão do Google Maps continuam disponíveis.";
+        } else if (entregadorAtual && entregadorAtual.disponivel === true) {
+          el("texto-disponibilidade").textContent = "Você está ONLINE, mas o GPS precisa de atenção: " + mensagemGps;
+        }
       }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
     }
 
