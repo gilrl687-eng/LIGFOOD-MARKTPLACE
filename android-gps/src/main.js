@@ -1,4 +1,5 @@
 import { Capacitor, registerPlugin } from "@capacitor/core";
+import { LocalNotifications } from "@capacitor/local-notifications";
 import "./style.css";
 
 const BackgroundGeolocation = registerPlugin("BackgroundGeolocation");
@@ -27,9 +28,18 @@ async function iniciar() {
   }
   if (watcherId) return;
   $("iniciar").disabled = true;
-  estado("Solicitando permissão e iniciando GPS…");
-  registrar("Solicitando início do rastreamento nativo.");
+  estado("Solicitando permissões do Android…");
+  registrar("Verificando permissão de notificação necessária ao serviço em segundo plano.");
   try {
+    let notificacoes = await LocalNotifications.checkPermissions();
+    if (notificacoes.display !== "granted") {
+      notificacoes = await LocalNotifications.requestPermissions();
+    }
+    if (notificacoes.display !== "granted") {
+      throw new Error("Permissão de notificações negada. O Android precisa mostrar a notificação persistente do rastreamento.");
+    }
+    estado("Permissões de notificação liberadas. Iniciando GPS…");
+    registrar("Permissão de notificação concedida.");
     watcherId = await BackgroundGeolocation.addWatcher({
       backgroundMessage: "O LIGFOOD está atualizando sua localização durante o teste.",
       backgroundTitle: "LIGFOOD — GPS em teste",
