@@ -64,12 +64,9 @@ public class NativeGpsService extends Service {
         data.put("refresh_token", refreshToken);
         data.put("expires_at", expiresAt);
         data.put("entregador_id", entregadorId);
-        byte[] iv = new byte[12];
-        javax.crypto.KeyGenerator unused = null;
-        java.security.SecureRandom random = new java.security.SecureRandom();
-        random.nextBytes(iv);
         Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-        cipher.init(Cipher.ENCRYPT_MODE, getSecretKey(), new GCMParameterSpec(128, iv));
+        cipher.init(Cipher.ENCRYPT_MODE, getSecretKey());
+        byte[] iv = cipher.getIV();
         byte[] encrypted = cipher.doFinal(data.toString().getBytes(StandardCharsets.UTF_8));
         String packed = Base64.encodeToString(iv, Base64.NO_WRAP) + ":" + Base64.encodeToString(encrypted, Base64.NO_WRAP);
         context.getSharedPreferences(AUTH_PREFS, Context.MODE_PRIVATE).edit().putString("session", packed).commit();
