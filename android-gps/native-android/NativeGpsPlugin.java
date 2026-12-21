@@ -22,8 +22,8 @@ public class NativeGpsPlugin extends Plugin {
         try {
             String access = call.getString("accessToken", "");
             String refresh = call.getString("refreshToken", "");
-            long expiresAt = call.getLong("expiresAt", 0L);
-            long courierId = call.getLong("entregadorId", 0L);
+            long expiresAt = (long) call.getDouble("expiresAt", 0d);
+            long courierId = (long) call.getDouble("entregadorId", 0d);
             if (access.isEmpty() || refresh.isEmpty() || expiresAt <= 0L || courierId <= 0L) {
                 call.reject("Dados da sessão incompletos.");
                 return;
