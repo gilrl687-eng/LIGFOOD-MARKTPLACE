@@ -2,7 +2,6 @@ package __PACKAGE__;
 
 import android.Manifest;
 import android.content.Intent;
-import android.content.pm.PackageManager;
 import android.os.Build;
 import androidx.core.content.ContextCompat;
 import com.getcapacitor.*;
@@ -18,6 +17,34 @@ import org.json.JSONException;
     })
 })
 public class NativeGpsPlugin extends Plugin {
+    @PluginMethod
+    public void setSession(PluginCall call) {
+        try {
+            String access = call.getString("accessToken", "");
+            String refresh = call.getString("refreshToken", "");
+            long expiresAt = call.getLong("expiresAt", 0L);
+            long courierId = call.getLong("entregadorId", 0L);
+            if (access.isEmpty() || refresh.isEmpty() || expiresAt <= 0L || courierId <= 0L) {
+                call.reject("Dados da sessão incompletos.");
+                return;
+            }
+            NativeGpsService.saveSession(getContext(), access, refresh, expiresAt, courierId);
+            JSObject result = new JSObject();
+            result.put("saved", true);
+            call.resolve(result);
+        } catch (Exception error) {
+            call.reject("Não foi possível proteger a sessão no Android: " + error.getMessage());
+        }
+    }
+
+    @PluginMethod
+    public void clearSession(PluginCall call) {
+        NativeGpsService.clearSession(getContext());
+        JSObject result = new JSObject();
+        result.put("cleared", true);
+        call.resolve(result);
+    }
+
     @PluginMethod
     public void start(PluginCall call) {
         if (getPermissionState("location") != PermissionState.GRANTED) {
@@ -68,8 +95,12 @@ public class NativeGpsPlugin extends Plugin {
         result.put("latitude", prefs.getString("latitude", ""));
         result.put("longitude", prefs.getString("longitude", ""));
         result.put("accuracy", prefs.getFloat("accuracy", -1f));
+        result.put("bearing", prefs.getFloat("bearing", -1f));
+        result.put("speed", prefs.getFloat("speed", -1f));
         result.put("time", prefs.getLong("time", 0L));
         result.put("count", prefs.getLong("count", 0L));
+        result.put("lastUpload", prefs.getLong("last_upload", 0L));
+        result.put("uploadStatus", prefs.getString("upload_status", "Aguardando envio."));
         result.put("status", prefs.getString("status", "Aguardando serviço GPS."));
         call.resolve(result);
     }
