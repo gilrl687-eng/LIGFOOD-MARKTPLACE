@@ -22,10 +22,24 @@ public class NativeGpsPlugin extends Plugin {
         try {
             String access = call.getString("accessToken", "");
             String refresh = call.getString("refreshToken", "");
-            long expiresAt = (long) call.getDouble("expiresAt", 0d);
-            long courierId = (long) call.getDouble("entregadorId", 0d);
-            if (access.isEmpty() || refresh.isEmpty() || expiresAt <= 0L || courierId <= 0L) {
-                call.reject("Dados da sessão incompletos.");
+            Object expiresValue = call.getData().opt("expiresAt");
+            Object courierValue = call.getData().opt("entregadorId");
+            long expiresAt = expiresValue instanceof Number ? ((Number) expiresValue).longValue() : 0L;
+            long courierId = courierValue instanceof Number ? ((Number) courierValue).longValue() : 0L;
+            if (access.isEmpty()) {
+                call.reject("Sessão incompleta no Android: token de acesso ausente.");
+                return;
+            }
+            if (refresh.isEmpty()) {
+                call.reject("Sessão incompleta no Android: token de renovação ausente.");
+                return;
+            }
+            if (expiresAt <= 0L) {
+                call.reject("Sessão incompleta no Android: validade ausente ou em formato numérico inválido.");
+                return;
+            }
+            if (courierId <= 0L) {
+                call.reject("Sessão incompleta no Android: ID do entregador ausente ou em formato numérico inválido.");
                 return;
             }
             NativeGpsService.saveSession(getContext(), access, refresh, expiresAt, courierId);
