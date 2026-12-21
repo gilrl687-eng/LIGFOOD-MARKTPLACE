@@ -296,8 +296,8 @@ public class NativeGpsService extends Service {
                 out.write(body.toString().getBytes(StandardCharsets.UTF_8));
             }
             int status = connection.getResponseCode();
-            if (status < 200 || status >= 300) throw new Exception("Renovação da sessão falhou (HTTP " + status + ").");
-            JSONObject refreshed = new JSONObject(readBody(connection));
+            if (status < 200 || status >= 300) throw new Exception("Renovação da sessão falhou (HTTP " + status + "): " + readBody(connection, status));
+            JSONObject refreshed = new JSONObject(readBody(connection, status));
             session.put("access_token", refreshed.getString("access_token"));
             session.put("refresh_token", refreshed.getString("refresh_token"));
             session.put("expires_at", refreshed.optLong("expires_at",
@@ -333,7 +333,7 @@ public class NativeGpsService extends Service {
                 out.write(body.toString().getBytes(StandardCharsets.UTF_8));
             }
             int status = connection.getResponseCode();
-            if (status < 200 || status >= 300) throw new Exception("HTTP " + status + ": " + readBody(connection));
+            if (status < 200 || status >= 300) throw new Exception("HTTP " + status + ": " + readBody(connection, status));
             prefs.edit().putString("status", "Rastreamento encerrado; entregador marcado offline.").apply();
         } catch (Exception error) {
             prefs.edit().putString("upload_status", "Não foi possível marcar offline: " + error.getMessage()).apply();
