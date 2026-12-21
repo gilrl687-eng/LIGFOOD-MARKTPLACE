@@ -1659,6 +1659,9 @@
       // Só mostra o painel depois de verificar se existe uma entrega ativa
       // e, quando necessário, reconstruir o mapa grande.
       await carregarPedidos();
+      // Se o entregador já estava ONLINE antes de atualizar/abrir o app,
+      // retoma o GPS automaticamente sem exigir abrir o mapa da entrega.
+      if (entregadorAtual.disponivel === true) iniciarGpsEntregaAtiva();
       mostrarPainel();
       iniciarAtualizacaoAutomatica();
     }
@@ -1721,6 +1724,19 @@
         if (error) throw error;
         if (data !== true) throw new Error("O banco não confirmou a alteração.");
         entregadorAtual.disponivel = novaDisponibilidade;
+        // O GPS acompanha a disponibilidade: inicia ao ficar ONLINE e encerra
+        // o compartilhamento ao ficar OFFLINE.
+        if (novaDisponibilidade) {
+          iniciarGpsEntregaAtiva();
+        } else {
+          pararGpsEntregaAtiva();
+          try {
+            const encerramento = await bancoEntregador.rpc("ligfood_encerrar_localizacao_entregador");
+            if (encerramento.error) throw encerramento.error;
+          } catch (erroLocalizacao) {
+            console.warn("LIGFOOD: não foi possível marcar a localização como offline:", erroLocalizacao);
+          }
+        }
         // Mantém o áudio liberado mesmo quando o entregador fica indisponível.
         // Assim, ao voltar a ficar disponível, não precisa ativar o som novamente.
         atualizarDisponibilidadeVisual();
@@ -2402,8 +2418,11 @@
             .bindPopup("Sua localização atual")
             .bindTooltip("VOCÊ", { permanent: true, direction: "top", offset: [0, -12], className: "ligfood-ponto-mapa voce" });
         }
+        const horarioGps = new Date().toLocaleTimeString("pt-BR");
         if (mapaEntregaAtivaStatusElemento) {
-          mapaEntregaAtivaStatusElemento.textContent = "GPS ativo neste aparelho · precisão aproximada de " + Math.round(posicao.coords.accuracy || 0) + " m · atualizado às " + new Date().toLocaleTimeString("pt-BR");
+          mapaEntregaAtivaStatusElemento.textContent = "GPS ativo neste aparelho · precisão aproximada de " + Math.round(posicao.coords.accuracy || 0) + " m · atualizado às " + horarioGps;
+        } else if (entregadorAtual && entregadorAtual.disponivel === true) {
+          el("texto-disponibilidade").textContent = "Você está ONLINE. GPS atualizado às " + horarioGps + ".";
         }
         atualizarRotaGpsEntregaAtiva(lat, lon);
         // A posição da moto é atualizada sem mover automaticamente o mapa.
@@ -2414,7 +2433,12 @@
           2: "Não foi possível obter a localização. Confira se o GPS do celular está ligado.",
           3: "O GPS demorou para responder. Mantenha a tela aberta e tente novamente na próxima atualização."
         };
-        if (mapaEntregaAtivaStatusElemento) mapaEntregaAtivaStatusElemento.textContent = (mensagens[erro.code] || "Não foi possível iniciar o GPS automaticamente.") + " O mapa e o botão do Google Maps continuam disponíveis.";
+        const mensagemGps = mensagens[erro.code] || "Não foi possível iniciar o GPS automaticamente.";
+        if (mapaEntregaAtivaStatusElemento) {
+          mapaEntregaAtivaStatusElemento.textContent = mensagemGps + " O mapa e o botão do Google Maps continuam disponíveis.";
+        } else if (entregadorAtual && entregadorAtual.disponivel === true) {
+          el("texto-disponibilidade").textContent = "Você está ONLINE, mas o GPS precisa de atenção: " + mensagemGps;
+        }
       }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
     }
 
