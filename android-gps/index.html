@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#075329">
+  <title>LIGFOOD — Teste GPS Android</title>
+</head>
+<body>
+  <main class="painel">
+    <div class="marca"><span>LIG</span><b>FOOD</b></div>
+    <p class="subtitulo">EXPERIMENTO ANDROID · GPS NATIVO</p>
+    <h1>Teste de localização</h1>
+    <p class="aviso">Este aplicativo é uma experiência separada. Ainda não envia localização ao Supabase nem altera o painel atual.</p>
+    <div class="estado" id="estado">Aguardando início do teste</div>
+    <section class="dados">
+      <p><small>Latitude</small><strong id="latitude">—</strong></p>
+      <p><small>Longitude</small><strong id="longitude">—</strong></p>
+      <p><small>Precisão</small><strong id="precisao">—</strong></p>
+      <p><small>Última posição</small><strong id="horario">—</strong></p>
+    </section>
+    <button id="iniciar">INICIAR TESTE GPS</button>
+    <button id="parar" class="secundario" disabled>PARAR TESTE</button>
+    <p class="nota">Ao iniciar, o Android poderá pedir autorização de localização e mostrará uma notificação enquanto o rastreamento estiver ativo. Para testar a tela bloqueada, inicie primeiro com o aplicativo aberto.</p>
+    <pre id="log" aria-live="polite"></pre>
+  </main>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
