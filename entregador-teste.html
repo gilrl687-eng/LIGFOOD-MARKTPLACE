@@ -2350,11 +2350,7 @@
       }
     }
 
-    function pararGpsEntregaAtiva() {
-      if (mapaEntregaAtivaWatchId !== null && navigator.geolocation) {
-        navigator.geolocation.clearWatch(mapaEntregaAtivaWatchId);
-      }
-      mapaEntregaAtivaWatchId = null;
+    function limparReferenciasVisuaisGpsEntregaAtiva() {
       mapaEntregaAtivaMarker = null;
       mapaEntregaAtivaStatusElemento = null;
       mapaEntregaAtivaRotaLinha = null;
@@ -2365,8 +2361,17 @@
       mapaEntregaAtivaInstrucaoElemento = null;
     }
 
+    function pararGpsEntregaAtiva() {
+      if (mapaEntregaAtivaWatchId !== null && navigator.geolocation) {
+        navigator.geolocation.clearWatch(mapaEntregaAtivaWatchId);
+      }
+      mapaEntregaAtivaWatchId = null;
+      limparReferenciasVisuaisGpsEntregaAtiva();
+    }
+
     function encerrarMapaEntregaAtiva() {
-      pararGpsEntregaAtiva();
+      // Fechar ou reconstruir o mapa não pode interromper o GPS principal.
+      limparReferenciasVisuaisGpsEntregaAtiva();
       if (mapaEntregaAtivaMapa) {
         try { mapaEntregaAtivaMapa.remove(); } catch (erro) { console.warn("Não foi possível encerrar o mapa ativo:", erro); }
       }
@@ -2590,7 +2595,10 @@
       return false;
     }
 
-    window.addEventListener("pagehide", encerrarMapaEntregaAtiva);
+    window.addEventListener("pagehide", function() {
+      encerrarMapaEntregaAtiva();
+      pararGpsEntregaAtiva();
+    });
 
     /* ROTA DA OFERTA — consulta segura, sem aceitar/recusar nem alterar pedido */
     function normalizarEnderecoRota(valor) {
