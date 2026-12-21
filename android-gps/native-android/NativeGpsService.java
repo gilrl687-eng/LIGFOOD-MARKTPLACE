@@ -35,6 +35,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.KeyStore;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 public class NativeGpsService extends Service {
     public static final String ACTION_START = "ligfood.gps.START";
@@ -44,6 +45,7 @@ public class NativeGpsService extends Service {
     private static final String PREFS = "native_gps";
     private static final String AUTH_PREFS = "ligfood_secure_auth";
     private static final String KEY_ALIAS = "ligfood_gps_session_v1";
+    private static final Object SESSION_LOCK = new Object();
     private static final String SUPABASE_URL = "https://qhqueokgdvcsasnkasma.supabase.co";
     private static final String SUPABASE_KEY = "sb_publishable_uGmrlDRP7Ls6fuhobe0NZQ_os7NWSE2";
     private static final long UPLOAD_INTERVAL_MS = 4000L;
@@ -53,8 +55,10 @@ public class NativeGpsService extends Service {
     private final ExecutorService network = Executors.newSingleThreadExecutor();
     private boolean requesting = false;
     private long lastUploadAttempt = 0L;
+    private final AtomicBoolean uploadInProgress = new AtomicBoolean(false);
 
     public static void saveSession(Context context, String accessToken, String refreshToken, long expiresAt, long entregadorId) throws Exception {
+        synchronized (SESSION_LOCK) {
         JSONObject data = new JSONObject();
         data.put("access_token", accessToken);
         data.put("refresh_token", refreshToken);
@@ -69,9 +73,12 @@ public class NativeGpsService extends Service {
         byte[] encrypted = cipher.doFinal(data.toString().getBytes(StandardCharsets.UTF_8));
         String packed = Base64.encodeToString(iv, Base64.NO_WRAP) + ":" + Base64.encodeToString(encrypted, Base64.NO_WRAP);
         context.getSharedPreferences(AUTH_PREFS, Context.MODE_PRIVATE).edit().putString("session", packed).commit();
+        }
     }
 
     public static JSONObject readSession(Context context) throws Exception {
+        synchronized (SESSION_LOCK) {
+
         String packed = context.getSharedPreferences(AUTH_PREFS, Context.MODE_PRIVATE).getString("session", null);
         if (packed == null || !packed.contains(":")) return null;
         String[] parts = packed.split(":", 2);
@@ -80,10 +87,14 @@ public class NativeGpsService extends Service {
         Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
         cipher.init(Cipher.DECRYPT_MODE, getSecretKey(), new GCMParameterSpec(128, iv));
         return new JSONObject(new String(cipher.doFinal(encrypted), StandardCharsets.UTF_8));
+        }
     }
 
     public static void clearSession(Context context) {
+        synchronized (SESSION_LOCK) {
+
         context.getSharedPreferences(AUTH_PREFS, Context.MODE_PRIVATE).edit().remove("session").commit();
+        }
     }
 
     private static SecretKey getSecretKey() throws Exception {
@@ -117,7 +128,12 @@ public class NativeGpsService extends Service {
             if (now - lastUploadAttempt >= UPLOAD_INTERVAL_MS) {
                 lastUploadAttempt = now;
                 final Location snapshot = new Location(location);
-                network.execute(() -> uploadLocation(snapshot));
+                if (uploadInProgress.compareAndSet(false, true)) {
+                    network.execute(() -> {
+                        try { uploadLocation(snapshot); }
+                        finally { uploadInProgress.set(false); }
+                    });
+                }
             }
         }
         @Override public void onProviderEnabled(String provider) {
@@ -159,7 +175,7 @@ public class NativeGpsService extends Service {
         NotificationCompat.Builder builder = new NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle("LIGFOOD — localização ativa")
             .setContentText("Enviando localização segura para o LIGFOOD.")
-            .setSmallIcon(getApplicationInfo().icon)
+            .setSmallIcon(getApplicationInfo().icon != 0 ? getApplicationInfo().icon : android.R.drawable.ic_menu_mylocation)
             .setOngoing(true)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .setPriority(NotificationCompat.PRIORITY_LOW);
@@ -230,7 +246,7 @@ public class NativeGpsService extends Service {
             payload.put("direcao_graus", location.hasBearing() ? location.getBearing() : JSONObject.NULL);
             payload.put("velocidade_m_s", location.hasSpeed() ? location.getSpeed() : JSONObject.NULL);
             payload.put("online", true);
-            payload.put("atualizado_em", new java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", java.util.Locale.US).format(new java.util.Date()));
+            payload.put("atualizado_em", utcTimestamp());
 
             URL url = new URL(SUPABASE_URL + "/rest/v1/localizacoes_entregadores?on_conflict=entregador_id");
             connection = (HttpURLConnection) url.openConnection();
@@ -246,7 +262,7 @@ public class NativeGpsService extends Service {
                 out.write(payload.toString().getBytes(StandardCharsets.UTF_8));
             }
             int status = connection.getResponseCode();
-            if (status < 200 || status >= 300) throw new Exception("Supabase respondeu HTTP " + status + ": " + readBody(connection));
+            if (status < 200 || status >= 300) throw new Exception("Supabase respondeu HTTP " + status + ": " + readBody(connection, status));
             prefs.edit().putLong("last_upload", System.currentTimeMillis())
                 .putString("upload_status", "Localização sincronizada com Supabase.")
                 .putString("status", "GPS ativo · localização sincronizada.")
@@ -312,7 +328,7 @@ public class NativeGpsService extends Service {
             connection.setRequestProperty("Prefer", "return=minimal");
             JSONObject body = new JSONObject();
             body.put("online", false);
-            body.put("atualizado_em", new java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", java.util.Locale.US).format(new java.util.Date()));
+            body.put("atualizado_em", utcTimestamp());
             try (OutputStream out = connection.getOutputStream()) {
                 out.write(body.toString().getBytes(StandardCharsets.UTF_8));
             }
@@ -326,8 +342,8 @@ public class NativeGpsService extends Service {
         }
     }
 
-    private String readBody(HttpURLConnection connection) throws Exception {
-        InputStream stream = connection.getResponseCode() >= 400 ? connection.getErrorStream() : connection.getInputStream();
+    private String readBody(HttpURLConnection connection, int status) throws Exception {
+        InputStream stream = status >= 400 ? connection.getErrorStream() : connection.getInputStream();
         if (stream == null) return "";
         StringBuilder result = new StringBuilder();
         try (BufferedReader reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
@@ -335,6 +351,12 @@ public class NativeGpsService extends Service {
             while ((line = reader.readLine()) != null) result.append(line);
         }
         return result.toString();
+    }
+
+    private String utcTimestamp() {
+        java.text.SimpleDateFormat format = new java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", java.util.Locale.US);
+        format.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
+        return format.format(new java.util.Date());
     }
 
     private void stopTracking() {
