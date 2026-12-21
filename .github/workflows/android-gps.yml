@@ -20,23 +20,21 @@ jobs:
         working-directory: android-gps
     steps:
       - name: Baixar código
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Preparar Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
           node-version: "22"
           cache: npm
           cache-dependency-path: android-gps/package-lock.json
 
       - name: Preparar Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "21"
 
-      - name: Preparar Android SDK
-        uses: android-actions/setup-android@v3
 
       - name: Instalar dependências
         run: npm install --no-audit --no-fund
