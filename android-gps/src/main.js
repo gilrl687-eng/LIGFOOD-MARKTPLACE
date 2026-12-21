@@ -43,21 +43,22 @@ async function salvarSessaoNativa(session, courierId) {
   await NativeGps.setSession({ accessToken: session.access_token, refreshToken: session.refresh_token, expiresAt: session.expires_at, entregadorId: courierId });
 }
 async function recuperarSessaoNativa() {
-  if (!Capacitor.isNativePlatform()) return;
+  if (!Capacitor.isNativePlatform()) return false;
   const native = await NativeGps.getSession();
-  if (!native?.available) return;
+  if (!native?.available) return false;
   // Não reintroduz um refresh token antigo no cliente JS.
   // O serviço nativo é o único responsável pela rotação durante o rastreamento.
   if (Number(native.expiresAt) * 1000 <= Date.now() + 60000) {
     await supabase.auth.signOut({ scope: "local" });
     registrar("Sessão nativa expirada ou próxima do vencimento; entre novamente.");
-    return;
+    return false;
   }
   const { error } = await supabase.auth.setSession({
     access_token: native.accessToken,
     refresh_token: native.refreshToken
   });
   if (error) throw error;
+  return true;
 }
 async function validarSessao() {
   const { data: { session }, error } = await supabase.auth.getSession();
@@ -165,6 +166,7 @@ async function iniciar() {
     let notificacoes = await LocalNotifications.checkPermissions();
     if (notificacoes.display !== "granted") notificacoes = await LocalNotifications.requestPermissions();
     if (notificacoes.display !== "granted") throw new Error("Permissão de notificações negada.");
+    await supabase.auth.stopAutoRefresh();
     await NativeGps.start();
     running = true;
     $("parar").disabled = false;
@@ -187,6 +189,8 @@ async function parar() {
     await NativeGps.stop();
     running = false;
     limparConsulta();
+    await recuperarSessaoNativa();
+    await supabase.auth.startAutoRefresh();
     estado("Rastreamento interrompido");
     registrar("Serviço GPS nativo encerrado pelo botão PARAR.");
   } catch (error) {
