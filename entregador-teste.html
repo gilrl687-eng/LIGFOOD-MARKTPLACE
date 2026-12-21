@@ -3940,6 +3940,26 @@
           mapaEntregaAtivaInstrucaoElemento = instrucaoMapaAtivo;
           const mapaAtivo = document.createElement("div");
           mapaAtivo.style.cssText = "width:100%;height:300px;min-height:260px;border-radius:10px;overflow:hidden;background:#e8efe8;";
+          const botaoOcultarMapa = document.createElement("button");
+          botaoOcultarMapa.type = "button";
+          botaoOcultarMapa.textContent = "🙈 OCULTAR MAPA";
+          botaoOcultarMapa.setAttribute("aria-expanded", "true");
+          botaoOcultarMapa.style.cssText = "width:100%;margin:0 0 9px;padding:11px;border:1px solid #b8cdbd;border-radius:10px;background:#fff;color:#145c31;font-size:12px;font-weight:900;";
+          botaoOcultarMapa.addEventListener("click", function() {
+            const mapaEstaVisivel = mapaAtivo.style.display !== "none";
+            if (mapaEstaVisivel) {
+              mapaAtivo.style.display = "none";
+              botaoOcultarMapa.textContent = "👁️ MOSTRAR MAPA";
+              botaoOcultarMapa.setAttribute("aria-expanded", "false");
+            } else {
+              mapaAtivo.style.display = "block";
+              botaoOcultarMapa.textContent = "🙈 OCULTAR MAPA";
+              botaoOcultarMapa.setAttribute("aria-expanded", "true");
+              requestAnimationFrame(function() {
+                if (mapaEntregaAtivaMapa) mapaEntregaAtivaMapa.invalidateSize({ animate: false });
+              });
+            }
+          });
           const botaoCentralizarMapa = document.createElement("button");
           botaoCentralizarMapa.type = "button";
           botaoCentralizarMapa.textContent = "🎯 CENTRALIZAR NA MINHA MOTO";
@@ -3973,7 +3993,7 @@
               }
             }, 1200);
           });
-          painelMapaAtivo.append(tituloMapaAtivo, instrucaoMapaAtivo, mapaAtivo, botaoCentralizarMapa, statusMapaAtivo, botaoAtivarGpsCliente);
+          painelMapaAtivo.append(tituloMapaAtivo, instrucaoMapaAtivo, botaoOcultarMapa, mapaAtivo, botaoCentralizarMapa, statusMapaAtivo, botaoAtivarGpsCliente);
           cartao.appendChild(painelMapaAtivo);
           prepararMapaEntregaAtiva(pedido, mapaAtivo, statusMapaAtivo, botaoAtivarGpsCliente);
 
