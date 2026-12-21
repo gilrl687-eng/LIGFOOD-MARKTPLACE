@@ -1784,8 +1784,10 @@
             }
           }
         }
-        // Se o Master retirar este pedido da atribuição, o RPC deixa de retorná-lo.
-        // Nesse caso, fecha imediatamente o mapa grande deste pedido.
+        // Quando o pedido deixa de aparecer no RPC, pode ter ocorrido expiração
+        // automática da oferta ou retirada manual. O RPC não informa a causa;
+        // por isso, não atribuímos a ação ao Master sem confirmação.
+        // Fecha o mapa e apresenta um aviso neutro ao entregador.
         const mapaGrandeAberto = document.querySelector(".oferta-mapa-overlay");
         if (mapaGrandeAberto && mapaGrandeAberto.dataset.pedidoId) {
           const pedidoAindaAtribuido = pedidosAtuais.some(function(p) {
@@ -1793,7 +1795,7 @@
           });
           if (!pedidoAindaAtribuido) {
             fecharOfertaMapaEntregador();
-            mostrarAvisoLigfood("Este pedido foi retirado da sua atribuição pelo Master.", "aviso");
+            mostrarAvisoLigfood("Esta oferta foi encerrada e o pedido não está mais atribuído a você. Aguarde novas ofertas.", "aviso");
           }
         }
         atualizarPainelResumoEntrega();
