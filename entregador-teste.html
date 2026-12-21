@@ -4454,10 +4454,59 @@
     }
     // FIM — VALIDAR CÓDIGO
 
-    function iniciarAtualizacaoAutomatica() {
-      if (temporizadorPedidos) clearInterval(temporizadorPedidos);
-      temporizadorPedidos = setInterval(carregarPedidos, 5000);
+    // Atualização confiável: nunca agenda ciclos concorrentes.
+    // A próxima consulta só é programada depois que a anterior termina.
+    let atualizacaoExtraPendente = false;
+
+    function agendarAtualizacaoPedidos(intervalo = 5000) {
+      if (temporizadorPedidos) clearTimeout(temporizadorPedidos);
+      temporizadorPedidos = setTimeout(async function() {
+        temporizadorPedidos = null;
+        if (!entregadorAtual) return;
+
+        if (carregandoPedidos) {
+          atualizacaoExtraPendente = true;
+          agendarAtualizacaoPedidos(1500);
+          return;
+        }
+
+        await carregarPedidos();
+
+        if (atualizacaoExtraPendente) {
+          atualizacaoExtraPendente = false;
+          agendarAtualizacaoPedidos(250);
+          return;
+        }
+
+        // Em segundo plano, reduz consultas; ao voltar, os eventos abaixo
+        // solicitam uma atualização imediata.
+        agendarAtualizacaoPedidos(document.hidden ? 15000 : 5000);
+      }, Math.max(0, intervalo));
     }
+
+    function solicitarAtualizacaoImediataPedidos() {
+      if (!entregadorAtual) return;
+      if (carregandoPedidos) {
+        atualizacaoExtraPendente = true;
+        return;
+      }
+      agendarAtualizacaoPedidos(100);
+    }
+
+    function iniciarAtualizacaoAutomatica() {
+      if (temporizadorPedidos) clearTimeout(temporizadorPedidos);
+      temporizadorPedidos = null;
+      solicitarAtualizacaoImediataPedidos();
+    }
+
+    // Recupera ofertas quando o entregador retorna ao aplicativo/navegador
+    // ou quando a conexão de internet é restabelecida.
+    document.addEventListener("visibilitychange", function() {
+      if (!document.hidden) solicitarAtualizacaoImediataPedidos();
+    });
+    window.addEventListener("focus", solicitarAtualizacaoImediataPedidos);
+    window.addEventListener("pageshow", solicitarAtualizacaoImediataPedidos);
+    window.addEventListener("online", solicitarAtualizacaoImediataPedidos);
     /* FIM — PEDIDOS ATRIBUÍDOS */
 
     /* =====================================================
