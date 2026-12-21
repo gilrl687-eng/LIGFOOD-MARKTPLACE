@@ -7,7 +7,8 @@
 <meta name="description" content="Painel LIGFOOD para restaurantes parceiros: pedidos, cardápio e gestão da loja.">
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" href="./icons/ligfood-restaurantes.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./styles.css?v=53">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<link rel="stylesheet" href="./styles.css?v=54">
 <title>LIGFOOD Restaurantes</title>
 </head>
 <body>
@@ -35,6 +36,20 @@
 <details class="panel partner-management-accordion" id="partnerManagement">
 <summary class="partner-management-toggle"><span class="partner-management-icon" aria-hidden="true">⚙</span><span class="partner-management-title"><strong>Gestão da minha loja</strong><small>Cardápio, horários, preparo, desempenho e avaliações em um só lugar</small></span><span class="partner-management-arrow" aria-hidden="true"></span></summary>
 <div class="partner-management-content">
+<details class="partner-management-section" name="partner-management-section" id="partnerLocationSection">
+<summary class="partner-management-section-toggle"><span>Localização da loja</span><i aria-hidden="true"></i></summary>
+<section class="panel partner-location-panel">
+<div class="section-head"><div><span class="eyebrow">ENDEREÇO E ROTA DE ENTREGA</span><h2>Confirmar localização no mapa</h2><p class="muted">Confira o endereço, localize no mapa e arraste o marcador até a entrada correta da loja.</p></div></div>
+<label for="partnerLocationAddress">Endereço da loja</label>
+<input id="partnerLocationAddress" type="text" readonly>
+<div class="partner-location-actions"><button id="partnerLocationFind" class="btn btn-light" type="button">Localizar endereço no mapa</button><span id="partnerLocationStatus" class="field-help" role="status" aria-live="polite">A localização ainda não foi confirmada.</span></div>
+<div id="partnerLocationMap" class="partner-location-map" role="application" aria-label="Mapa para marcar a entrada do restaurante"></div>
+<p class="field-help">Você também pode tocar no mapa para colocar o marcador. Depois, arraste-o até a entrada exata.</p>
+<div id="partnerLocationCoords" class="partner-location-coords">Nenhum ponto selecionado.</div>
+<button id="partnerLocationSave" class="btn btn-primary full" type="button" disabled>Confirmar e salvar localização</button>
+<p id="partnerLocationMessage" class="message" role="status" aria-live="polite"></p>
+</section>
+</details>
 <details class="partner-management-section" name="partner-management-section">
 <summary class="partner-management-section-toggle" onclick="document.getElementById('dashboardView').classList.add('menu-focus');document.getElementById('partnerManagement').classList.add('menu-focus')"><span>Cardápio</span><i aria-hidden="true"></i></summary>
 <section class="panel" id="partnerMenu"><button class="btn btn-light menu-back-button" type="button" onclick="this.closest('details.partner-management-section').open=false;document.getElementById('dashboardView').classList.remove('menu-focus');document.getElementById('partnerManagement').classList.remove('menu-focus')">← Voltar à Gestão da minha loja</button><div class="section-head"><div><span class="eyebrow">CARDÁPIO</span><h2>Seu cardápio</h2><p class="muted">Cadastre seus produtos aqui. As categorias ficam organizadas logo abaixo.</p></div></div>
