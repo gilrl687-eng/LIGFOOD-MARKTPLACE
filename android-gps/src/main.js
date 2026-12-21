@@ -40,7 +40,20 @@ function mostrarConta(nome, id) {
 }
 async function salvarSessaoNativa(session, courierId) {
   if (!Capacitor.isNativePlatform() || !session) return;
-  await NativeGps.setSession({ accessToken: session.access_token, refreshToken: session.refresh_token, expiresAt: session.expires_at, entregadorId: courierId });
+  const accessToken = session.access_token;
+  const refreshToken = session.refresh_token;
+  const expiresIn = Number(session.expires_in);
+  const expiresAt = Number(session.expires_at) > 0
+    ? Math.floor(Number(session.expires_at))
+    : (expiresIn > 0 ? Math.floor(Date.now() / 1000 + expiresIn) : 0);
+  const entregadorId = Number(courierId);
+  const faltando = [];
+  if (typeof accessToken !== "string" || !accessToken) faltando.push("token de acesso");
+  if (typeof refreshToken !== "string" || !refreshToken) faltando.push("token de renovação");
+  if (!Number.isSafeInteger(expiresAt) || expiresAt <= 0) faltando.push("validade da sessão");
+  if (!Number.isSafeInteger(entregadorId) || entregadorId <= 0) faltando.push("ID do entregador");
+  if (faltando.length) throw new Error("Sessão incompleta: falta " + faltando.join(", ") + ".");
+  await NativeGps.setSession({ accessToken, refreshToken, expiresAt, entregadorId });
 }
 async function recuperarSessaoNativa() {
   if (!Capacitor.isNativePlatform()) return false;
