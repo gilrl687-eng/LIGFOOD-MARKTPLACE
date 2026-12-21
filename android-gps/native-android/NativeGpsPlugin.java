@@ -38,6 +38,26 @@ public class NativeGpsPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void getSession(PluginCall call) {
+        try {
+            org.json.JSONObject session = NativeGpsService.readSession(getContext());
+            JSObject result = new JSObject();
+            if (session == null) {
+                result.put("available", false);
+            } else {
+                result.put("available", true);
+                result.put("accessToken", session.optString("access_token"));
+                result.put("refreshToken", session.optString("refresh_token"));
+                result.put("expiresAt", session.optLong("expires_at"));
+                result.put("entregadorId", session.optLong("entregador_id"));
+            }
+            call.resolve(result);
+        } catch (Exception error) {
+            call.reject("Não foi possível recuperar a sessão protegida: " + error.getMessage());
+        }
+    }
+
+    @PluginMethod
     public void clearSession(PluginCall call) {
         NativeGpsService.clearSession(getContext());
         JSObject result = new JSObject();
