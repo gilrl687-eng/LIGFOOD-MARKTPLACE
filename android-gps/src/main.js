@@ -105,6 +105,10 @@ async function atualizar() {
       $("horario").textContent = new Date(Number(data.time)).toLocaleTimeString("pt-BR");
     }
     if (data.status) estado(data.status, !data.running && running);
+    if (data.uploadStatus) {
+      $("estado").title = data.uploadStatus;
+      if (data.lastUpload) $("horario").title = "Último envio ao Supabase: " + new Date(data.lastUpload).toLocaleTimeString("pt-BR");
+    }
     if (data.count !== undefined) {
       const atual = Number(data.count);
       if (atual > (atualizar.ultimoContador || 0)) {
@@ -148,7 +152,7 @@ async function iniciar() {
     running = true;
     $("parar").disabled = false;
     estado("Serviço GPS nativo iniciado; aguardando posição…");
-    registrar("Serviço nativo iniciado. Nesta versão, a posição ainda não é enviada ao Supabase.");
+    registrar("Serviço nativo iniciado. As posições serão sincronizadas com o Supabase a cada 4 segundos, quando houver conexão.");
     await atualizar();
     timer = setInterval(atualizar, 1000);
   } catch (error) {
