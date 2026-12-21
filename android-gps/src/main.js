@@ -9,7 +9,7 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, {
   auth: {
     storageKey: "ligfood-entregador-auth",
     persistSession: true,
-    autoRefreshToken: true,
+    autoRefreshToken: false,
     detectSessionInUrl: false
   }
 });
@@ -41,6 +41,23 @@ function mostrarConta(nome, id) {
 async function salvarSessaoNativa(session, courierId) {
   if (!Capacitor.isNativePlatform() || !session) return;
   await NativeGps.setSession({ accessToken: session.access_token, refreshToken: session.refresh_token, expiresAt: session.expires_at, entregadorId: courierId });
+}
+async function recuperarSessaoNativa() {
+  if (!Capacitor.isNativePlatform()) return;
+  const native = await NativeGps.getSession();
+  if (!native?.available) return;
+  // Não reintroduz um refresh token antigo no cliente JS.
+  // O serviço nativo é o único responsável pela rotação durante o rastreamento.
+  if (Number(native.expiresAt) * 1000 <= Date.now() + 60000) {
+    await supabase.auth.signOut({ scope: "local" });
+    registrar("Sessão nativa expirada ou próxima do vencimento; entre novamente.");
+    return;
+  }
+  const { error } = await supabase.auth.setSession({
+    access_token: native.accessToken,
+    refresh_token: native.refreshToken
+  });
+  if (error) throw error;
 }
 async function validarSessao() {
   const { data: { session }, error } = await supabase.auth.getSession();
@@ -187,7 +204,7 @@ window.addEventListener("pagehide", () => {
   // O serviço Android continua independente da tela.
 });
 supabase.auth.onAuthStateChange((event, session) => {
-  if (session && entregador && Capacitor.isNativePlatform() && ["TOKEN_REFRESHED", "SIGNED_IN"].includes(event)) {
+  if (session && entregador && Capacitor.isNativePlatform() && event === "SIGNED_IN") {
     Promise.resolve().then(() => salvarSessaoNativa(session, entregador.id))
       .catch(error => registrar("Falha ao atualizar sessão nativa: " + error.message));
   }
@@ -198,9 +215,14 @@ supabase.auth.onAuthStateChange((event, session) => {
     $("iniciar").disabled = true;
   }
 });
-validarSessao().catch(error => {
-  estado(error.message || String(error), true);
-});
+(async () => {
+  try {
+    await recuperarSessaoNativa();
+    await validarSessao();
+  } catch (error) {
+    estado(error.message || String(error), true);
+  }
+})();
 if (!Capacitor.isNativePlatform()) {
   estado("Prévia de desenvolvimento. Instale o APK Android para testar o GPS.");
 }
