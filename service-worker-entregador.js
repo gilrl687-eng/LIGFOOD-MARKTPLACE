@@ -1,6 +1,6 @@
 /* LIGFOOD ENTREGADOR — Service Worker exclusivo do aplicativo */
-const CACHE_ENTREGADOR = "ligfood-entregador-shell-v2";
-const URL_ENTREGADOR = new URL("./entregador.html", self.registration.scope).href;
+const CACHE_ENTREGADOR = "ligfood-entregador-shell-v3";
+const URL_ENTREGADOR = new URL("./entregador-teste.html", self.registration.scope).href;
 
 self.addEventListener("install", evento => {
   evento.waitUntil(
@@ -55,7 +55,7 @@ self.addEventListener("push", evento => {
     requireInteraction: true,
     icon: "./icons/ligfood-entregador.svg",
     badge: "./icons/ligfood-entregador.svg",
-    data: { url: dados.url || (new URL("./entregador.html" + (pedidoId ? "?pedido=" + encodeURIComponent(pedidoId) : ""), self.registration.scope)).href }
+    data: { url: dados.url || (new URL("./entregador-teste.html" + (pedidoId ? "?pedido=" + encodeURIComponent(pedidoId) : ""), self.registration.scope)).href }
   };
 
   evento.waitUntil((async () => {
@@ -78,7 +78,7 @@ self.addEventListener("notificationclick", evento => {
   evento.notification.close();
   const destino = evento.notification.data && evento.notification.data.url
     ? evento.notification.data.url
-    : new URL("./entregador.html", self.registration.scope).href;
+    : new URL("./entregador-teste.html", self.registration.scope).href;
   evento.waitUntil(
     clients.matchAll({ type: "window", includeUncontrolled: true }).then(janelas => {
       for (const janela of janelas) {
