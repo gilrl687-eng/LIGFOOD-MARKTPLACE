@@ -1,30 +1,96 @@
 import { Capacitor, registerPlugin } from "@capacitor/core";
 import { LocalNotifications } from "@capacitor/local-notifications";
+import { createClient } from "@supabase/supabase-js";
 import "./style.css";
 
+const SUPABASE_URL = "https://qhqueokgdvcsasnkasma.supabase.co";
+const SUPABASE_KEY = "sb_publishable_uGmrlDRP7Ls6fuhobe0NZQ_os7NWSE2";
+const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, {
+  auth: {
+    storageKey: "ligfood-entregador-auth",
+    persistSession: true,
+    autoRefreshToken: true,
+    detectSessionInUrl: false
+  }
+});
 const NativeGps = registerPlugin("NativeGps");
 const $ = (id) => document.getElementById(id);
 let timer = null;
 let running = false;
+let entregador = null;
 
 function registrar(mensagem) {
   const linha = "[" + new Date().toLocaleTimeString("pt-BR") + "] " + mensagem;
   $("log").textContent = (linha + "\n" + $("log").textContent).slice(0, 5000);
 }
-
 function estado(mensagem, erro = false) {
   $("estado").textContent = mensagem;
   $("estado").classList.toggle("erro", erro);
 }
-
 function formatar(valor, casas = 6) {
   return Number.isFinite(Number(valor)) ? Number(valor).toFixed(casas) : "—";
 }
-
+function mostrarConta(nome, id) {
+  entregador = { id, nome };
+  $("login").hidden = true;
+  $("conta").hidden = false;
+  $("identidade").textContent = "Entregador validado: " + nome + " · cadastro #" + id;
+  $("iniciar").disabled = false;
+  estado("Entregador autenticado e cadastro ativo.");
+}
+async function validarSessao() {
+  const { data: { session }, error } = await supabase.auth.getSession();
+  if (error) throw error;
+  if (!session?.user) return;
+  const { data, error: cadastroError } = await supabase
+    .from("entregadores")
+    .select("id,nome,ativo")
+    .eq("auth_user_id", session.user.id)
+    .maybeSingle();
+  if (cadastroError) throw cadastroError;
+  if (!data || data.ativo !== true) {
+    await supabase.auth.signOut();
+    throw new Error("Este usuário não possui cadastro de entregador ativo.");
+  }
+  mostrarConta(data.nome, data.id);
+}
+async function entrar() {
+  $("entrar").disabled = true;
+  estado("Autenticando no Supabase…");
+  try {
+    const email = $("email").value.trim();
+    const password = $("senha").value;
+    if (!email || !password) throw new Error("Informe e-mail e senha.");
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error) throw error;
+    await validarSessao();
+    $("senha").value = "";
+    registrar("Login validado e cadastro ativo confirmado pelo Supabase.");
+  } catch (error) {
+    estado("Não foi possível entrar: " + (error.message || String(error)), true);
+    registrar("Falha de autenticação: " + (error.message || String(error)));
+  } finally {
+    $("entrar").disabled = false;
+  }
+}
+async function sair() {
+  if (running) await parar();
+  const { error } = await supabase.auth.signOut();
+  if (error) {
+    estado("Falha ao sair: " + error.message, true);
+    return;
+  }
+  entregador = null;
+  $("login").hidden = false;
+  $("conta").hidden = true;
+  $("iniciar").disabled = true;
+  estado("Sessão encerrada.");
+  registrar("Sessão do entregador encerrada.");
+}
 async function atualizar() {
   try {
     const data = await NativeGps.getLatest();
-    if (data.latitude && data.longitude && Number(data.time) > 0) {
+    if (data.latitude !== "" && data.longitude !== "" && Number(data.time) > 0) {
       $("latitude").textContent = formatar(data.latitude);
       $("longitude").textContent = formatar(data.longitude);
       $("precisao").textContent = Number(data.accuracy) >= 0 ? formatar(data.accuracy, 1) + " m" : "—";
@@ -41,7 +107,7 @@ async function atualizar() {
     if (!data.running && running) {
       running = false;
       limparConsulta();
-      $("iniciar").disabled = false;
+      $("iniciar").disabled = !entregador;
       $("parar").disabled = true;
       registrar("O serviço nativo informou que o rastreamento foi encerrado.");
     }
@@ -49,46 +115,42 @@ async function atualizar() {
     estado("Falha ao consultar serviço GPS: " + (error.message || String(error)), true);
   }
 }
-
 function limparConsulta() {
   if (timer) clearInterval(timer);
   timer = null;
 }
-
 async function iniciar() {
+  if (!entregador) {
+    estado("Entre com a conta de entregador primeiro.", true);
+    return;
+  }
   if (!Capacitor.isNativePlatform()) {
     estado("Este teste precisa ser executado no APK Android.", true);
-    registrar("Plataforma não nativa: " + Capacitor.getPlatform());
     return;
   }
   if (running) return;
   $("iniciar").disabled = true;
   estado("Solicitando permissões do Android…");
-  registrar("Solicitando permissão de notificação e iniciando serviço GPS nativo.");
+  registrar("Solicitando permissão e iniciando serviço GPS nativo.");
   try {
     let notificacoes = await LocalNotifications.checkPermissions();
-    if (notificacoes.display !== "granted") {
-      notificacoes = await LocalNotifications.requestPermissions();
-    }
-    if (notificacoes.display !== "granted") {
-      throw new Error("Permissão de notificações negada. Libere para visualizar a notificação persistente do teste.");
-    }
+    if (notificacoes.display !== "granted") notificacoes = await LocalNotifications.requestPermissions();
+    if (notificacoes.display !== "granted") throw new Error("Permissão de notificações negada.");
     await NativeGps.start();
     running = true;
     $("parar").disabled = false;
     estado("Serviço GPS nativo iniciado; aguardando posição…");
-    registrar("Serviço nativo iniciado. O Android fará a captura GPS; a tela apenas consulta os resultados.");
+    registrar("Serviço nativo iniciado. Nesta versão, a posição ainda não é enviada ao Supabase.");
     await atualizar();
     timer = setInterval(atualizar, 1000);
   } catch (error) {
     running = false;
     estado("Não foi possível iniciar: " + (error.message || String(error)), true);
-    registrar("Falha ao iniciar: " + (error.stack || error.message || String(error)));
+    registrar("Falha ao iniciar: " + (error.message || String(error)));
     $("iniciar").disabled = false;
     $("parar").disabled = true;
   }
 }
-
 async function parar() {
   if (!running) return;
   $("parar").disabled = true;
@@ -102,16 +164,27 @@ async function parar() {
     estado("Erro ao parar: " + (error.message || String(error)), true);
     registrar("Falha ao parar: " + (error.message || String(error)));
   } finally {
-    $("iniciar").disabled = false;
+    $("iniciar").disabled = !entregador;
   }
 }
-
+$("entrar").addEventListener("click", entrar);
+$("sair").addEventListener("click", sair);
 $("iniciar").addEventListener("click", iniciar);
 $("parar").addEventListener("click", parar);
 window.addEventListener("pagehide", () => {
-  // Não encerra o serviço nativo: o teste deve continuar com a tela bloqueada.
+  // O serviço Android continua independente da tela.
+});
+supabase.auth.onAuthStateChange((_event, session) => {
+  if (!session) {
+    entregador = null;
+    $("login").hidden = false;
+    $("conta").hidden = true;
+    $("iniciar").disabled = true;
+  }
+});
+validarSessao().catch(error => {
+  estado(error.message || String(error), true);
 });
 if (!Capacitor.isNativePlatform()) {
-  estado("Prévia de desenvolvimento. Instale o APK para testar o GPS nativo.");
-  $("iniciar").disabled = false;
+  estado("Prévia de desenvolvimento. Instale o APK Android para testar o GPS.");
 }
