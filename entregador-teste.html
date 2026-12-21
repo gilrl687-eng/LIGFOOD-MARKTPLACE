@@ -2339,9 +2339,9 @@
     let publicacaoGpsClienteEmAndamento = false;
 
     async function publicarGpsEntregadorParaCliente(posicao) {
-      if (!entregadorAtual || !posicao) return;
+      if (!entregadorAtual || !posicao) return null;
       const agora = Date.now();
-      if (publicacaoGpsClienteEmAndamento || agora - ultimaPublicacaoGpsClienteEm < 4000) return;
+      if (publicacaoGpsClienteEmAndamento || agora - ultimaPublicacaoGpsClienteEm < 4000) return null;
       publicacaoGpsClienteEmAndamento = true;
       ultimaPublicacaoGpsClienteEm = agora;
       try {
@@ -2358,9 +2358,11 @@
             atualizado_em: new Date().toISOString()
           }, { onConflict: "entregador_id" });
         if (error) throw error;
+        return true;
       } catch (erro) {
         console.warn("LIGFOOD: não foi possível compartilhar a posição com o cliente:", erro);
         ultimaPublicacaoGpsClienteEm = 0;
+        return false;
       } finally {
         publicacaoGpsClienteEmAndamento = false;
       }
@@ -2406,8 +2408,17 @@
       }
       if (mapaEntregaAtivaWatchId !== null) return;
       if (mapaEntregaAtivaStatusElemento) mapaEntregaAtivaStatusElemento.textContent = "Iniciando acompanhamento GPS automaticamente. Autorize a localização se o celular solicitar...";
-      mapaEntregaAtivaWatchId = navigator.geolocation.watchPosition(function(posicao) {
-        publicarGpsEntregadorParaCliente(posicao);
+      mapaEntregaAtivaWatchId = navigator.geolocation.watchPosition(async function(posicao) {
+        const resultadoPublicacaoGps = await publicarGpsEntregadorParaCliente(posicao);
+        const horarioGps = new Date().toLocaleTimeString("pt-BR");
+        if (!mapaEntregaAtivaMapa && entregadorAtual && entregadorAtual.disponivel === true) {
+          const textoDisponibilidade = el("texto-disponibilidade");
+          if (textoDisponibilidade && resultadoPublicacaoGps === true) {
+            textoDisponibilidade.textContent = "Você está ONLINE. GPS atualizado às " + horarioGps + ".";
+          } else if (textoDisponibilidade && resultadoPublicacaoGps === false) {
+            textoDisponibilidade.textContent = "Você está ONLINE, mas não foi possível enviar a localização ao servidor. Tentando novamente...";
+          }
+        }
         if (!mapaEntregaAtivaMapa) return;
         const lat = Number(posicao.coords.latitude);
         const lon = Number(posicao.coords.longitude);
@@ -2418,11 +2429,8 @@
             .bindPopup("Sua localização atual")
             .bindTooltip("VOCÊ", { permanent: true, direction: "top", offset: [0, -12], className: "ligfood-ponto-mapa voce" });
         }
-        const horarioGps = new Date().toLocaleTimeString("pt-BR");
         if (mapaEntregaAtivaStatusElemento) {
           mapaEntregaAtivaStatusElemento.textContent = "GPS ativo neste aparelho · precisão aproximada de " + Math.round(posicao.coords.accuracy || 0) + " m · atualizado às " + horarioGps;
-        } else if (entregadorAtual && entregadorAtual.disponivel === true) {
-          el("texto-disponibilidade").textContent = "Você está ONLINE. GPS atualizado às " + horarioGps + ".";
         }
         atualizarRotaGpsEntregaAtiva(lat, lon);
         // A posição da moto é atualizada sem mover automaticamente o mapa.
