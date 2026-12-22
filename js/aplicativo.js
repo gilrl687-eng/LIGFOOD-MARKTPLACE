@@ -4162,6 +4162,126 @@ function prepararMenuMasterLigfood() {
   formularioEntregador.append(campoNome, campoTelefone, campoEmail, botaoCadastrar, ajudaNovoAcesso, botaoGerarAcesso, mensagem, linkGerado, botaoCopiarLink);
   areaEntregadores.append(botaoVoltarEntregadores, tituloEntregadores, textoEntregadores, formularioEntregador);
 
+  // PERFIS PROFISSIONAIS — consulta somente leitura para conferência do Master.
+  const secaoPerfisEntregadores = criarElementoLigfood("section", "");
+  secaoPerfisEntregadores.style.cssText = "margin:24px 0;padding:16px;border:1px solid #d6e8dc;border-radius:16px;background:#f7fbf8;display:grid;gap:12px;";
+  const topoPerfisEntregadores = criarElementoLigfood("div", "");
+  topoPerfisEntregadores.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;";
+  const tituloPerfisEntregadores = criarElementoLigfood("h3", "", "📋 Cadastros profissionais dos entregadores");
+  tituloPerfisEntregadores.style.cssText = "margin:0;color:#176b39;";
+  const botaoAtualizarPerfisEntregadores = criarElementoLigfood("button", "botao-secundario", "↻ Atualizar cadastros");
+  botaoAtualizarPerfisEntregadores.type = "button";
+  botaoAtualizarPerfisEntregadores.style.cssText = "min-height:42px;padding:10px 13px;";
+  topoPerfisEntregadores.append(tituloPerfisEntregadores, botaoAtualizarPerfisEntregadores);
+  const mensagemPerfisEntregadores = criarElementoLigfood("p", "", "Consulte os dados enviados pelos entregadores.");
+  mensagemPerfisEntregadores.style.cssText = "margin:0;color:#52645a;line-height:1.5;";
+  mensagemPerfisEntregadores.setAttribute("role", "status");
+  mensagemPerfisEntregadores.setAttribute("aria-live", "polite");
+  const listaPerfisEntregadores = criarElementoLigfood("div", "");
+  listaPerfisEntregadores.style.cssText = "display:grid;gap:12px;";
+  secaoPerfisEntregadores.append(topoPerfisEntregadores, mensagemPerfisEntregadores, listaPerfisEntregadores);
+  areaEntregadores.appendChild(secaoPerfisEntregadores);
+
+  async function carregarPerfisEntregadoresMaster() {
+    const banco = obterBancoLigfood();
+    if (!banco) {
+      mensagemPerfisEntregadores.textContent = "Conexão com o banco indisponível.";
+      return;
+    }
+    botaoAtualizarPerfisEntregadores.disabled = true;
+    botaoAtualizarPerfisEntregadores.textContent = "Carregando...";
+    mensagemPerfisEntregadores.textContent = "Buscando cadastros profissionais...";
+    listaPerfisEntregadores.replaceChildren();
+    try {
+      const respostaEntregadores = await banco.from("entregadores")
+        .select("id,nome,telefone,email,ativo,disponivel")
+        .order("nome", { ascending: true });
+      if (respostaEntregadores.error) throw respostaEntregadores.error;
+      const entregadores = respostaEntregadores.data || [];
+      if (!entregadores.length) {
+        mensagemPerfisEntregadores.textContent = "Nenhum entregador cadastrado.";
+        return;
+      }
+      const ids = entregadores.map(item => item.id);
+      const respostaPerfis = await banco.from("entregador_perfis")
+        .select("entregador_id,foto_path,cep,tipo_logradouro,rua,numero,complemento,bairro,cidade,estado,ponto_referencia,bairro_atuacao,cidade_atuacao,atualizado_em")
+        .in("entregador_id", ids);
+      if (respostaPerfis.error) throw respostaPerfis.error;
+      const perfis = new Map((respostaPerfis.data || []).map(perfil => [String(perfil.entregador_id), perfil]));
+      let completos = 0;
+      for (const entregador of entregadores) {
+        const perfil = perfis.get(String(entregador.id));
+        const cartao = criarElementoLigfood("article", "");
+        cartao.style.cssText = "padding:14px;border:1px solid #dce8df;border-radius:13px;background:#fff;display:grid;gap:9px;min-width:0;";
+        const topo = criarElementoLigfood("div", "");
+        topo.style.cssText = "display:flex;align-items:center;gap:12px;min-width:0;";
+        if (perfil?.foto_path) {
+          const foto = await banco.storage.from("ligfood-perfis-entregadores").createSignedUrl(perfil.foto_path, 1800);
+          if (!foto.error && foto.data?.signedUrl) {
+            const imagem = document.createElement("img");
+            imagem.src = foto.data.signedUrl;
+            imagem.alt = "Foto de perfil de " + (entregador.nome || "entregador");
+            imagem.loading = "lazy";
+            imagem.style.cssText = "width:64px;height:64px;object-fit:cover;border-radius:50%;border:2px solid #d6e8dc;flex:0 0 64px;";
+            topo.appendChild(imagem);
+          }
+        }
+        const identidade = criarElementoLigfood("div", "");
+        identidade.style.cssText = "min-width:0;display:grid;gap:3px;";
+        const nome = criarElementoLigfood("strong", "", entregador.nome || "Entregador sem nome");
+        nome.style.cssText = "color:#176b39;font-size:15px;overflow-wrap:anywhere;";
+        const contato = criarElementoLigfood("small", "", (entregador.telefone || "Sem telefone") + " · " + (entregador.email || "Sem e-mail"));
+        contato.style.cssText = "color:#66756b;overflow-wrap:anywhere;";
+        const situacao = criarElementoLigfood("small", "", (entregador.ativo ? "Cadastro ativo" : "Cadastro inativo") + " · " + (entregador.disponivel ? "Disponível" : "Indisponível"));
+        situacao.style.cssText = "color:" + (entregador.ativo ? "#176b39" : "#a52c2c") + ";font-weight:700;";
+        identidade.append(nome, contato, situacao);
+        topo.appendChild(identidade);
+        cartao.appendChild(topo);
+        if (!perfil) {
+          const vazio = criarElementoLigfood("p", "", "O entregador ainda não completou o cadastro profissional.");
+          vazio.style.cssText = "margin:0;padding:10px;border-radius:9px;background:#fff8e6;color:#765b13;font-size:13px;line-height:1.5;";
+          cartao.appendChild(vazio);
+        } else {
+          completos++;
+          const endereco = [
+            [perfil.tipo_logradouro, perfil.rua].filter(Boolean).join(" "),
+            perfil.numero,
+            perfil.complemento,
+            perfil.bairro,
+            [perfil.cidade, perfil.estado].filter(Boolean).join("/")
+          ].filter(Boolean).join(", ");
+          const linhas = [
+            ["Endereço residencial", endereco || "Não informado"],
+            ["CEP", perfil.cep || "Não informado"],
+            ["Referência", perfil.ponto_referencia || "Não informado"],
+            ["Região de trabalho", [perfil.bairro_atuacao, perfil.cidade_atuacao].filter(Boolean).join(" / ") || "Não informada"]
+          ];
+          const dados = criarElementoLigfood("div", "");
+          dados.style.cssText = "display:grid;gap:6px;padding-top:8px;border-top:1px solid #edf1ed;";
+          linhas.forEach(([rotulo, valor]) => {
+            const linha = criarElementoLigfood("p", "");
+            linha.style.cssText = "margin:0;font-size:12px;line-height:1.5;color:#52645a;overflow-wrap:anywhere;";
+            const forte = criarElementoLigfood("strong", "", rotulo + ": ");
+            forte.style.color = "#294b37";
+            linha.append(forte, document.createTextNode(valor));
+            dados.appendChild(linha);
+          });
+          cartao.appendChild(dados);
+        }
+        listaPerfisEntregadores.appendChild(cartao);
+      }
+      mensagemPerfisEntregadores.textContent = completos + " de " + entregadores.length + " entregador(es) já preencheram o perfil profissional.";
+    } catch (erro) {
+      console.error("Erro ao consultar perfis profissionais:", erro);
+      mensagemPerfisEntregadores.textContent = "Não foi possível consultar os cadastros. Verifique a conexão e tente novamente.";
+    } finally {
+      botaoAtualizarPerfisEntregadores.disabled = false;
+      botaoAtualizarPerfisEntregadores.textContent = "↻ Atualizar cadastros";
+    }
+  }
+  botaoAtualizarPerfisEntregadores.addEventListener("click", carregarPerfisEntregadoresMaster);
+
+
   // HISTÓRICO DE ENTREGAS — consulta os horários já registrados em cada pedido.
   const secaoHistoricoEntregas = criarElementoLigfood("section", "");
   secaoHistoricoEntregas.style.cssText = "margin:24px 0;padding:16px;border:1px solid #d6e8dc;border-radius:16px;background:#f7fbf8;display:grid;gap:12px;";
@@ -4743,6 +4863,7 @@ function prepararMenuMasterLigfood() {
     ocultarTodasAreasMaster();
     areaEntregadores.style.display = "block";
     pararAtualizacaoMapaMaster();
+    carregarPerfisEntregadoresMaster();
     carregarHistoricoEntregasMaster();
   }
   function mostrarMapaEntregadores() {
