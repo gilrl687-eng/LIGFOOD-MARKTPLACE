@@ -42,6 +42,7 @@ permissions = [
     '    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />',
     '    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />',
     '    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />',
+    '    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />',
 ]
 for permission in permissions:
     name = re.search(r'name="([^"]+)"', permission).group(1)
