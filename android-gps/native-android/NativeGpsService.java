@@ -47,8 +47,8 @@ public class NativeGpsService extends Service {
     private static final String AUTH_PREFS = "ligfood_secure_auth";
     private static final String KEY_ALIAS = "ligfood_gps_session_v1";
     private static final Object SESSION_LOCK = new Object();
-    private static final String SUPABASE_URL = "https://ndvdrfvtbawlycnjtfrm.supabase.co";
-    private static final String SUPABASE_KEY = "sb_publishable_w8ht-KFe2BZA6KaRBCAFAg_PhBNdQXO";
+    private static final String SUPABASE_URL = "https://qhqueokgdvcsasnkasma.supabase.co";
+    private static final String SUPABASE_KEY = "sb_publishable_uGmrlDRP7Ls6fuhobe0NZQ_os7NWSE2";
     private static final long UPLOAD_INTERVAL_MS = 4000L;
     private static final String HISTORY_TABLE = "historico_localizacoes_entregadores";
 
