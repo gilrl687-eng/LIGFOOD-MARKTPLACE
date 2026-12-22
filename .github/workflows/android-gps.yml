@@ -49,10 +49,10 @@ jobs:
           leaflet = '<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>'
           if leaflet not in html:
               raise SystemExit("Ponto de integração do GPS Android não encontrado na página oficial.")
-          html = html.replace(leaflet, leaflet + '\\n  <script src="./native-gps-bridge.js"></script>', 1)
+          html = html.replace(leaflet, leaflet + '\n  <script src="./native-gps-bridge.js"></script>', 1)
           html = html.replace('scope: "./entregador.html"', 'scope: "./"')
           page.write_text(html, encoding="utf-8")
-          Path("android-gps/public/index.html").write_text(html, encoding="utf-8")
+          Path("android-gps/index.html").write_text(html, encoding="utf-8")
           PY
           cp manifest-entregador.json android-gps/public/manifest-entregador.json
           cp icons/ligfood-entregador.svg android-gps/public/icons/ligfood-entregador.svg
@@ -69,10 +69,10 @@ jobs:
       - name: Sincronizar plugins nativos
         run: npx cap sync android
 
-      - name: Instalar serviço GPS nativo experimental
+      - name: Instalar serviço GPS nativo
         run: python3 scripts/install-native-gps.py
 
-      - name: Compilar APK de teste
+      - name: Compilar APK Android
         working-directory: android-gps/android
         run: ./gradlew assembleDebug
 
@@ -91,7 +91,7 @@ jobs:
       - name: Publicar APK como artefato
         uses: actions/upload-artifact@v4
         with:
-          name: ligfood-gps-android-debug
+          name: ligfood-entregador-android
           path: android-gps/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
