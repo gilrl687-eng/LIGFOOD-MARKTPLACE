@@ -87,9 +87,9 @@ async function consultarGps(){
  if(!entregador||emConsulta)return;
  emConsulta=true;
  try{
-  const r=await banco.from("localizacoes_entregadores").select("latitude,longitude,accuracy,online,updated_at").eq("entregador_id",entregador.id).maybeSingle();
+  const r=await banco.from("localizacoes_entregadores").select("latitude,longitude,precisao_metros,online,atualizado_em").eq("entregador_id",entregador.id).maybeSingle();
   if(r.error)throw r.error;
-  const d=r.data,ts=d?Date.parse(d.updated_at):NaN,idade=Date.now()-ts;
+  const d=r.data,ts=d?Date.parse(d.atualizado_em):NaN,idade=Date.now()-ts;
   if(!d||d.online!==true||!Number.isFinite(ts)||idade < -5000||idade>15000){
    $("estado").textContent="Aguardando GPS nativo. Confira se o APK está com o rastreamento iniciado.";
    $("estado").style.color="#9a5b12";return;
@@ -100,7 +100,7 @@ async function consultarGps(){
   if(!marcador){marcador=L.marker(ponto).addTo(mapa).bindPopup("Posição atual do entregador");mapa.setView(ponto,16);}
   else marcador.setLatLng(ponto);
   $("lat").textContent=lat.toFixed(6);$("lon").textContent=lon.toFixed(6);
-  $("precisao").textContent=d.accuracy==null?"Não informada":Number(d.accuracy).toFixed(1)+" m";
+  $("precisao").textContent=d.precisao_metros==null?"Não informada":Number(d.precisao_metros).toFixed(1)+" m";
   $("horario").textContent=new Date(ts).toLocaleTimeString("pt-BR");
   $("estado").textContent="GPS nativo conectado · posição atualizada há "+Math.max(0,Math.round(idade/1000))+" s.";
   $("estado").style.color="#176b36";
