@@ -3064,7 +3064,50 @@
       document.body.style.overflow = "hidden";
       document.documentElement.appendChild(overlay);
       let mapaNovo = null;
+      let marcadorEntregadorTelaCheia = null;
+      let limitesGpsMapaTelaCheia = [];
+      let gpsMapaTelaCheiaTimer = null;
+      let gpsMapaTelaCheiaEmConsulta = false;
+      function pararGpsMapaTelaCheia() {
+        if (gpsMapaTelaCheiaTimer !== null) clearInterval(gpsMapaTelaCheiaTimer);
+        gpsMapaTelaCheiaTimer = null;
+      }
+      async function atualizarMarcadorEntregadorTelaCheia() {
+        if (!mapaNovo || !mapaNovo.getContainer().isConnected ||
+            !entregadorAtual || gpsMapaTelaCheiaEmConsulta) return;
+        gpsMapaTelaCheiaEmConsulta = true;
+        try {
+          const consultaGps = await bancoEntregador
+            .from("localizacoes_entregadores")
+            .select("latitude,longitude,online,atualizado_em")
+            .eq("entregador_id", entregadorAtual.id)
+            .maybeSingle();
+          if (consultaGps.error) throw consultaGps.error;
+          const gps = consultaGps.data;
+          const atualizadoEm = gps ? Date.parse(gps.atualizado_em) : NaN;
+          const idadeMs = Date.now() - atualizadoEm;
+          if (!gps || gps.online !== true || !Number.isFinite(atualizadoEm) ||
+              idadeMs < -5000 || idadeMs > 15000) return;
+          const lat = Number(gps.latitude);
+          const lon = Number(gps.longitude);
+          if (!Number.isFinite(lat) || !Number.isFinite(lon) ||
+              Math.abs(lat) > 90 || Math.abs(lon) > 180) return;
+          if (marcadorEntregadorTelaCheia) {
+            marcadorEntregadorTelaCheia.setLatLng([lat, lon]);
+          } else {
+            marcadorEntregadorTelaCheia = L.marker([lat, lon], { title: "VOCÊ" }).addTo(mapaNovo)
+              .bindPopup("Sua localização atual")
+              .bindTooltip("VOCÊ", { permanent: true, direction: "top", offset: [0, -12], className: "ligfood-ponto-mapa voce" });
+            mapaNovo.fitBounds(L.latLngBounds(limitesGpsMapaTelaCheia.concat([[lat, lon]])), { padding: [35, 35], maxZoom: 15 });
+          }
+        } catch (erroGpsMapa) {
+          console.warn("LIGFOOD: não foi possível atualizar o marcador GPS do mapa em tela cheia:", erroGpsMapa);
+        } finally {
+          gpsMapaTelaCheiaEmConsulta = false;
+        }
+      }
       function fecharMapa() {
+        pararGpsMapaTelaCheia();
         if (mapaNovo) { mapaNovo.remove(); mapaNovo = null; }
         placeholders.forEach(function(item) {
           if (item.marcador.parentNode) {
@@ -3400,14 +3443,21 @@
           L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(mapaNovo);
           const pontos = Array.isArray(dadosOferta && dadosOferta.pontos) ? dadosOferta.pontos : [];
           const limites = [];
+          const rotulos = Array.isArray(dadosOferta && dadosOferta.rotulosPontos) ? dadosOferta.rotulosPontos : ["ENTREGADOR", "RESTAURANTE", "CLIENTE"];
           pontos.forEach(function(ponto,indice) {
             const lat = Number(ponto.lat ?? ponto.latitud ?? ponto[0]);
             const lon = Number(ponto.lon ?? ponto.lng ?? ponto.longitud ?? ponto[1]);
             if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
             limites.push([lat,lon]);
-            const rotulos = Array.isArray(dadosOferta && dadosOferta.rotulosPontos) ? dadosOferta.rotulosPontos : ["ENTREGADOR", "RESTAURANTE", "CLIENTE"];
-            L.marker([lat,lon]).addTo(mapaNovo).bindTooltip(rotulos[indice] || "PONTO DA ROTA",{permanent:true,direction:"top",offset:[0,-10]});
+            if (indice === 0 && rotulos[indice] === "ENTREGADOR") {
+              marcadorEntregadorTelaCheia = L.marker([lat,lon], { title: "VOCÊ" }).addTo(mapaNovo)
+                .bindPopup("Sua localização atual")
+                .bindTooltip("VOCÊ", { permanent:true, direction:"top", offset:[0,-12], className:"ligfood-ponto-mapa voce" });
+            } else {
+              L.marker([lat,lon]).addTo(mapaNovo).bindTooltip(rotulos[indice] || "PONTO DA ROTA",{permanent:true,direction:"top",offset:[0,-10]});
+            }
           });
+          limitesGpsMapaTelaCheia = limites.slice();
           const linhas = Array.isArray(dadosOferta && dadosOferta.linhas) ? dadosOferta.linhas : [];
           linhas.forEach(function(linha,indice) {
             if (!Array.isArray(linha) || !linha.length) return;
@@ -3420,6 +3470,8 @@
             }
           });
           if (limites.length) mapaNovo.fitBounds(L.latLngBounds(limites),{padding:[35,35],maxZoom:16});
+          atualizarMarcadorEntregadorTelaCheia();
+          gpsMapaTelaCheiaTimer = setInterval(atualizarMarcadorEntregadorTelaCheia, 2000);
           setTimeout(function(){if(mapaNovo){mapaNovo.invalidateSize(true);if(limites.length)mapaNovo.fitBounds(L.latLngBounds(limites),{padding:[35,35],maxZoom:16});}},250);
         } catch(erroMapa) {
           console.error("Erro ao abrir mapa em tela cheia:",erroMapa);
