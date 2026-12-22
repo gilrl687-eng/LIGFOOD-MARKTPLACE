@@ -3,8 +3,8 @@ import { LocalNotifications } from "@capacitor/local-notifications";
 import { createClient } from "@supabase/supabase-js";
 import "./style.css";
 
-const SUPABASE_URL = "https://qhqueokgdvcsasnkasma.supabase.co";
-const SUPABASE_KEY = "sb_publishable_uGmrlDRP7Ls6fuhobe0NZQ_os7NWSE2";
+const SUPABASE_URL = "https://ndvdrfvtbawlycnjtfrm.supabase.co";
+const SUPABASE_KEY = "sb_publishable_w8ht-KFe2BZA6KaRBCAFAg_PhBNdQXO";
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, {
   auth: {
     storageKey: "ligfood-entregador-auth",
