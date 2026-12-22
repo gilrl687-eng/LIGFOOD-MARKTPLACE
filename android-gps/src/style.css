@@ -1,1 +1,17 @@
 :root{font-family:Arial,Helvetica,sans-serif;color:#173322;background:#f3f6f3}*{box-sizing:border-box}body{margin:0;padding:22px 14px}.painel{max-width:520px;margin:0 auto;background:#fff;border-radius:18px;padding:24px;box-shadow:0 8px 30px #1232}.marca{font-size:29px;font-weight:900;letter-spacing:-1px;color:#fff;background:#075329;display:inline-block;padding:9px 15px;border-radius:10px}.marca b{color:#ff9f1c}.subtitulo{font-size:11px;font-weight:700;letter-spacing:1.2px;color:#55705d;margin-top:18px}h1{font-size:25px;margin:10px 0}h2{font-size:19px;margin:24px 0 8px}.aviso,.nota{font-size:14px;line-height:1.5;color:#53645a}.estado{padding:13px;border-radius:10px;background:#e6f3e9;color:#075329;font-weight:700;margin:20px 0}.estado.erro{background:#fff0ed;color:#a22}.dados{display:grid;grid-template-columns:1fr 1fr;gap:10px}.dados p{margin:0;padding:13px;background:#f3f6f3;border-radius:10px;min-width:0}.dados small{display:block;color:#64736a;margin-bottom:7px}.dados strong{font-size:14px;overflow-wrap:anywhere}label{display:block;font-size:13px;font-weight:700;margin:14px 0 6px}input{width:100%;padding:14px;border:1px solid #cbd8ce;border-radius:10px;font-size:16px;background:#fff;color:#173322}button{width:100%;border:0;border-radius:11px;padding:16px;margin-top:14px;background:#168a45;color:#fff;font-weight:800;font-size:14px}button.secundario{background:#e7ece8;color:#173322}button:disabled{opacity:.45}[hidden]{display:none!important}.conta-info{padding:12px;background:#edf5ef;border-radius:10px;font-weight:700;font-size:14px}#log{white-space:pre-wrap;overflow-wrap:anywhere;background:#17251c;color:#d7f4df;border-radius:10px;padding:12px;min-height:45px;max-height:160px;overflow:auto;font-size:11px}.nota{margin-top:18px}
+body{min-height:100vh;background:#f3f6f3}
+#entrar-app{display:none}
+#abertura{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;min-height:100vh;padding:28px 22px;background:radial-gradient(circle at 50% 35%,#168a45 0,#096b35 48%,#053f22 100%);color:#fff;text-align:center}
+.abertura-conteudo{width:100%;max-width:420px;display:flex;flex-direction:column;align-items:center}
+.simbolo-ligfood{width:118px;height:118px;border:2px solid #ffffff55;border-radius:30px;background:#ffffff12;display:grid;place-items:center;box-shadow:0 14px 38px #002b174d}
+.simbolo-ligfood svg{width:88px;height:88px}
+.abertura-marca{margin-top:26px;font-size:clamp(42px,12vw,58px);font-weight:900;letter-spacing:-2px;line-height:1}
+.abertura-marca b{color:#ff9f1c}
+.abertura-tipo{margin:12px 0 0;font-size:13px;font-weight:800;letter-spacing:5px}
+.abertura-slogan{margin:13px 0 34px;color:#e0f0e5;font-size:15px}
+.botao-entrar{display:block;width:100%;max-width:300px;padding:17px 20px;border-radius:13px;background:#ff9f1c;color:#173322;text-decoration:none;font-size:14px;font-weight:900;letter-spacing:.5px;box-shadow:0 8px 22px #002b174d}
+.abertura-rodape{margin-top:42px;color:#c5e1ce;font-size:10px;font-weight:700;letter-spacing:2px}
+#aplicativo{display:none}
+#entrar-app:target~#abertura{display:none}
+#entrar-app:target~#aplicativo{display:block}
+@media(max-height:560px){#abertura{position:absolute;min-height:560px}.simbolo-ligfood{width:82px;height:82px;border-radius:22px}.simbolo-ligfood svg{width:62px;height:62px}.abertura-marca{font-size:40px;margin-top:15px}.abertura-slogan{margin-bottom:20px}.abertura-rodape{margin-top:20px}}
