@@ -2539,9 +2539,9 @@
           "Este navegador não oferece GPS. O mapa e o trajeto continuam disponíveis; use o Google Maps para navegar.";
         return;
       }
-      mapaEntregaAtivaWatchId = navigator.geolocation.watchPosition(function(posicao) {
-        const resultadoPublicacaoGps = publicarGpsEntregadorParaCliente(posicao);
-        if (resultadoPublicacaoGps && entregadorAtual && entregadorAtual.disponivel === true) {
+      mapaEntregaAtivaWatchId = navigator.geolocation.watchPosition(async function(posicao) {
+        const resultadoPublicacaoGps = await publicarGpsEntregadorParaCliente(posicao);
+        if (resultadoPublicacaoGps === true && entregadorAtual && entregadorAtual.disponivel === true) {
           const textoDisponibilidade = el("texto-disponibilidade");
           if (textoDisponibilidade) textoDisponibilidade.textContent =
             "Você está ONLINE. GPS atualizado às " + new Date().toLocaleTimeString("pt-BR") + ".";
