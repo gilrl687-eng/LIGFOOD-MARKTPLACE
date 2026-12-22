@@ -46,6 +46,10 @@
       <button id="sair" class="secundario">SAIR DA CONTA</button>
     </section>
     <div class="estado" id="estado">Aguardando autenticação</div>
+    <h2>Trajeto GPS</h2>
+    <p class="aviso">O mapa mostra o percurso registrado nesta sessão e a distância aproximada percorrida.</p>
+    <div id="mapa-trajeto"></div>
+    <div class="dados"><p><small>Distância percorrida</small><strong id="distancia-trajeto">0 m</strong></p><p><small>Pontos registrados</small><strong id="pontos-trajeto">0</strong></p></div>
     <h2>Teste de localização nativa</h2>
     <p class="aviso">Nesta etapa, o GPS continua sendo capturado pelo serviço nativo. O envio contínuo ao Supabase ainda não foi ativado.</p>
     <section class="dados">
@@ -59,6 +63,8 @@
     <p class="nota">A sessão é autenticada no Supabase. O aplicativo consulta o cadastro vinculado ao usuário e só libera o teste para um entregador ativo.</p>
     <pre id="log" aria-live="polite"></pre>
   </main>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>
