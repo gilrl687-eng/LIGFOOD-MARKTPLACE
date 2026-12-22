@@ -1037,14 +1037,15 @@
        BLOCO 1 — CONEXÃO SEGURA DO ENTREGADOR
        INÍCIO
        ===================================================== */
-    const URL_BANCO = "https://qhqueokgdvcsasnkasma.supabase.co";
-    const CHAVE_PUBLICA = "sb_publishable_uGmrlDRP7Ls6fuhobe0NZQ_os7NWSE2";
+    // Configuração exclusiva do ambiente experimental Android.
+    // A versão oficial publicada em produção permanece inalterada.
+    const URL_BANCO = "https://ndvdrfvtbawlycnjtfrm.supabase.co";
+    const CHAVE_PUBLICA = "sb_publishable_w8ht-KFe2BZA6KaRBCAFAg_PhBNdQXO";
 
-    // Esta chave de armazenamento é exclusiva do entregador.
-    // Ela não mistura a sessão com a conta Master.
+    // Compartilha somente a sessão do projeto de teste com a tela inicial do APK.
     const bancoEntregador = window.supabase.createClient(URL_BANCO, CHAVE_PUBLICA, {
       auth: {
-        storageKey: "ligfood-entregador-auth",
+        storageKey: "ligfood-gps-teste-auth",
         persistSession: true,
         autoRefreshToken: true,
         detectSessionInUrl: true
@@ -2413,10 +2414,82 @@
       }
     }
 
+    let mapaEntregaAtivaConsultaNativa = null;
+    let mapaEntregaAtivaUltimaPosicaoNativaEm = 0;
+
+    function aplicarPosicaoGpsAoMapa(posicao, origemNativa) {
+      const horarioGps = new Date(posicao.timestamp || Date.now()).toLocaleTimeString("pt-BR");
+      if (!mapaEntregaAtivaMapa) {
+        const textoDisponibilidade = el("texto-disponibilidade");
+        if (textoDisponibilidade && entregadorAtual && entregadorAtual.disponivel === true) {
+          textoDisponibilidade.textContent = "Você está ONLINE. GPS atualizado às " + horarioGps + ".";
+        }
+        return;
+      }
+      const lat = Number(posicao.coords.latitude);
+      const lon = Number(posicao.coords.longitude);
+      if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
+      if (mapaEntregaAtivaMarker) {
+        mapaEntregaAtivaMarker.setLatLng([lat, lon]);
+      } else {
+        mapaEntregaAtivaMarker = L.marker([lat, lon], { title: "VOCÊ" }).addTo(mapaEntregaAtivaMapa)
+          .bindPopup("Sua localização atual")
+          .bindTooltip("VOCÊ", { permanent: true, direction: "top", offset: [0, -12], className: "ligfood-ponto-mapa voce" });
+      }
+      if (mapaEntregaAtivaStatusElemento) {
+        mapaEntregaAtivaStatusElemento.textContent =
+          (origemNativa ? "GPS nativo Android ativo" : "GPS ativo neste aparelho") +
+          " · precisão aproximada de " + Math.round(posicao.coords.accuracy || 0) +
+          " m · atualizado às " + horarioGps;
+      }
+      atualizarRotaGpsEntregaAtiva(lat, lon);
+    }
+
+    async function consultarGpsNativoPainel() {
+      const plugin = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.NativeGps;
+      if (!plugin) {
+        if (mapaEntregaAtivaStatusElemento) mapaEntregaAtivaStatusElemento.textContent =
+          "O serviço GPS nativo não ficou disponível. Feche e abra o aplicativo novamente.";
+        return;
+      }
+      try {
+        let dados = await plugin.getLatest();
+        if (!dados.running) {
+          if (mapaEntregaAtivaStatusElemento) mapaEntregaAtivaStatusElemento.textContent =
+            "Iniciando o GPS nativo do Android...";
+          await plugin.start();
+          dados = await plugin.getLatest();
+        }
+        if (dados.time && Number(dados.time) > mapaEntregaAtivaUltimaPosicaoNativaEm &&
+            dados.latitude !== "" && dados.longitude !== "") {
+          mapaEntregaAtivaUltimaPosicaoNativaEm = Number(dados.time);
+          aplicarPosicaoGpsAoMapa({
+            timestamp: Number(dados.time),
+            coords: {
+              latitude: Number(dados.latitude),
+              longitude: Number(dados.longitude),
+              accuracy: Number(dados.accuracy),
+              heading: Number(dados.bearing) >= 0 ? Number(dados.bearing) : null,
+              speed: Number(dados.speed) >= 0 ? Number(dados.speed) : null
+            }
+          }, true);
+        } else if (mapaEntregaAtivaStatusElemento && dados.status) {
+          mapaEntregaAtivaStatusElemento.textContent = dados.status;
+        }
+      } catch (erro) {
+        console.warn("GPS nativo Android:", erro);
+        if (mapaEntregaAtivaStatusElemento) mapaEntregaAtivaStatusElemento.textContent =
+          "Não foi possível iniciar ou consultar o GPS nativo: " + (erro.message || String(erro));
+      }
+    }
+
     function pararGpsEntregaAtiva() {
       if (mapaEntregaAtivaWatchId !== null && navigator.geolocation) {
         navigator.geolocation.clearWatch(mapaEntregaAtivaWatchId);
       }
+      if (mapaEntregaAtivaConsultaNativa) clearInterval(mapaEntregaAtivaConsultaNativa);
+      mapaEntregaAtivaConsultaNativa = null;
+      mapaEntregaAtivaUltimaPosicaoNativaEm = 0;
       mapaEntregaAtivaWatchId = null;
       mapaEntregaAtivaMarker = null;
       mapaEntregaAtivaStatusElemento = null;
@@ -2444,38 +2517,35 @@
     }
 
     function iniciarGpsEntregaAtiva() {
-      if (!navigator.geolocation) {
-        if (mapaEntregaAtivaStatusElemento) mapaEntregaAtivaStatusElemento.textContent = "Este navegador não oferece GPS. O mapa e o trajeto continuam disponíveis; use o Google Maps para navegar.";
+      if (mapaEntregaAtivaWatchId !== null || mapaEntregaAtivaConsultaNativa) return;
+      const capacitorNativo = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === "function" &&
+        window.Capacitor.isNativePlatform());
+      const pluginNativo = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.NativeGps;
+      if (capacitorNativo) {
+        if (!pluginNativo) {
+          if (mapaEntregaAtivaStatusElemento) mapaEntregaAtivaStatusElemento.textContent =
+            "O plugin GPS nativo não foi carregado. Atualize o aplicativo experimental.";
+          return;
+        }
+        if (mapaEntregaAtivaStatusElemento) mapaEntregaAtivaStatusElemento.textContent =
+          "Conectando ao serviço GPS nativo do Android...";
+        mapaEntregaAtivaConsultaNativa = setInterval(consultarGpsNativoPainel, 1200);
+        consultarGpsNativoPainel();
         return;
       }
-      if (mapaEntregaAtivaWatchId !== null) return;
-      if (mapaEntregaAtivaStatusElemento) mapaEntregaAtivaStatusElemento.textContent = "Iniciando acompanhamento GPS automaticamente. Autorize a localização se o celular solicitar...";
-      mapaEntregaAtivaWatchId = navigator.geolocation.watchPosition(async function(posicao) {
-        const resultadoPublicacaoGps = await publicarGpsEntregadorParaCliente(posicao);
-        const horarioGps = new Date().toLocaleTimeString("pt-BR");
-        if (!mapaEntregaAtivaMapa && entregadorAtual && entregadorAtual.disponivel === true) {
+      if (!navigator.geolocation) {
+        if (mapaEntregaAtivaStatusElemento) mapaEntregaAtivaStatusElemento.textContent =
+          "Este navegador não oferece GPS. O mapa e o trajeto continuam disponíveis; use o Google Maps para navegar.";
+        return;
+      }
+      mapaEntregaAtivaWatchId = navigator.geolocation.watchPosition(function(posicao) {
+        const resultadoPublicacaoGps = publicarGpsEntregadorParaCliente(posicao);
+        if (resultadoPublicacaoGps && entregadorAtual && entregadorAtual.disponivel === true) {
           const textoDisponibilidade = el("texto-disponibilidade");
-          if (textoDisponibilidade && resultadoPublicacaoGps === true) {
-            textoDisponibilidade.textContent = "Você está ONLINE. GPS atualizado às " + horarioGps + ".";
-          } else if (textoDisponibilidade && resultadoPublicacaoGps === false) {
-            textoDisponibilidade.textContent = "Você está ONLINE, mas não foi possível enviar a localização ao servidor. Tentando novamente...";
-          }
+          if (textoDisponibilidade) textoDisponibilidade.textContent =
+            "Você está ONLINE. GPS atualizado às " + new Date().toLocaleTimeString("pt-BR") + ".";
         }
-        if (!mapaEntregaAtivaMapa) return;
-        const lat = Number(posicao.coords.latitude);
-        const lon = Number(posicao.coords.longitude);
-        if (mapaEntregaAtivaMarker) {
-          mapaEntregaAtivaMarker.setLatLng([lat, lon]);
-        } else {
-          mapaEntregaAtivaMarker = L.marker([lat, lon], { title: "VOCÊ" }).addTo(mapaEntregaAtivaMapa)
-            .bindPopup("Sua localização atual")
-            .bindTooltip("VOCÊ", { permanent: true, direction: "top", offset: [0, -12], className: "ligfood-ponto-mapa voce" });
-        }
-        if (mapaEntregaAtivaStatusElemento) {
-          mapaEntregaAtivaStatusElemento.textContent = "GPS ativo neste aparelho · precisão aproximada de " + Math.round(posicao.coords.accuracy || 0) + " m · atualizado às " + new Date().toLocaleTimeString("pt-BR");
-        }
-        atualizarRotaGpsEntregaAtiva(lat, lon);
-        // A posição da moto é atualizada sem mover automaticamente o mapa.
+        aplicarPosicaoGpsAoMapa(posicao, false);
       }, function(erro) {
         mapaEntregaAtivaWatchId = null;
         const mensagens = {
