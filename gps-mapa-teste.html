@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#075329">
+<title>LIGFOOD — Teste do mapa GPS</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{font-family:system-ui,Arial,sans-serif;color:#203128;background:#f2f5f2}
+*{box-sizing:border-box}body{margin:0}.topo{background:#123b29;color:white;padding:18px 20px}
+.marca{font-size:23px;font-weight:900;letter-spacing:1px}.marca b{color:#ff9f1c}
+main{max-width:850px;margin:22px auto;padding:0 14px 30px}
+.card{background:white;border:1px solid #dfe8e0;border-radius:16px;padding:18px;margin-bottom:14px}
+h1{font-size:22px;margin:0 0 8px}p{line-height:1.45}
+.aviso{font-size:13px;color:#607267;margin:0 0 14px}
+label{display:block;font-size:12px;font-weight:800;margin:12px 0 5px}
+input{width:100%;padding:13px;border:1px solid #cbd8ce;border-radius:10px;font-size:16px}
+button{border:0;border-radius:10px;padding:13px 16px;background:#168a45;color:white;font-weight:850;margin-top:14px;width:100%}
+button.sec{background:#e8eee9;color:#244532}
+#estado{font-weight:750;font-size:14px;margin-top:12px;color:#176b36}
+#mapa{height:55vh;min-height:320px;border-radius:12px;background:#e5eee7}
+.dados{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:12px}
+.dados div{background:#f3f7f3;border-radius:10px;padding:11px}
+small{display:block;color:#66776c;font-size:11px}.dados strong{display:block;font-size:14px;margin-top:4px;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header class="topo"><div class="marca">LIG<b>FOOD</b></div><div>EXPERIMENTO · MAPA GPS NATIVO</div></header>
+<main>
+<section class="card" id="login">
+<h1>Entrar como entregador</h1>
+<p class="aviso">Tela de teste separada. Use o mesmo acesso da Área do Entregador. A tela apenas consulta sua última posição; não altera pedidos nem grava localização.</p>
+<form id="form-login">
+<label for="email">E-mail cadastrado</label><input id="email" type="email" autocomplete="username" required>
+<label for="senha">Senha</label><input id="senha" type="password" autocomplete="current-password" required>
+<button id="entrar">ENTRAR E VALIDAR CADASTRO</button>
+</form>
+<div id="msg-login" role="status" aria-live="polite"></div>
+</section>
+<section class="card" id="painel" hidden>
+<div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+<div><h1>Mapa de localização</h1><div id="identidade" class="aviso"></div></div>
+<button id="sair" class="sec" style="width:auto;margin:0">SAIR</button>
+</div>
+<p class="aviso">Deixe o APK LIGFOOD GPS iniciado. O marcador será atualizado com a posição enviada pelo serviço nativo.</p>
+<div id="estado">Aguardando primeira posição...</div>
+<div id="mapa"></div>
+<div class="dados">
+<div><small>Latitude</small><strong id="lat">—</strong></div>
+<div><small>Longitude</small><strong id="lon">—</strong></div>
+<div><small>Precisão</small><strong id="precisao">—</strong></div>
+<div><small>Última atualização</small><strong id="horario">—</strong></div>
+</div>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(function(){
+const URL_BANCO="https://qhqueokgdvcsasnkasma.supabase.co";
+const CHAVE_PUBLICA="sb_publishable_uGmrlDRP7Ls6fuhobe0NZQ_os7NWSE2";
+const banco=window.supabase.createClient(URL_BANCO,CHAVE_PUBLICA,{auth:{storageKey:"ligfood-entregador-auth",persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+const $=id=>document.getElementById(id);
+let entregador=null,mapa=null,marcador=null,timer=null,emConsulta=false;
+function mensagem(texto,erro){$("msg-login").textContent=texto;$("msg-login").style.color=erro?"#b42318":"#176b36";}
+function iniciarMapa(){
+ if(mapa)return;
+ mapa=L.map("mapa").setView([-23.45,-46.53],13);
+ L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(mapa);
+}
+async function validarUsuario(user){
+ const r=await banco.from("entregadores").select("id,nome,ativo").eq("auth_user_id",user.id).maybeSingle();
+ if(r.error)throw r.error;
+ if(!r.data)throw new Error("Este usuário não está vinculado a um cadastro de entregador.");
+ if(r.data.ativo!==true)throw new Error("Cadastro de entregador inativo. Peça ao administrador para verificar.");
+ entregador=r.data;
+ $("identidade").textContent="Entregador: "+(entregador.nome||"Cadastro ativo")+" · ID "+entregador.id;
+ $("login").hidden=true;$("painel").hidden=false;
+ iniciarMapa();setTimeout(()=>mapa.invalidateSize(),150);
+ await consultarGps();
+ if(timer)clearInterval(timer);
+ timer=setInterval(consultarGps,2000);
+}
+async function consultarGps(){
+ if(!entregador||emConsulta)return;
+ emConsulta=true;
+ try{
+  const r=await banco.from("localizacoes_entregadores").select("latitude,longitude,accuracy,online,updated_at").eq("entregador_id",entregador.id).maybeSingle();
+  if(r.error)throw r.error;
+  const d=r.data,ts=d?Date.parse(d.updated_at):NaN,idade=Date.now()-ts;
+  if(!d||d.online!==true||!Number.isFinite(ts)||idade < -5000||idade>15000){
+   $("estado").textContent="Aguardando GPS nativo. Confira se o APK está com o rastreamento iniciado.";
+   $("estado").style.color="#9a5b12";return;
+  }
+  const lat=Number(d.latitude),lon=Number(d.longitude);
+  if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)throw new Error("Coordenadas inválidas recebidas.");
+  const ponto=[lat,lon];
+  if(!marcador){marcador=L.marker(ponto).addTo(mapa).bindPopup("Posição atual do entregador");mapa.setView(ponto,16);}
+  else marcador.setLatLng(ponto);
+  $("lat").textContent=lat.toFixed(6);$("lon").textContent=lon.toFixed(6);
+  $("precisao").textContent=d.accuracy==null?"Não informada":Number(d.accuracy).toFixed(1)+" m";
+  $("horario").textContent=new Date(ts).toLocaleTimeString("pt-BR");
+  $("estado").textContent="GPS nativo conectado · posição atualizada há "+Math.max(0,Math.round(idade/1000))+" s.";
+  $("estado").style.color="#176b36";
+ }catch(e){$("estado").textContent="Erro ao consultar posição: "+(e.message||e);$("estado").style.color="#b42318";}
+ finally{emConsulta=false;}
+}
+$("form-login").addEventListener("submit",async e=>{
+ e.preventDefault();$("entrar").disabled=true;mensagem("Validando acesso...");
+ try{
+  const r=await banco.auth.signInWithPassword({email:$("email").value.trim(),password:$("senha").value});
+  if(r.error)throw r.error;
+  await validarUsuario(r.data.user);
+ }catch(err){mensagem(err.message||"Não foi possível entrar.",true);}
+ finally{$("entrar").disabled=false;}
+});
+$("sair").addEventListener("click",async()=>{
+ if(timer)clearInterval(timer);timer=null;entregador=null;
+ await banco.auth.signOut();$("painel").hidden=true;$("login").hidden=false;mensagem("Você saiu da tela experimental.");
+});
+(async()=>{
+ try{const r=await banco.auth.getSession();if(r.error)throw r.error;if(r.data.session)await validarUsuario(r.data.session.user);}
+ catch(e){mensagem(e.message||"Entre novamente para continuar.",true);}
+})();
+})();
+</script>
+</body>
+</html>
