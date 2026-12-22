@@ -738,10 +738,11 @@
     .principal{padding-bottom:12px !important}
 </style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<script src="./capacitor.js"></script>
 </head>
 <body>
   <div style="padding:10px 14px;background:#fff4d9;color:#684b12;border-bottom:1px solid #e8c66e;text-align:center;font:700 12px/1.45 Arial,sans-serif">
-    TELA OFICIAL EM TESTE NO APK EXPERIMENTAL. O GPS NATIVO AINDA NÃO ESTÁ INTEGRADO A ESTA TELA.
+    PAINEL DO ENTREGADOR · GPS NATIVO EM TESTE NO APK EXPERIMENTAL.
   </div>
 
   <aside id="aviso-resposta-master-ligfood" role="alert" aria-live="assertive">
@@ -1755,6 +1756,8 @@
           iniciarGpsEntregaAtiva();
         } else {
           pararGpsEntregaAtiva();
+          const gpsNativo = pluginGpsNativoEntregador();
+          if (gpsNativo) { try { await gpsNativo.stop(); } catch (erroGps) { console.warn("LIGFOOD: não foi possível encerrar o GPS nativo:", erroGps); } }
           try {
             const encerramento = await bancoEntregador.rpc("ligfood_encerrar_localizacao_entregador");
             if (encerramento.error) throw encerramento.error;
@@ -2369,6 +2372,7 @@
     let mapaEntregaAtivaStatus = null;
     let mapaEntregaAtivaEtapa = null;
     let mapaEntregaAtivaWatchId = null;
+    let mapaEntregaAtivaGpsNativoTimer = null;
     let mapaEntregaAtivaMarker = null;
     let mapaEntregaAtivaMapa = null;
     let mapaEntregaAtivaElemento = null;
@@ -2415,6 +2419,8 @@
     }
 
     function pararGpsEntregaAtiva() {
+      if (mapaEntregaAtivaGpsNativoTimer !== null) clearInterval(mapaEntregaAtivaGpsNativoTimer);
+      mapaEntregaAtivaGpsNativoTimer = null;
       if (mapaEntregaAtivaWatchId !== null && navigator.geolocation) {
         navigator.geolocation.clearWatch(mapaEntregaAtivaWatchId);
       }
@@ -2442,39 +2448,91 @@
       mapaEntregaAtivaIniciando = false;
     }
 
+    function pluginGpsNativoEntregador() {
+      return window.Capacitor && window.Capacitor.Plugins
+        ? window.Capacitor.Plugins.NativeGps || null
+        : null;
+    }
+
+    function aplicarPosicaoGpsNoMapa(posicao, origemNativa) {
+      const lat = Number(posicao.coords.latitude);
+      const lon = Number(posicao.coords.longitude);
+      if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
+      if (!mapaEntregaAtivaMapa) {
+        const texto = el("texto-disponibilidade");
+        if (texto && entregadorAtual && entregadorAtual.disponivel === true) {
+          texto.textContent = "Você está ONLINE. GPS atualizado às " + new Date().toLocaleTimeString("pt-BR") + ".";
+        }
+        return;
+      }
+      if (mapaEntregaAtivaMarker) {
+        mapaEntregaAtivaMarker.setLatLng([lat, lon]);
+      } else {
+        mapaEntregaAtivaMarker = L.marker([lat, lon], { title: "VOCÊ" }).addTo(mapaEntregaAtivaMapa)
+          .bindPopup("Sua localização atual")
+          .bindTooltip("VOCÊ", { permanent: true, direction: "top", offset: [0, -12], className: "ligfood-ponto-mapa voce" });
+      }
+      if (mapaEntregaAtivaStatusElemento) {
+        mapaEntregaAtivaStatusElemento.textContent = (origemNativa ? "GPS nativo ativo" : "GPS ativo neste aparelho") +
+          " · precisão aproximada de " + Math.round(posicao.coords.accuracy || 0) + " m · atualizado às " +
+          new Date().toLocaleTimeString("pt-BR");
+      }
+      const centro = mapaEntregaAtivaMapa.getCenter();
+      if (mapaEntregaAtivaMapa.distance(centro, [lat, lon]) > 80) {
+        mapaEntregaAtivaMapa.panTo([lat, lon], { animate: true, duration: 0.4 });
+      }
+      atualizarRotaGpsEntregaAtiva(lat, lon);
+    }
+
+    async function atualizarGpsNativoNoPainel() {
+      const plugin = pluginGpsNativoEntregador();
+      if (!plugin) return;
+      try {
+        const dados = await plugin.getLatest();
+        if (dados && dados.available && dados.latitude !== "" && dados.longitude !== "") {
+          aplicarPosicaoGpsNoMapa({
+            coords: {
+              latitude: Number(dados.latitude),
+              longitude: Number(dados.longitude),
+              accuracy: Number(dados.accuracy) >= 0 ? Number(dados.accuracy) : 0,
+              heading: Number(dados.bearing) >= 0 ? Number(dados.bearing) : null,
+              speed: Number(dados.speed) >= 0 ? Number(dados.speed) : null
+            }
+          }, true);
+        } else if (mapaEntregaAtivaStatusElemento && dados && dados.status) {
+          mapaEntregaAtivaStatusElemento.textContent = dados.status;
+        }
+      } catch (erro) {
+        console.warn("LIGFOOD: não foi possível ler o GPS nativo:", erro);
+      }
+    }
+
     function iniciarGpsEntregaAtiva() {
+      const pluginNativo = pluginGpsNativoEntregador();
+      if (pluginNativo) {
+        if (mapaEntregaAtivaGpsNativoTimer !== null) return;
+        if (mapaEntregaAtivaStatusElemento) mapaEntregaAtivaStatusElemento.textContent = "Iniciando GPS nativo do Android...";
+        Promise.resolve(pluginNativo.start()).then(function() {
+          atualizarGpsNativoNoPainel();
+          mapaEntregaAtivaGpsNativoTimer = setInterval(atualizarGpsNativoNoPainel, 1000);
+        }).catch(function(erro) {
+          if (mapaEntregaAtivaStatusElemento) mapaEntregaAtivaStatusElemento.textContent =
+            "Não foi possível iniciar o GPS nativo: " + (erro.message || String(erro));
+          else if (entregadorAtual && entregadorAtual.disponivel === true) {
+            el("texto-disponibilidade").textContent = "Você está ONLINE, mas o GPS nativo precisa de atenção.";
+          }
+        });
+        return;
+      }
       if (!navigator.geolocation) {
-        if (mapaEntregaAtivaStatusElemento) mapaEntregaAtivaStatusElemento.textContent = "Este navegador não oferece GPS. O mapa e o trajeto continuam disponíveis; use o Google Maps para navegar.";
+        if (mapaEntregaAtivaStatusElemento) mapaEntregaAtivaStatusElemento.textContent = "Este aparelho não oferece GPS. O mapa e o trajeto continuam disponíveis.";
         return;
       }
       if (mapaEntregaAtivaWatchId !== null) return;
       if (mapaEntregaAtivaStatusElemento) mapaEntregaAtivaStatusElemento.textContent = "Iniciando acompanhamento GPS automaticamente. Autorize a localização se o celular solicitar...";
-      mapaEntregaAtivaWatchId = navigator.geolocation.watchPosition(async function(posicao) {
-        const resultadoPublicacaoGps = await publicarGpsEntregadorParaCliente(posicao);
-        const horarioGps = new Date().toLocaleTimeString("pt-BR");
-        if (!mapaEntregaAtivaMapa && entregadorAtual && entregadorAtual.disponivel === true) {
-          const textoDisponibilidade = el("texto-disponibilidade");
-          if (textoDisponibilidade && resultadoPublicacaoGps === true) {
-            textoDisponibilidade.textContent = "Você está ONLINE. GPS atualizado às " + horarioGps + ".";
-          } else if (textoDisponibilidade && resultadoPublicacaoGps === false) {
-            textoDisponibilidade.textContent = "Você está ONLINE, mas não foi possível enviar a localização ao servidor. Tentando novamente...";
-          }
-        }
-        if (!mapaEntregaAtivaMapa) return;
-        const lat = Number(posicao.coords.latitude);
-        const lon = Number(posicao.coords.longitude);
-        if (mapaEntregaAtivaMarker) {
-          mapaEntregaAtivaMarker.setLatLng([lat, lon]);
-        } else {
-          mapaEntregaAtivaMarker = L.marker([lat, lon], { title: "VOCÊ" }).addTo(mapaEntregaAtivaMapa)
-            .bindPopup("Sua localização atual")
-            .bindTooltip("VOCÊ", { permanent: true, direction: "top", offset: [0, -12], className: "ligfood-ponto-mapa voce" });
-        }
-        if (mapaEntregaAtivaStatusElemento) {
-          mapaEntregaAtivaStatusElemento.textContent = "GPS ativo neste aparelho · precisão aproximada de " + Math.round(posicao.coords.accuracy || 0) + " m · atualizado às " + new Date().toLocaleTimeString("pt-BR");
-        }
-        atualizarRotaGpsEntregaAtiva(lat, lon);
-        // A posição da moto é atualizada sem mover automaticamente o mapa.
+      mapaEntregaAtivaWatchId = navigator.geolocation.watchPosition(function(posicao) {
+        aplicarPosicaoGpsNoMapa(posicao, false);
+        publicarGpsEntregadorParaCliente(posicao);
       }, function(erro) {
         mapaEntregaAtivaWatchId = null;
         const mensagens = {
@@ -4711,6 +4769,8 @@
       const botaoSair = el("botao-sair");
       botaoSair.disabled = true;
       try {
+        const gpsNativo = pluginGpsNativoEntregador();
+        if (gpsNativo) { try { await gpsNativo.stop(); } catch (erroGps) { console.warn("LIGFOOD: não foi possível encerrar o GPS nativo ao sair:", erroGps); } }
         try { await bancoEntregador.rpc("ligfood_encerrar_localizacao_entregador"); } catch (erroLocalizacao) {
           console.warn("LIGFOOD: não foi possível encerrar o GPS antes de sair:", erroLocalizacao);
         }
