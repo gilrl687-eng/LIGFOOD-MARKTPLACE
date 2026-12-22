@@ -1661,11 +1661,19 @@
         .maybeSingle();
 
       if (resposta.error) throw resposta.error;
-      if (!resposta.data) {
-        throw new Error("Seu usuário ainda não está vinculado a um cadastro de entregador. Peça ao administrador para conferir seu cadastro.");
-      }
-      if (resposta.data.ativo !== true) {
-        throw new Error("Seu cadastro de entregador está inativo. Entre em contato com o administrador.");
+      if (!resposta.data || resposta.data.ativo !== true) {
+        const mensagem = !resposta.data
+          ? "Seu usuário ainda não está vinculado a um cadastro de entregador. Peça ao administrador para conferir seu cadastro."
+          : "Seu cadastro de entregador está inativo. Entre em contato com o administrador.";
+
+        // Impede que uma conta sem cadastro válido permaneça autenticada no aparelho.
+        // Erros de consulta ao banco são tratados acima e NÃO encerram a sessão.
+        const { error: erroSaida } = await bancoEntregador.auth.signOut();
+        if (erroSaida) {
+          console.error("Não foi possível encerrar a sessão sem cadastro válido:", erroSaida);
+          throw new Error(mensagem + " Não foi possível encerrar a sessão automaticamente; tente sair e entrar novamente.");
+        }
+        throw new Error(mensagem);
       }
       entregadorAtual = resposta.data;
       carregarHistoricoAvisosMaster();
