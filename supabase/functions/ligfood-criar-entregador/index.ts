@@ -35,6 +35,36 @@ function resposta(body: unknown, status = 200) {
   });
 }
 
+// Verifica o Auth no servidor. Percorre todas as páginas para não deixar
+// passar uma conta existente que esteja fora da primeira página.
+async function emailJaExisteNoAuth(email: string): Promise<boolean> {
+  const porPagina = 1000;
+  let pagina = 1;
+
+  while (true) {
+    const { data, error } = await supabaseAdmin.auth.admin.listUsers({
+      page: pagina,
+      perPage: porPagina,
+    });
+
+    if (error) {
+      console.error("Erro ao verificar e-mail no Auth:", error.message);
+      throw new Error("Não foi possível verificar se o e-mail já possui uma conta.");
+    }
+
+    const usuarios = data?.users || [];
+    if (usuarios.some((usuario) => (usuario.email || "").trim().toLowerCase() === email)) {
+      return true;
+    }
+
+    if (usuarios.length < porPagina) {
+      return false;
+    }
+
+    pagina += 1;
+  }
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: CORS_HEADERS });
@@ -115,7 +145,27 @@ Deno.serve(async (req: Request) => {
       });
     }
 
-    // 5. Criar a conta e enviar o convite por e-mail.
+    // 5. Bloquear qualquer e-mail que já exista no Supabase Auth,
+    // mesmo que ainda não exista uma linha em public.entregadores.
+    let emailExisteNoAuth = false;
+    try {
+      emailExisteNoAuth = await emailJaExisteNoAuth(email);
+    } catch {
+      return resposta({
+        ok: false,
+        erro: "Não foi possível verificar este e-mail no sistema. Nenhuma conta foi criada; tente novamente.",
+      }, 500);
+    }
+
+    if (emailExisteNoAuth) {
+      return resposta({
+        ok: false,
+        jaExisteNoAuth: true,
+        erro: "Este e-mail já possui uma conta no LIGFOOD. O cadastro foi bloqueado para evitar duplicidade. Procure o Master para regularizar o acesso existente.",
+      }, 409);
+    }
+
+    // 6. Criar a conta e enviar o convite por e-mail.
     const { data: convite, error: erroConvite } =
       await supabaseAdmin.auth.admin.inviteUserByEmail(email, {
         redirectTo: "https://gilrl687-eng.github.io/LIGFOOD-MARKTPLACE/entregador.html",
@@ -130,7 +180,7 @@ Deno.serve(async (req: Request) => {
       }, 400);
     }
 
-    // 6. Registrar o entregador.
+    // 7. Registrar o entregador.
     const { data: entregador, error: erroCadastro } = await supabaseAdmin
       .from("entregadores")
       .insert({
@@ -180,7 +230,7 @@ Deno.serve(async (req: Request) => {
       }, 500);
     }
 
-    // 7. Responder sucesso somente após confirmar o registro.
+    // 8. Responder sucesso somente após confirmar o registro.
     return resposta({
       ok: true,
       mensagem: "Entregador cadastrado. Um convite foi enviado para o e-mail informado.",
