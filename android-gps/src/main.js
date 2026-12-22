@@ -14,6 +14,9 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, {
   }
 });
 const NativeGps = registerPlugin("NativeGps");
+// Ponte compartilhada com a tela oficial carregada dentro do APK experimental.
+window.LigfoodNativeGps = NativeGps;
+window.LigfoodCapacitor = Capacitor;
 const $ = (id) => document.getElementById(id);
 let timer = null;
 let running = false;
