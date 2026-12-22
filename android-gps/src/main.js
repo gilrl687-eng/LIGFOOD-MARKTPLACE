@@ -213,6 +213,9 @@ async function parar() {
     $("iniciar").disabled = !entregador;
   }
 }
+$("abrir-painel")?.addEventListener("click", () => {
+  window.location.href = "/entregador.html";
+});
 $("entrar").addEventListener("click", entrar);
 $("sair").addEventListener("click", sair);
 $("iniciar").addEventListener("click", iniciar);
