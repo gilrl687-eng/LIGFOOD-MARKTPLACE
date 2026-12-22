@@ -5064,10 +5064,12 @@
 
         // Se o link de convite estiver ativo, oferecemos a criação da senha.
         const hashConvite = window.location.hash || "";
-        const tipoConvite = hashConvite.indexOf("type=invite") !== -1 ||
-          hashConvite.indexOf("type=recovery") !== -1;
+        const tipoConvite = hashConvite.indexOf("type=invite") !== -1;
+        const tipoRecuperacao = hashConvite.indexOf("type=recovery") !== -1;
         const senhaJaExiste = data.session.user && data.session.user.last_sign_in_at;
-        if (tipoConvite && !senhaJaExiste) {
+        // Convite inicial: permite criar a primeira senha.
+        // Recuperação: sempre permite definir uma nova senha, inclusive em contas já utilizadas.
+        if ((tipoConvite && !senhaJaExiste) || tipoRecuperacao) {
           mostrarAcesso("convite");
           mostrarMensagem("Convite reconhecido. Crie sua senha para continuar.", "sucesso");
           return;
