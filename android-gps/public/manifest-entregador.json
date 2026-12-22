@@ -1,0 +1,21 @@
+{
+  "id": "./entregador.html",
+  "name": "LIGFOOD Entregador",
+  "short_name": "LIGFOOD Entregador",
+  "description": "Aplicativo exclusivo para entregadores do LIGFOOD.",
+  "lang": "pt-BR",
+  "start_url": "./entregador.html?app=1",
+  "scope": "./entregador.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f1f5f1",
+  "theme_color": "#075b2d",
+  "icons": [
+    {
+      "src": "icons/ligfood-entregador.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
