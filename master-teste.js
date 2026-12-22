@@ -31,7 +31,15 @@ async function carregar(){
  const online=new Set(l.data.filter(x=>x.online).map(x=>x.entregador_id));
  $("total-online").textContent=online.size;
  $("total-ofertas").textContent=o.data.filter(x=>x.resultado==="pendente").length;
- $("pedidos").innerHTML=p.data.length?p.data.map(x=>'<div class="linha"><b>Pedido #'+x.id+'</b> · '+esc(x.status)+'<br>'+esc(x.endereco_entrega)+'<br><span class="muted">Etapa: '+esc(x.etapa_entrega)+' · '+new Date(x.criado_em).toLocaleString("pt-BR")+'</span></div>').join(""):"Nenhum pedido cadastrado no teste.";
+ const disponiveis=e.data.filter(x=>x.ativo&&x.disponivel);
+ $("pedidos").innerHTML=p.data.length?p.data.map(x=>{
+ const encerrado=["cancelled","delivered"].includes(String(x.status||"").toLowerCase())||["entregue","delivered","cancelled"].includes(String(x.etapa_entrega||"").toLowerCase());
+ const atribuido=x.entregador_id!==null&&x.entregador_id!==undefined;
+ const podeAtribuir=!encerrado&&!atribuido&&!["pending","accepted"].includes(String(x.status_aceite_entregador||"pending"));
+ const opcoes=disponiveis.map(y=>'<option value="'+y.id+'">'+esc(y.nome)+' · #'+y.id+'</option>').join("");
+ const acao=podeAtribuir?'<div class="acao-atribuir"><select data-entregador="'+x.id+'" style="width:100%;padding:11px;border:1px solid #cbd8ce;border-radius:9px;margin:8px 0">'+(opcoes||'<option value="">Nenhum entregador disponível</option>')+'</select><button data-atribuir="'+x.id+'" '+(!opcoes?'disabled':'')+'>Atribuir entrega</button></div>':'<span class="muted">'+(encerrado?'Pedido encerrado':'Já possui atribuição ou está em andamento')+'</span>';
+ return '<div class="linha"><b>Pedido #'+x.id+'</b> · '+esc(x.status)+'<br>'+esc(x.endereco_entrega)+'<br><span class="muted">Etapa: '+esc(x.etapa_entrega)+' · '+new Date(x.criado_em).toLocaleString("pt-BR")+'</span><br>'+acao+'</div>';
+ }).join(""):"Nenhum pedido cadastrado no teste.";
  $("entregadores").innerHTML=e.data.map(x=>'<div class="linha"><b>'+esc(x.nome)+'</b> · '+(x.ativo?"Ativo":"Inativo")+' · '+(x.disponivel?"Disponível":"Indisponível")+' · GPS '+(online.has(x.id)?"online":"offline")+'</div>').join("")||"Nenhum entregador.";
  $("ofertas").innerHTML=o.data.map(x=>'<div class="linha">Oferta #'+x.id+' · Pedido #'+x.pedido_id+' · Entregador #'+x.entregador_id+'<br>'+esc(x.tipo_distribuicao)+' · '+esc(x.resultado)+' · tentativa '+x.tentativa+'</div>').join("")||"Nenhuma oferta.";
  iniciarMapa(); marcadores.forEach(m=>mapa.removeLayer(m)); marcadores=[];
@@ -51,6 +59,22 @@ $("entrar").addEventListener("click",async()=>{
  finally{b.disabled=false;}
 });
 $("senha").addEventListener("keydown",e=>{if(e.key==="Enter")$("entrar").click();});
+$("pedidos").addEventListener("click",async ev=>{
+ const btn=ev.target.closest("[data-atribuir]");
+ if(!btn)return;
+ const pedidoId=Number(btn.dataset.atribuir);
+ const sel=document.querySelector('[data-entregador="'+pedidoId+'"]');
+ const entregadorId=Number(sel?.value);
+ if(!pedidoId||!entregadorId){alert("Escolha um entregador disponível.");return;}
+ if(!confirm("Enviar oferta do pedido #"+pedidoId+" para o entregador selecionado? Ele ainda precisará aceitar."))return;
+ btn.disabled=true;btn.textContent="Enviando oferta…";
+ try{
+  const {data,error}=await db.rpc("master_teste_atribuir_pedido",{p_pedido_id:pedidoId,p_entregador_id:entregadorId});
+  if(error)throw error;
+  alert("Oferta enviada ao entregador. A entrega só será aceita quando ele confirmar.");
+  await carregar();
+ }catch(e){alert("Não foi possível atribuir: "+e.message);btn.disabled=false;btn.textContent="Atribuir entrega";}
+});
 $("sair").addEventListener("click",async()=>{await db.auth.signOut({scope:"local"});$("painel").style.display="none";$("login").style.display="block";});
 (async()=>{const {data}=await db.auth.getSession();if(data.session?.user)await abrir(data.session.user);})();
 })();
