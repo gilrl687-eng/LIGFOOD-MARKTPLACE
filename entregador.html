@@ -2446,7 +2446,7 @@
     }
 
     async function consultarGpsNativoPainel() {
-      const plugin = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.NativeGps;
+      const plugin = window.LigfoodNativeGps;
       if (!plugin) {
         if (mapaEntregaAtivaStatusElemento) mapaEntregaAtivaStatusElemento.textContent =
           "O serviço GPS nativo não ficou disponível. Feche e abra o aplicativo novamente.";
@@ -2518,9 +2518,9 @@
 
     function iniciarGpsEntregaAtiva() {
       if (mapaEntregaAtivaWatchId !== null || mapaEntregaAtivaConsultaNativa) return;
-      const capacitorNativo = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === "function" &&
-        window.Capacitor.isNativePlatform());
-      const pluginNativo = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.NativeGps;
+      const capacitorNativo = !!(window.LigfoodCapacitor && typeof window.LigfoodCapacitor.isNativePlatform === "function" &&
+        window.LigfoodCapacitor.isNativePlatform());
+      const pluginNativo = window.LigfoodNativeGps;
       if (capacitorNativo) {
         if (!pluginNativo) {
           if (mapaEntregaAtivaStatusElemento) mapaEntregaAtivaStatusElemento.textContent =
