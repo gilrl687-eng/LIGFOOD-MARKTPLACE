@@ -3705,9 +3705,15 @@
         botao.textContent = "TENTAR CALCULAR ROTA NOVAMENTE";
         botao.disabled = false;
         if (botaoAceitar) {
-          botaoAceitar.disabled = true;
-          botaoAceitar.textContent = "AGUARDE O CÁLCULO DA ROTA";
+          // Falha do serviço externo de mapas não pode bloquear a decisão do entregador.
+          botaoAceitar.disabled = false;
+          botaoAceitar.textContent = "ACEITAR ENTREGA";
+          botaoAceitar.title = "A rota poderá ser calculada novamente depois do aceite.";
         }
+        const avisoAceiteSemRota = document.createElement("div");
+        avisoAceiteSemRota.className = "rota-oferta-aviso";
+        avisoAceiteSemRota.textContent = "O cálculo automático da rota falhou. Você ainda pode aceitar a oferta; o mapa poderá ser carregado novamente depois.";
+        metricas.appendChild(avisoAceiteSemRota);
         if (mapa) setTimeout(function() { mapa.invalidateSize(true); }, 250);
       } finally {
         painel._ligfoodCalculando = false;
