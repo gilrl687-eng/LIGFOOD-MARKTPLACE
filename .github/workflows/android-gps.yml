@@ -45,6 +45,9 @@ jobs:
           cp manifest-entregador.json android-gps/public/manifest-entregador.json
           cp icons/ligfood-entregador.svg android-gps/public/icons/ligfood-entregador.svg
 
+      - name: Gerar ponte JavaScript do GPS nativo
+        run: npx esbuild src/native-gps-bridge.js --bundle --format=iife --outfile=public/native-gps-bridge.js
+
       - name: Gerar arquivos web
         run: npm run build
 
