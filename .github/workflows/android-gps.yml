@@ -37,6 +37,14 @@ jobs:
       - name: Instalar dependências
         run: npm install --no-audit --no-fund
 
+      - name: Preparar tela oficial do entregador no APK experimental
+        working-directory: .
+        run: |
+          mkdir -p android-gps/public/icons
+          cp entregador.html android-gps/public/entregador.html
+          cp manifest-entregador.json android-gps/public/manifest-entregador.json
+          cp icons/ligfood-entregador.svg android-gps/public/icons/ligfood-entregador.svg
+
       - name: Gerar arquivos web
         run: npm run build
 
