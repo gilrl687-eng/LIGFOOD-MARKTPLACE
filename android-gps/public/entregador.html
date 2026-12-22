@@ -739,6 +739,7 @@
 </style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
 <script src="./capacitor.js"></script>
+  <script src="./native-gps-bridge.js"></script>
 </head>
 <body>
   <div style="padding:10px 14px;background:#fff4d9;color:#684b12;border-bottom:1px solid #e8c66e;text-align:center;font:700 12px/1.45 Arial,sans-serif">
@@ -1688,7 +1689,12 @@
       // e, quando necessário, reconstruir o mapa grande.
       await carregarPedidos();
       // Se o entregador já estava ONLINE, retoma o GPS automaticamente ao abrir o PWA.
-      if (entregadorAtual.disponivel === true) iniciarGpsEntregaAtiva();
+      if (entregadorAtual.disponivel === true) {
+        try { await sincronizarSessaoGpsNativo(); } catch (erroGps) {
+          console.warn("LIGFOOD: não foi possível sincronizar a sessão com o GPS nativo:", erroGps);
+        }
+        iniciarGpsEntregaAtiva();
+      }
       mostrarPainel();
       iniciarAtualizacaoAutomatica();
     }
@@ -1753,6 +1759,7 @@
         entregadorAtual.disponivel = novaDisponibilidade;
         // O GPS acompanha a disponibilidade: inicia ao ficar ONLINE e encerra ao ficar OFFLINE.
         if (novaDisponibilidade) {
+          await sincronizarSessaoGpsNativo();
           iniciarGpsEntregaAtiva();
         } else {
           pararGpsEntregaAtiva();
@@ -2449,9 +2456,29 @@
     }
 
     function pluginGpsNativoEntregador() {
-      return window.Capacitor && window.Capacitor.Plugins
-        ? window.Capacitor.Plugins.NativeGps || null
-        : null;
+      return window.LIGFOODNativeGps ||
+        (window.Capacitor && window.Capacitor.Plugins
+          ? window.Capacitor.Plugins.NativeGps || null
+          : null);
+    }
+
+    async function sincronizarSessaoGpsNativo() {
+      const plugin = pluginGpsNativoEntregador();
+      if (!plugin || !entregadorAtual) return false;
+      const { data, error } = await bancoEntregador.auth.getSession();
+      if (error) throw error;
+      const sessao = data && data.session;
+      if (!sessao || !sessao.access_token || !sessao.refresh_token) {
+        throw new Error("Sessão do entregador indisponível para o GPS nativo.");
+      }
+      const expiresAt = Number(sessao.expires_at) || Math.floor(Date.now() / 1000) + Number(sessao.expires_in || 3600);
+      await plugin.setSession({
+        accessToken: sessao.access_token,
+        refreshToken: sessao.refresh_token,
+        expiresAt,
+        entregadorId: Number(entregadorAtual.id)
+      });
+      return true;
     }
 
     function aplicarPosicaoGpsNoMapa(posicao, origemNativa) {
