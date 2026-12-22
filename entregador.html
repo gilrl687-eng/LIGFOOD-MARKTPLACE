@@ -891,12 +891,31 @@
         <div class="meta-rodape"><span id="texto-progresso-meta">0% da meta</span><strong id="falta-meta-entregador">Faltam R$ 100,00</strong></div>
       </section>
         <details class="painel-recolhivel">
-          <summary><span>👤 Meu perfil</span><small>Seus dados cadastrados</small></summary>
+          <summary><span>👤 Meu perfil</span><small>Seus dados e endereço</small></summary>
           <div class="dados-perfil-entregador">
             <p><strong>Nome:</strong> <span id="perfil-nome">—</span></p>
             <p><strong>E-mail:</strong> <span id="perfil-email">—</span></p>
             <p><strong>Telefone:</strong> <span id="perfil-telefone">—</span></p>
           </div>
+          <form id="form-perfil-entregador" style="display:grid;gap:12px;margin-top:16px">
+            <h3 style="margin:4px 0;color:#176b39">Completar meu cadastro</h3>
+            <p style="margin:0;color:#5b6b60;font-size:13px;line-height:1.5">Preencha seus dados de endereço. Eles ficam visíveis somente para você e para a administração autorizada.</p>
+            <label>Foto de perfil (opcional)<input id="perfil-foto" type="file" accept="image/jpeg,image/png,image/webp" style="display:block;width:100%;margin-top:6px"></label>
+            <label>CEP<input id="perfil-cep" name="cep" inputmode="numeric" autocomplete="postal-code" maxlength="9" placeholder="00000-000" style="display:block;width:100%;padding:12px;margin-top:5px;box-sizing:border-box"></label>
+            <label>Tipo de logradouro<input id="perfil-tipo-logradouro" name="tipo_logradouro" placeholder="Rua, Avenida, Travessa..." style="display:block;width:100%;padding:12px;margin-top:5px;box-sizing:border-box"></label>
+            <label>Rua / logradouro<input id="perfil-rua" name="rua" autocomplete="address-line1" style="display:block;width:100%;padding:12px;margin-top:5px;box-sizing:border-box"></label>
+            <label>Número<input id="perfil-numero" name="numero" inputmode="numeric" style="display:block;width:100%;padding:12px;margin-top:5px;box-sizing:border-box"></label>
+            <label>Complemento<input id="perfil-complemento" name="complemento" autocomplete="address-line2" style="display:block;width:100%;padding:12px;margin-top:5px;box-sizing:border-box"></label>
+            <label>Bairro<input id="perfil-bairro" name="bairro" autocomplete="address-level3" style="display:block;width:100%;padding:12px;margin-top:5px;box-sizing:border-box"></label>
+            <label>Cidade<input id="perfil-cidade" name="cidade" autocomplete="address-level2" style="display:block;width:100%;padding:12px;margin-top:5px;box-sizing:border-box"></label>
+            <label>Estado (UF)<input id="perfil-estado" name="estado" maxlength="2" autocomplete="address-level1" placeholder="SP" style="display:block;width:100%;padding:12px;margin-top:5px;box-sizing:border-box;text-transform:uppercase"></label>
+            <label>Ponto de referência<input id="perfil-referencia" name="ponto_referencia" placeholder="Próximo a..." style="display:block;width:100%;padding:12px;margin-top:5px;box-sizing:border-box"></label>
+            <h3 style="margin:12px 0 0;color:#176b39">Região onde deseja trabalhar</h3>
+            <label>Bairro de atuação<input id="perfil-bairro-atuacao" name="bairro_atuacao" placeholder="Bairro ou região principal" style="display:block;width:100%;padding:12px;margin-top:5px;box-sizing:border-box"></label>
+            <label>Cidade de atuação<input id="perfil-cidade-atuacao" name="cidade_atuacao" placeholder="Cidade onde pretende fazer entregas" style="display:block;width:100%;padding:12px;margin-top:5px;box-sizing:border-box"></label>
+            <button id="botao-salvar-perfil-entregador" class="botao-principal" type="submit" style="min-height:48px">SALVAR MEU CADASTRO</button>
+            <p id="mensagem-perfil-entregador" role="status" aria-live="polite" style="margin:0;font-size:13px"></p>
+          </form>
         </details>
         <details class="painel-recolhivel">
           <summary><span>📊 Relatórios de entregas</span><small>Ganhos e entregas concluídas</small></summary>
@@ -1650,6 +1669,104 @@
     /* FIM — CONEXÃO E FUNÇÕES BÁSICAS */
 
     /* =====================================================
+       PERFIL COMPLEMENTAR DO ENTREGADOR
+       ===================================================== */
+    const camposPerfilEntregador = {
+      cep: "perfil-cep",
+      tipo_logradouro: "perfil-tipo-logradouro",
+      rua: "perfil-rua",
+      numero: "perfil-numero",
+      complemento: "perfil-complemento",
+      bairro: "perfil-bairro",
+      cidade: "perfil-cidade",
+      estado: "perfil-estado",
+      ponto_referencia: "perfil-referencia",
+      bairro_atuacao: "perfil-bairro-atuacao",
+      cidade_atuacao: "perfil-cidade-atuacao"
+    };
+
+    function mensagemPerfilEntregador(texto, erro = false) {
+      const campo = el("mensagem-perfil-entregador");
+      if (!campo) return;
+      campo.textContent = texto;
+      campo.style.color = erro ? "#b42318" : "#176b39";
+    }
+
+    async function carregarPerfilEntregador() {
+      if (!entregadorAtual) return;
+      const resposta = await bancoEntregador.from("entregador_perfis")
+        .select("foto_path,cep,tipo_logradouro,rua,numero,complemento,bairro,cidade,estado,ponto_referencia,bairro_atuacao,cidade_atuacao")
+        .eq("entregador_id", entregadorAtual.id)
+        .maybeSingle();
+      if (resposta.error) throw resposta.error;
+      const perfil = resposta.data || {};
+      Object.entries(camposPerfilEntregador).forEach(([coluna, id]) => {
+        const campo = el(id);
+        if (campo) campo.value = perfil[coluna] || "";
+      });
+      if (perfil.foto_path) {
+        const foto = await bancoEntregador.storage.from("ligfood-perfis-entregadores").createSignedUrl(perfil.foto_path, 3600);
+        if (!foto.error && foto.data?.signedUrl) {
+          const campoFoto = el("perfil-foto");
+          campoFoto.title = "Foto de perfil já cadastrada. Escolha outra imagem para substituir.";
+        }
+      }
+      mensagemPerfilEntregador(resposta.data ? "Seus dados estão carregados. Você pode atualizá-los quando precisar." : "Complete os campos e salve seu cadastro.");
+    }
+
+    async function salvarPerfilEntregador(evento) {
+      evento.preventDefault();
+      if (!entregadorAtual) return;
+      const botao = el("botao-salvar-perfil-entregador");
+      botao.disabled = true;
+      botao.textContent = "SALVANDO...";
+      mensagemPerfilEntregador("Salvando seus dados com segurança...");
+      try {
+        const dados = {
+          entregador_id: entregadorAtual.id,
+          auth_user_id: entregadorAtual.auth_user_id,
+          atualizado_em: new Date().toISOString()
+        };
+        Object.entries(camposPerfilEntregador).forEach(([coluna, id]) => {
+          const campo = el(id);
+          dados[coluna] = campo ? campo.value.trim() : "";
+        });
+        dados.estado = dados.estado ? dados.estado.toUpperCase() : null;
+        if (dados.estado && !/^[A-Z]{2}$/.test(dados.estado)) {
+          throw new Error("Informe a sigla do estado com duas letras, por exemplo SP.");
+        }
+        const arquivo = el("perfil-foto").files?.[0];
+        if (arquivo) {
+          if (!["image/jpeg", "image/png", "image/webp"].includes(arquivo.type)) {
+            throw new Error("A foto deve estar em JPG, PNG ou WEBP.");
+          }
+          if (arquivo.size > 3 * 1024 * 1024) {
+            throw new Error("A foto deve ter no máximo 3 MB.");
+          }
+          const extensao = arquivo.type === "image/png" ? "png" : arquivo.type === "image/webp" ? "webp" : "jpg";
+          const caminho = entregadorAtual.auth_user_id + "/perfil." + extensao;
+          const envio = await bancoEntregador.storage.from("ligfood-perfis-entregadores")
+            .upload(caminho, arquivo, { upsert: true, contentType: arquivo.type });
+          if (envio.error) throw envio.error;
+          dados.foto_path = caminho;
+        }
+        const resposta = await bancoEntregador.from("entregador_perfis")
+          .upsert(dados, { onConflict: "entregador_id" });
+        if (resposta.error) throw resposta.error;
+        el("perfil-foto").value = "";
+        mensagemPerfilEntregador("Cadastro salvo com sucesso. Seus dados foram atualizados.");
+      } catch (erro) {
+        console.error("Erro ao salvar perfil do entregador:", erro);
+        mensagemPerfilEntregador(erro.message || "Não foi possível salvar. Tente novamente.", true);
+      } finally {
+        botao.disabled = false;
+        botao.textContent = "SALVAR MEU CADASTRO";
+      }
+    }
+
+    el("form-perfil-entregador").addEventListener("submit", salvarPerfilEntregador);
+
+    /* =====================================================
        BLOCO 2 — VALIDAR O CADASTRO DO ENTREGADOR
        INÍCIO
        ===================================================== */
@@ -1685,6 +1802,7 @@
       el("perfil-nome").textContent = entregadorAtual.nome || "Não informado";
       el("perfil-email").textContent = entregadorAtual.email || "Não informado";
       el("perfil-telefone").textContent = entregadorAtual.telefone || "Não informado";
+      await carregarPerfilEntregador();
       atualizarDisponibilidadeVisual();
       prepararPushEntregador();
       prepararSomEntregador();
