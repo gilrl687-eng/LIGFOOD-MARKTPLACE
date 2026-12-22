@@ -1773,7 +1773,7 @@
     async function carregarCadastro(user) {
       const resposta = await bancoEntregador
         .from("entregadores")
-        .select("id,nome,telefone,email,ativo,disponivel")
+        .select("id,auth_user_id,nome,telefone,email,ativo,disponivel")
         .eq("auth_user_id", user.id)
         .maybeSingle();
 
