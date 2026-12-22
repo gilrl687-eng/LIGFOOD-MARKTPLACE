@@ -18,6 +18,43 @@ const $ = (id) => document.getElementById(id);
 let timer = null;
 let running = false;
 let entregador = null;
+let mapaTrajeto = null;
+let linhaTrajeto = null;
+let timerTrajeto = null;
+
+function distanciaMetros(a,b) {
+  const rad = v => v * Math.PI / 180;
+  const R = 6371000;
+  const dLat = rad(b.latitude-a.latitude), dLon = rad(b.longitude-a.longitude);
+  const x = Math.sin(dLat/2)**2 + Math.cos(rad(a.latitude))*Math.cos(rad(b.latitude))*Math.sin(dLon/2)**2;
+  return 2*R*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));
+}
+function iniciarMapaTrajeto() {
+  if (mapaTrajeto || !window.L || !$("mapa-trajeto")) return;
+  mapaTrajeto = L.map("mapa-trajeto").setView([-23.45,-46.53],13);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(mapaTrajeto);
+  linhaTrajeto = L.polyline([],{color:"#168a45",weight:5}).addTo(mapaTrajeto);
+}
+async function atualizarTrajeto() {
+  if (!entregador || !mapaTrajeto) return;
+  try {
+    const {data:last,error:lastError}=await supabase.from("historico_localizacoes_entregadores")
+      .select("sessao_id").eq("entregador_id",entregador.id).order("registrado_em",{ascending:false}).limit(1).maybeSingle();
+    if(lastError) throw lastError;
+    if(!last) return;
+    const {data:rows,error}=await supabase.from("historico_localizacoes_entregadores")
+      .select("latitude,longitude,registrado_em").eq("entregador_id",entregador.id).eq("sessao_id",last.sessao_id).order("registrado_em",{ascending:true}).limit(10000);
+    if(error) throw error;
+    const points=(rows||[]).filter(p=>Number.isFinite(Number(p.latitude))&&Number.isFinite(Number(p.longitude)));
+    const coords=points.map(p=>[Number(p.latitude),Number(p.longitude)]);
+    linhaTrajeto.setLatLngs(coords);
+    let total=0;
+    for(let i=1;i<points.length;i++) total+=distanciaMetros(points[i-1],points[i]);
+    $("distancia-trajeto").textContent=total>=1000?(total/1000).toFixed(2)+" km":Math.round(total)+" m";
+    $("pontos-trajeto").textContent=String(points.length);
+    if(coords.length) mapaTrajeto.fitBounds(linhaTrajeto.getBounds().pad(.15),{maxZoom:17});
+  } catch(error) { registrar("Não foi possível carregar o trajeto: "+error.message); }
+}
 
 function registrar(mensagem) {
   const linha = "[" + new Date().toLocaleTimeString("pt-BR") + "] " + mensagem;
@@ -37,6 +74,11 @@ function mostrarConta(nome, id) {
   $("identidade").textContent = "Entregador validado: " + nome + " · cadastro #" + id;
   $("iniciar").disabled = false;
   estado("Entregador autenticado e cadastro ativo.");
+  iniciarMapaTrajeto();
+  setTimeout(()=>mapaTrajeto?.invalidateSize(),150);
+  atualizarTrajeto();
+  if(timerTrajeto) clearInterval(timerTrajeto);
+  timerTrajeto=setInterval(atualizarTrajeto,5000);
 }
 async function salvarSessaoNativa(session, courierId) {
   if (!Capacitor.isNativePlatform() || !session) return;
