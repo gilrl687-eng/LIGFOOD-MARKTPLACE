@@ -36,6 +36,7 @@ import java.security.KeyStore;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.UUID;
 
 public class NativeGpsService extends Service {
     public static final String ACTION_START = "ligfood.gps.START";
@@ -49,6 +50,7 @@ public class NativeGpsService extends Service {
     private static final String SUPABASE_URL = "https://qhqueokgdvcsasnkasma.supabase.co";
     private static final String SUPABASE_KEY = "sb_publishable_uGmrlDRP7Ls6fuhobe0NZQ_os7NWSE2";
     private static final long UPLOAD_INTERVAL_MS = 4000L;
+    private static final String HISTORY_TABLE = "historico_localizacoes_entregadores";
 
     private LocationManager locationManager;
     private SharedPreferences prefs;
@@ -127,7 +129,7 @@ public class NativeGpsService extends Service {
                 final Location snapshot = new Location(location);
                 if (uploadInProgress.compareAndSet(false, true)) {
                     network.execute(() -> {
-                        try { uploadLocation(snapshot); }
+                        try { uploadLocation(snapshot); uploadHistoryPoint(snapshot); }
                         finally { uploadInProgress.set(false); }
                     });
                 }
@@ -213,6 +215,9 @@ public class NativeGpsService extends Service {
         }
         try {
             boolean enabled = locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER);
+            if (!prefs.getBoolean("running", false) || prefs.getString("session_id", "").isEmpty()) {
+                prefs.edit().putString("session_id", UUID.randomUUID().toString()).apply();
+            }
             prefs.edit().putBoolean("running", true).putBoolean("available", enabled)
                 .putString("status", enabled ? "Serviço ativo; aguardando fix GPS." : "Ative a localização/GPS do aparelho.")
                 .apply();
@@ -268,6 +273,45 @@ public class NativeGpsService extends Service {
             prefs.edit().putString("upload_status", "Falha no envio: " + error.getMessage())
                 .putString("status", "GPS ativo · aguardando sincronização.")
                 .apply();
+        } finally {
+            if (connection != null) connection.disconnect();
+        }
+    }
+
+    private void uploadHistoryPoint(Location location) {
+        HttpURLConnection connection = null;
+        try {
+            JSONObject session = validSession();
+            if (session == null) throw new Exception("Sessão ausente.");
+            String routeSession = prefs.getString("session_id", "");
+            if (routeSession.isEmpty()) throw new Exception("Sessão de percurso ausente.");
+            JSONObject payload = new JSONObject();
+            payload.put("entregador_id", session.getLong("entregador_id"));
+            payload.put("sessao_id", routeSession);
+            payload.put("latitude", location.getLatitude());
+            payload.put("longitude", location.getLongitude());
+            payload.put("precisao_metros", location.hasAccuracy() ? location.getAccuracy() : JSONObject.NULL);
+            payload.put("direcao_graus", location.hasBearing() ? location.getBearing() : JSONObject.NULL);
+            payload.put("velocidade_m_s", location.hasSpeed() ? location.getSpeed() : JSONObject.NULL);
+            payload.put("registrado_em", utcTimestamp());
+            URL url = new URL(SUPABASE_URL + "/rest/v1/" + HISTORY_TABLE);
+            connection = (HttpURLConnection) url.openConnection();
+            connection.setRequestMethod("POST");
+            connection.setConnectTimeout(10000);
+            connection.setReadTimeout(10000);
+            connection.setDoOutput(true);
+            connection.setRequestProperty("apikey", SUPABASE_KEY);
+            connection.setRequestProperty("Authorization", "Bearer " + session.getString("access_token"));
+            connection.setRequestProperty("Content-Type", "application/json");
+            connection.setRequestProperty("Prefer", "return=minimal");
+            try (OutputStream out = connection.getOutputStream()) {
+                out.write(payload.toString().getBytes(StandardCharsets.UTF_8));
+            }
+            int status = connection.getResponseCode();
+            if (status < 200 || status >= 300) throw new Exception("Histórico HTTP " + status + ": " + readBody(connection, status));
+            prefs.edit().putLong("last_history_upload", System.currentTimeMillis()).apply();
+        } catch (Exception error) {
+            prefs.edit().putString("history_status", "Histórico: " + error.getMessage()).apply();
         } finally {
             if (connection != null) connection.disconnect();
         }
