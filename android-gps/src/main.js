@@ -255,6 +255,13 @@ async function parar() {
     $("iniciar").disabled = !entregador;
   }
 }
+$("acessar-aplicativo")?.addEventListener("click", () => {
+  const mapa = $("mapa-trajeto");
+  const aviso = document.querySelector("#aplicativo .aviso");
+  if (mapa && aviso) aviso.insertAdjacentElement("afterend", mapa);
+  setTimeout(() => mapaTrajeto?.invalidateSize(), 180);
+});
+iniciarMapaTrajeto();
 $("abrir-painel")?.addEventListener("click", () => {
   window.location.href = "/entregador.html";
 });
