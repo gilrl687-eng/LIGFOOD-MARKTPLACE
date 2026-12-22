@@ -67,12 +67,32 @@ function estado(mensagem, erro = false) {
 function formatar(valor, casas = 6) {
   return Number.isFinite(Number(valor)) ? Number(valor).toFixed(casas) : "—";
 }
+async function sincronizarEstadoNativo() {
+  if (!Capacitor.isNativePlatform() || !entregador) return;
+  try {
+    const data = await NativeGps.getLatest();
+    running = data.running === true;
+    $("iniciar").disabled = running;
+    $("parar").disabled = !running;
+    if (data.status) estado(data.status);
+    if (running) {
+      registrar("Serviço GPS nativo já estava ativo; controles sincronizados.");
+      if (!timer) timer = setInterval(atualizar, 1000);
+      await atualizar();
+    } else {
+      limparConsulta();
+    }
+  } catch (error) {
+    registrar("Não foi possível consultar o estado nativo: " + (error.message || String(error)));
+  }
+}
 function mostrarConta(nome, id) {
   entregador = { id, nome };
   $("login").hidden = true;
   $("conta").hidden = false;
   $("identidade").textContent = "Entregador validado: " + nome + " · cadastro #" + id;
   $("iniciar").disabled = false;
+  $("parar").disabled = true;
   estado("Entregador autenticado e cadastro ativo.");
   iniciarMapaTrajeto();
   setTimeout(()=>mapaTrajeto?.invalidateSize(),150);
@@ -131,6 +151,7 @@ async function validarSessao() {
   }
   await salvarSessaoNativa(session, data.id);
   mostrarConta(data.nome, data.id);
+  await sincronizarEstadoNativo();
 }
 async function entrar() {
   $("entrar").disabled = true;
@@ -238,21 +259,55 @@ async function iniciar() {
   }
 }
 async function parar() {
-  if (!running) return;
+  if (!Capacitor.isNativePlatform()) return;
   $("parar").disabled = true;
+  estado("Solicitando encerramento do serviço GPS…");
   try {
-    await NativeGps.stop();
-    running = false;
+    const atual = await NativeGps.getLatest();
+    if (atual.running === true) {
+      await NativeGps.stop();
+      registrar("Comando de parada enviado ao serviço nativo.");
+    } else {
+      registrar("O serviço já aparecia parado; conferindo o estado real no Android.");
+    }
+    let nativoParado = false;
+    for (let tentativa = 0; tentativa < 20; tentativa++) {
+      await new Promise(resolve => setTimeout(resolve, 500));
+      const verificacao = await NativeGps.getLatest();
+      if (verificacao.running !== true) {
+        nativoParado = true;
+        break;
+      }
+    }
+    running = !nativoParado;
+    if (!nativoParado) throw new Error("O Android ainda informa que o serviço está ativo.");
     limparConsulta();
     await recuperarSessaoNativa();
     await supabase.auth.startAutoRefresh();
-    estado("Rastreamento interrompido");
-    registrar("Serviço GPS nativo encerrado pelo botão PARAR.");
+    let confirmadoNoBanco = false;
+    for (let tentativa = 0; tentativa < 20; tentativa++) {
+      const { data, error } = await supabase.from("localizacoes_entregadores")
+        .select("online").eq("entregador_id", entregador?.id).maybeSingle();
+      if (!error && data?.online === false) {
+        confirmadoNoBanco = true;
+        break;
+      }
+      await new Promise(resolve => setTimeout(resolve, 500));
+    }
+    estado(confirmadoNoBanco
+      ? "Rastreamento interrompido e entregador confirmado offline."
+      : "GPS parado no aparelho; ainda não foi possível confirmar o status offline no Supabase.",
+      !confirmadoNoBanco);
+    registrar(confirmadoNoBanco
+      ? "Serviço encerrado e status offline confirmado no Supabase."
+      : "Serviço encerrado no Android, mas o status offline ainda não foi confirmado no Supabase.");
   } catch (error) {
-    estado("Erro ao parar: " + (error.message || String(error)), true);
+    estado("Não foi possível confirmar a parada: " + (error.message || String(error)), true);
     registrar("Falha ao parar: " + (error.message || String(error)));
+    await sincronizarEstadoNativo();
   } finally {
-    $("iniciar").disabled = !entregador;
+    $("iniciar").disabled = !entregador || running;
+    $("parar").disabled = !running;
   }
 }
 $("acessar-aplicativo")?.addEventListener("click", () => {
