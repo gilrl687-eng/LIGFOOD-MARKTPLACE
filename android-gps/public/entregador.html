@@ -739,7 +739,6 @@
 </style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
 <script src="./capacitor.js"></script>
-  <script type="module" src="./src/panel-native-bridge.js"></script>
 </head>
 <body>
   <div style="padding:10px 14px;background:#fff4d9;color:#684b12;border-bottom:1px solid #e8c66e;text-align:center;font:700 12px/1.45 Arial,sans-serif">
@@ -2539,7 +2538,23 @@
       if (pluginNativo) {
         if (mapaEntregaAtivaGpsNativoTimer !== null) return;
         if (mapaEntregaAtivaStatusElemento) mapaEntregaAtivaStatusElemento.textContent = "Iniciando GPS nativo do Android...";
-        Promise.resolve(pluginNativo.start()).then(function() {
+        Promise.resolve().then(async function() {
+          await sincronizarSessaoGpsNativo();
+          const notificacoesNativas = window.Capacitor && window.Capacitor.Plugins
+            ? window.Capacitor.Plugins.LocalNotifications
+            : null;
+          if (notificacoesNativas && notificacoesNativas.requestPermissions) {
+            try {
+              const permissaoAvisos = await notificacoesNativas.requestPermissions();
+              if (permissaoAvisos.display !== "granted") {
+                console.warn("LIGFOOD: notificações do Android não autorizadas; o GPS poderá funcionar sem aviso na barra.");
+              }
+            } catch (erroAvisos) {
+              console.warn("LIGFOOD: não foi possível solicitar notificações:", erroAvisos);
+            }
+          }
+          await pluginNativo.start();
+        }).then(function() {
           atualizarGpsNativoNoPainel();
           mapaEntregaAtivaGpsNativoTimer = setInterval(atualizarGpsNativoNoPainel, 1000);
         }).catch(function(erro) {
