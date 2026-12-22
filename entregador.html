@@ -857,6 +857,7 @@
           <div id="resumo-entrega-linha-tempo" class="resumo-entrega-linha-tempo" aria-label="Horários das etapas da entrega"></div>
           <div class="resumo-entrega-proxima"><small>PRÓXIMA AÇÃO</small><span id="resumo-entrega-proxima">Aguardando orientação.</span></div>
         </section>
+        <div id="mapa-entrega-principal"></div>
         <div id="lista-pedidos" class="lista-pedidos">
           <div class="vazio"><div class="vazio-icone">📦</div><strong>Buscando seus pedidos</strong>Um instante, estamos organizando sua área.</div>
         </div>
@@ -2377,6 +2378,7 @@
     let mapaEntregaAtivaUltimaRotaEm = 0;
     let mapaEntregaAtivaRotaSolicitando = false;
     let mapaEntregaAtivaInstrucaoElemento = null;
+    let mapaEntregaAtivaPainelElemento = null;
 
     let ultimaPublicacaoGpsClienteEm = 0;
     let publicacaoGpsClienteEmAndamento = false;
@@ -2437,6 +2439,8 @@
       mapaEntregaAtivaMapa = null;
       mapaEntregaAtivaElemento = null;
       mapaEntregaAtivaIniciando = false;
+      if (mapaEntregaAtivaPainelElemento) mapaEntregaAtivaPainelElemento.remove();
+      mapaEntregaAtivaPainelElemento = null;
     }
 
     function iniciarGpsEntregaAtiva() {
@@ -4083,8 +4087,8 @@
           respostaAceite.textContent = "✓ Entrega aceita por você.";
           cartao.appendChild(respostaAceite);
 
-          // Mapa da entrega aceita. O GPS só começa após toque do entregador
-          // e confirmação de saída; a localização não é enviada ao servidor.
+          // Mapa único da entrega aceita, exibido em destaque na tela principal.
+          // Reutiliza o GPS e o Leaflet já existentes, sem criar outro mapa.
           const painelMapaAtivo = document.createElement("section");
           painelMapaAtivo.style.cssText = "margin:12px 0;padding:12px;border:1px solid #dce9de;border-radius:14px;background:#f8fcf8;";
           const tituloMapaAtivo = document.createElement("strong");
@@ -4130,7 +4134,10 @@
             }, 1200);
           });
           painelMapaAtivo.append(tituloMapaAtivo, instrucaoMapaAtivo, mapaAtivo, botaoCentralizarMapa, statusMapaAtivo, botaoAtivarGpsCliente);
-          cartao.appendChild(painelMapaAtivo);
+          mapaEntregaAtivaPainelElemento = painelMapaAtivo;
+          const areaMapaPrincipal = el("mapa-entrega-principal");
+          if (areaMapaPrincipal) areaMapaPrincipal.appendChild(painelMapaAtivo);
+          else cartao.appendChild(painelMapaAtivo);
           prepararMapaEntregaAtiva(pedido, mapaAtivo, statusMapaAtivo, botaoAtivarGpsCliente);
 
           // Navegação externa: restaurante antes da saída; cliente durante o trajeto.
