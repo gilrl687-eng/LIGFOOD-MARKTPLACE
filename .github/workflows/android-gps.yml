@@ -1,10 +1,10 @@
-name: Build APK experimental — LIGFOOD GPS
+name: Build APK oficial — LIGFOOD Entregador
 
 on:
   workflow_dispatch:
   push:
     branches:
-      - experimento-gps-android
+      - gps-android-producao
     paths:
       - "android-gps/**"
       - "entregador.html"
@@ -37,11 +37,23 @@ jobs:
       - name: Instalar dependências
         run: npm install --no-audit --no-fund
 
-      - name: Preparar tela oficial do entregador no APK experimental
+      - name: Preparar página oficial do entregador no aplicativo Android
         working-directory: .
         run: |
           mkdir -p android-gps/public/icons
           cp entregador.html android-gps/public/entregador.html
+          python3 - <<'PY'
+          from pathlib import Path
+          page = Path("android-gps/public/entregador.html")
+          html = page.read_text(encoding="utf-8")
+          leaflet = '<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>'
+          if leaflet not in html:
+              raise SystemExit("Ponto de integração do GPS Android não encontrado na página oficial.")
+          html = html.replace(leaflet, leaflet + '\\n  <script src="./native-gps-bridge.js"></script>', 1)
+          html = html.replace('scope: "./entregador.html"', 'scope: "./"')
+          page.write_text(html, encoding="utf-8")
+          Path("android-gps/public/index.html").write_text(html, encoding="utf-8")
+          PY
           cp manifest-entregador.json android-gps/public/manifest-entregador.json
           cp icons/ligfood-entregador.svg android-gps/public/icons/ligfood-entregador.svg
 
