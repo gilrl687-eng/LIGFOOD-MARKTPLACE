@@ -7,7 +7,7 @@ const SUPABASE_URL = "https://ndvdrfvtbawlycnjtfrm.supabase.co";
 const SUPABASE_KEY = "sb_publishable_w8ht-KFe2BZA6KaRBCAFAg_PhBNdQXO";
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, {
   auth: {
-    storageKey: "ligfood-entregador-auth",
+    storageKey: "ligfood-gps-teste-auth",
     persistSession: true,
     autoRefreshToken: false,
     detectSessionInUrl: false
