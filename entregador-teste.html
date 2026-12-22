@@ -996,8 +996,8 @@
        BLOCO 1 — CONEXÃO SEGURA DO ENTREGADOR
        INÍCIO
        ===================================================== */
-    const URL_BANCO = "https://qhqueokgdvcsasnkasma.supabase.co";
-    const CHAVE_PUBLICA = "sb_publishable_uGmrlDRP7Ls6fuhobe0NZQ_os7NWSE2";
+    const URL_BANCO = "https://ndvdrfvtbawlycnjtfrm.supabase.co";
+    const CHAVE_PUBLICA = "sb_publishable_w8ht-KFe2BZA6KaRBCAFAg_PhBNdQXO";
 
     // Esta chave de armazenamento é exclusiva do entregador.
     // Ela não mistura a sessão com a conta Master.
@@ -3595,9 +3595,15 @@
         botao.textContent = "TENTAR CALCULAR ROTA NOVAMENTE";
         botao.disabled = false;
         if (botaoAceitar) {
-          botaoAceitar.disabled = true;
-          botaoAceitar.textContent = "AGUARDE O CÁLCULO DA ROTA";
+          // A falha do serviço externo de mapas não pode bloquear a decisão do entregador.
+          botaoAceitar.disabled = false;
+          botaoAceitar.textContent = "ACEITAR ENTREGA";
+          botaoAceitar.title = "A rota poderá ser calculada novamente depois do aceite.";
         }
+        const avisoAceiteSemRota = document.createElement("div");
+        avisoAceiteSemRota.className = "rota-oferta-aviso";
+        avisoAceiteSemRota.textContent = "O cálculo automático da rota falhou. Você ainda pode aceitar a oferta; o mapa poderá ser carregado novamente depois.";
+        metricas.appendChild(avisoAceiteSemRota);
         if (mapa) setTimeout(function() { mapa.invalidateSize(true); }, 250);
       } finally {
         painel._ligfoodCalculando = false;
@@ -4277,7 +4283,12 @@
           if (mapaAtivo && typeof mapaAtivo._ligfoodMostrarEtapaRestaurante === "function") {
             mapaAtivo._ligfoodMostrarEtapaRestaurante();
           } else {
-            await mostrarAvisoLigfood("A rota foi aceita, mas o cartão de retirada não foi localizado. Volte à lista para continuar.", "aviso");
+            // Sem mapa pronto, atualiza o pedido aceito e tenta reconstruir o mapa depois.
+            await carregarPedidos();
+            await recuperarMapaGrandeEntregaAtiva(pedidosAtuais);
+            if (!document.querySelector(".oferta-mapa-overlay")) {
+              await mostrarAvisoLigfood("Entrega aceita. O mapa será carregado quando o serviço de rotas estiver disponível.", "aviso");
+            }
           }
         } else {
           fecharOfertaMapaEntregador();
