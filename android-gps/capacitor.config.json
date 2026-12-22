@@ -1,5 +1,5 @@
 {
-  "appId": "br.com.ligfood.entregador.gps.experimental",
+  "appId": "br.com.ligfood.entregador",
   "appName": "LIGFOOD Entregador",
   "webDir": "dist",
   "android": {
