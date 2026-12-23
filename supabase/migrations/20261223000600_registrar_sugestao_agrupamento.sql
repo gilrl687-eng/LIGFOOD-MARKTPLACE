@@ -37,7 +37,7 @@ begin
 
   if p_pedido_a_id = p_pedido_b_id
      or p_entregador_id is null
-     or p_ordem_sugerida not in ('a_depois_b','b_depois_a')
+     or p_ordem_sugerida not in ('A_DEPOIS_B','B_DEPOIS_A')
      or p_distancia_clientes_km < 0
      or p_distancia_base_a_km <= 0
      or p_distancia_base_b_km <= 0
@@ -56,7 +56,7 @@ begin
     return jsonb_build_object('criado',false,'motivo','agrupamento_desabilitado');
   end if;
 
-  perform pg_advisory_xact_lock(least(p_pedido_a_id,p_pedido_b_id), greatest(p_pedido_a_id,p_pedido_b_id));
+  perform pg_advisory_xact_lock(hashtextextended(least(p_pedido_a_id,p_pedido_b_id)::text || ':' || greatest(p_pedido_a_id,p_pedido_b_id)::text, 0));
 
   select * into v_a from public.pedidos where id=p_pedido_a_id for update;
   select * into v_b from public.pedidos where id=p_pedido_b_id for update;
