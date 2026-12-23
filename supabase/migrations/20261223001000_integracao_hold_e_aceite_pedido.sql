@@ -122,7 +122,14 @@ $function$;
 
 -- Endpoint específico para o evento de aceite; preserva integralmente
 -- o webhook original usado pela distribuição normal.
-create or replace function public.ligfood_chamar_busca_agrupamento_apos_aceite(pedido_id bigint)
+-- Endpoint de distribuição configurado por ambiente. Nunca reutiliza URL fixa
+-- herdada do projeto principal, evitando que uma branch de teste chame produção.
+create or replace function public.ligfood_chamar_distribuicao_agrupamento(
+  p_pedido_id bigint,
+  p_evento text,
+  p_status_aceite text default null,
+  p_entregador_id bigint default null
+)
 returns void
 language plpgsql
 security definer
@@ -131,10 +138,59 @@ as $function$
 declare
   v_secret text;
   v_url text;
+  v_request bigint;
+begin
+  if p_pedido_id is null or p_evento not in ('INSERT','UPDATE') then
+    raise exception 'Parâmetros inválidos para acionar distribuição do agrupamento.';
+  end if;
+
+  select
+    max(decrypted_secret) filter (where name = 'ligfood_webhook_entregador_secret'),
+    max(decrypted_secret) filter (where name = 'ligfood_distribuicao_automatica_url')
+  into v_secret, v_url
+  from vault.decrypted_secrets
+  where name in ('ligfood_webhook_entregador_secret','ligfood_distribuicao_automatica_url');
+
+  if v_secret is null or v_url is null then
+    raise warning 'URL ou segredo próprio da distribuição não configurado neste ambiente.';
+    return;
+  end if;
+
+  select net.http_post(
+    url := v_url,
+    body := jsonb_build_object(
+      'schema','public',
+      'table','pedidos',
+      'type',p_evento,
+      'record',jsonb_strip_nulls(jsonb_build_object(
+        'id',p_pedido_id,
+        'status','received',
+        'status_aceite_entregador',p_status_aceite,
+        'entregador_id',p_entregador_id
+      ))
+    ),
+    headers := jsonb_build_object(
+      'Content-Type','application/json',
+      'x-ligfood-webhook-secret',v_secret
+    ),
+    timeout_milliseconds := 5000
+  ) into v_request;
+end;
+$function$;
+
+revoke all on function public.ligfood_chamar_distribuicao_agrupamento(bigint,text,text,bigint)
+from public, anon, authenticated;
+
+create or replace function public.ligfood_chamar_busca_agrupamento_apos_aceite(pedido_id bigint)
+returns void
+language plpgsql
+security definer
+set search_path = 'pg_catalog', 'public', 'vault', 'net'
+as $function$
+declare
   v_status text;
   v_entregador_id bigint;
   v_aceite text;
-  v_request bigint;
 begin
   select status, entregador_id, status_aceite_entregador
     into v_status, v_entregador_id, v_aceite
@@ -146,41 +202,9 @@ begin
     return;
   end if;
 
-  -- URL exclusiva do endpoint de distribuição deste projeto. Não reutilizar
-  -- ligfood_trigger_novo_pedido_url, que aponta para a função de notificações.
-  -- Cada ambiente (produção/teste) deve configurar sua própria URL no Vault.
-  select
-    max(decrypted_secret) filter (where name = 'ligfood_webhook_entregador_secret'),
-    max(decrypted_secret) filter (where name = 'ligfood_distribuicao_automatica_url')
-  into v_secret, v_url
-  from vault.decrypted_secrets
-  where name in (
-    'ligfood_webhook_entregador_secret',
-    'ligfood_distribuicao_automatica_url'
+  perform public.ligfood_chamar_distribuicao_agrupamento(
+    pedido_id, 'UPDATE', v_aceite, v_entregador_id
   );
-
-  if v_secret is null or v_url is null then
-    raise warning 'URL ou segredo do webhook para avaliação de agrupamento não encontrado.';
-    return;
-  end if;
-
-  select net.http_post(
-    url := v_url,
-    body := jsonb_build_object(
-      'schema','public','table','pedidos','type','UPDATE',
-      'record',jsonb_build_object(
-        'id',pedido_id,
-        'status',v_status,
-        'entregador_id',v_entregador_id,
-        'status_aceite_entregador',v_aceite
-      )
-    ),
-    headers := jsonb_build_object(
-      'Content-Type','application/json',
-      'x-ligfood-webhook-secret',v_secret
-    ),
-    timeout_milliseconds := 5000
-  ) into v_request;
 end;
 $function$;
 
