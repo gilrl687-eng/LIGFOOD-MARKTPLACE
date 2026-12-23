@@ -1071,7 +1071,8 @@
     const consultaInicialAcesso = new URLSearchParams(window.location.search || "");
     const linkDePrimeiroAcesso =
       ["invite", "recovery"].includes(fragmentoInicialAcesso.get("type")) ||
-      ["invite", "recovery"].includes(consultaInicialAcesso.get("type"));
+      ["invite", "recovery"].includes(consultaInicialAcesso.get("type")) ||
+      consultaInicialAcesso.get("primeiro_acesso") === "1";
     let tipoPrimeiroAcessoNoLink = linkDePrimeiroAcesso;
     try {
       if (linkDePrimeiroAcesso) {
