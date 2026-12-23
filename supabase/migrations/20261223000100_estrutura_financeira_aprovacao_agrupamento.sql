@@ -62,7 +62,7 @@ begin
     raise exception 'Sugestão de agrupamento não encontrada.';
   end if;
 
-  if v_avaliacao.status <> 'aguardando_master' then
+  if v_avaliacao.status <> 'aguardando_master' or v_avaliacao.expira_em <= now() then
     raise exception 'Esta sugestão já foi decidida ou expirou.';
   end if;
 
