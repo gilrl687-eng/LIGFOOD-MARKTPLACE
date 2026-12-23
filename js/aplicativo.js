@@ -3600,7 +3600,7 @@ function prepararMenuMasterLigfood() {
       tabelaCorpo.replaceChildren();
       const carregando = document.createElement("tr");
       const celulaCarregando = document.createElement("td");
-      celulaCarregando.colSpan = 6;
+      celulaCarregando.colSpan = 7;
       celulaCarregando.textContent = "Carregando campanhas...";
       celulaCarregando.style.cssText = "padding:18px;text-align:center;color:#68766d;";
       carregando.appendChild(celulaCarregando);
@@ -3621,7 +3621,7 @@ function prepararMenuMasterLigfood() {
         if (!campanhas?.length) {
           const tr = document.createElement("tr");
           const td = document.createElement("td");
-          td.colSpan = 6;
+          td.colSpan = 7;
           td.textContent = "Nenhuma campanha cadastrada ainda.";
           td.style.cssText = "padding:18px;text-align:center;color:#68766d;";
           tr.appendChild(td);
@@ -3673,7 +3673,7 @@ function prepararMenuMasterLigfood() {
         tabelaCorpo.replaceChildren();
         const tr = document.createElement("tr");
         const td = document.createElement("td");
-        td.colSpan = 6;
+        td.colSpan = 7;
         td.textContent = "Não foi possível carregar as campanhas: " + (erro.message || "erro de conexão");
         td.style.cssText = "padding:18px;color:#a12622;";
         tr.appendChild(td);
@@ -3686,13 +3686,22 @@ function prepararMenuMasterLigfood() {
       const acao = novoStatus === "ativa" ? "ativar" : "pausar";
       if (!window.confirm("Confirma " + acao + " esta campanha?")) return;
       try {
-        const { error: erroCampanha } = await banco.from("ligfood_campanhas")
-          .update({ status: novoStatus }).eq("id", id);
-        if (erroCampanha) throw erroCampanha;
         const statusCupom = novoStatus === "ativa" ? "ativo" : "pausado";
-        const { error: erroCupom } = await banco.from("ligfood_cupons")
-          .update({ status: statusCupom }).eq("campanha_id", id);
-        if (erroCupom) throw erroCupom;
+        if (novoStatus === "ativa") {
+          const { error: erroCupom } = await banco.from("ligfood_cupons")
+            .update({ status: statusCupom }).eq("campanha_id", id);
+          if (erroCupom) throw erroCupom;
+          const { error: erroCampanha } = await banco.from("ligfood_campanhas")
+            .update({ status: novoStatus }).eq("id", id);
+          if (erroCampanha) throw erroCampanha;
+        } else {
+          const { error: erroCampanha } = await banco.from("ligfood_campanhas")
+            .update({ status: novoStatus }).eq("id", id);
+          if (erroCampanha) throw erroCampanha;
+          const { error: erroCupom } = await banco.from("ligfood_cupons")
+            .update({ status: statusCupom }).eq("campanha_id", id);
+          if (erroCupom) throw erroCupom;
+        }
         mensagem.textContent = "Campanha " + (novoStatus === "ativa" ? "ativada" : "pausada") + ".";
         mensagem.style.color = "#16703a";
         await carregarCampanhas();
