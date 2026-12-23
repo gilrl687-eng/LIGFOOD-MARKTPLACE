@@ -1,6 +1,6 @@
 -- LIGFOOD | Pré-verificação do ambiente isolado de agrupamento.
 -- Somente leitura: não cria tabelas, não altera pedidos e não habilita o agrupamento.
--- Executar APÓS aplicar as migrações de base e as migrações 20261223000100–01200
+-- Executar APÓS aplicar as migrações de base e as migrações 20261223000100–01300
 -- no projeto GPS de teste. Interrompe com uma lista clara do que ainda falta.
 
 do $preflight$
@@ -13,6 +13,8 @@ declare
   v_tem_url boolean := false;
   v_tem_secret boolean := false;
   v_tem_agendamento boolean := false;
+  v_tem_componentes_remuneracao boolean := false;
+  v_remuneracao_inconsistente boolean := false;
 begin
   if to_regnamespace('private') is null then
     v_faltas := array_append(v_faltas, 'schema private');
@@ -54,6 +56,42 @@ begin
       and column_name='adicional_agrupamento_entregador'
   ) then
     v_faltas := array_append(v_faltas, 'coluna pedidos.adicional_agrupamento_entregador');
+  end if;
+
+  -- Confere se a remuneração ficou discriminada na tabela de entregas.
+  select
+    count(*) = 5
+  into v_tem_componentes_remuneracao
+  from information_schema.columns
+  where table_schema='public' and table_name='entregas'
+    and column_name in (
+      'valor_base_entregador',
+      'valor_adicional_agrupamento',
+      'bonus_promocional_entregador',
+      'bonus_sob_demanda_entregador',
+      'valor_taxa_cliente'
+    );
+
+  if not v_tem_componentes_remuneracao then
+    v_faltas := array_append(v_faltas, 'componentes financeiros da tabela entregas (incluindo taxa do cliente separada)');
+  elsif to_regclass('public.entregas') is not null then
+    execute $sql$
+      select exists (
+        select 1
+        from public.entregas e
+        where abs(
+          coalesce(e.valor_entrega, 0)
+          - coalesce(e.valor_base_entregador, 0)
+          - coalesce(e.valor_adicional_agrupamento, 0)
+          - coalesce(e.bonus_promocional_entregador, 0)
+          - coalesce(e.bonus_sob_demanda_entregador, 0)
+        ) > 0.01
+      )
+    $sql$ into v_remuneracao_inconsistente;
+
+    if v_remuneracao_inconsistente then
+      v_faltas := array_append(v_faltas, 'total de remuneração divergente da soma das parcelas em entregas');
+    end if;
   end if;
 
   if not exists (
