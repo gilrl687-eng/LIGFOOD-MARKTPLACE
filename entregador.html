@@ -1065,24 +1065,14 @@
     const URL_BANCO = "https://qhqueokgdvcsasnkasma.supabase.co";
     const CHAVE_PUBLICA = "sb_publishable_uGmrlDRP7Ls6fuhobe0NZQ_os7NWSE2";
 
-    // Mantém o primeiro acesso pendente mesmo se o entregador atualizar a página.
-    const CHAVE_PRIMEIRO_ACESSO_PENDENTE = "ligfood-entregador-primeiro-acesso-pendente";
+    // O link do Master sinaliza a tela de criação/alteração de senha pela URL.
+    // Não usamos localStorage: assim, sair da conta nunca reabre essa tela por engano.
     const fragmentoInicialAcesso = new URLSearchParams((window.location.hash || "").replace(/^#/, ""));
     const consultaInicialAcesso = new URLSearchParams(window.location.search || "");
-    const linkDePrimeiroAcesso =
+    const tipoPrimeiroAcessoNoLink =
       ["invite", "recovery"].includes(fragmentoInicialAcesso.get("type")) ||
       ["invite", "recovery"].includes(consultaInicialAcesso.get("type")) ||
       consultaInicialAcesso.get("primeiro_acesso") === "1";
-    let tipoPrimeiroAcessoNoLink = linkDePrimeiroAcesso;
-    try {
-      if (linkDePrimeiroAcesso) {
-        localStorage.setItem(CHAVE_PRIMEIRO_ACESSO_PENDENTE, "1");
-      }
-      tipoPrimeiroAcessoNoLink = linkDePrimeiroAcesso ||
-        localStorage.getItem(CHAVE_PRIMEIRO_ACESSO_PENDENTE) === "1";
-    } catch (erroArmazenamento) {
-      console.warn("Não foi possível guardar o primeiro acesso neste navegador:", erroArmazenamento);
-    }
 
     // Esta chave de armazenamento é exclusiva do entregador.
     // Ela não mistura a sessão com a conta Master.
@@ -4843,15 +4833,11 @@
       try {
         const { error } = await bancoEntregador.auth.updateUser({ password: senha });
         if (error) throw error;
-        // Só libera o painel e remove a pendência depois que o Supabase confirmar a senha.
-        try { localStorage.removeItem(CHAVE_PRIMEIRO_ACESSO_PENDENTE); } catch (erroArmazenamento) {
-          console.warn("Não foi possível limpar a pendência do primeiro acesso:", erroArmazenamento);
-        }
-        // Remove também o marcador da URL para que sair e entrar novamente não reabra o cadastro de senha.
+        // Após salvar a senha, remove o sinalizador da URL.
+        // O próximo acesso será sempre pelo formulário normal de login.
         const enderecoLimpo = new URL(window.location.href);
         enderecoLimpo.searchParams.delete("primeiro_acesso");
         window.history.replaceState({}, document.title, enderecoLimpo.pathname + enderecoLimpo.search);
-        tipoPrimeiroAcessoNoLink = false;
         mostrarMensagem("Senha criada! Preparando sua área de entregas...", "sucesso");
         const { data } = await bancoEntregador.auth.getSession();
         if (!data.session) throw new Error("Senha criada. Agora entre com seu e-mail e a nova senha.");
@@ -5102,11 +5088,10 @@
     async function iniciarAplicativoEntregador() {
       try {
         mostrarMensagem("Validando seu acesso seguro...", "");
-        // Reconhece o link de primeiro acesso antes de exigir uma sessão já carregada.
-        // O Supabase pode concluir a troca do código/token logo após a inicialização da página.
+        // Links enviados pelo Master abrem diretamente a tela para definir uma senha.
         if (tipoPrimeiroAcessoNoLink) {
           mostrarAcesso("convite");
-          mostrarMensagem("Link de primeiro acesso reconhecido. Crie e confirme sua senha.", "sucesso");
+          mostrarMensagem("Link de acesso reconhecido. Crie e confirme sua senha.", "sucesso");
           return;
         }
 
