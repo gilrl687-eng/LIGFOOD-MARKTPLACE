@@ -120,7 +120,9 @@ begin
 end;
 $function$;
 
-create or replace function public.ligfood_chamar_distribuicao_automatica(pedido_id bigint, evento text)
+-- Endpoint específico para o evento de aceite; preserva integralmente
+-- o webhook original usado pela distribuição normal.
+create or replace function public.ligfood_chamar_busca_agrupamento_apos_aceite(pedido_id bigint)
 returns void
 language plpgsql
 security definer
@@ -128,31 +130,37 @@ set search_path = 'pg_catalog', 'public', 'vault', 'net'
 as $function$
 declare
   v_secret text;
-  v_request bigint;
   v_status text;
   v_entregador_id bigint;
   v_aceite text;
+  v_request bigint;
 begin
   select status, entregador_id, status_aceite_entregador
     into v_status, v_entregador_id, v_aceite
-  from public.pedidos
-  where id = pedido_id;
+  from public.pedidos where id = pedido_id;
+
+  if v_status is distinct from 'received'
+     or v_entregador_id is null
+     or v_aceite is distinct from 'accepted' then
+    return;
+  end if;
 
   select decrypted_secret into v_secret
   from vault.decrypted_secrets
-  where name='ligfood_webhook_entregador_secret';
+  where name = 'ligfood_webhook_entregador_secret';
 
   if v_secret is null then
-    raise warning 'Segredo para distribuição automática não encontrado.';
+    raise warning 'Segredo para avaliação de agrupamento não encontrado.';
     return;
   end if;
 
   select net.http_post(
     url := 'https://qhqueokgdvcsasnkasma.supabase.co/functions/v1/ligfood-distribuicao-automatica',
     body := jsonb_build_object(
-      'schema','public','table','pedidos','type',evento,
+      'schema','public','table','pedidos','type','UPDATE',
       'record',jsonb_build_object(
-        'id',pedido_id,'status',v_status,
+        'id',pedido_id,
+        'status',v_status,
         'entregador_id',v_entregador_id,
         'status_aceite_entregador',v_aceite
       )
@@ -183,7 +191,7 @@ begin
      and old.status_aceite_entregador is distinct from 'accepted'
      and new.entregador_id is not null
      and new.status = 'received' then
-    perform public.ligfood_chamar_distribuicao_automatica(new.id, 'UPDATE');
+    perform public.ligfood_chamar_busca_agrupamento_apos_aceite(new.id);
   end if;
   return new;
 end;
