@@ -1058,6 +1058,13 @@
     const URL_BANCO = "https://qhqueokgdvcsasnkasma.supabase.co";
     const CHAVE_PUBLICA = "sb_publishable_uGmrlDRP7Ls6fuhobe0NZQ_os7NWSE2";
 
+    // Captura o tipo do link antes de o Supabase processar e limpar o fragmento da URL.
+    const fragmentoInicialAcesso = new URLSearchParams((window.location.hash || "").replace(/^#/, ""));
+    const consultaInicialAcesso = new URLSearchParams(window.location.search || "");
+    const tipoPrimeiroAcessoNoLink =
+      ["invite", "recovery"].includes(fragmentoInicialAcesso.get("type")) ||
+      ["invite", "recovery"].includes(consultaInicialAcesso.get("type"));
+
     // Esta chave de armazenamento é exclusiva do entregador.
     // Ela não mistura a sessão com a conta Master.
     const bancoEntregador = window.supabase.createClient(URL_BANCO, CHAVE_PUBLICA, {
@@ -5058,10 +5065,7 @@
         mostrarMensagem("Validando seu acesso seguro...", "");
         // Reconhece o link de primeiro acesso antes de exigir uma sessão já carregada.
         // O Supabase pode concluir a troca do código/token logo após a inicialização da página.
-        const dadosLink = (window.location.hash || "") + "&" + (window.location.search || "");
-        const tipoConvite = dadosLink.indexOf("type=invite") !== -1 ||
-          dadosLink.indexOf("type=recovery") !== -1;
-        if (tipoConvite) {
+        if (tipoPrimeiroAcessoNoLink) {
           mostrarAcesso("convite");
           mostrarMensagem("Link de primeiro acesso reconhecido. Crie e confirme sua senha.", "sucesso");
           return;
