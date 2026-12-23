@@ -18,6 +18,10 @@ O banco GPS não é uma cópia estrutural do banco principal. Ele possui tabelas
 | `restaurantes` | `localizacao_validada_em` |
 | `entregas` | `valor_entregador` |
 | `entregas` | `valor_entregador_base` |
+| `entregas` | `valor_base_entregador` |
+| `entregas` | `valor_adicional_agrupamento` |
+| `entregas` | `bonus_promocional_entregador` |
+| `entregas` | `bonus_sob_demanda_entregador` |
 
 Os campos de remuneração e bônus em `pedidos`, os dados básicos de GPS do restaurante e os campos de taxa do cliente em `entregas` existem. Isso não basta para instalar o fluxo integral.
 
@@ -37,7 +41,7 @@ Os campos de remuneração e bônus em `pedidos`, os dados básicos de GPS do re
 4. Aplicar as migrações de agrupamento em ordem, validando cada dependência e permissões/RLS.
 5. Configurar URL e segredo exclusivos do ambiente de teste; nunca reutilizar o webhook de produção.
 6. Instalar e validar o agendamento de expiração somente após confirmar as extensões disponíveis.
-7. Executar o pré-check `supabase/tests/agrupamento_preflight.sql`.
+7. Aplicar também a migração financeira `20261223001300` somente no ambiente isolado e executar o pré-check `supabase/tests/agrupamento_preflight.sql`, que agora confere se o total da remuneração corresponde à soma das parcelas e mantém a taxa do cliente separada.
 8. Testar aceitação, recusa, expiração, recuperação da distribuição normal, rota compartilhada e cálculo financeiro.
 9. Manter `private.ligfood_regras_agrupamento.habilitado = false` até aprovação explícita para os testes funcionais.
 
