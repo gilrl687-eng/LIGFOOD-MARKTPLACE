@@ -5056,21 +5056,22 @@
     async function iniciarAplicativoEntregador() {
       try {
         mostrarMensagem("Validando seu acesso seguro...", "");
+        // Reconhece o link de primeiro acesso antes de exigir uma sessão já carregada.
+        // O Supabase pode concluir a troca do código/token logo após a inicialização da página.
+        const dadosLink = (window.location.hash || "") + "&" + (window.location.search || "");
+        const tipoConvite = dadosLink.indexOf("type=invite") !== -1 ||
+          dadosLink.indexOf("type=recovery") !== -1;
+        if (tipoConvite) {
+          mostrarAcesso("convite");
+          mostrarMensagem("Link de primeiro acesso reconhecido. Crie e confirme sua senha.", "sucesso");
+          return;
+        }
+
         const { data, error } = await bancoEntregador.auth.getSession();
         if (error) throw error;
         if (!data.session) {
           mostrarAcesso("login");
           mostrarMensagem("Informe seu e-mail e senha para continuar.", "");
-          return;
-        }
-
-        // Links de convite e recuperação sempre exigem a criação/definição da senha.
-        const hashConvite = window.location.hash || "";
-        const tipoConvite = hashConvite.indexOf("type=invite") !== -1 ||
-          hashConvite.indexOf("type=recovery") !== -1;
-        if (tipoConvite) {
-          mostrarAcesso("convite");
-          mostrarMensagem("Convite reconhecido. Crie sua senha para continuar.", "sucesso");
           return;
         }
 
