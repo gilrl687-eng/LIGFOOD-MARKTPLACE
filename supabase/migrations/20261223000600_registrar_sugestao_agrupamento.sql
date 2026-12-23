@@ -225,8 +225,9 @@ begin
       for update;
 
       if not found
+         or v_entrega_b.status is null
          or v_entrega_b.status not in ('assigned','released')
-         or v_entrega_b.status_pagamento <> 'pendente'
+         or v_entrega_b.status_pagamento is distinct from 'pendente'
          or v_entrega_b.aceito_em is not null
          or v_entrega_b.retirado_em is not null
          or v_entrega_b.retirada_confirmada_em is not null
