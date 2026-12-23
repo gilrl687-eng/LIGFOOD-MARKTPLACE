@@ -146,14 +146,17 @@ begin
     return;
   end if;
 
+  -- URL exclusiva do endpoint de distribuição deste projeto. Não reutilizar
+  -- ligfood_trigger_novo_pedido_url, que aponta para a função de notificações.
+  -- Cada ambiente (produção/teste) deve configurar sua própria URL no Vault.
   select
     max(decrypted_secret) filter (where name = 'ligfood_webhook_entregador_secret'),
-    max(decrypted_secret) filter (where name = 'ligfood_trigger_novo_pedido_url')
+    max(decrypted_secret) filter (where name = 'ligfood_distribuicao_automatica_url')
   into v_secret, v_url
   from vault.decrypted_secrets
   where name in (
     'ligfood_webhook_entregador_secret',
-    'ligfood_trigger_novo_pedido_url'
+    'ligfood_distribuicao_automatica_url'
   );
 
   if v_secret is null or v_url is null then
