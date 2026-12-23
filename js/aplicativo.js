@@ -3699,6 +3699,12 @@ function prepararMenuMasterLigfood() {
       try {
         const statusCupom = novoStatus === "ativa" ? "ativo" : "pausado";
         if (novoStatus === "ativa") {
+          const { data: cuponsVinculados, error: erroBuscarCupons } = await banco.from("ligfood_cupons")
+            .select("id").eq("campanha_id", id);
+          if (erroBuscarCupons) throw erroBuscarCupons;
+          if (!cuponsVinculados || cuponsVinculados.length !== 1) {
+            throw new Error("Esta campanha precisa ter exatamente um cupom cadastrado antes de ser ativada.");
+          }
           const { error: erroCupom } = await banco.from("ligfood_cupons")
             .update({ status: statusCupom }).eq("campanha_id", id);
           if (erroCupom) throw erroCupom;
