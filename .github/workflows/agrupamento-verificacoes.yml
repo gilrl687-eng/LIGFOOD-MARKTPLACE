@@ -9,7 +9,7 @@ on:
       - "js/aplicativo.js"
       - "supabase/functions/ligfood-distribuicao-automatica/**"
       - "supabase/migrations/**"
-      - "supabase/tests/validar_sintaxe_migracoes.py"
+      - "supabase/tests/**"
       - ".github/workflows/agrupamento-verificacoes.yml"
 
 jobs:
