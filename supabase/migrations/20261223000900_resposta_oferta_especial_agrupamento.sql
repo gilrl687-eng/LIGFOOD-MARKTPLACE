@@ -233,17 +233,20 @@ begin
     raise exception 'A primeira entrega já avançou e não pode mais receber agrupamento.';
   end if;
 
-  select pr.id, pe.id, count(*) over()
-    into v_percurso_a, v_vinculo_b, v_total_a
+  -- Trava o vínculo e o percurso originais para impedir duas inclusões
+  -- simultâneas no mesmo percurso.
+  select pr.id
+    into v_percurso_a
   from private.ligfood_percursos_entregas pe
   join private.ligfood_percursos pr on pr.id = pe.percurso_id
   where pe.entrega_id = v_entrega_a.id
     and pe.entregador_id = v_entregador_id
     and pe.fim_em is null
     and pr.status = 'aberto'
-    and pr.tipo = 'individual';
+    and pr.tipo = 'individual'
+  for update of pe, pr;
 
-  if v_percurso_a is null or v_total_a <> 1 then
+  if v_percurso_a is null then
     raise exception 'O percurso original não está individual e aberto.';
   end if;
 
