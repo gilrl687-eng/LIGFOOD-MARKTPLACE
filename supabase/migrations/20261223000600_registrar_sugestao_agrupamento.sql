@@ -157,6 +157,17 @@ begin
 
   v_apto := cardinality(v_motivos)=0;
 
+  -- Não reapresenta imediatamente ao Master uma combinação já rejeitada
+  -- ou expirada. Assim a distribuição normal retomada não entra em ciclo.
+  if exists (
+    select 1 from private.ligfood_avaliacoes_agrupamento x
+    where x.pedido_a_id = v_a.id
+      and x.pedido_b_id = v_b.id
+      and x.status in ('rejeitado_master','expirado')
+  ) then
+    return jsonb_build_object('criado',false,'motivo','combinacao_ja_decidida_nao_reapresentar');
+  end if;
+
   if exists (
     select 1 from private.ligfood_avaliacoes_agrupamento x
     where x.status in ('aguardando_master','aprovado_master')
