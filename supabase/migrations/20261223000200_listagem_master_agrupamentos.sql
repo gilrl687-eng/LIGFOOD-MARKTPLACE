@@ -53,6 +53,7 @@ begin
   left join public.restaurantes r on r.id = a.restaurante_id
   left join public.entregadores e on e.id = a.entregador_id
   where a.status = 'aguardando_master'
+    and a.apto_tecnico is true
     and a.expira_em > now()
   order by a.criado_em asc, a.id asc;
 end;
