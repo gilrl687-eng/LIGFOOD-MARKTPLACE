@@ -40,6 +40,7 @@ begin
   if p_pedido_a_id is null or p_pedido_b_id is null
      or p_pedido_a_id = p_pedido_b_id
      or p_entregador_id is null
+     or p_ordem_sugerida is null
      or p_ordem_sugerida not in ('A_DEPOIS_B','B_DEPOIS_A')
      or p_distancia_clientes_km is null or p_distancia_clientes_km < 0
      or p_distancia_base_a_km is null or p_distancia_base_a_km <= 0
@@ -170,7 +171,9 @@ begin
     provedor_rota,perfil_rota,distancia_clientes_km,distancia_base_a_km,
     distancia_base_b_km,desvio_a_depois_b_km,tempo_extra_a_depois_b_min,
     desvio_b_depois_a_km,tempo_extra_b_depois_a_min,ordem_sugerida,
-    apto_tecnico,status,motivo_decisao,avaliado_em,expira_em
+    apto_tecnico,status,motivo_decisao,avaliado_em,expira_em,
+    valor_entregador_original,valor_entregador_base_original,
+    bonus_promocao_original,bonus_sob_demanda_original,snapshot_remuneracao_em
   ) values (
     v_a.id,v_b.id,v_entrega_a.id,v_a.restaurante_id,p_entregador_id,
     'valhalla','motorcycle',p_distancia_clientes_km,p_distancia_base_a_km,
@@ -178,7 +181,12 @@ begin
     p_desvio_b_depois_a_km,p_tempo_extra_b_depois_a_min,p_ordem_sugerida,
     v_apto,'aguardando_master',
     case when v_apto then null else array_to_string(v_motivos,',') end,
-    now(),now()+interval '10 minutes'
+    now(),now()+interval '10 minutes',
+    coalesce(v_b.valor_entregador,0),
+    coalesce(v_b.valor_entregador_base, v_b.valor_entregador,0),
+    coalesce(v_b.bonus_promocao_entregador,0),
+    coalesce(v_b.bonus_sob_demanda_entregador,0),
+    now()
   ) returning id into v_id;
 
   return jsonb_build_object(
