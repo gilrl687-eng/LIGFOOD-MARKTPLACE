@@ -157,8 +157,6 @@ begin
         motivo_decisao = 'Oferta especial expirou sem resposta do entregador.'
     where id = v_avaliacao.id;
 
-    perform public.ligfood_chamar_distribuicao_automatica(v_oferta.pedido_id, 'UPDATE');
-
     return jsonb_build_object(
       'oferta_id', v_oferta.id,
       'status', 'expirada',
@@ -178,8 +176,6 @@ begin
         resposta_entregador_em = now(),
         motivo_decisao = 'Oferta especial recusada pelo entregador.'
     where id = v_avaliacao.id;
-
-    perform public.ligfood_chamar_distribuicao_automatica(v_oferta.pedido_id, 'UPDATE');
 
     return jsonb_build_object(
       'oferta_id', v_oferta.id,
