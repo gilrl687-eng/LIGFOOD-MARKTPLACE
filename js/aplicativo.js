@@ -3489,7 +3489,8 @@ function prepararMenuMasterLigfood() {
     codigoCupom.entrada.required = true;
     const tipoBeneficio = campo("Tipo de desconto", "select", [
       { value: "percentual", label: "Desconto em percentual (%)" },
-      { value: "valor_fixo", label: "Desconto em reais (R$)" }
+      { value: "valor_fixo", label: "Desconto em reais (R$)" },
+      { value: "entrega_gratis", label: "Entrega grátis" }
     ]);
     const valorBeneficio = campo("Valor do desconto", "number");
     valorBeneficio.entrada.min = "0.01";
