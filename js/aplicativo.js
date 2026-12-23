@@ -12415,6 +12415,8 @@ function iniciarPainelMasterLigfood() {
     // Reiniciar a consulta automática sempre que o Master entrar.
     iniciarAtualizacaoPedidosLigfood();
 
+    carregarAgrupamentosMasterLigfood();
+
     carregarRestaurantesAdminLigfood();
 
     return;
