@@ -1824,7 +1824,7 @@
       // recria a página e a recuperação automática será tentada na inicialização.
       somEntregadorAtivo = !!(audioContextoEntregador && audioContextoEntregador.state === "running");
       if (somEntregadorAtivo) salvarPreferenciaSomEntregador();
-      el("nome-entregador").textContent = entregadorAtual.nome || "Entregador";
+      el("nome-entregador").textContent = String(entregadorAtual.nome || "Entregador").trim().split(/\s+/)[0] || "Entregador";
       el("perfil-nome").textContent = entregadorAtual.nome || "Não informado";
       el("perfil-email").textContent = entregadorAtual.email || "Não informado";
       el("perfil-telefone").textContent = entregadorAtual.telefone || "Não informado";
