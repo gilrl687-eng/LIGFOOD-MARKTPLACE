@@ -955,6 +955,16 @@
         <button id="botao-disponibilidade" class="botao-disp off" type="button">FICAR DISPONÍVEL</button>
       </section>
 
+      <section id="ofertas-agrupamento-entregador" hidden style="margin:16px 0;padding:16px;border:2px solid #f0a43a;border-radius:16px;background:#fffaf1;">
+        <h2 style="margin:0 0 8px;color:#754400;">📦 Convite para segunda entrega</h2>
+        <p id="texto-oferta-agrupamento" style="margin:0 0 12px;color:#4c4030;">Você recebeu uma oportunidade de incluir uma segunda entrega no percurso atual.</p>
+        <div id="detalhes-oferta-agrupamento"></div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;">
+          <button id="aceitar-oferta-agrupamento" type="button" style="flex:1;min-width:130px;padding:13px;border:0;border-radius:10px;background:#168a45;color:#fff;font-weight:800;">ACEITAR SEGUNDA ENTREGA</button>
+          <button id="recusar-oferta-agrupamento" type="button" style="flex:1;min-width:110px;padding:13px;border:1px solid #b65b45;border-radius:10px;background:#fff;color:#a13f2b;font-weight:800;">RECUSAR</button>
+        </div>
+      </section>
+
       <footer class="rodape">LIGFOOD Marketplace · Sua dedicação movimenta a cidade.</footer>
     </main>
   </div>
@@ -1754,6 +1764,89 @@
        BLOCO 4 — BUSCAR E EXIBIR SOMENTE PEDIDOS ATRIBUÍDOS
        INÍCIO
        ===================================================== */
+    let ofertaAgrupamentoAtual = null;
+    let respostaOfertaAgrupamentoEmAndamento = false;
+
+    async function atualizarOfertaAgrupamentoEntregador() {
+      const cartao = el("ofertas-agrupamento-entregador");
+      if (!cartao || !entregadorAtual) return;
+      try {
+        const { data, error } = await bancoEntregador.rpc("ligfood_entregador_listar_ofertas_agrupamento");
+        if (error) throw error;
+        const ofertas = Array.isArray(data) ? data : [];
+        ofertaAgrupamentoAtual = ofertas[0] || null;
+        cartao.hidden = !ofertaAgrupamentoAtual;
+        if (!ofertaAgrupamentoAtual) return;
+
+        const oferta = ofertaAgrupamentoAtual;
+        const valor = Number(oferta.valor_adicional_entregador || 0).toLocaleString("pt-BR", {style:"currency",currency:"BRL"});
+        const distancia = Number(oferta.distancia_clientes_km || 0).toLocaleString("pt-BR", {minimumFractionDigits:1,maximumFractionDigits:1});
+        const desvio = Number(oferta.desvio_rota_km || 0).toLocaleString("pt-BR", {minimumFractionDigits:1,maximumFractionDigits:1});
+        const minutos = Math.round(Number(oferta.tempo_extra_min || 0));
+        el("texto-oferta-agrupamento").textContent =
+          "O Master autorizou uma segunda entrega no mesmo restaurante. Você decide se deseja aceitar.";
+        const detalhes = el("detalhes-oferta-agrupamento");
+        detalhes.replaceChildren();
+        const linhas = [
+          ["Restaurante", oferta.restaurante_nome || "Restaurante"],
+          ["Adicional desta entrega", valor],
+          ["Distância entre clientes", distancia + " km"],
+          ["Desvio estimado da rota", desvio + " km"],
+          ["Tempo extra estimado", minutos + " min"],
+          ["Responder até", new Date(oferta.expira_em).toLocaleTimeString("pt-BR", {hour:"2-digit",minute:"2-digit"})]
+        ];
+        linhas.forEach(([rotulo, dado]) => {
+          const linha = document.createElement("p");
+          linha.style.cssText = "display:flex;justify-content:space-between;gap:12px;margin:7px 0;color:#40382d;";
+          const nome = document.createElement("strong");
+          nome.textContent = rotulo;
+          const valorLinha = document.createElement("span");
+          valorLinha.textContent = dado;
+          linha.append(nome, valorLinha);
+          detalhes.appendChild(linha);
+        });
+      } catch (erro) {
+        console.warn("LIGFOOD: não foi possível consultar a oferta de agrupamento:", erro);
+      }
+    }
+
+    async function responderOfertaAgrupamentoEntregador(aceitar) {
+      if (!ofertaAgrupamentoAtual || respostaOfertaAgrupamentoEmAndamento) return;
+      respostaOfertaAgrupamentoEmAndamento = true;
+      const aceitarBotao = el("aceitar-oferta-agrupamento");
+      const recusarBotao = el("recusar-oferta-agrupamento");
+      aceitarBotao.disabled = true;
+      recusarBotao.disabled = true;
+      try {
+        const { data, error } = await bancoEntregador.rpc("ligfood_entregador_responder_oferta_agrupamento", {
+          p_oferta_id: ofertaAgrupamentoAtual.oferta_id,
+          p_aceitar: aceitar
+        });
+        if (error) throw error;
+        if (data?.status === "aceita") {
+          await mostrarAvisoLigfood("Segunda entrega adicionada ao seu percurso. O valor adicional é " +
+            Number(data.valor_adicional_entregador || 0).toLocaleString("pt-BR", {style:"currency",currency:"BRL"}) + ".", "sucesso");
+        } else if (data?.status === "recusada") {
+          await mostrarAvisoLigfood("Oferta recusada. O segundo pedido voltará à distribuição normal.", "aviso");
+        } else {
+          await mostrarAvisoLigfood("Esta oferta já expirou. O pedido seguirá pela distribuição normal.", "aviso");
+        }
+        ofertaAgrupamentoAtual = null;
+        await atualizarOfertaAgrupamentoEntregador();
+        await carregarPedidos();
+      } catch (erro) {
+        console.error("Erro ao responder oferta agrupada:", erro);
+        await mostrarAvisoLigfood(erro.message || "Não foi possível responder à oferta. Tente novamente.", "erro");
+      } finally {
+        respostaOfertaAgrupamentoEmAndamento = false;
+        aceitarBotao.disabled = false;
+        recusarBotao.disabled = false;
+      }
+    }
+
+    el("aceitar-oferta-agrupamento")?.addEventListener("click", () => responderOfertaAgrupamentoEntregador(true));
+    el("recusar-oferta-agrupamento")?.addEventListener("click", () => responderOfertaAgrupamentoEntregador(false));
+
     async function carregarPedidos() {
       if (!entregadorAtual || carregandoPedidos) return;
       carregandoPedidos = true;
@@ -1762,6 +1855,8 @@
         const resposta = await bancoEntregador.rpc("ligfood_listar_pedidos_entregador");
 
         if (resposta.error) throw resposta.error;
+
+        await atualizarOfertaAgrupamentoEntregador();
 
         identificarNovosPedidosAtribuidos(resposta.data || []);
         const novosProntos = identificarPedidosQueFicaramProntos(resposta.data || []);
