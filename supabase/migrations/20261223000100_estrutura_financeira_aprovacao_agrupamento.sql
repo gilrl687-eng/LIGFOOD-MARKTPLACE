@@ -49,7 +49,7 @@ begin
     raise exception 'Acesso negado: somente o Master pode decidir o agrupamento.';
   end if;
 
-  if p_aprovar is true and p_valor_adicional_entregador not in (3.00, 4.00, 5.00) then
+  if p_aprovar is true and (p_valor_adicional_entregador is null or p_valor_adicional_entregador not in (3.00, 4.00, 5.00)) then
     raise exception 'Escolha o adicional da segunda entrega: R$ 3,00, R$ 4,00 ou R$ 5,00.';
   end if;
 
