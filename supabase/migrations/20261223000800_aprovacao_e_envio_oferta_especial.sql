@@ -76,13 +76,15 @@ begin
     for update;
 
     if v_pedido_a.id is null or v_pedido_b.id is null
+       or v_pedido_a.restaurante_id is distinct from v_pedido_b.restaurante_id
+       or v_pedido_a.restaurante_id is distinct from v_avaliacao.restaurante_id
        or v_pedido_a.entregador_id is distinct from v_avaliacao.entregador_id
        or v_pedido_a.status_aceite_entregador is distinct from 'accepted'
        or v_pedido_a.status in ('cancelled','delivered')
        or v_pedido_b.status is distinct from 'received'
        or v_pedido_b.entregador_id is not null
        or coalesce(v_pedido_b.status_aceite_entregador,'pending') not in ('pending','') then
-      raise exception 'Os pedidos mudaram de estado. A sugestão não pode mais ser aprovada.';
+      raise exception 'Os pedidos mudaram de estado ou não pertencem ao mesmo restaurante. A sugestão não pode mais ser aprovada.';
     end if;
 
     if v_entrega_a.id is null
