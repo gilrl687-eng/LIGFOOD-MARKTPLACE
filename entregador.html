@@ -4847,7 +4847,11 @@
         try { localStorage.removeItem(CHAVE_PRIMEIRO_ACESSO_PENDENTE); } catch (erroArmazenamento) {
           console.warn("Não foi possível limpar a pendência do primeiro acesso:", erroArmazenamento);
         }
-        window.history.replaceState({}, document.title, window.location.pathname + window.location.search);
+        // Remove também o marcador da URL para que sair e entrar novamente não reabra o cadastro de senha.
+        const enderecoLimpo = new URL(window.location.href);
+        enderecoLimpo.searchParams.delete("primeiro_acesso");
+        window.history.replaceState({}, document.title, enderecoLimpo.pathname + enderecoLimpo.search);
+        tipoPrimeiroAcessoNoLink = false;
         mostrarMensagem("Senha criada! Preparando sua área de entregas...", "sucesso");
         const { data } = await bancoEntregador.auth.getSession();
         if (!data.session) throw new Error("Senha criada. Agora entre com seu e-mail e a nova senha.");
