@@ -157,7 +157,7 @@ begin
       on conflict (pedido_id) do update
         set entregador_id = excluded.entregador_id,
             valor_entrega = excluded.valor_entrega,
-            valor_taxa_cliente = excluded.valor_taxa_cliente,
+            -- A taxa do cliente já pertence ao pedido e não é recalculada por reatribuição/agrupamento.
             valor_base_entregador = excluded.valor_base_entregador,
             valor_adicional_agrupamento = excluded.valor_adicional_agrupamento,
             bonus_promocional_entregador = excluded.bonus_promocional_entregador,
