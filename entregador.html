@@ -1065,12 +1065,23 @@
     const URL_BANCO = "https://qhqueokgdvcsasnkasma.supabase.co";
     const CHAVE_PUBLICA = "sb_publishable_uGmrlDRP7Ls6fuhobe0NZQ_os7NWSE2";
 
-    // Captura o tipo do link antes de o Supabase processar e limpar o fragmento da URL.
+    // Mantém o primeiro acesso pendente mesmo se o entregador atualizar a página.
+    const CHAVE_PRIMEIRO_ACESSO_PENDENTE = "ligfood-entregador-primeiro-acesso-pendente";
     const fragmentoInicialAcesso = new URLSearchParams((window.location.hash || "").replace(/^#/, ""));
     const consultaInicialAcesso = new URLSearchParams(window.location.search || "");
-    const tipoPrimeiroAcessoNoLink =
+    const linkDePrimeiroAcesso =
       ["invite", "recovery"].includes(fragmentoInicialAcesso.get("type")) ||
       ["invite", "recovery"].includes(consultaInicialAcesso.get("type"));
+    let tipoPrimeiroAcessoNoLink = linkDePrimeiroAcesso;
+    try {
+      if (linkDePrimeiroAcesso) {
+        localStorage.setItem(CHAVE_PRIMEIRO_ACESSO_PENDENTE, "1");
+      }
+      tipoPrimeiroAcessoNoLink = linkDePrimeiroAcesso ||
+        localStorage.getItem(CHAVE_PRIMEIRO_ACESSO_PENDENTE) === "1";
+    } catch (erroArmazenamento) {
+      console.warn("Não foi possível guardar o primeiro acesso neste navegador:", erroArmazenamento);
+    }
 
     // Esta chave de armazenamento é exclusiva do entregador.
     // Ela não mistura a sessão com a conta Master.
@@ -4831,7 +4842,10 @@
       try {
         const { error } = await bancoEntregador.auth.updateUser({ password: senha });
         if (error) throw error;
-        // Remove o marcador do link após salvar a senha para não reabrir o formulário.
+        // Só libera o painel e remove a pendência depois que o Supabase confirmar a senha.
+        try { localStorage.removeItem(CHAVE_PRIMEIRO_ACESSO_PENDENTE); } catch (erroArmazenamento) {
+          console.warn("Não foi possível limpar a pendência do primeiro acesso:", erroArmazenamento);
+        }
         window.history.replaceState({}, document.title, window.location.pathname + window.location.search);
         mostrarMensagem("Senha criada! Preparando sua área de entregas...", "sucesso");
         const { data } = await bancoEntregador.auth.getSession();
