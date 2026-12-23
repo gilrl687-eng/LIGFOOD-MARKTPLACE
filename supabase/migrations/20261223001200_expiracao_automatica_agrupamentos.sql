@@ -65,6 +65,14 @@ to service_role;
 
 do $schedule$
 begin
+  -- Alguns ambientes isolados de teste ainda não têm pg_cron instalado.
+  -- Não falha a migração nesses ambientes; a expiração automática só será
+  -- considerada habilitada depois que o agendador estiver disponível.
+  if to_regclass('cron.job') is null then
+    raise warning 'pg_cron não está instalado neste ambiente; configure o agendador antes dos testes de expiração automática.';
+    return;
+  end if;
+
   if not exists (
     select 1 from cron.job
     where jobname = 'ligfood-expirar-agrupamentos'
