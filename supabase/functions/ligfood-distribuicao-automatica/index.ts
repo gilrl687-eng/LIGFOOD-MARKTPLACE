@@ -139,10 +139,14 @@ async function trySuggestGroupingForSecondOrder(pedidoBId: number) {
     return { held: false, motivo: "segundo_pedido_fora_da_etapa_inicial" };
   }
   const { data: pendingOffers, error: offersError } = await supabase.from("ligfood_ofertas_entrega")
-    .select("id").eq("pedido_id", pedidoBId).eq("resultado", "pendente")
-    .gt("expira_em", new Date().toISOString()).limit(1);
+    .select("id,tipo_distribuicao").eq("pedido_id", pedidoBId).eq("resultado", "pendente")
+    .gt("expira_em", new Date().toISOString());
   if (offersError) throw offersError;
-  if (pendingOffers?.length) return { held: false, motivo: "segunda_entrega_ja_tem_oferta_comum_pendente" };
+  // Oferta manual permanece sob controle do Master. Oferta automática será
+  // retirada com histórico pela RPC transacional que grava a sugestão.
+  if ((pendingOffers || []).some((offer: any) => offer.tipo_distribuicao === "manual")) {
+    return { held: false, motivo: "segunda_entrega_ja_tem_oferta_manual_pendente" };
+  }
 
   const { data: firstOrders, error: firstError } = await supabase.from("pedidos")
     .select("id,cliente_id,endereco_id,entregador_id,status,status_aceite_entregador,restaurante_id")
@@ -248,16 +252,15 @@ async function scanPendingSecondOrdersForAcceptedFirst(pedidoAId: number) {
 }
 
 async function distribute(pedidoId: number) {
-  // Primeiro reconcilia qualquer oferta comum anterior (recusada/expirada).
-  // Assim, um segundo pedido que já recebeu oferta comum pode voltar à fila
-  // e ser avaliado para agrupamento antes de uma nova oferta automática.
-  // A própria RPC preserva bloqueios de avaliação/oferta especial pendente.
+  // Avalia agrupamento antes de abrir nova oferta comum. Se houver uma oferta
+  // automática pendente, a RPC de registro a retira com histórico e reserva B.
+  const grouping = await trySuggestGroupingForSecondOrder(pedidoId);
+  if (grouping.held) return { ok: true, status: 'aguardando_master_agrupamento', ...grouping };
+
+  // Sem agrupamento apto, mantém a preparação e a distribuição normais.
   const { data: prepared, error: prepError } = await supabase.rpc("ligfood_preparar_proxima_oferta_automatica", { p_pedido_id: pedidoId });
   if (prepError) throw prepError;
   if (prepared?.bloqueado) return { ok: true, status: "bloqueado", motivo: prepared.motivo };
-
-  const grouping = await trySuggestGroupingForSecondOrder(pedidoId);
-  if (grouping.held) return { ok: true, status: 'aguardando_master_agrupamento', ...grouping };
 
   const { data: pedido, error: pedidoError } = await supabase.from("pedidos")
     .select("id,status,entregador_id,status_aceite_entregador,valor_entregador,restaurante_id")
