@@ -3787,35 +3787,6 @@ function prepararMenuMasterLigfood() {
 
         const { data: usuarioResp } = await banco.auth.getUser();
         const usuarioId = usuarioResp?.user?.id || null;
-        const { data: campanha, error: erroCriarCampanha } = await banco.from("ligfood_campanhas")
-          .insert({
-            nome: nomeCampanha.entrada.value.trim(),
-            descricao: descricaoCampanha.entrada.value.trim() || null,
-            tipo: tipoBeneficio.entrada.value,
-            financiamento: financiamento.entrada.value,
-            valor_beneficio: valor,
-            pedido_minimo: minimo,
-            desconto_maximo: maximo,
-            orcamento: totalCentavos / 100,
-            inicio_em: dataInicio.toISOString(),
-            encerramento_em: dataFim.toISOString(),
-            status: "rascunho",
-            criado_por: usuarioId
-          }).select("id").single();
-        if (erroCriarCampanha) throw erroCriarCampanha;
-
-        const { error: erroCriarCupom } = await banco.from("ligfood_cupons").insert({
-          campanha_id: campanha.id,
-          codigo,
-          descricao: descricaoCampanha.entrada.value.trim() || null,
-          status: "pausado",
-          inicio_em: dataInicio.toISOString(),
-          encerramento_em: dataFim.toISOString(),
-          limite_utilizacoes: limiteUsos,
-          criado_por: usuarioId
-        });
-        if (erroCriarCupom) throw new Error("A campanha foi salva como rascunho, mas o cupom não foi criado: " + erroCriarCupom.message);
-
         const basePorRestaurante = Math.floor(totalCentavos / selecionados.length);
         let restante = totalCentavos;
         const destinos = selecionados.map((check, indice) => {
@@ -3830,15 +3801,36 @@ function prepararMenuMasterLigfood() {
             valorRestaurante = parcela - valorLigfood;
           }
           return {
-            campanha_id: campanha.id,
             restaurante_id: Number(check.value),
             orcamento_destinado: parcela / 100,
             valor_ligfood: valorLigfood / 100,
             valor_restaurante: valorRestaurante / 100
           };
         });
-        const { error: erroDestinos } = await banco.from("ligfood_campanhas_destinos").insert(destinos);
-        if (erroDestinos) throw new Error("Campanha e cupom foram salvos como rascunho, mas houve falha ao vincular restaurantes: " + erroDestinos.message);
+
+        const { data: campanhaId, error: erroCriacao } = await banco.rpc("ligfood_criar_campanha_master", {
+          p_campanha: {
+            nome: nomeCampanha.entrada.value.trim(),
+            descricao: descricaoCampanha.entrada.value.trim() || null,
+            tipo: tipoBeneficio.entrada.value,
+            financiamento: financiamento.entrada.value,
+            valor_beneficio: valor,
+            pedido_minimo: minimo,
+            desconto_maximo: maximo,
+            orcamento: totalCentavos / 100,
+            inicio_em: dataInicio.toISOString(),
+            encerramento_em: dataFim.toISOString()
+          },
+          p_cupom: {
+            codigo,
+            descricao: descricaoCampanha.entrada.value.trim() || null,
+            inicio_em: dataInicio.toISOString(),
+            encerramento_em: dataFim.toISOString(),
+            limite_utilizacoes: limiteUsos
+          },
+          p_destinos: destinos
+        });
+        if (erroCriacao) throw erroCriacao;
 
         mensagem.textContent = "Campanha e cupom cadastrados em rascunho. Nada foi ativado e nenhum desconto foi liberado.";
         mensagem.style.color = "#16703a";
