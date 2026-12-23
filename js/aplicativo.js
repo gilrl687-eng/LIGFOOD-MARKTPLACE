@@ -3692,7 +3692,7 @@ function prepararMenuMasterLigfood() {
       }
     }
 
-    async async function alterarStatusCampanha(id, novoStatus) {
+    async function alterarStatusCampanha(id, novoStatus) {
       if (!banco) return;
       const acao = novoStatus === "ativa" ? "ativar" : "pausar";
       if (!window.confirm("Confirma " + acao + " esta campanha?")) return;
