@@ -37,6 +37,9 @@ declare
   v_valor_entregador_base_original numeric(10,2);
   v_bonus_promocao_original numeric(10,2);
   v_bonus_sob_demanda_original numeric(10,2);
+  v_bonus_sob_demanda_inicio_original time;
+  v_bonus_sob_demanda_fim_original time;
+  v_bonus_entregador_snapshot_original_em timestamptz;
 begin
   if coalesce(auth.role(), '') <> 'service_role' then
     raise exception 'Acesso restrito ao serviço interno do LIGFOOD.';
@@ -80,6 +83,9 @@ begin
   v_valor_entregador_base_original := coalesce(v_b.valor_entregador_base, v_b.valor_entregador, 0);
   v_bonus_promocao_original := coalesce(v_b.bonus_promocao_entregador, 0);
   v_bonus_sob_demanda_original := coalesce(v_b.bonus_sob_demanda_entregador, 0);
+  v_bonus_sob_demanda_inicio_original := v_b.bonus_sob_demanda_inicio_snapshot;
+  v_bonus_sob_demanda_fim_original := v_b.bonus_sob_demanda_fim_snapshot;
+  v_bonus_entregador_snapshot_original_em := v_b.bonus_entregador_snapshot_em;
 
   select * into v_entrega_a
   from public.entregas
@@ -279,7 +285,9 @@ begin
     desvio_b_depois_a_km,tempo_extra_b_depois_a_min,ordem_sugerida,
     apto_tecnico,status,motivo_decisao,avaliado_em,expira_em,
     valor_entregador_original,valor_entregador_base_original,
-    bonus_promocao_original,bonus_sob_demanda_original,snapshot_remuneracao_em
+    bonus_promocao_original,bonus_sob_demanda_original,
+    bonus_sob_demanda_inicio_original,bonus_sob_demanda_fim_original,
+    bonus_entregador_snapshot_original_em,snapshot_remuneracao_em
   ) values (
     v_a.id,v_b.id,v_entrega_a.id,v_a.restaurante_id,p_entregador_id,
     'valhalla','motorcycle',p_distancia_clientes_km,p_distancia_base_a_km,
@@ -292,6 +300,9 @@ begin
     v_valor_entregador_base_original,
     v_bonus_promocao_original,
     v_bonus_sob_demanda_original,
+    v_bonus_sob_demanda_inicio_original,
+    v_bonus_sob_demanda_fim_original,
+    v_bonus_entregador_snapshot_original_em,
     now()
   ) returning id into v_id;
 
