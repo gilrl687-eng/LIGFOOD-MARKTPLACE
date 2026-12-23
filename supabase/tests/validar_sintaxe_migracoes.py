@@ -5,8 +5,9 @@ import sys
 
 from pglast import parse_sql
 
-root = Path("supabase/migrations")
-files = sorted(root.glob("*.sql"))
+migration_root = Path("supabase/migrations")
+test_root = Path("supabase/tests")
+files = sorted(migration_root.glob("*.sql")) + sorted(test_root.glob("*.sql"))
 if not files:
     print("ERRO: nenhuma migration SQL encontrada.")
     sys.exit(1)
