@@ -33,6 +33,10 @@ declare
   v_id bigint;
   v_enderecos_validados integer;
   v_pedidos_ativos integer;
+  v_valor_entregador_original numeric(10,2);
+  v_valor_entregador_base_original numeric(10,2);
+  v_bonus_promocao_original numeric(10,2);
+  v_bonus_sob_demanda_original numeric(10,2);
 begin
   if coalesce(auth.role(), '') <> 'service_role' then
     raise exception 'Acesso restrito ao serviço interno do LIGFOOD.';
@@ -69,6 +73,13 @@ begin
   if v_a.id is null or v_b.id is null then
     return jsonb_build_object('criado',false,'motivo','pedido_nao_encontrado');
   end if;
+
+  -- Captura a remuneração antes de qualquer liberação da oferta automática.
+  -- A liberação pode zerar os bônus correntes no trigger de atribuição.
+  v_valor_entregador_original := coalesce(v_b.valor_entregador, 0);
+  v_valor_entregador_base_original := coalesce(v_b.valor_entregador_base, v_b.valor_entregador, 0);
+  v_bonus_promocao_original := coalesce(v_b.bonus_promocao_entregador, 0);
+  v_bonus_sob_demanda_original := coalesce(v_b.bonus_sob_demanda_entregador, 0);
 
   select * into v_entrega_a
   from public.entregas
@@ -277,10 +288,10 @@ begin
     v_apto,'aguardando_master',
     case when v_apto then null else array_to_string(v_motivos,',') end,
     now(),now()+interval '10 minutes',
-    coalesce(v_b.valor_entregador,0),
-    coalesce(v_b.valor_entregador_base, v_b.valor_entregador,0),
-    coalesce(v_b.bonus_promocao_entregador,0),
-    coalesce(v_b.bonus_sob_demanda_entregador,0),
+    v_valor_entregador_original,
+    v_valor_entregador_base_original,
+    v_bonus_promocao_original,
+    v_bonus_sob_demanda_original,
     now()
   ) returning id into v_id;
 
