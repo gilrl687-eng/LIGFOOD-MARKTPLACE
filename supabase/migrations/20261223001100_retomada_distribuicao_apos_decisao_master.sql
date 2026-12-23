@@ -12,7 +12,7 @@ as $function$
 begin
   if new.status in ('rejeitado_master','expirado')
      and old.status is distinct from new.status then
-    perform public.ligfood_chamar_distribuicao_automatica(new.pedido_b_id, 'UPDATE');
+    perform public.ligfood_chamar_distribuicao_agrupamento(new.pedido_b_id, 'UPDATE');
   end if;
   return new;
 end;
