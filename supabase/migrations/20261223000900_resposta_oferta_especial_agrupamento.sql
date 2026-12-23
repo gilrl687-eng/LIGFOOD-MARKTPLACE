@@ -4,6 +4,69 @@
 
 begin;
 
+-- Mantém o adicional de agrupamento separado da base e dos bônus normais.
+alter table public.pedidos
+  add column if not exists adicional_agrupamento_entregador numeric(10,2) not null default 0;
+
+alter table public.pedidos
+  drop constraint if exists pedidos_adicional_agrupamento_entregador_nao_negativo;
+
+alter table public.pedidos
+  add constraint pedidos_adicional_agrupamento_entregador_nao_negativo
+  check (adicional_agrupamento_entregador >= 0);
+
+comment on column public.pedidos.adicional_agrupamento_entregador is
+  'Adicional de remuneração da segunda entrega agrupada, definido pelo Master; separado da base e dos bônus.';
+
+create or replace function public.ligfood_preparar_bonus_entregador_pedido()
+returns trigger
+language plpgsql
+security definer
+set search_path = 'pg_catalog', 'public'
+as $function$
+declare
+  v_bonus record;
+  v_base numeric;
+  v_adicional numeric;
+begin
+  if tg_op = 'INSERT' then
+    new.valor_entregador_base := coalesce(new.valor_entregador, 0);
+  elsif new.entregador_id is not distinct from old.entregador_id then
+    return new;
+  end if;
+
+  v_base := coalesce(new.valor_entregador_base, new.valor_entregador, 0);
+  v_adicional := coalesce(new.adicional_agrupamento_entregador, 0);
+
+  if new.entregador_id is null then
+    new.valor_entregador := v_base;
+    new.adicional_agrupamento_entregador := 0;
+    new.bonus_promocao_entregador := 0;
+    new.bonus_sob_demanda_entregador := 0;
+    new.bonus_sob_demanda_inicio_snapshot := null;
+    new.bonus_sob_demanda_fim_snapshot := null;
+    new.bonus_entregador_snapshot_em := null;
+    return new;
+  end if;
+
+  select * into v_bonus
+  from public.ligfood_calcular_bonus_entregador(now());
+
+  new.bonus_promocao_entregador := coalesce(v_bonus.bonus_promocao, 0);
+  new.bonus_sob_demanda_entregador := coalesce(v_bonus.bonus_sob_demanda, 0);
+  new.bonus_sob_demanda_inicio_snapshot := v_bonus.sob_demanda_inicio;
+  new.bonus_sob_demanda_fim_snapshot := v_bonus.sob_demanda_fim;
+  new.bonus_entregador_snapshot_em := now();
+  new.valor_entregador := round(
+    v_base + v_adicional
+    + new.bonus_promocao_entregador
+    + new.bonus_sob_demanda_entregador, 2
+  );
+
+  return new;
+end;
+$function$;
+
 create or replace function public.ligfood_validar_entregador_online()
 returns trigger
 language plpgsql
@@ -262,14 +325,12 @@ begin
   -- Autoriza apenas esta atribuição, vinculada à oferta travada acima.
   perform set_config('ligfood.oferta_agrupamento_id', v_oferta.id::text, true);
 
-  -- No percurso agrupado, o segundo pedido paga somente o adicional
-  -- definido pelo Master (R$ 3, R$ 4 ou R$ 5). A remuneração normal da
-  -- primeira entrega permanece intacta; o snapshot acima preserva a base
-  -- original do segundo pedido para auditoria e eventual restauração.
+  -- O adicional da segunda entrega fica em coluna separada.
+  -- A base original nunca é substituída pelo valor escolhido pelo Master.
   update public.pedidos
   set entregador_id = v_entregador_id,
       status_aceite_entregador = 'accepted',
-      valor_entregador_base = v_oferta.valor_adicional_entregador
+      adicional_agrupamento_entregador = v_oferta.valor_adicional_entregador
   where id = v_pedido_b.id;
 
   select * into v_entrega_b
