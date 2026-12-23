@@ -85,8 +85,18 @@ begin
     v_motivos := array_append(v_motivos,'primeira_entrega_nao_aceita_pelo_entregador');
   end if;
   if v_b.status is distinct from 'received'
-     or v_b.entregador_id is not null
-     or coalesce(v_b.status_aceite_entregador,'pending') not in ('pending','') then
+     or coalesce(v_b.status_aceite_entregador,'pending') not in ('pending','')
+     or (
+       v_b.entregador_id is not null
+       and not exists (
+         select 1 from public.ligfood_ofertas_entrega o
+         where o.pedido_id = v_b.id
+           and o.entregador_id = v_b.entregador_id
+           and o.tipo_distribuicao = 'automatica'
+           and o.resultado = 'pendente'
+           and o.expira_em > now()
+       )
+     ) then
     v_motivos := array_append(v_motivos,'segunda_entrega_nao_esta_pendente');
   end if;
 
@@ -200,6 +210,23 @@ begin
        and tipo_distribuicao = 'automatica'
        and resultado = 'pendente'
        and expira_em > now();
+
+    if v_b.entregador_id is not null then
+      -- O pedido tinha apenas uma oferta automática ainda não aceita.
+      -- Libera a atribuição anterior pelos gatilhos normais e preserva
+      -- histórico/entrega em estado released antes de reservar para o Master.
+      perform set_config('ligfood.transferencia_entregador_pedido', v_b.id::text, true);
+      update public.pedidos
+         set entregador_id = null,
+             status_aceite_entregador = 'pending',
+             resposta_entregador_em = null
+       where id = v_b.id
+         and entregador_id = v_b.entregador_id
+         and status_aceite_entregador = 'pending';
+      if not found then
+        raise exception 'Não foi possível retirar a atribuição da oferta automática pendente.';
+      end if;
+    end if;
   end if;
 
   insert into private.ligfood_avaliacoes_agrupamento (
