@@ -4804,6 +4804,8 @@
       try {
         const { error } = await bancoEntregador.auth.updateUser({ password: senha });
         if (error) throw error;
+        // Remove o marcador do link após salvar a senha para não reabrir o formulário.
+        window.history.replaceState({}, document.title, window.location.pathname + window.location.search);
         mostrarMensagem("Senha criada! Preparando sua área de entregas...", "sucesso");
         const { data } = await bancoEntregador.auth.getSession();
         if (!data.session) throw new Error("Senha criada. Agora entre com seu e-mail e a nova senha.");
@@ -5062,12 +5064,11 @@
           return;
         }
 
-        // Se o link de convite estiver ativo, oferecemos a criação da senha.
+        // Links de convite e recuperação sempre exigem a criação/definição da senha.
         const hashConvite = window.location.hash || "";
         const tipoConvite = hashConvite.indexOf("type=invite") !== -1 ||
           hashConvite.indexOf("type=recovery") !== -1;
-        const senhaJaExiste = data.session.user && data.session.user.last_sign_in_at;
-        if (tipoConvite && !senhaJaExiste) {
+        if (tipoConvite) {
           mostrarAcesso("convite");
           mostrarMensagem("Convite reconhecido. Crie sua senha para continuar.", "sucesso");
           return;
