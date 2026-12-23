@@ -53,6 +53,8 @@ begin
   from private.ligfood_ofertas_agrupamento o
   join private.ligfood_avaliacoes_agrupamento a on a.id = o.avaliacao_id
   join public.pedidos p on p.id = o.pedido_id
+  join public.pedidos pa on pa.id = a.pedido_a_id
+  join public.entregas ea on ea.id = a.entrega_a_id
   join public.restaurantes r on r.id = p.restaurante_id
   where o.entregador_id = v_entregador_id
     and o.status = 'pendente'
@@ -60,6 +62,15 @@ begin
     and a.status = 'aprovado_master'
     and p.entregador_id is null
     and p.status not in ('cancelled','delivered')
+    and pa.entregador_id = v_entregador_id
+    and pa.status_aceite_entregador = 'accepted'
+    and pa.status not in ('cancelled','delivered')
+    and ea.entregador_id = v_entregador_id
+    and ea.status = 'accepted'
+    and ea.aceito_em is not null
+    and ea.retirado_em is null
+    and ea.retirada_confirmada_em is null
+    and ea.entregue_em is null
   order by o.expira_em asc, o.id asc;
 end;
 $function$;
