@@ -100,8 +100,21 @@ begin
       from private.ligfood_ofertas_agrupamento o
       where o.avaliacao_id = p_avaliacao_id
         and o.status = 'pendente'
+        and o.expira_em > now()
     ) then
       raise exception 'Já existe uma oferta especial pendente para esta sugestão.';
+    end if;
+
+    -- Defesa adicional contra corrida: o Master não pode enviar a oferta
+    -- especial enquanto uma oferta comum do segundo pedido ainda estiver válida.
+    if exists (
+      select 1
+      from public.ligfood_ofertas_entrega comum
+      where comum.pedido_id = v_pedido_b.id
+        and comum.resultado = 'pendente'
+        and comum.expira_em > now()
+    ) then
+      raise exception 'O segundo pedido ainda possui uma oferta comum aguardando resposta. Aguarde a resposta ou expiração antes de aprovar o agrupamento.';
     end if;
 
     v_expira_em := now() + interval '30 seconds';
