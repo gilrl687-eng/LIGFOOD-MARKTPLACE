@@ -128,8 +128,16 @@ begin
   ) then
     v_motivos := array_append(v_motivos,'segunda_entrega_com_oferta_manual_pendente');
   end if;
-  if v_a.status in ('cancelled','delivered') or v_b.status in ('cancelled','delivered') then
-    v_motivos := array_append(v_motivos,'pedido_encerrado');
+  -- A primeira entrega só pode receber uma segunda enquanto ainda está
+  -- no ciclo de retirada no restaurante. Não sugerir agrupamento depois
+  -- que o pedido já avançou para a etapa de saída/rota do cliente.
+  if v_a.status not in ('received','preparing','ready')
+     or v_a.saiu_para_entrega_em is not null
+     or v_a.chegou_cliente_em is not null
+     or v_a.entregue_em is not null
+     or lower(coalesce(v_a.etapa_entrega,'')) in ('saiu_para_entrega','chegou_cliente','entregue')
+     or v_b.status in ('cancelled','delivered') then
+    v_motivos := array_append(v_motivos,'pedido_fora_da_janela_segura_de_agrupamento');
   end if;
   if exists (
     select 1 from public.entregas e
