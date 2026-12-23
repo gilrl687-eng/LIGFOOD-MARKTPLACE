@@ -3428,89 +3428,437 @@ function prepararMenuMasterLigfood() {
 
   const atualizarSaldoFundoCentral = prepararPainelFundoCentral(areaFundoCentral);
 
-  // Campanhas — painel visual próprio, ainda sem gravação ou consulta ao banco.
+  // Campanhas — gestão integrada ao banco principal, exclusiva do Master.
   function prepararPainelCampanhas(area) {
+    const banco = obterBancoLigfood();
     const voltar = criarElementoLigfood("button", "botao-secundario", "← Voltar ao menu");
     voltar.type = "button";
     voltar.style.cssText = "display:block;width:100%;min-height:48px;margin:0 0 16px;padding:12px 16px;background:#e8f5ec;color:#126b36;border:2px solid #168a45;border-radius:10px;font-size:16px;font-weight:700;";
     voltar.addEventListener("click", mostrarMenu);
 
-    const titulo = criarElementoLigfood("h2", "", "🎯 Gestão de Campanhas");
+    const titulo = criarElementoLigfood("h2", "", "🎯 Gestão de Campanhas e Cupons");
     titulo.style.cssText = "margin:8px 0;color:#126b36;";
-    const descricao = criarElementoLigfood("p", "", "Planejamento e controle das campanhas do LIGFOOD, com regras, orçamento, financiamento e restaurantes participantes.");
+    const descricao = criarElementoLigfood("p", "", "Crie campanhas, defina quem financia o desconto e escolha os restaurantes participantes. Toda campanha começa em rascunho e só fica disponível após ativação pelo Master.");
     descricao.style.cssText = "line-height:1.6;color:#58665d;";
     const aviso = criarElementoLigfood("div", "");
-    aviso.style.cssText = "padding:13px 15px;margin:14px 0;border:1px solid #ead9a8;border-radius:12px;background:#fff9e8;color:#765b13;font-weight:700;line-height:1.5;";
-    aviso.textContent = "MODO DE PREPARAÇÃO — esta tela é visual. Campanhas ainda não são criadas, ativadas ou cobradas por aqui.";
+    aviso.style.cssText = "padding:13px 15px;margin:14px 0;border:1px solid #b9d9c2;border-radius:12px;background:#f0faf2;color:#245b35;font-weight:600;line-height:1.5;";
+    aviso.textContent = "CONTROLE MASTER — campanhas e cupons são cadastrados aqui. O cupom fica pausado até o Master ativar a campanha.";
 
-    const resumo = criarElementoLigfood("div", "");
-    resumo.style.cssText = "display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:12px;margin:16px 0;";
+    const formulario = criarElementoLigfood("form", "");
+    formulario.style.cssText = "display:grid;gap:12px;padding:16px;border:1px solid #dce8df;border-radius:14px;background:#fff;";
+    const tituloForm = criarElementoLigfood("h3", "", "➕ Nova campanha");
+    tituloForm.style.cssText = "margin:0;color:#176b39;";
+    const ajuda = criarElementoLigfood("p", "", "Preencha os dados abaixo. O orçamento será dividido igualmente entre os restaurantes selecionados; a divisão de financiamento será aplicada a cada participante.");
+    ajuda.style.cssText = "margin:0;color:#68766d;font-size:13px;line-height:1.5;";
+
+    function campo(rotulo, tipo, opcoes) {
+      const grupo = criarElementoLigfood("label", "");
+      grupo.style.cssText = "display:grid;gap:6px;color:#33483a;font-weight:700;font-size:14px;";
+      const nome = criarElementoLigfood("span", "", rotulo);
+      let entrada;
+      if (tipo === "select") {
+        entrada = document.createElement("select");
+        (opcoes || []).forEach(op => {
+          const option = document.createElement("option");
+          option.value = op.value;
+          option.textContent = op.label;
+          entrada.appendChild(option);
+        });
+      } else {
+        entrada = document.createElement("input");
+        entrada.type = tipo;
+      }
+      entrada.style.cssText = "box-sizing:border-box;width:100%;min-height:44px;padding:10px 12px;border:1px solid #bdcfc1;border-radius:9px;background:#fff;color:#24352a;font-size:16px;";
+      grupo.append(nome, entrada);
+      return { grupo, entrada };
+    }
+
+    const nomeCampanha = campo("Nome da campanha", "text");
+    nomeCampanha.entrada.maxLength = 100;
+    nomeCampanha.entrada.placeholder = "Ex.: Boas-vindas LIGFOOD";
+    nomeCampanha.entrada.required = true;
+    const descricaoCampanha = campo("Descrição (opcional)", "text");
+    descricaoCampanha.entrada.maxLength = 240;
+    descricaoCampanha.entrada.placeholder = "Explique o objetivo da promoção";
+    const codigoCupom = campo("Código do cupom", "text");
+    codigoCupom.entrada.maxLength = 40;
+    codigoCupom.entrada.minLength = 3;
+    codigoCupom.entrada.placeholder = "EX.: BEMVINDO10";
+    codigoCupom.entrada.autocapitalize = "characters";
+    codigoCupom.entrada.autocomplete = "off";
+    codigoCupom.entrada.required = true;
+    const tipoBeneficio = campo("Tipo de desconto", "select", [
+      { value: "percentual", label: "Desconto em percentual (%)" },
+      { value: "valor_fixo", label: "Desconto em reais (R$)" }
+    ]);
+    const valorBeneficio = campo("Valor do desconto", "number");
+    valorBeneficio.entrada.min = "0.01";
+    valorBeneficio.entrada.step = "0.01";
+    valorBeneficio.entrada.required = true;
+    const pedidoMinimo = campo("Pedido mínimo (R$)", "number");
+    pedidoMinimo.entrada.min = "0";
+    pedidoMinimo.entrada.step = "0.01";
+    pedidoMinimo.entrada.value = "0";
+    const descontoMaximo = campo("Desconto máximo (R$) — opcional, para percentual", "number");
+    descontoMaximo.entrada.min = "0.01";
+    descontoMaximo.entrada.step = "0.01";
+    const orcamento = campo("Orçamento total da campanha (R$)", "number");
+    orcamento.entrada.min = "0.01";
+    orcamento.entrada.step = "0.01";
+    orcamento.entrada.required = true;
+    const financiamento = campo("Quem financia o desconto?", "select", [
+      { value: "ligfood", label: "100% LIGFOOD" },
+      { value: "restaurante", label: "100% restaurante" },
+      { value: "compartilhado", label: "Compartilhado" }
+    ]);
+    const percentualLigfood = campo("Parte do orçamento paga pelo LIGFOOD (%)", "number");
+    percentualLigfood.entrada.min = "0";
+    percentualLigfood.entrada.max = "100";
+    percentualLigfood.entrada.step = "1";
+    percentualLigfood.entrada.value = "50";
+    const inicio = campo("Início da campanha", "datetime-local");
+    inicio.entrada.required = true;
+    const encerramento = campo("Encerramento da campanha", "datetime-local");
+    encerramento.entrada.required = true;
+    const limite = campo("Limite total de utilizações (opcional)", "number");
+    limite.entrada.min = "1";
+    limite.entrada.step = "1";
+
+    const restaurantesTitulo = criarElementoLigfood("strong", "", "Restaurantes participantes");
+    restaurantesTitulo.style.cssText = "color:#176b39;margin-top:4px;";
+    const restaurantesAjuda = criarElementoLigfood("p", "", "Selecione pelo menos um restaurante ativo. O orçamento será repartido igualmente entre os selecionados.");
+    restaurantesAjuda.style.cssText = "margin:0;color:#68766d;font-size:13px;";
+    const listaRestaurantes = criarElementoLigfood("div", "");
+    listaRestaurantes.style.cssText = "display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:8px;padding:10px;border:1px solid #e0e9e2;border-radius:10px;max-height:260px;overflow:auto;";
+    const estadoRestaurantes = criarElementoLigfood("p", "", "Carregando restaurantes...");
+    estadoRestaurantes.style.cssText = "margin:0;color:#68766d;font-size:13px;";
+    const mensagem = criarElementoLigfood("p", "");
+    mensagem.style.cssText = "margin:0;font-weight:700;line-height:1.5;";
+    const botaoSalvar = criarElementoLigfood("button", "botao-principal", "Salvar campanha em rascunho");
+    botaoSalvar.type = "submit";
+    botaoSalvar.style.cssText = "min-height:48px;width:100%;font-weight:700;";
     [
-      ["Campanhas cadastradas", "Aguardando integração"],
-      ["Campanhas ativas", "Aguardando integração"],
-      ["Orçamento reservado", "Aguardando integração"]
-    ].forEach(item => {
-      const card = criarElementoLigfood("section", "");
-      card.style.cssText = "min-width:0;padding:16px;border:1px solid #e0e9e2;border-radius:14px;background:#fff;";
-      const nome = criarElementoLigfood("p", "", item[0]);
-      nome.style.cssText = "margin:0 0 8px;color:#68766d;font-size:13px;font-weight:700;";
-      const valor = criarElementoLigfood("strong", "", item[1]);
-      valor.style.cssText = "display:block;color:#176b39;font-size:17px;overflow-wrap:anywhere;";
-      card.append(nome, valor);
-      resumo.appendChild(card);
+      nomeCampanha.grupo, descricaoCampanha.grupo, codigoCupom.grupo,
+      tipoBeneficio.grupo, valorBeneficio.grupo, pedidoMinimo.grupo,
+      descontoMaximo.grupo, orcamento.grupo, financiamento.grupo,
+      percentualLigfood.grupo, inicio.grupo, encerramento.grupo,
+      limite.grupo
+    ].forEach(el => formulario.appendChild(el));
+    formulario.append(restaurantesTitulo, restaurantesAjuda, estadoRestaurantes, listaRestaurantes, mensagem, botaoSalvar);
+
+    function atualizarCamposFinanciamento() {
+      percentualLigfood.grupo.style.display = financiamento.entrada.value === "compartilhado" ? "grid" : "none";
+    }
+    financiamento.entrada.addEventListener("change", atualizarCamposFinanciamento);
+    atualizarCamposFinanciamento();
+
+    function reaisParaCentavos(valor) {
+      return Math.round(Number(valor || 0) * 100);
+    }
+    function formatarReais(valor) {
+      return Number(valor || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    }
+    function textoStatus(status) {
+      return ({ rascunho: "Rascunho", ativa: "Ativa", pausada: "Pausada", encerrada: "Encerrada", cancelada: "Cancelada" })[status] || status;
+    }
+
+    async function carregarRestaurantesCampanha() {
+      if (!banco) {
+        estadoRestaurantes.textContent = "Conexão com o banco indisponível.";
+        return;
+      }
+      try {
+        const { data, error } = await banco.from("restaurantes")
+          .select("id,nome").eq("ativo", true).is("arquivado_em", null).order("nome");
+        if (error) throw error;
+        listaRestaurantes.replaceChildren();
+        if (!data?.length) {
+          estadoRestaurantes.textContent = "Nenhum restaurante ativo disponível.";
+          return;
+        }
+        estadoRestaurantes.textContent = "Marque os restaurantes que participarão:";
+        data.forEach(restaurante => {
+          const label = document.createElement("label");
+          label.style.cssText = "display:flex;align-items:center;gap:9px;padding:9px;border:1px solid #e0e9e2;border-radius:9px;font-size:14px;color:#33483a;";
+          const check = document.createElement("input");
+          check.type = "checkbox";
+          check.value = String(restaurante.id);
+          check.style.cssText = "width:18px;height:18px;flex:0 0 auto;";
+          const texto = document.createElement("span");
+          texto.textContent = restaurante.nome || ("Restaurante #" + restaurante.id);
+          label.append(check, texto);
+          listaRestaurantes.appendChild(label);
+        });
+      } catch (erro) {
+        console.error("Erro ao carregar restaurantes para campanhas:", erro);
+        estadoRestaurantes.textContent = "Não foi possível carregar os restaurantes. Atualize a tela e tente novamente.";
+      }
+    }
+
+    async function carregarCampanhas() {
+      if (!banco) return;
+      tabelaCorpo.replaceChildren();
+      const carregando = document.createElement("tr");
+      const celulaCarregando = document.createElement("td");
+      celulaCarregando.colSpan = 6;
+      celulaCarregando.textContent = "Carregando campanhas...";
+      celulaCarregando.style.cssText = "padding:18px;text-align:center;color:#68766d;";
+      carregando.appendChild(celulaCarregando);
+      tabelaCorpo.appendChild(carregando);
+      try {
+        const { data: campanhas, error } = await banco.from("ligfood_campanhas")
+          .select("*").order("criado_em", { ascending: false });
+        if (error) throw error;
+        const ids = (campanhas || []).map(c => c.id);
+        const [cuponsResp, destinosResp] = ids.length ? await Promise.all([
+          banco.from("ligfood_cupons").select("id,campanha_id,codigo,status,utilizacoes,limite_utilizacoes").in("campanha_id", ids),
+          banco.from("ligfood_campanhas_destinos").select("campanha_id,restaurante_id,orcamento_destinado").in("campanha_id", ids)
+        ]) : [{ data: [], error: null }, { data: [], error: null }];
+        if (cuponsResp.error) throw cuponsResp.error;
+        if (destinosResp.error) throw destinosResp.error;
+        const [cupons, destinos] = [cuponsResp.data || [], destinosResp.data || []];
+        tabelaCorpo.replaceChildren();
+        if (!campanhas?.length) {
+          const tr = document.createElement("tr");
+          const td = document.createElement("td");
+          td.colSpan = 6;
+          td.textContent = "Nenhuma campanha cadastrada ainda.";
+          td.style.cssText = "padding:18px;text-align:center;color:#68766d;";
+          tr.appendChild(td);
+          tabelaCorpo.appendChild(tr);
+          resumoCampanhas.textContent = "Nenhuma campanha cadastrada.";
+          return;
+        }
+        const ativas = campanhas.filter(c => c.status === "ativa").length;
+        resumoCampanhas.textContent = campanhas.length + " campanha(s) · " + ativas + " ativa(s)";
+        campanhas.forEach(campanha => {
+          const cupom = cupons.find(c => c.campanha_id === campanha.id);
+          const participantes = destinos.filter(d => d.campanha_id === campanha.id).length;
+          const tr = document.createElement("tr");
+          const valores = [
+            (campanha.nome || "Campanha") + (cupom ? "\nCupom: " + cupom.codigo : ""),
+            (campanha.tipo === "percentual" ? campanha.valor_beneficio + "%" : formatarReais(campanha.valor_beneficio)),
+            campanha.financiamento === "ligfood" ? "LIGFOOD" : campanha.financiamento === "restaurante" ? "Restaurante" : "Compartilhado",
+            String(participantes),
+            formatarReais(campanha.orcamento),
+            textoStatus(campanha.status)
+          ];
+          valores.forEach((valor, i) => {
+            const td = document.createElement("td");
+            td.textContent = valor;
+            td.style.cssText = "padding:11px;border-bottom:1px solid #e5ece7;color:#34483a;white-space:pre-line;vertical-align:top;";
+            tr.appendChild(td);
+          });
+          const tdAcoes = document.createElement("td");
+          tdAcoes.style.cssText = "padding:10px;border-bottom:1px solid #e5ece7;min-width:170px;";
+          const acao = document.createElement("button");
+          acao.type = "button";
+          acao.style.cssText = "min-height:38px;padding:8px 12px;border:1px solid #168a45;border-radius:8px;background:#edf8f0;color:#176b39;font-weight:700;";
+          if (campanha.status === "rascunho" || campanha.status === "pausada") {
+            acao.textContent = "Ativar campanha";
+            acao.addEventListener("click", () => alterarStatusCampanha(campanha.id, "ativa"));
+          } else if (campanha.status === "ativa") {
+            acao.textContent = "Pausar campanha";
+            acao.addEventListener("click", () => alterarStatusCampanha(campanha.id, "pausada"));
+          } else {
+            acao.textContent = "Campanha encerrada";
+            acao.disabled = true;
+          }
+          tdAcoes.appendChild(acao);
+          tr.appendChild(tdAcoes);
+          tabelaCorpo.appendChild(tr);
+        });
+      } catch (erro) {
+        console.error("Erro ao carregar campanhas:", erro);
+        tabelaCorpo.replaceChildren();
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = 6;
+        td.textContent = "Não foi possível carregar as campanhas: " + (erro.message || "erro de conexão");
+        td.style.cssText = "padding:18px;color:#a12622;";
+        tr.appendChild(td);
+        tabelaCorpo.appendChild(tr);
+      }
+    }
+
+    async function alterarStatusCampanha(id, novoStatus) {
+      if (!banco) return;
+      const acao = novoStatus === "ativa" ? "ativar" : "pausar";
+      if (!window.confirm("Confirma " + acao + " esta campanha?")) return;
+      try {
+        const { error: erroCampanha } = await banco.from("ligfood_campanhas")
+          .update({ status: novoStatus }).eq("id", id);
+        if (erroCampanha) throw erroCampanha;
+        const statusCupom = novoStatus === "ativa" ? "ativo" : "pausado";
+        const { error: erroCupom } = await banco.from("ligfood_cupons")
+          .update({ status: statusCupom }).eq("campanha_id", id);
+        if (erroCupom) throw erroCupom;
+        mensagem.textContent = "Campanha " + (novoStatus === "ativa" ? "ativada" : "pausada") + ".";
+        mensagem.style.color = "#16703a";
+        await carregarCampanhas();
+      } catch (erro) {
+        console.error("Erro ao alterar campanha:", erro);
+        mensagem.textContent = "Não foi possível alterar a campanha: " + (erro.message || "erro inesperado");
+        mensagem.style.color = "#b42318";
+      }
+    }
+
+    formulario.addEventListener("submit", async evento => {
+      evento.preventDefault();
+      if (!banco) {
+        mensagem.textContent = "Conexão com o banco indisponível.";
+        mensagem.style.color = "#b42318";
+        return;
+      }
+      const selecionados = Array.from(listaRestaurantes.querySelectorAll('input[type="checkbox"]:checked'));
+      const codigo = codigoCupom.entrada.value.trim().toUpperCase().replace(/\s+/g, "");
+      const totalCentavos = reaisParaCentavos(orcamento.entrada.value);
+      const percentual = Number(percentualLigfood.entrada.value);
+      const dataInicio = new Date(inicio.entrada.value);
+      const dataFim = new Date(encerramento.entrada.value);
+      const valor = Number(valorBeneficio.entrada.value);
+      const minimo = Number(pedidoMinimo.entrada.value || 0);
+      const maximo = descontoMaximo.entrada.value ? Number(descontoMaximo.entrada.value) : null;
+      const limiteUsos = limite.entrada.value ? Number(limite.entrada.value) : null;
+      if (!nomeCampanha.entrada.value.trim() || codigo.length < 3 || !selecionados.length || totalCentavos <= 0 || !Number.isFinite(valor) || valor <= 0) {
+        mensagem.textContent = "Preencha nome, código, desconto, orçamento e selecione pelo menos um restaurante.";
+        mensagem.style.color = "#b42318";
+        return;
+      }
+      if (!Number.isFinite(dataInicio.getTime()) || !Number.isFinite(dataFim.getTime()) || dataFim <= dataInicio) {
+        mensagem.textContent = "Confira as datas: o encerramento precisa ser posterior ao início.";
+        mensagem.style.color = "#b42318";
+        return;
+      }
+      if (tipoBeneficio.entrada.value === "percentual" && valor > 100) {
+        mensagem.textContent = "O desconto percentual não pode ultrapassar 100%.";
+        mensagem.style.color = "#b42318";
+        return;
+      }
+      if (tipoBeneficio.entrada.value === "percentual" && maximo !== null && maximo <= 0) {
+        mensagem.textContent = "O desconto máximo deve ser maior que zero.";
+        mensagem.style.color = "#b42318";
+        return;
+      }
+      if (financiamento.entrada.value === "compartilhado" && (!Number.isFinite(percentual) || percentual < 0 || percentual > 100)) {
+        mensagem.textContent = "A parte do LIGFOOD deve estar entre 0% e 100%.";
+        mensagem.style.color = "#b42318";
+        return;
+      }
+      if (limiteUsos !== null && (!Number.isInteger(limiteUsos) || limiteUsos < 1)) {
+        mensagem.textContent = "O limite de utilizações deve ser um número inteiro positivo.";
+        mensagem.style.color = "#b42318";
+        return;
+      }
+      botaoSalvar.disabled = true;
+      botaoSalvar.textContent = "SALVANDO...";
+      mensagem.textContent = "Salvando campanha em rascunho...";
+      mensagem.style.color = "#58665d";
+      try {
+        const { data: cupomExistente, error: erroConsulta } = await banco.from("ligfood_cupons")
+          .select("id").eq("codigo", codigo).maybeSingle();
+        if (erroConsulta) throw erroConsulta;
+        if (cupomExistente) throw new Error("Este código de cupom já está cadastrado. Escolha outro.");
+
+        const { data: usuarioResp } = await banco.auth.getUser();
+        const usuarioId = usuarioResp?.user?.id || null;
+        const { data: campanha, error: erroCriarCampanha } = await banco.from("ligfood_campanhas")
+          .insert({
+            nome: nomeCampanha.entrada.value.trim(),
+            descricao: descricaoCampanha.entrada.value.trim() || null,
+            tipo: tipoBeneficio.entrada.value,
+            financiamento: financiamento.entrada.value,
+            valor_beneficio: valor,
+            pedido_minimo: minimo,
+            desconto_maximo: maximo,
+            orcamento: totalCentavos / 100,
+            inicio_em: dataInicio.toISOString(),
+            encerramento_em: dataFim.toISOString(),
+            status: "rascunho",
+            criado_por: usuarioId
+          }).select("id").single();
+        if (erroCriarCampanha) throw erroCriarCampanha;
+
+        const { error: erroCriarCupom } = await banco.from("ligfood_cupons").insert({
+          campanha_id: campanha.id,
+          codigo,
+          descricao: descricaoCampanha.entrada.value.trim() || null,
+          status: "pausado",
+          inicio_em: dataInicio.toISOString(),
+          encerramento_em: dataFim.toISOString(),
+          limite_utilizacoes: limiteUsos,
+          criado_por: usuarioId
+        });
+        if (erroCriarCupom) throw new Error("A campanha foi salva como rascunho, mas o cupom não foi criado: " + erroCriarCupom.message);
+
+        const basePorRestaurante = Math.floor(totalCentavos / selecionados.length);
+        let restante = totalCentavos;
+        const destinos = selecionados.map((check, indice) => {
+          const parcela = indice === selecionados.length - 1 ? restante : basePorRestaurante;
+          restante -= parcela;
+          let valorLigfood = 0;
+          let valorRestaurante = 0;
+          if (financiamento.entrada.value === "ligfood") valorLigfood = parcela;
+          else if (financiamento.entrada.value === "restaurante") valorRestaurante = parcela;
+          else {
+            valorLigfood = Math.round(parcela * percentual / 100);
+            valorRestaurante = parcela - valorLigfood;
+          }
+          return {
+            campanha_id: campanha.id,
+            restaurante_id: Number(check.value),
+            orcamento_destinado: parcela / 100,
+            valor_ligfood: valorLigfood / 100,
+            valor_restaurante: valorRestaurante / 100
+          };
+        });
+        const { error: erroDestinos } = await banco.from("ligfood_campanhas_destinos").insert(destinos);
+        if (erroDestinos) throw new Error("Campanha e cupom foram salvos como rascunho, mas houve falha ao vincular restaurantes: " + erroDestinos.message);
+
+        mensagem.textContent = "Campanha e cupom cadastrados em rascunho. Nada foi ativado e nenhum desconto foi liberado.";
+        mensagem.style.color = "#16703a";
+        formulario.reset();
+        percentualLigfood.entrada.value = "50";
+        atualizarCamposFinanciamento();
+        await carregarCampanhas();
+      } catch (erro) {
+        console.error("Erro ao salvar campanha:", erro);
+        mensagem.textContent = erro.message || "Não foi possível salvar a campanha.";
+        mensagem.style.color = "#b42318";
+      } finally {
+        botaoSalvar.disabled = false;
+        botaoSalvar.textContent = "Salvar campanha em rascunho";
+      }
     });
 
-    const tituloFluxo = criarElementoLigfood("h3", "", "🧭 Organização de uma campanha");
-    tituloFluxo.style.cssText = "margin:24px 0 10px;color:#176b39;";
-    const grade = criarElementoLigfood("div", "");
-    grade.style.cssText = "display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px;";
-    [
-      ["1. Identificação", "Nome, descrição e objetivo da campanha."],
-      ["2. Benefício", "Percentual, valor fixo ou entrega grátis, com regras claras."],
-      ["3. Financiamento", "Definição da parte custeada pelo LIGFOOD e/ou pelo restaurante."],
-      ["4. Restaurantes", "Seleção dos participantes e orçamento destinado a cada um."],
-      ["5. Limites", "Orçamento total, pedido mínimo, desconto máximo e limites de uso."],
-      ["6. Período e situação", "Data de início, encerramento e controle de rascunho, ativa, pausada ou encerrada."]
-    ].forEach(item => {
-      const card = criarElementoLigfood("section", "");
-      card.style.cssText = "padding:15px;border:1px solid #e0e9e2;border-radius:13px;background:#fff;box-shadow:0 3px 12px rgba(20,70,35,.04);";
-      const nome = criarElementoLigfood("strong", "", item[0]);
-      nome.style.cssText = "display:block;margin-bottom:7px;color:#176b39;";
-      const texto = criarElementoLigfood("p", "", item[1]);
-      texto.style.cssText = "margin:0;color:#68766d;font-size:13px;line-height:1.55;";
-      card.append(nome, texto);
-      grade.appendChild(card);
-    });
-
-    const tituloTabela = criarElementoLigfood("h3", "", "📋 Campanhas e orçamentos");
-    tituloTabela.style.cssText = "margin:24px 0 10px;color:#176b39;";
+    const resumoCampanhas = criarElementoLigfood("p", "", "Carregando campanhas...");
+    resumoCampanhas.style.cssText = "margin:18px 0 8px;color:#176b39;font-weight:700;";
+    const tituloTabela = criarElementoLigfood("h3", "", "📋 Campanhas cadastradas");
+    tituloTabela.style.cssText = "margin:10px 0;color:#176b39;";
     const tabelaArea = criarElementoLigfood("div", "");
     tabelaArea.style.cssText = "width:100%;overflow-x:auto;border:1px solid #e0e9e2;border-radius:12px;background:#fff;";
     const tabela = document.createElement("table");
-    tabela.style.cssText = "width:100%;min-width:720px;border-collapse:collapse;";
+    tabela.style.cssText = "width:100%;min-width:860px;border-collapse:collapse;";
     const cabecalho = document.createElement("thead");
     const linha = document.createElement("tr");
-    ["Campanha", "Benefício", "Financiamento", "Restaurantes", "Orçamento", "Situação"].forEach(texto => {
+    ["Campanha / cupom", "Benefício", "Financiamento", "Restaurantes", "Orçamento", "Situação", "Ação"].forEach(texto => {
       const th = document.createElement("th");
       th.textContent = texto;
       th.style.cssText = "padding:12px;text-align:left;background:#f2f8f3;color:#176b39;border-bottom:1px solid #dce8df;";
       linha.appendChild(th);
     });
     cabecalho.appendChild(linha);
-    const corpo = document.createElement("tbody");
-    const vazia = document.createElement("tr");
-    const celula = document.createElement("td");
-    celula.colSpan = 6;
-    celula.textContent = "Lista de campanhas aguardando integração com o banco de dados.";
-    celula.style.cssText = "padding:18px;text-align:center;color:#68766d;";
-    vazia.appendChild(celula);
-    corpo.appendChild(vazia);
-    tabela.append(cabecalho, corpo);
+    const tabelaCorpo = document.createElement("tbody");
+    tabela.append(cabecalho, tabelaCorpo);
     tabelaArea.appendChild(tabela);
 
-    area.append(voltar, titulo, descricao, aviso, resumo, tituloFluxo, grade, tituloTabela, tabelaArea);
+    area.replaceChildren(voltar, titulo, descricao, aviso, tituloForm, ajuda, formulario, resumoCampanhas, tituloTabela, tabelaArea);
+    // Mantém o formulário visualmente agrupado e a tabela independente.
+    formulario.insertBefore(tituloForm, formulario.firstChild);
+    formulario.insertBefore(ajuda, tituloForm.nextSibling);
+    carregarRestaurantesCampanha();
+    carregarCampanhas();
   }
-
   prepararPainelCampanhas(areaCampanhas);
 
   // Tarifas por bairro e km: valores independentes para cliente e entregador.
