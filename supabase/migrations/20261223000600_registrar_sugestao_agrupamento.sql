@@ -30,21 +30,24 @@ declare
   v_apto boolean;
   v_motivos text[] := array[]::text[];
   v_id bigint;
+  v_enderecos_validados integer;
+  v_pedidos_ativos integer;
 begin
   if coalesce(auth.role(), '') <> 'service_role' then
     raise exception 'Acesso restrito ao serviço interno do LIGFOOD.';
   end if;
 
-  if p_pedido_a_id = p_pedido_b_id
+  if p_pedido_a_id is null or p_pedido_b_id is null
+     or p_pedido_a_id = p_pedido_b_id
      or p_entregador_id is null
      or p_ordem_sugerida not in ('A_DEPOIS_B','B_DEPOIS_A')
-     or p_distancia_clientes_km < 0
-     or p_distancia_base_a_km <= 0
-     or p_distancia_base_b_km <= 0
-     or p_desvio_a_depois_b_km < 0
-     or p_tempo_extra_a_depois_b_min < 0
-     or p_desvio_b_depois_a_km < 0
-     or p_tempo_extra_b_depois_a_min < 0 then
+     or p_distancia_clientes_km is null or p_distancia_clientes_km < 0
+     or p_distancia_base_a_km is null or p_distancia_base_a_km <= 0
+     or p_distancia_base_b_km is null or p_distancia_base_b_km <= 0
+     or p_desvio_a_depois_b_km is null or p_desvio_a_depois_b_km < 0
+     or p_tempo_extra_a_depois_b_min is null or p_tempo_extra_a_depois_b_min < 0
+     or p_desvio_b_depois_a_km is null or p_desvio_b_depois_a_km < 0
+     or p_tempo_extra_b_depois_a_min is null or p_tempo_extra_b_depois_a_min < 0 then
     raise exception 'Dados de rota inválidos para avaliar agrupamento.';
   end if;
 
@@ -95,13 +98,18 @@ begin
   ) then
     v_motivos := array_append(v_motivos,'entrega_ja_saiu_para_retirada');
   end if;
-  if v_a.endereco_id is null or v_b.endereco_id is null or not exists (
-    select 1 from public.cliente_enderecos c
-    where c.id in (v_a.endereco_id,v_b.endereco_id)
-      and c.validado_em is not null
-      and c.latitude is not null and c.longitude is not null
-  ) then
-    v_motivos := array_append(v_motivos,'coordenadas_cliente_nao_validadas');
+  select count(*) into v_enderecos_validados
+  from public.cliente_enderecos c
+  where c.validado_em is not null
+    and c.latitude is not null and c.longitude is not null
+    and (
+      (c.id = v_a.endereco_id and c.cliente_id = v_a.cliente_id)
+      or
+      (c.id = v_b.endereco_id and c.cliente_id = v_b.cliente_id)
+    );
+  if v_a.endereco_id is null or v_b.endereco_id is null
+     or v_enderecos_validados <> 2 then
+    v_motivos := array_append(v_motivos,'coordenadas_cliente_nao_validadas_ou_endereco_nao_pertence_ao_cliente');
   end if;
   if not exists (
     select 1 from public.restaurantes r
@@ -110,6 +118,32 @@ begin
       and r.latitude is not null and r.longitude is not null
   ) then
     v_motivos := array_append(v_motivos,'coordenadas_restaurante_nao_validadas');
+  end if;
+
+  if not exists (
+    select 1
+    from private.ligfood_percursos_entregas pe
+    join private.ligfood_percursos pr on pr.id = pe.percurso_id
+    where pe.entrega_id = v_entrega_a.id
+      and pe.entregador_id = p_entregador_id
+      and pe.fim_em is null
+      and pr.status = 'aberto'
+      and pr.tipo = 'individual'
+      and (
+        select count(*) from private.ligfood_percursos_entregas active_link
+        where active_link.percurso_id = pr.id and active_link.fim_em is null
+      ) = 1
+  ) then
+    v_motivos := array_append(v_motivos,'percurso_da_primeira_entrega_nao_esta_individual_e_aberto');
+  end if;
+
+  select count(*) into v_pedidos_ativos
+  from public.pedidos p
+  where p.entregador_id = p_entregador_id
+    and p.status_aceite_entregador in ('pending','accepted')
+    and p.status not in ('cancelled','delivered');
+  if v_pedidos_ativos <> 1 then
+    v_motivos := array_append(v_motivos,'entregador_possui_mais_de_um_pedido_ativo_ou_primeiro_pedido_ausente');
   end if;
 
   if p_distancia_clientes_km > v_regra.max_distancia_clientes_km
