@@ -178,7 +178,8 @@ begin
     set status = 'expirado',
         resposta_entregador_em = now(),
         motivo_decisao = 'Oferta especial recusada pelo entregador.'
-    where id = v_avaliacao.id;
+    where id = v_avaliacao.id
+      and status = 'aprovado_master';
 
     return jsonb_build_object(
       'oferta_id', v_oferta.id,
