@@ -45,6 +45,9 @@ begin
   if to_regclass('private.ligfood_ofertas_agrupamento') is null then
     v_faltas := array_append(v_faltas, 'private.ligfood_ofertas_agrupamento');
   end if;
+  if to_regclass('private.ligfood_fila_distribuicao_agrupamento') is null then
+    v_faltas := array_append(v_faltas, 'fila persistente private.ligfood_fila_distribuicao_agrupamento');
+  end if;
   if to_regclass('private.ligfood_percursos') is null
      or to_regclass('private.ligfood_percursos_entregas') is null then
     v_faltas := array_append(v_faltas, 'estruturas de percurso e vínculos de entrega');
@@ -122,7 +125,13 @@ begin
     select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace
     where n.nspname='public' and p.proname='ligfood_chamar_distribuicao_agrupamento'
   ) then
-    v_faltas := array_append(v_faltas, 'função de webhook ligfood_chamar_distribuicao_agrupamento');
+    v_faltas := array_append(v_faltas, 'função de fila ligfood_chamar_distribuicao_agrupamento');
+  end if;
+  if not exists (
+    select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+    where n.nspname='public' and p.proname='ligfood_processar_fila_distribuicao_agrupamento'
+  ) then
+    v_faltas := array_append(v_faltas, 'worker ligfood_processar_fila_distribuicao_agrupamento');
   end if;
 
   select exists(select 1 from pg_extension where extname='pg_cron') into v_tem_cron;
