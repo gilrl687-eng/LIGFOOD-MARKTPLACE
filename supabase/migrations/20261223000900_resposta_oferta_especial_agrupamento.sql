@@ -28,11 +28,20 @@ declare
   v_bonus record;
   v_base numeric;
   v_adicional numeric;
+  v_oferta_agrupamento boolean := false;
 begin
   if tg_op = 'INSERT' then
     new.valor_entregador_base := coalesce(new.valor_entregador, 0);
   elsif new.entregador_id is not distinct from old.entregador_id then
     return new;
+  end if;
+
+  v_oferta_agrupamento :=
+    nullif(current_setting('ligfood.oferta_agrupamento_id', true), '') is not null;
+
+  -- Fora do aceite especial, qualquer nova atribuição volta ao pagamento normal.
+  if tg_op = 'UPDATE' and not v_oferta_agrupamento then
+    new.adicional_agrupamento_entregador := 0;
   end if;
 
   v_base := coalesce(new.valor_entregador_base, new.valor_entregador, 0);
@@ -57,8 +66,11 @@ begin
   new.bonus_sob_demanda_inicio_snapshot := v_bonus.sob_demanda_inicio;
   new.bonus_sob_demanda_fim_snapshot := v_bonus.sob_demanda_fim;
   new.bonus_entregador_snapshot_em := now();
+
+  -- Quando agrupada, o valor definido pelo Master SUBSTITUI a base do segundo
+  -- pedido; os bônus continuam discriminados. A base original fica preservada.
   new.valor_entregador := round(
-    v_base + v_adicional
+    case when v_adicional > 0 then v_adicional else v_base end
     + new.bonus_promocao_entregador
     + new.bonus_sob_demanda_entregador, 2
   );
