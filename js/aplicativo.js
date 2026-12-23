@@ -12297,6 +12297,115 @@ function iniciarCentralOcorrenciasMasterLigfood() {
   carregarOcorrenciasMasterLigfood();
 }
 
+let eventosAgrupamentoMasterLigfood = false;
+
+function formatarDinheiroAgrupamentoMaster(valor) {
+  return Number(valor || 0).toLocaleString("pt-BR", {style:"currency",currency:"BRL"});
+}
+
+async function carregarAgrupamentosMasterLigfood() {
+  const banco = obterBancoLigfood();
+  const lista = document.getElementById("master-lista-agrupamentos");
+  if (!banco || !lista) return;
+  lista.textContent = "Consultando sugestões...";
+  try {
+    const { data, error } = await banco.rpc("ligfood_master_listar_agrupamentos_pendentes");
+    if (error) throw error;
+    lista.replaceChildren();
+    const itens = Array.isArray(data) ? data : [];
+    if (!itens.length) {
+      lista.textContent = "Nenhuma sugestão aguardando decisão do Master.";
+      return;
+    }
+    itens.forEach(item => {
+      const card = document.createElement("article");
+      card.style.cssText = "margin:12px 0;padding:14px;border:1px solid #e7d7bd;border-radius:12px;background:#fff;";
+      const titulo = document.createElement("h4");
+      titulo.textContent = "Pedido #" + item.pedido_b_id + " · " + (item.restaurante_nome || "Restaurante");
+      const resumo = document.createElement("p");
+      resumo.textContent = "Primeira entrega #" + item.pedido_a_id + " · Entregador: " + (item.entregador_nome || ("#" + item.entregador_id));
+      const rota = document.createElement("p");
+      const desvio = item.ordem_sugerida === "A_DEPOIS_B" ? item.desvio_a_depois_b_km : item.desvio_b_depois_a_km;
+      const tempo = item.ordem_sugerida === "A_DEPOIS_B" ? item.tempo_extra_a_depois_b_min : item.tempo_extra_b_depois_a_min;
+      rota.textContent = "Distância entre clientes: " + Number(item.distancia_clientes_km || 0).toFixed(1) +
+        " km · Desvio: " + Number(desvio || 0).toFixed(1) + " km · Tempo extra: " + Math.round(Number(tempo || 0)) + " min.";
+      card.append(titulo, resumo, rota);
+      if (item.apto_tecnico !== true) {
+        const aviso = document.createElement("p");
+        aviso.textContent = "Não aprovado tecnicamente. Esta sugestão não pode ser autorizada.";
+        aviso.style.color = "#a13f2b";
+        card.appendChild(aviso);
+      } else {
+        const label = document.createElement("label");
+        label.textContent = "Adicional da segunda entrega:";
+        label.style.cssText = "display:block;margin:10px 0 5px;font-weight:700;";
+        const select = document.createElement("select");
+        select.style.cssText = "width:100%;padding:10px;border:1px solid #b8c8bd;border-radius:8px;";
+        [["3","R$ 3,00"],["4","R$ 4,00"],["5","R$ 5,00"]].forEach(([v,t]) => {
+          const opt = document.createElement("option");
+          opt.value = v; opt.textContent = t; select.appendChild(opt);
+        });
+        const acoes = document.createElement("div");
+        acoes.style.cssText = "display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;";
+        const aprovar = document.createElement("button");
+        aprovar.type = "button"; aprovar.textContent = "APROVAR E ENVIAR OFERTA";
+        aprovar.style.cssText = "flex:1;min-width:180px;padding:11px;border:0;border-radius:8px;background:#168a45;color:#fff;font-weight:800;";
+        const rejeitar = document.createElement("button");
+        rejeitar.type = "button"; rejeitar.textContent = "REJEITAR";
+        rejeitar.style.cssText = "padding:11px;border:1px solid #b65b45;border-radius:8px;background:#fff;color:#a13f2b;font-weight:800;";
+        aprovar.addEventListener("click", async () => {
+          aprovar.disabled = rejeitar.disabled = true;
+          try {
+            const { error } = await banco.rpc("ligfood_master_decidir_agrupamento", {
+              p_avaliacao_id: item.avaliacao_id,
+              p_aprovar: true,
+              p_valor_adicional_entregador: Number(select.value),
+              p_motivo: null
+            });
+            if (error) throw error;
+            await carregarAgrupamentosMasterLigfood();
+          } catch (erro) {
+            informarMasterLigfood(erro.message || "Não foi possível aprovar a sugestão.", true);
+            aprovar.disabled = rejeitar.disabled = false;
+          }
+        });
+        rejeitar.addEventListener("click", async () => {
+          aprovar.disabled = rejeitar.disabled = true;
+          try {
+            const { error } = await banco.rpc("ligfood_master_decidir_agrupamento", {
+              p_avaliacao_id: item.avaliacao_id,
+              p_aprovar: false,
+              p_valor_adicional_entregador: null,
+              p_motivo: "Rejeitado pelo Master."
+            });
+            if (error) throw error;
+            await carregarAgrupamentosMasterLigfood();
+          } catch (erro) {
+            informarMasterLigfood(erro.message || "Não foi possível rejeitar a sugestão.", true);
+            aprovar.disabled = rejeitar.disabled = false;
+          }
+        });
+        label.appendChild(select);
+        acoes.append(aprovar, rejeitar);
+        card.append(label, acoes);
+      }
+      lista.appendChild(card);
+    });
+  } catch (erro) {
+    console.error("Erro ao carregar sugestões de agrupamento:", erro);
+    lista.textContent = "Não foi possível consultar as sugestões. " + (erro.message || "");
+  }
+}
+
+function iniciarAgrupamentosMasterLigfood() {
+  const botao = document.getElementById("master-agrupamentos-atualizar");
+  if (botao && !eventosAgrupamentoMasterLigfood) {
+    eventosAgrupamentoMasterLigfood = true;
+    botao.addEventListener("click", carregarAgrupamentosMasterLigfood);
+  }
+  carregarAgrupamentosMasterLigfood();
+}
+
 let painelMasterIniciadoLigfood = false;
 
 function iniciarPainelMasterLigfood() {
@@ -12325,6 +12434,8 @@ function iniciarPainelMasterLigfood() {
   iniciarNotificacoesPushLigfood();
 
   iniciarCentralOcorrenciasMasterLigfood();
+
+  iniciarAgrupamentosMasterLigfood();
 
   iniciarAtualizacaoPedidosLigfood();
 
