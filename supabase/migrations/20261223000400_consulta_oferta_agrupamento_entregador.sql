@@ -42,7 +42,7 @@ begin
     o.valor_adicional_entregador,
     a.distancia_clientes_km,
     case
-      when a.ordem_sugerida = 'a_depois_b' then a.desvio_a_depois_b_km
+      when a.ordem_sugerida = 'A_DEPOIS_B' then a.desvio_a_depois_b_km
       else a.desvio_b_depois_a_km
     end,
     case
