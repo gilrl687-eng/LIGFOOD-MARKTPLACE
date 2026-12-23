@@ -134,18 +134,25 @@ async function trySuggestGroupingForSecondOrder(pedidoBId: number) {
     .select("id,status,restaurante_id,cliente_id,endereco_id,entregador_id,status_aceite_entregador")
     .eq("id", pedidoBId).maybeSingle();
   if (bError) throw bError;
-  if (!pedidoB || pedidoB.status !== "received" || pedidoB.entregador_id !== null ||
+  if (!pedidoB || pedidoB.status !== "received" ||
       !pedidoB.endereco_id || !pedidoB.cliente_id) {
     return { held: false, motivo: "segundo_pedido_fora_da_etapa_inicial" };
   }
   const { data: pendingOffers, error: offersError } = await supabase.from("ligfood_ofertas_entrega")
-    .select("id,tipo_distribuicao").eq("pedido_id", pedidoBId).eq("resultado", "pendente")
+    .select("id,tipo_distribuicao,entregador_id").eq("pedido_id", pedidoBId).eq("resultado", "pendente")
     .gt("expira_em", new Date().toISOString());
   if (offersError) throw offersError;
-  // Oferta manual permanece sob controle do Master. Oferta automática será
-  // retirada com histórico pela RPC transacional que grava a sugestão.
+  // Oferta manual nunca é retirada. Uma atribuição só é elegível quando
+  // pertence a uma oferta automática pendente ainda não aceita.
   if ((pendingOffers || []).some((offer: any) => offer.tipo_distribuicao === "manual")) {
     return { held: false, motivo: "segunda_entrega_ja_tem_oferta_manual_pendente" };
+  }
+  if (pedidoB.entregador_id !== null &&
+      !(pedidoB.status_aceite_entregador === "pending" &&
+        (pendingOffers || []).some((offer: any) =>
+          offer.tipo_distribuicao === "automatica" &&
+          Number(offer.entregador_id) === Number(pedidoB.entregador_id)))) {
+    return { held: false, motivo: "segunda_entrega_ja_esta_atribuida_ou_aceita" };
   }
 
   const { data: firstOrders, error: firstError } = await supabase.from("pedidos")
@@ -240,7 +247,7 @@ async function scanPendingSecondOrdersForAcceptedFirst(pedidoAId: number) {
       ["cancelled", "delivered"].includes(String(pedidoA.status))) return { avaliados: 0, retidos: 0 };
   const { data: pendingOrders, error: pendingError } = await supabase.from("pedidos")
     .select("id").eq("restaurante_id", pedidoA.restaurante_id)
-    .eq("status", "received").is("entregador_id", null)
+    .eq("status", "received")
     .neq("id", pedidoAId).order("criado_em", { ascending: true });
   if (pendingError) throw pendingError;
   let held = 0;
