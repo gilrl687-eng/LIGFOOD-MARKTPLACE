@@ -173,6 +173,12 @@ security definer
 set search_path = 'pg_catalog', 'public'
 as $function$
 begin
+  -- O aceite da segunda entrega agrupada não pode iniciar uma nova busca
+  -- por uma terceira entrega para o mesmo entregador.
+  if nullif(current_setting('ligfood.oferta_agrupamento_id', true), '') is not null then
+    return new;
+  end if;
+
   if new.status_aceite_entregador = 'accepted'
      and old.status_aceite_entregador is distinct from 'accepted'
      and new.entregador_id is not null
