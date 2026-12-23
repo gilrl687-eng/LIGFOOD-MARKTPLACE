@@ -26,6 +26,7 @@ set search_path = 'pg_catalog', 'public'
 as $function$
 declare
   v_bonus record;
+  v_snapshot private.ligfood_avaliacoes_agrupamento%rowtype;
   v_base numeric;
   v_adicional numeric;
   v_oferta_agrupamento boolean := false;
@@ -56,6 +57,39 @@ begin
     new.bonus_sob_demanda_fim_snapshot := null;
     new.bonus_entregador_snapshot_em := null;
     return new;
+  end if;
+
+  -- Se o segundo pedido voltou à distribuição normal após rejeição/recusa/
+  -- expiração, reutiliza o snapshot original em cada nova tentativa automática.
+  -- Assim, o fim da janela de bônus durante a análise não altera o pagamento
+  -- que já estava calculado antes da oferta de agrupamento.
+  if tg_op = 'UPDATE' and not v_oferta_agrupamento then
+    select a.* into v_snapshot
+    from private.ligfood_avaliacoes_agrupamento a
+    where a.pedido_b_id = new.id
+      and a.status in ('rejeitado_master','expirado')
+      and a.snapshot_remuneracao_em is not null
+    order by a.snapshot_remuneracao_em desc, a.id desc
+    limit 1;
+
+    if found then
+      new.valor_entregador_base := coalesce(
+        v_snapshot.valor_entregador_base_original,
+        v_base
+      );
+      new.adicional_agrupamento_entregador := 0;
+      new.bonus_promocao_entregador := coalesce(v_snapshot.bonus_promocao_original, 0);
+      new.bonus_sob_demanda_entregador := coalesce(v_snapshot.bonus_sob_demanda_original, 0);
+      new.bonus_sob_demanda_inicio_snapshot := v_snapshot.bonus_sob_demanda_inicio_original;
+      new.bonus_sob_demanda_fim_snapshot := v_snapshot.bonus_sob_demanda_fim_original;
+      new.bonus_entregador_snapshot_em := v_snapshot.bonus_entregador_snapshot_original_em;
+      new.valor_entregador := round(
+        new.valor_entregador_base
+        + new.bonus_promocao_entregador
+        + new.bonus_sob_demanda_entregador, 2
+      );
+      return new;
+    end if;
   end if;
 
   select * into v_bonus
