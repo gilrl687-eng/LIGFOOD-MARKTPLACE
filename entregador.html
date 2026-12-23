@@ -1069,7 +1069,7 @@
     // Não usamos localStorage: assim, sair da conta nunca reabre essa tela por engano.
     const fragmentoInicialAcesso = new URLSearchParams((window.location.hash || "").replace(/^#/, ""));
     const consultaInicialAcesso = new URLSearchParams(window.location.search || "");
-    const tipoPrimeiroAcessoNoLink =
+    let tipoPrimeiroAcessoNoLink =
       ["invite", "recovery"].includes(fragmentoInicialAcesso.get("type")) ||
       ["invite", "recovery"].includes(consultaInicialAcesso.get("type")) ||
       consultaInicialAcesso.get("primeiro_acesso") === "1";
@@ -4869,6 +4869,15 @@
         }
         const { error } = await bancoEntregador.auth.signOut();
         if (error) throw error;
+
+        // Depois de sair, encerra também o modo de primeiro acesso desta página.
+        tipoPrimeiroAcessoNoLink = false;
+        const enderecoAposSair = new URL(window.location.href);
+        enderecoAposSair.searchParams.delete("primeiro_acesso");
+        enderecoAposSair.searchParams.delete("type");
+        enderecoAposSair.hash = "";
+        window.history.replaceState({}, document.title, enderecoAposSair.pathname + enderecoAposSair.search);
+
         if (temporizadorPedidos) clearInterval(temporizadorPedidos);
         temporizadorPedidos = null;
         entregadorAtual = null;
