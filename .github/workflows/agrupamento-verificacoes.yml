@@ -1,0 +1,35 @@
+name: Verificações do agrupamento
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/agrupamento-entregas-master
+    paths:
+      - "js/aplicativo.js"
+      - "supabase/functions/ligfood-distribuicao-automatica/**"
+      - "supabase/migrations/**"
+      - ".github/workflows/agrupamento-verificacoes.yml"
+
+jobs:
+  verificacoes-estaticas:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar código da branch
+        uses: actions/checkout@v4
+
+      - name: Preparar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Preparar Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Verificar sintaxe do painel Master
+        run: node --check js/aplicativo.js
+
+      - name: Verificar tipos da Edge Function
+        run: deno check supabase/functions/ligfood-distribuicao-automatica/index.ts
