@@ -89,6 +89,17 @@ begin
      or coalesce(v_b.status_aceite_entregador,'pending') not in ('pending','') then
     v_motivos := array_append(v_motivos,'segunda_entrega_nao_esta_pendente');
   end if;
+
+  -- Oferta manual nunca é retirada automaticamente para agrupamento.
+  if exists (
+    select 1 from public.ligfood_ofertas_entrega o
+    where o.pedido_id = v_b.id
+      and o.tipo_distribuicao = 'manual'
+      and o.resultado = 'pendente'
+      and o.expira_em > now()
+  ) then
+    v_motivos := array_append(v_motivos,'segunda_entrega_com_oferta_manual_pendente');
+  end if;
   if v_a.status in ('cancelled','delivered') or v_b.status in ('cancelled','delivered') then
     v_motivos := array_append(v_motivos,'pedido_encerrado');
   end if;
@@ -176,6 +187,18 @@ begin
   ) then
     return jsonb_build_object('criado',false,'motivo','pedido_ja_tem_avaliacao_ativa');
   end if;
+
+  -- Se o segundo pedido já recebeu oferta automática comum, encerra-a
+  -- com histórico antes de reservar o pedido para o Master. Os locks dos dois
+  -- pedidos impedem que o aceite comum concorra com esta transação.
+  update public.ligfood_ofertas_entrega
+     set resultado = 'cancelada',
+         respondida_em = now(),
+         motivo_encerramento = 'Oferta automática retirada: pedido reservado para avaliação de agrupamento.'
+   where pedido_id = v_b.id
+     and tipo_distribuicao = 'automatica'
+     and resultado = 'pendente'
+     and expira_em > now();
 
   insert into private.ligfood_avaliacoes_agrupamento (
     pedido_a_id,pedido_b_id,entrega_a_id,restaurante_id,entregador_id,
