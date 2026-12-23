@@ -67,7 +67,7 @@ async function restaurantCoords(r: any) {
   return coords;
 }
 
-async function routeMotorcycle(from: {lat:number;lon:number}, to: {lat:number;lon:number}) {
+async async function routeMotorcycle(from: {lat:number;lon:number}, to: {lat:number;lon:number}) {
   const payload = {
     locations: [{ lat: from.lat, lon: from.lon }, { lat: to.lat, lon: to.lon }],
     costing: "motorcycle",
