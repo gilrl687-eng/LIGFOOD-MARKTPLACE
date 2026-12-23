@@ -266,7 +266,7 @@ begin
   if v_entrega_b.id is null
      or v_entrega_b.entregador_id is distinct from v_entregador_id
      or v_entrega_b.status not in ('assigned','accepted')
-     or v_entrega_b.status_pagamento <> 'pendente' then
+     or v_entrega_b.status_pagamento is distinct from 'pendente' then
     raise exception 'Não foi possível preparar a segunda entrega com segurança.';
   end if;
 
