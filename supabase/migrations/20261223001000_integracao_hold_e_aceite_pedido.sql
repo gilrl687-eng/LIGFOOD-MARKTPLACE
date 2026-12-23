@@ -130,6 +130,7 @@ set search_path = 'pg_catalog', 'public', 'vault', 'net'
 as $function$
 declare
   v_secret text;
+  v_url text;
   v_status text;
   v_entregador_id bigint;
   v_aceite text;
@@ -145,17 +146,23 @@ begin
     return;
   end if;
 
-  select decrypted_secret into v_secret
+  select
+    max(decrypted_secret) filter (where name = 'ligfood_webhook_entregador_secret'),
+    max(decrypted_secret) filter (where name = 'ligfood_trigger_novo_pedido_url')
+  into v_secret, v_url
   from vault.decrypted_secrets
-  where name = 'ligfood_webhook_entregador_secret';
+  where name in (
+    'ligfood_webhook_entregador_secret',
+    'ligfood_trigger_novo_pedido_url'
+  );
 
-  if v_secret is null then
-    raise warning 'Segredo para avaliação de agrupamento não encontrado.';
+  if v_secret is null or v_url is null then
+    raise warning 'URL ou segredo do webhook para avaliação de agrupamento não encontrado.';
     return;
   end if;
 
   select net.http_post(
-    url := 'https://qhqueokgdvcsasnkasma.supabase.co/functions/v1/ligfood-distribuicao-automatica',
+    url := v_url,
     body := jsonb_build_object(
       'schema','public','table','pedidos','type','UPDATE',
       'record',jsonb_build_object(
