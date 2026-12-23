@@ -31,6 +31,13 @@ begin
           where o.id = v_oferta_id
             and o.pedido_id = new.id
             and o.entregador_id = new.entregador_id
+            and exists (
+              select 1
+              from public.entregadores autenticado
+              where autenticado.id = o.entregador_id
+                and autenticado.auth_user_id = auth.uid()
+                and autenticado.ativo is true
+            )
             and o.status = 'pendente'
             and o.expira_em > now()
             and a.status = 'aprovado_master'
