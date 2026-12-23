@@ -12298,6 +12298,8 @@ function iniciarCentralOcorrenciasMasterLigfood() {
 }
 
 let eventosAgrupamentoMasterLigfood = false;
+let carregandoAgrupamentosMasterLigfood = false;
+let intervaloAgrupamentosMasterLigfood = null;
 
 function formatarDinheiroAgrupamentoMaster(valor) {
   return Number(valor || 0).toLocaleString("pt-BR", {style:"currency",currency:"BRL"});
@@ -12306,7 +12308,8 @@ function formatarDinheiroAgrupamentoMaster(valor) {
 async function carregarAgrupamentosMasterLigfood() {
   const banco = obterBancoLigfood();
   const lista = document.getElementById("master-lista-agrupamentos");
-  if (!banco || !lista) return;
+  if (!banco || !lista || carregandoAgrupamentosMasterLigfood) return;
+  carregandoAgrupamentosMasterLigfood = true;
   lista.textContent = "Consultando sugestões...";
   try {
     const { data, error } = await banco.rpc("ligfood_master_listar_agrupamentos_pendentes");
@@ -12394,6 +12397,8 @@ async function carregarAgrupamentosMasterLigfood() {
   } catch (erro) {
     console.error("Erro ao carregar sugestões de agrupamento:", erro);
     lista.textContent = "Não foi possível consultar as sugestões. " + (erro.message || "");
+  } finally {
+    carregandoAgrupamentosMasterLigfood = false;
   }
 }
 
@@ -12403,7 +12408,21 @@ function iniciarAgrupamentosMasterLigfood() {
     eventosAgrupamentoMasterLigfood = true;
     botao.addEventListener("click", carregarAgrupamentosMasterLigfood);
   }
+
+  if (intervaloAgrupamentosMasterLigfood !== null) {
+    clearInterval(intervaloAgrupamentosMasterLigfood);
+  }
   carregarAgrupamentosMasterLigfood();
+  intervaloAgrupamentosMasterLigfood = setInterval(() => {
+    const painel = document.getElementById("master-painel");
+    if (
+      painel &&
+      painel.style.display !== "none" &&
+      document.body.classList.contains("master-aberto")
+    ) {
+      carregarAgrupamentosMasterLigfood();
+    }
+  }, 15000);
 }
 
 let painelMasterIniciadoLigfood = false;
