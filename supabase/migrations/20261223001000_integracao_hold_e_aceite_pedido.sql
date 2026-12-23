@@ -152,8 +152,9 @@ begin
   where name in ('ligfood_webhook_entregador_secret','ligfood_distribuicao_automatica_url');
 
   if v_secret is null or v_url is null then
-    raise warning 'URL ou segredo próprio da distribuição não configurado neste ambiente.';
-    return;
+    -- Não confirma rejeição/expiração deixando o segundo pedido preso.
+    -- A transação deve falhar e permitir nova tentativa após configurar o webhook.
+    raise exception 'Distribuição de teste não configurada: faltam URL e/ou segredo próprios no Vault deste ambiente.';
   end if;
 
   select net.http_post(
