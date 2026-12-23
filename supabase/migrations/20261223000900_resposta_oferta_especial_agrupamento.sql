@@ -151,11 +151,14 @@ begin
         motivo_encerramento = 'prazo_da_oferta_expirado'
     where id = v_oferta.id;
 
+    -- A mudança de status da avaliação aciona o gatilho de retomada
+    -- da distribuição normal para o segundo pedido.
     update private.ligfood_avaliacoes_agrupamento
     set status = 'expirado',
         resposta_entregador_em = now(),
         motivo_decisao = 'Oferta especial expirou sem resposta do entregador.'
-    where id = v_avaliacao.id;
+    where id = v_avaliacao.id
+      and status = 'aprovado_master';
 
     return jsonb_build_object(
       'oferta_id', v_oferta.id,
