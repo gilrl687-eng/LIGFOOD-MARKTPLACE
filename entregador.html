@@ -251,6 +251,7 @@
     .campo{margin:14px 0}.campo label{display:block;font-size:12px;font-weight:800;color:#405047;margin-bottom:7px}
     .campo input{width:100%;padding:14px;border:1px solid #dce5dd;border-radius:11px;outline:none;font-size:15px;background:#fbfcfb}
     .campo input:focus{border-color:#168a45;box-shadow:0 0 0 3px #168a4518}
+    .campo-senha-linha{position:relative;display:flex;align-items:center}.campo-senha-linha input{padding-right:54px}.botao-ver-senha{position:absolute;right:7px;top:50%;transform:translateY(-50%);width:40px;height:40px;border:0;border-radius:9px;background:transparent;color:#52675a;font-size:20px;display:grid;place-items:center}.botao-ver-senha:focus-visible{outline:2px solid #168a45;outline-offset:2px}
     .botao-principal{width:100%;border:0;border-radius:11px;background:linear-gradient(120deg,#168a45,#116c37);color:white;padding:15px;font-size:14px;font-weight:900;margin-top:8px}
     .botao-principal:disabled,.botao-disp:disabled{opacity:.6;cursor:wait}
     .mensagem{min-height:20px;text-align:center;font-size:12px;line-height:1.5;color:#68766d;margin:14px 0 0}
@@ -781,11 +782,17 @@
       <form id="form-convite" hidden>
         <div class="campo">
           <label for="nova-senha">CRIE SUA SENHA</label>
-          <input id="nova-senha" type="password" minlength="8" autocomplete="new-password" required placeholder="Mínimo de 8 caracteres">
+          <div class="campo-senha-linha">
+            <input id="nova-senha" type="password" minlength="8" autocomplete="new-password" required placeholder="Mínimo de 8 caracteres">
+            <button class="botao-ver-senha" type="button" data-campo-senha="nova-senha" aria-label="Mostrar senha" aria-pressed="false">👁</button>
+          </div>
         </div>
         <div class="campo">
           <label for="confirmar-senha">CONFIRME SUA SENHA</label>
-          <input id="confirmar-senha" type="password" minlength="8" autocomplete="new-password" required placeholder="Digite novamente">
+          <div class="campo-senha-linha">
+            <input id="confirmar-senha" type="password" minlength="8" autocomplete="new-password" required placeholder="Digite novamente">
+            <button class="botao-ver-senha" type="button" data-campo-senha="confirmar-senha" aria-label="Mostrar senha" aria-pressed="false">👁</button>
+          </div>
         </div>
         <button id="botao-convite" class="botao-principal" type="submit">CRIAR MINHA SENHA</button>
       </form>
@@ -4793,6 +4800,19 @@
         botao.disabled = false;
         botao.textContent = "ENTRAR NA MINHA ÁREA";
       }
+    });
+
+    // Olhos independentes para mostrar/ocultar cada campo de senha no primeiro acesso.
+    document.querySelectorAll(".botao-ver-senha[data-campo-senha]").forEach(function(botaoOlho) {
+      botaoOlho.addEventListener("click", function() {
+        const campo = el(botaoOlho.dataset.campoSenha);
+        if (!campo) return;
+        const mostrar = campo.type === "password";
+        campo.type = mostrar ? "text" : "password";
+        botaoOlho.textContent = mostrar ? "◉" : "👁";
+        botaoOlho.setAttribute("aria-label", mostrar ? "Ocultar senha" : "Mostrar senha");
+        botaoOlho.setAttribute("aria-pressed", mostrar ? "true" : "false");
+      });
     });
 
     el("form-convite").addEventListener("submit", async function(evento) {
