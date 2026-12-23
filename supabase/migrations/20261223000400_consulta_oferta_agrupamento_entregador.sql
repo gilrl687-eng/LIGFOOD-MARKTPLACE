@@ -46,7 +46,7 @@ begin
       else a.desvio_b_depois_a_km
     end,
     case
-      when a.ordem_sugerida = 'a_depois_b' then a.tempo_extra_a_depois_b_min
+      when a.ordem_sugerida = 'A_DEPOIS_B' then a.tempo_extra_a_depois_b_min
       else a.tempo_extra_b_depois_a_min
     end,
     o.expira_em
