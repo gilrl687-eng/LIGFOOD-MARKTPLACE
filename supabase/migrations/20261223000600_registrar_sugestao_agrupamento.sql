@@ -1,0 +1,166 @@
+-- LIGFOOD | Persiste uma sugestão calculada pela Edge Function.
+-- Chamável apenas pelo service_role. A regra permanece desabilitada por padrão.
+-- A função não atribui o segundo pedido nem interrompe a distribuição normal.
+
+begin;
+
+create or replace function public.ligfood_registrar_sugestao_agrupamento(
+  p_pedido_a_id bigint,
+  p_pedido_b_id bigint,
+  p_entregador_id bigint,
+  p_distancia_clientes_km numeric,
+  p_distancia_base_a_km numeric,
+  p_distancia_base_b_km numeric,
+  p_desvio_a_depois_b_km numeric,
+  p_tempo_extra_a_depois_b_min numeric,
+  p_desvio_b_depois_a_km numeric,
+  p_tempo_extra_b_depois_a_min numeric,
+  p_ordem_sugerida text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = pg_catalog, public, private, auth
+as $function$
+declare
+  v_a public.pedidos%rowtype;
+  v_b public.pedidos%rowtype;
+  v_entrega_a public.entregas%rowtype;
+  v_regra private.ligfood_regras_agrupamento%rowtype;
+  v_apto boolean;
+  v_motivos text[] := array[]::text[];
+  v_id bigint;
+begin
+  if coalesce(auth.role(), '') <> 'service_role' then
+    raise exception 'Acesso restrito ao serviço interno do LIGFOOD.';
+  end if;
+
+  if p_pedido_a_id = p_pedido_b_id
+     or p_entregador_id is null
+     or p_ordem_sugerida not in ('a_depois_b','b_depois_a')
+     or p_distancia_clientes_km < 0
+     or p_distancia_base_a_km <= 0
+     or p_distancia_base_b_km <= 0
+     or p_desvio_a_depois_b_km < 0
+     or p_tempo_extra_a_depois_b_min < 0
+     or p_desvio_b_depois_a_km < 0
+     or p_tempo_extra_b_depois_a_min < 0 then
+    raise exception 'Dados de rota inválidos para avaliar agrupamento.';
+  end if;
+
+  select * into v_regra
+  from private.ligfood_regras_agrupamento
+  where id = 1;
+
+  if not found or v_regra.habilitado is not true then
+    return jsonb_build_object('criado',false,'motivo','agrupamento_desabilitado');
+  end if;
+
+  perform pg_advisory_xact_lock(least(p_pedido_a_id,p_pedido_b_id), greatest(p_pedido_a_id,p_pedido_b_id));
+
+  select * into v_a from public.pedidos where id=p_pedido_a_id for update;
+  select * into v_b from public.pedidos where id=p_pedido_b_id for update;
+
+  if v_a.id is null or v_b.id is null then
+    return jsonb_build_object('criado',false,'motivo','pedido_nao_encontrado');
+  end if;
+
+  select * into v_entrega_a
+  from public.entregas
+  where pedido_id=v_a.id and entregador_id=p_entregador_id
+  order by criado_em desc limit 1 for update;
+
+  if v_a.restaurante_id is distinct from v_b.restaurante_id then
+    v_motivos := array_append(v_motivos,'restaurantes_diferentes');
+  end if;
+  if v_a.entregador_id is distinct from p_entregador_id
+     or v_a.status_aceite_entregador is distinct from 'accepted'
+     or v_entrega_a.id is null
+     or v_entrega_a.status is distinct from 'accepted'
+     or v_entrega_a.aceito_em is null then
+    v_motivos := array_append(v_motivos,'primeira_entrega_nao_aceita_pelo_entregador');
+  end if;
+  if v_b.status is distinct from 'received'
+     or v_b.entregador_id is not null
+     or coalesce(v_b.status_aceite_entregador,'pending') not in ('pending','') then
+    v_motivos := array_append(v_motivos,'segunda_entrega_nao_esta_pendente');
+  end if;
+  if v_a.status in ('cancelled','delivered') or v_b.status in ('cancelled','delivered') then
+    v_motivos := array_append(v_motivos,'pedido_encerrado');
+  end if;
+  if exists (
+    select 1 from public.entregas e
+    where e.pedido_id in (v_a.id,v_b.id)
+      and (e.retirado_em is not null or e.retirada_confirmada_em is not null or e.entregue_em is not null)
+  ) then
+    v_motivos := array_append(v_motivos,'entrega_ja_saiu_para_retirada');
+  end if;
+  if v_a.endereco_id is null or v_b.endereco_id is null or not exists (
+    select 1 from public.cliente_enderecos c
+    where c.id in (v_a.endereco_id,v_b.endereco_id)
+      and c.validado_em is not null
+      and c.latitude is not null and c.longitude is not null
+  ) then
+    v_motivos := array_append(v_motivos,'coordenadas_cliente_nao_validadas');
+  end if;
+  if not exists (
+    select 1 from public.restaurantes r
+    where r.id=v_a.restaurante_id
+      and r.localizacao_validada_em is not null
+      and r.latitude is not null and r.longitude is not null
+  ) then
+    v_motivos := array_append(v_motivos,'coordenadas_restaurante_nao_validadas');
+  end if;
+
+  if p_distancia_clientes_km > v_regra.max_distancia_clientes_km
+     or p_desvio_a_depois_b_km > v_regra.max_desvio_adicional_km
+     or p_desvio_b_depois_a_km > v_regra.max_desvio_adicional_km
+     or p_tempo_extra_a_depois_b_min > v_regra.max_tempo_adicional_minutos
+     or p_tempo_extra_b_depois_a_min > v_regra.max_tempo_adicional_minutos then
+    v_motivos := array_append(v_motivos,'fora_dos_limites_de_rota');
+  end if;
+
+  v_apto := cardinality(v_motivos)=0;
+
+  if exists (
+    select 1 from private.ligfood_avaliacoes_agrupamento x
+    where x.status in ('aguardando_master','aprovado_master')
+      and (x.pedido_a_id in (v_a.id,v_b.id) or x.pedido_b_id in (v_a.id,v_b.id))
+      and x.expira_em > now()
+  ) then
+    return jsonb_build_object('criado',false,'motivo','pedido_ja_tem_avaliacao_ativa');
+  end if;
+
+  insert into private.ligfood_avaliacoes_agrupamento (
+    pedido_a_id,pedido_b_id,entrega_a_id,restaurante_id,entregador_id,
+    provedor_rota,perfil_rota,distancia_clientes_km,distancia_base_a_km,
+    distancia_base_b_km,desvio_a_depois_b_km,tempo_extra_a_depois_b_min,
+    desvio_b_depois_a_km,tempo_extra_b_depois_a_min,ordem_sugerida,
+    apto_tecnico,status,motivo_decisao,avaliado_em,expira_em
+  ) values (
+    v_a.id,v_b.id,v_entrega_a.id,v_a.restaurante_id,p_entregador_id,
+    'valhalla','motorcycle',p_distancia_clientes_km,p_distancia_base_a_km,
+    p_distancia_base_b_km,p_desvio_a_depois_b_km,p_tempo_extra_a_depois_b_min,
+    p_desvio_b_depois_a_km,p_tempo_extra_b_depois_a_min,p_ordem_sugerida,
+    v_apto,'aguardando_master',
+    case when v_apto then null else array_to_string(v_motivos,',') end,
+    now(),now()+interval '10 minutes'
+  ) returning id into v_id;
+
+  return jsonb_build_object(
+    'criado',true,
+    'avaliacao_id',v_id,
+    'apto_tecnico',v_apto,
+    'motivos',to_jsonb(v_motivos)
+  );
+end;
+$function$;
+
+revoke all on function public.ligfood_registrar_sugestao_agrupamento(
+  bigint,bigint,bigint,numeric,numeric,numeric,numeric,numeric,numeric,numeric,text
+) from public, anon, authenticated;
+grant execute on function public.ligfood_registrar_sugestao_agrupamento(
+  bigint,bigint,bigint,numeric,numeric,numeric,numeric,numeric,numeric,numeric,text
+) to service_role;
+
+commit;
