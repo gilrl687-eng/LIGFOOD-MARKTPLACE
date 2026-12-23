@@ -3493,6 +3493,16 @@ function prepararMenuMasterLigfood() {
       { value: "entrega_gratis", label: "Entrega grátis" }
     ]);
     const valorBeneficio = campo("Valor do desconto", "number");
+    tipoBeneficio.entrada.addEventListener("change", () => {
+      const rotulo = valorBeneficio.grupo.querySelector("span");
+      if (rotulo) {
+        rotulo.textContent = tipoBeneficio.entrada.value === "entrega_gratis"
+          ? "Valor máximo da taxa de entrega coberta (R$)"
+          : tipoBeneficio.entrada.value === "percentual"
+            ? "Percentual de desconto (%)"
+            : "Valor do desconto (R$)";
+      }
+    });
     valorBeneficio.entrada.min = "0.01";
     valorBeneficio.entrada.step = "0.01";
     valorBeneficio.entrada.required = true;
@@ -3750,8 +3760,13 @@ function prepararMenuMasterLigfood() {
         mensagem.style.color = "#b42318";
         return;
       }
-      if (financiamento.entrada.value === "compartilhado" && (!Number.isFinite(percentual) || percentual < 0 || percentual > 100)) {
-        mensagem.textContent = "A parte do LIGFOOD deve estar entre 0% e 100%.";
+      if (totalCentavos < selecionados.length) {
+        mensagem.textContent = "O orçamento precisa reservar pelo menos R$ 0,01 para cada restaurante participante.";
+        mensagem.style.color = "#b42318";
+        return;
+      }
+      if (financiamento.entrada.value === "compartilhado" && (!Number.isFinite(percentual) || percentual <= 0 || percentual >= 100)) {
+        mensagem.textContent = "No financiamento compartilhado, LIGFOOD e restaurante precisam contribuir. Use um percentual entre 1% e 99%; para 100% de uma parte, escolha o financiamento exclusivo correspondente.";
         mensagem.style.color = "#b42318";
         return;
       }
