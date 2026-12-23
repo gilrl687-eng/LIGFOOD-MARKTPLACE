@@ -26,6 +26,7 @@ declare
   v_a public.pedidos%rowtype;
   v_b public.pedidos%rowtype;
   v_entrega_a public.entregas%rowtype;
+  v_entrega_b public.entregas%rowtype;
   v_regra private.ligfood_regras_agrupamento%rowtype;
   v_apto boolean;
   v_motivos text[] := array[]::text[];
@@ -213,8 +214,38 @@ begin
 
     if v_b.entregador_id is not null then
       -- O pedido tinha apenas uma oferta automática ainda não aceita.
-      -- Libera a atribuição anterior pelos gatilhos normais e preserva
-      -- histórico/entrega em estado released antes de reservar para o Master.
+      -- Registra a liberação antes de limpar a atribuição e mantém a entrega
+      -- anterior como released pelos gatilhos já existentes.
+      select * into v_entrega_b
+      from public.entregas e
+      where e.pedido_id = v_b.id
+        and e.entregador_id = v_b.entregador_id
+      order by e.atribuido_em desc
+      limit 1
+      for update;
+
+      if not found
+         or v_entrega_b.status not in ('assigned','released')
+         or v_entrega_b.status_pagamento <> 'pendente'
+         or v_entrega_b.aceito_em is not null
+         or v_entrega_b.retirado_em is not null
+         or v_entrega_b.retirada_confirmada_em is not null
+         or v_entrega_b.entregue_em is not null then
+        raise exception 'A oferta automática anterior não está em estado seguro para liberação.';
+      end if;
+
+      insert into public.entregas_atribuicoes_historico (
+        pedido_id, entrega_id, entregador_anterior_id, entregador_novo_id,
+        acao, motivo, status_entrega_anterior, atribuido_em_anterior,
+        aceito_em_anterior, chegou_restaurante_em_anterior, realizado_por
+      ) values (
+        v_b.id, v_entrega_b.id, v_b.entregador_id, null,
+        'liberacao',
+        'Oferta automática retirada: pedido reservado para avaliação de agrupamento.',
+        v_entrega_b.status, v_entrega_b.atribuido_em,
+        v_entrega_b.aceito_em, v_entrega_b.chegou_restaurante_em, null
+      );
+
       perform set_config('ligfood.transferencia_entregador_pedido', v_b.id::text, true);
       update public.pedidos
          set entregador_id = null,
