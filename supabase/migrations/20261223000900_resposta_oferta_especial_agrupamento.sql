@@ -205,8 +205,15 @@ begin
   if v_pedido_a.id is null or v_pedido_b.id is null
      or v_pedido_a.entregador_id is distinct from v_entregador_id
      or v_pedido_a.status_aceite_entregador is distinct from 'accepted'
-     or v_pedido_a.status in ('cancelled','delivered')
+     or v_pedido_a.status in ('out_for_delivery','delivered','cancelled')
+     or v_pedido_a.saiu_para_entrega_em is not null
+     or v_pedido_a.chegou_cliente_em is not null
+     or v_pedido_a.entregue_em is not null
+     or lower(coalesce(v_pedido_a.etapa_entrega,'')) in ('saiu_para_entrega','chegou_cliente','entregue')
      or v_pedido_b.status is distinct from 'received'
+     or v_pedido_b.saiu_para_entrega_em is not null
+     or v_pedido_b.chegou_cliente_em is not null
+     or v_pedido_b.entregue_em is not null
      or v_pedido_b.entregador_id is not null
      or coalesce(v_pedido_b.status_aceite_entregador,'pending') not in ('pending','') then
     raise exception 'Um dos pedidos mudou de estado. A oferta não pode ser aceita.';
