@@ -248,11 +248,16 @@ async function scanPendingSecondOrdersForAcceptedFirst(pedidoAId: number) {
 }
 
 async function distribute(pedidoId: number) {
-  const grouping = await trySuggestGroupingForSecondOrder(pedidoId);
-  if (grouping.held) return { ok: true, status: 'aguardando_master_agrupamento', ...grouping };
+  // Primeiro reconcilia qualquer oferta comum anterior (recusada/expirada).
+  // Assim, um segundo pedido que já recebeu oferta comum pode voltar à fila
+  // e ser avaliado para agrupamento antes de uma nova oferta automática.
+  // A própria RPC preserva bloqueios de avaliação/oferta especial pendente.
   const { data: prepared, error: prepError } = await supabase.rpc("ligfood_preparar_proxima_oferta_automatica", { p_pedido_id: pedidoId });
   if (prepError) throw prepError;
   if (prepared?.bloqueado) return { ok: true, status: "bloqueado", motivo: prepared.motivo };
+
+  const grouping = await trySuggestGroupingForSecondOrder(pedidoId);
+  if (grouping.held) return { ok: true, status: 'aguardando_master_agrupamento', ...grouping };
 
   const { data: pedido, error: pedidoError } = await supabase.from("pedidos")
     .select("id,status,entregador_id,status_aceite_entregador,valor_entregador,restaurante_id")
