@@ -35,9 +35,10 @@ A taxa do cliente deve permanecer exatamente igual ao valor original registrado 
 3. Recusa do entregador; confirmar que a segunda entrega retorna à distribuição normal e que o adicional agrupado fica zerado.
 4. Expiração da oferta especial; confirmar a mesma recuperação da distribuição normal, sem duplicar base ou bônus.
 5. Rejeição pelo Master; confirmar que a primeira entrega continua normalmente e a segunda não fica presa.
-6. Liberação e reatribuição segura antes da retirada; confirmar que o adicional especial anterior não vaza para uma atribuição normal.
-7. Conferência dos valores depois de cada transição, inclusive após atualização do registro em `entregas`.
-8. Confirmar que a taxa do cliente não muda em nenhum caso.
+6. Em rejeição, recusa ou expiração, confirmar que base, bônus promocional, bônus por demanda e janela original do bônus são restaurados no primeiro e nos próximos envios automáticos, mesmo que a janela de bônus tenha terminado durante a análise.
+7. Liberação e reatribuição segura antes da retirada; confirmar que o adicional especial anterior não vaza para uma atribuição normal.
+8. Conferência dos valores depois de cada transição, inclusive após atualização do registro em `entregas`.
+9. Confirmar que a taxa do cliente não muda em nenhum caso.
 
 ## Critérios de aprovação
 
@@ -45,6 +46,7 @@ A taxa do cliente deve permanecer exatamente igual ao valor original registrado 
 - A taxa do cliente em `valor_taxa_cliente` permanece igual ao valor anterior à operação.
 - A soma da remuneração do percurso é a soma de `valor_entrega` das entregas vinculadas.
 - Recusa, expiração e liberação não deixam adicional agrupado pendente nem duplicam bônus.
+- A remuneração original do segundo pedido é restaurada após rejeição, recusa ou expiração e permanece estável nas tentativas normais seguintes.
 - Nenhuma etapa do teste altera a distribuição normal de pedidos que não são candidatos a agrupamento.
 
 ## Situação
