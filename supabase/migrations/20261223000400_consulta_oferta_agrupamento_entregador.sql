@@ -26,8 +26,7 @@ begin
   select e.id into v_entregador_id
   from public.entregadores e
   where e.auth_user_id = auth.uid()
-    and e.ativo is true
-  for update;
+    and e.ativo is true;
 
   if not found then
     raise exception 'Entregador não encontrado ou inativo.';
