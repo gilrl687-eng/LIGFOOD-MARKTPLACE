@@ -248,15 +248,14 @@ begin
   -- Autoriza apenas esta atribuição, vinculada à oferta travada acima.
   perform set_config('ligfood.oferta_agrupamento_id', v_oferta.id::text, true);
 
-  -- O adicional escolhido pelo Master soma-se à base original da segunda entrega.
-  -- O gatilho financeiro existente recalcula os bônus normalmente sobre essa base,
-  -- sem substituir a remuneração original nem tocar na taxa paga pelo cliente.
+  -- No percurso agrupado, o segundo pedido paga somente o adicional
+  -- definido pelo Master (R$ 3, R$ 4 ou R$ 5). A remuneração normal da
+  -- primeira entrega permanece intacta; o snapshot acima preserva a base
+  -- original do segundo pedido para auditoria e eventual restauração.
   update public.pedidos
   set entregador_id = v_entregador_id,
       status_aceite_entregador = 'accepted',
-      valor_entregador_base =
-        round(coalesce(v_pedido_b.valor_entregador_base, v_pedido_b.valor_entregador, 0)
-          + v_oferta.valor_adicional_entregador, 2)
+      valor_entregador_base = v_oferta.valor_adicional_entregador
   where id = v_pedido_b.id;
 
   select * into v_entrega_b
