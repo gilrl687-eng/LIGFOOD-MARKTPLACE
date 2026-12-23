@@ -191,14 +191,16 @@ begin
   -- Se o segundo pedido já recebeu oferta automática comum, encerra-a
   -- com histórico antes de reservar o pedido para o Master. Os locks dos dois
   -- pedidos impedem que o aceite comum concorra com esta transação.
-  update public.ligfood_ofertas_entrega
-     set resultado = 'cancelada',
-         respondida_em = now(),
-         motivo_encerramento = 'Oferta automática retirada: pedido reservado para avaliação de agrupamento.'
-   where pedido_id = v_b.id
-     and tipo_distribuicao = 'automatica'
-     and resultado = 'pendente'
-     and expira_em > now();
+  if v_apto then
+    update public.ligfood_ofertas_entrega
+       set resultado = 'cancelada',
+           respondida_em = now(),
+           motivo_encerramento = 'Oferta automática retirada: pedido reservado para avaliação de agrupamento.'
+     where pedido_id = v_b.id
+       and tipo_distribuicao = 'automatica'
+       and resultado = 'pendente'
+       and expira_em > now();
+  end if;
 
   insert into private.ligfood_avaliacoes_agrupamento (
     pedido_a_id,pedido_b_id,entrega_a_id,restaurante_id,entregador_id,
