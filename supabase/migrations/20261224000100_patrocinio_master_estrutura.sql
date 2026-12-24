@@ -75,20 +75,53 @@ alter table public.ligfood_patrocinios_master_lancamentos enable row level secur
 
 drop policy if exists "Master controla patrocinio master" on public.ligfood_patrocinios_master_lancamentos;
 
-create policy "Master controla patrocinio master"
+create policy "Master consulta patrocinio master"
   on public.ligfood_patrocinios_master_lancamentos
-  for all
+  for select
   to authenticated
   using (exists (
-    select 1 from public.admin_users a where a.user_id = auth.uid()
-  ))
-  with check (exists (
-    select 1 from public.admin_users a where a.user_id = auth.uid()
+    select 1 from public.admin_users a where a.user_id = (select auth.uid())
   ));
 
+-- O ledger não permite edição direta pelo navegador. A baixa de pagamento é feita por RPC validada.
 revoke all on public.ligfood_patrocinios_master_lancamentos from anon, authenticated;
-grant select, insert, update, delete on public.ligfood_patrocinios_master_lancamentos to authenticated;
-grant usage, select on sequence public.ligfood_patrocinios_master_lancamentos_id_seq to authenticated;
+grant select on public.ligfood_patrocinios_master_lancamentos to authenticated;
+
+create or replace function public.ligfood_master_registrar_pagamento_patrocinio(p_lancamento_id bigint)
+returns jsonb
+language plpgsql
+security definer
+set search_path to 'pg_catalog','public'
+as $function$
+declare
+  v_lancamento public.ligfood_patrocinios_master_lancamentos%rowtype;
+begin
+  if auth.uid() is null or not exists (
+    select 1 from public.admin_users a where a.user_id = (select auth.uid())
+  ) then
+    raise exception 'Apenas o Master pode registrar pagamentos de patrocínio.';
+  end if;
+
+  select * into v_lancamento
+    from public.ligfood_patrocinios_master_lancamentos
+   where id = p_lancamento_id
+   for update;
+
+  if not found then raise exception 'Compromisso de patrocínio não encontrado.'; end if;
+  if v_lancamento.status <> 'pendente' then
+    raise exception 'Somente compromissos pendentes podem ser marcados como pagos.';
+  end if;
+
+  update public.ligfood_patrocinios_master_lancamentos
+     set status='pago', pago_em=now(), pago_por=(select auth.uid())
+   where id=p_lancamento_id;
+
+  return jsonb_build_object('ok',true,'mensagem','Pagamento registrado. O histórico do compromisso foi preservado.');
+end;
+$function$;
+
+revoke all on function public.ligfood_master_registrar_pagamento_patrocinio(bigint) from public, anon;
+grant execute on function public.ligfood_master_registrar_pagamento_patrocinio(bigint) to authenticated;
 
 comment on table public.ligfood_patrocinios_master_lancamentos is
   'Controle separado de compromissos de descontos patrocinados pelo Master. Não representa depósito nem movimentação do Fundo Central.';
