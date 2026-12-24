@@ -3935,13 +3935,11 @@ function prepararMenuMasterLigfood() {
               pagar.disabled = true;
               pagar.textContent = "Registrando...";
               try {
-                const { data: usuarioResp, error: erroUsuario } = await banco.auth.getUser();
-                if (erroUsuario) throw erroUsuario;
-                if (!usuarioResp?.user?.id) throw new Error("Entre como Master para registrar o pagamento.");
-                const { error: erroPagamento } = await banco.from("ligfood_patrocinios_master_lancamentos")
-                  .update({ status: "pago", pago_em: new Date().toISOString(), pago_por: usuarioResp.user.id })
-                  .eq("id", item.id).eq("status", "pendente");
+                const { data: pagamentoResp, error: erroPagamento } = await banco.rpc("ligfood_master_registrar_pagamento_patrocinio", {
+                  p_lancamento_id: item.id
+                });
                 if (erroPagamento) throw erroPagamento;
+                if (!pagamentoResp?.ok) throw new Error(pagamentoResp?.mensagem || "Não foi possível confirmar o pagamento.");
                 await carregarPatrociniosMaster();
               } catch (erro) {
                 console.error("Erro ao registrar pagamento do patrocínio:", erro);
