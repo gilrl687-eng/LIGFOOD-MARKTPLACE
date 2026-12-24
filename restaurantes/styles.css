@@ -595,9 +595,9 @@ html[data-a11y-theme="dark"] .performance-comparison,html[data-a11y-theme="dark"
 #partnerManagement.menu-focus{margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;overflow:visible!important}
 #partnerManagement.menu-focus>.partner-management-toggle{display:none!important}
 #partnerManagement.menu-focus>.partner-management-content{display:block!important;padding:0!important}
-#partnerManagement.menu-focus>.partner-management-content>.partner-management-section:not(:first-child){display:none!important}
-#partnerManagement.menu-focus>.partner-management-content>.partner-management-section:first-child{display:block!important;border:0!important;overflow:visible!important}
-#partnerManagement.menu-focus>.partner-management-content>.partner-management-section:first-child>.partner-management-section-toggle{display:none!important}
+#partnerManagement.menu-focus>.partner-management-content>.partner-management-section:not(:has(> #partnerMenu)){display:none!important}
+#partnerManagement.menu-focus>.partner-management-content>.partner-management-section:has(> #partnerMenu){display:block!important;border:0!important;overflow:visible!important}
+#partnerManagement.menu-focus>.partner-management-content>.partner-management-section:has(> #partnerMenu)>.partner-management-section-toggle{display:none!important}
 
 
 /* Sino de novas avaliações no cabeçalho do parceiro */
