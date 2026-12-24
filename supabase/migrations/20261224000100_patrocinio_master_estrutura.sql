@@ -139,7 +139,7 @@ begin
   select count(*), count(distinct (item->>'restaurante_id')::bigint),
          coalesce(sum((item->>'orcamento_destinado')::numeric),0)
     into v_qtd,v_qtd_unicos,v_soma_destinos
-    from jsonb_array_elements(p_destinos) as item;
+    from jsonb_array_elements(p_destinos) as destino_json(item);
   if v_qtd <> v_qtd_unicos or round(v_soma_destinos,2) <> v_orcamento then
     raise exception 'A soma dos orçamentos dos restaurantes deve ser igual ao orçamento total, sem participantes repetidos.';
   end if;
