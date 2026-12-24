@@ -3708,7 +3708,8 @@ function prepararMenuMasterLigfood() {
     const financiamento = campo("Quem financia o desconto?", "select", [
       { value: "ligfood", label: "100% LIGFOOD" },
       { value: "restaurante", label: "100% restaurante" },
-      { value: "compartilhado", label: "Compartilhado" }
+      { value: "compartilhado", label: "Compartilhado entre LIGFOOD e restaurante" },
+      { value: "master", label: "100% patrocínio do Master (compromisso a pagar)" }
     ]);
     const percentualLigfood = campo("Parte do orçamento paga pelo LIGFOOD (%)", "number");
     percentualLigfood.entrada.min = "0";
@@ -3837,7 +3838,7 @@ function prepararMenuMasterLigfood() {
           const valores = [
             (campanha.nome || "Campanha") + (cupom ? "\nCupom: " + cupom.codigo : ""),
             (campanha.tipo === "percentual" ? campanha.valor_beneficio + "%" : formatarReais(campanha.valor_beneficio)),
-            campanha.financiamento === "ligfood" ? "LIGFOOD" : campanha.financiamento === "restaurante" ? "Restaurante" : "Compartilhado",
+            campanha.financiamento === "ligfood" ? "LIGFOOD" : campanha.financiamento === "restaurante" ? "Restaurante" : campanha.financiamento === "master" ? "Master — a pagar" : "Compartilhado",
             String(participantes),
             formatarReais(campanha.orcamento),
             textoStatus(campanha.status)
@@ -3988,8 +3989,10 @@ function prepararMenuMasterLigfood() {
           restante -= parcela;
           let valorLigfood = 0;
           let valorRestaurante = 0;
+          let valorMaster = 0;
           if (financiamento.entrada.value === "ligfood") valorLigfood = parcela;
           else if (financiamento.entrada.value === "restaurante") valorRestaurante = parcela;
+          else if (financiamento.entrada.value === "master") valorMaster = parcela;
           else {
             valorLigfood = Math.round(parcela * percentual / 100);
             valorRestaurante = parcela - valorLigfood;
@@ -3998,7 +4001,8 @@ function prepararMenuMasterLigfood() {
             restaurante_id: Number(check.value),
             orcamento_destinado: parcela / 100,
             valor_ligfood: valorLigfood / 100,
-            valor_restaurante: valorRestaurante / 100
+            valor_restaurante: valorRestaurante / 100,
+            valor_master: valorMaster / 100
           };
         });
 
