@@ -89,6 +89,7 @@ const views=["authView","applicationView","pendingView","sessionRecoveryView","d
 function showView(id){views.forEach(v=>$(v).classList.toggle("hidden",v!==id));["accessibilityBtn","reviewNotificationsBtn"].forEach(controlId=>{const control=$(controlId);if(control)control.classList.toggle("hidden",id!=="dashboardView");});}
 function msg(id,text,error=false){$(id).textContent=text;$(id).style.color=error?"#b42318":"#116b3b";}
 let partnerLocationMap=null,partnerLocationMarker=null,partnerLocationCoords=null,partnerLocationLeafletPromise=null;
+let partnerLocationSavedCoords=null;
 function partnerLocationMessage(text,error=false){const el=$("partnerLocationMessage");if(el){el.textContent=text;el.style.color=error?"#b42318":"#116b3b";}}
 function partnerLocationStatus(text){const el=$("partnerLocationStatus");if(el)el.textContent=text;}
 function partnerLocationSetPoint(latlng){
@@ -119,6 +120,7 @@ async function partnerLocationInitMap(){
   partnerLocationMap=window.L.map(box).setView([-23.43,-46.53],14);
   window.L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(partnerLocationMap);
   partnerLocationMap.on("click",event=>partnerLocationSetPoint(event.latlng));
+  if(partnerLocationSavedCoords){partnerLocationMap.setView(partnerLocationSavedCoords,18);partnerLocationSetPoint(partnerLocationSavedCoords);$("partnerLocationSave").disabled=true;partnerLocationStatus("Localização salva carregada do cadastro da loja.");$("partnerLocationCoords").textContent="Latitude: "+partnerLocationSavedCoords.lat.toFixed(6)+" · Longitude: "+partnerLocationSavedCoords.lng.toFixed(6)+" · Salva";}
   setTimeout(()=>partnerLocationMap&&partnerLocationMap.invalidateSize(),150);
  }catch(error){partnerLocationStatus(error.message||"Não foi possível abrir o mapa.");partnerLocationMessage(error.message||"Erro ao abrir o mapa.",true);}
 }
@@ -146,9 +148,12 @@ async function partnerLocationSave(){
   const {data,error}=await db.rpc("ligfood_parceiro_salvar_localizacao",{p_restaurante_id:restaurantId,p_latitude:partnerLocationCoords.lat,p_longitude:partnerLocationCoords.lng});
   if(error)throw error;
   if(!data||!data.length)throw new Error("O banco não confirmou a gravação.");
+  partnerLocationSavedCoords={lat:Number(data[0].latitude),lng:Number(data[0].longitude)};
+  if(partnerLocationMap){partnerLocationMap.setView(partnerLocationSavedCoords,18);partnerLocationSetPoint(partnerLocationSavedCoords);}
+  $("partnerLocationSave").disabled=true;
   partnerLocationMessage("Localização confirmada e salva com sucesso.");
   partnerLocationStatus("Localização validada em "+new Date(data[0].localizacao_validada_em).toLocaleString("pt-BR")+".");
-  $("partnerLocationCoords").textContent="Latitude: "+Number(data[0].latitude).toFixed(6)+" · Longitude: "+Number(data[0].longitude).toFixed(6)+" · Validada";
+  $("partnerLocationCoords").textContent="Latitude: "+partnerLocationSavedCoords.lat.toFixed(6)+" · Longitude: "+partnerLocationSavedCoords.lng.toFixed(6)+" · Salva";
  }catch(error){console.error("Falha ao salvar localização:",error);partnerLocationMessage("Não foi possível salvar: "+(error.message||"erro inesperado."),true);}
  finally{button.disabled=false;button.textContent="Confirmar e salvar localização";}
 }
@@ -183,8 +188,9 @@ async function routeUser(){
  if(linkError){console.error("Falha temporária ao verificar o vínculo do parceiro:",linkError);showSessionRecovery("Não foi possível consultar o vínculo da sua loja agora. Seu acesso continua salvo. Toque em Tentar novamente.");return;}
  if(link){
   restaurantId=link.restaurante_id;
-  const {data:shop,error}=await db.from("restaurantes").select("id,nome,endereco,telefone,ativo,recebendo_pedidos,radar_vendas_desde,horario_abertura,horario_fechamento,dias_funcionamento,tempo_preparo_minimo_minutos,tempo_preparo_maximo_minutos").eq("id",restaurantId).maybeSingle();
+  const {data:shop,error}=await db.from("restaurantes").select("id,nome,endereco,latitude,longitude,localizacao_validada_em,telefone,ativo,recebendo_pedidos,radar_vendas_desde,horario_abertura,horario_fechamento,dias_funcionamento,tempo_preparo_minimo_minutos,tempo_preparo_maximo_minutos").eq("id",restaurantId).maybeSingle();
   if(error||!shop){console.error("Falha ao carregar os dados da loja:",error);showSessionRecovery("Não foi possível carregar os dados da sua loja agora. Sua sessão continua ativa. Toque em Tentar novamente.");return;}
+  partnerLocationSavedCoords=Number.isFinite(Number(shop.latitude))&&Number.isFinite(Number(shop.longitude))?{lat:Number(shop.latitude),lng:Number(shop.longitude)}:null;
   radarStartAt=shop.radar_vendas_desde||new Date().toISOString();$("shopName").textContent=shop.nome;$("shopAddress").textContent=shop.endereco||"";if($("partnerLocationAddress"))$("partnerLocationAddress").value=shop.endereco||"";currentSchedule={abertura:(shop.horario_abertura||"").slice(0,5),fechamento:(shop.horario_fechamento||"").slice(0,5),dias:Array.isArray(shop.dias_funcionamento)?shop.dias_funcionamento:[]};$("scheduleOpening").value=currentSchedule.abertura;$("scheduleClosing").value=currentSchedule.fechamento;$("prepTimeMinimum").value=shop.tempo_preparo_minimo_minutos??"";$("prepTimeMaximum").value=shop.tempo_preparo_maximo_minutos??"";document.querySelectorAll("[data-schedule-day]").forEach(el=>{el.checked=currentSchedule.dias.includes(el.value);});renderScheduleStatus();$("toggleReceiving").dataset.receiving=String(shop.recebendo_pedidos!==false);renderReceivingStatus(shop.recebendo_pedidos!==false);
   showView("dashboardView");
    const loadArea=async(name,task,target,fallback)=>{
