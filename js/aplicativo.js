@@ -1315,10 +1315,31 @@ function mostrarCarrinhoLigfood() {
     const bancoCliente = window.bancoClientesLigfood;
     if (!bancoCliente) {
       avisoCupom.style.color = "#b42318";
-      avisoCupom.textContent = "Entre na sua conta para validar o cupom.";
+      avisoCupom.textContent = "Para usar um cupom, entre ou crie sua conta LIGFOOD. Vamos abrir a tela de acesso.";
       if (typeof window.solicitarAcessoClienteLigfood === "function") window.solicitarAcessoClienteLigfood();
       return;
     }
+
+    // AVISAR ANTES DA CONSULTA: CUPONS SÃO VINCULADOS A UMA CONTA AUTENTICADA.
+    // Não basta existir o cliente Supabase; confirmamos que há uma sessão válida.
+    try {
+      const { data: sessaoCupom, error: erroSessaoCupom } = await bancoCliente.auth.getSession();
+      if (erroSessaoCupom) throw erroSessaoCupom;
+      if (!sessaoCupom?.session?.user) {
+        avisoCupom.style.color = "#b42318";
+        avisoCupom.textContent = "Para usar este cupom, entre ou crie sua conta LIGFOOD. Seu carrinho e o cupom foram mantidos.";
+        if (typeof window.solicitarAcessoClienteLigfood === "function") {
+          window.solicitarAcessoClienteLigfood();
+        }
+        return;
+      }
+    } catch (erroSessaoCupom) {
+      console.error("LIGFOOD: não foi possível confirmar a sessão do cliente:", erroSessaoCupom);
+      avisoCupom.style.color = "#b42318";
+      avisoCupom.textContent = "Não conseguimos confirmar sua conexão com a conta. Confira sua internet e tente novamente.";
+      return;
+    }
+
     botaoAplicarCupom.disabled = true;
     botaoAplicarCupom.textContent = "CONFERINDO...";
     avisoCupom.style.color = "#52665a";
