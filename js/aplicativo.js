@@ -3894,7 +3894,7 @@ function prepararMenuMasterLigfood() {
       listaPatrocinios.appendChild(carregando);
       try {
         const { data, error } = await banco.from("ligfood_patrocinios_master_lancamentos")
-          .select("id,campanha_id,pedido_id,restaurante_id,valor,status,criado_em,pago_em,cupom_utilizacao_id")
+          .select("id,campanha_id,pedido_id,restaurante_id,valor,valor_recuperavel,status,criado_em,pago_em,cupom_utilizacao_id")
           .order("criado_em", { ascending: false });
         if (error) throw error;
         listaPatrocinios.replaceChildren();
@@ -3909,6 +3909,7 @@ function prepararMenuMasterLigfood() {
         const resumo = criarElementoLigfood("strong", "",
           "Pendente: " + dinheiroLigfood(totais.pendente || 0) +
           " · Pago: " + dinheiroLigfood(totais.pago || 0) +
+          " · A recuperar: " + dinheiroLigfood(totais.estorno_pendente || 0) +
           " · Cancelado: " + dinheiroLigfood(totais.cancelado || 0));
         resumo.style.cssText = "color:#245c36;line-height:1.5;";
         listaPatrocinios.appendChild(resumo);
@@ -3922,7 +3923,7 @@ function prepararMenuMasterLigfood() {
             "Restaurante ID " + item.restaurante_id + " · Campanha #" + item.campanha_id);
           const status = criarElementoLigfood("span", "",
             item.status === "pendente" ? "Pagamento pendente — compromisso a pagar" :
-            item.status === "pago" ? "Pago" : "Cancelado");
+            item.status === "pago" ? "Pago" : item.status === "estorno_pendente" ? "Pago anteriormente — valor a recuperar: " + dinheiroLigfood(item.valor_recuperavel || item.valor) : "Cancelado");
           status.style.cssText = "font-weight:700;color:" + (item.status === "pendente" ? "#9a5b00" : item.status === "pago" ? "#16703a" : "#68766d") + ";";
           cartao.append(tituloItem, detalhe, status);
           if (item.status === "pendente") {
