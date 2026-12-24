@@ -903,7 +903,11 @@ function mostrarCarrinhoLigfood() {
     if (!mostrarValor) return;
 
     const recebido = Number(campoValorRecebido.value);
-    const totalPedidoTroco = subtotal + Number(taxaEntregaLigfood || 0);
+    const descontoTroco = window.ligfoodCupomCheckoutValidado &&
+      Number(window.ligfoodCupomCheckoutValidado.subtotal) === Number(subtotal) &&
+      Number(window.ligfoodCupomCheckoutValidado.taxa_entrega) === Number(taxaEntregaLigfood || 0)
+        ? Number(window.ligfoodCupomCheckoutValidado.desconto || 0) : 0;
+    const totalPedidoTroco = Math.max(0, subtotal + Number(taxaEntregaLigfood || 0) - descontoTroco);
     if (!campoValorRecebido.value || !Number.isFinite(recebido)) return;
 
     if (recebido < totalPedidoTroco) {
@@ -1963,10 +1967,17 @@ async function finalizarPedidoLigfood() {
   const precisaTroco = document.getElementById("clientePrecisaTroco")?.value === "sim";
   const campoValorRecebido = document.getElementById("clienteValorRecebido");
   const valorRecebido = Number(campoValorRecebido?.value || 0);
-  const totalParaTroco = window.carrinhoLigfood.reduce(
+  const subtotalParaTroco = window.carrinhoLigfood.reduce(
     (soma, produto) => soma + Number(produto.preco || 0) * Number(produto.quantidade || 0),
     0
-  ) + Number(window.ligfoodTarifaCheckoutAtual?.taxaCliente || 0);
+  );
+  const cupomParaTroco = window.ligfoodCupomCheckoutValidado;
+  const descontoParaTroco = cupomParaTroco &&
+    Number(cupomParaTroco.subtotal) === Number(subtotalParaTroco) &&
+    Number(cupomParaTroco.taxa_entrega) === Number(window.ligfoodTarifaCheckoutAtual?.taxaCliente || 0)
+      ? Number(cupomParaTroco.desconto || 0) : 0;
+  const totalParaTroco = Math.max(0, subtotalParaTroco +
+    Number(window.ligfoodTarifaCheckoutAtual?.taxaCliente || 0) - descontoParaTroco);
   const avisoTroco = document.getElementById("avisoTrocoLigfood");
 
   if (pagamento === "Dinheiro" && precisaTroco &&
