@@ -691,6 +691,9 @@ function mostrarCarrinhoLigfood() {
 
   painel.appendChild(lista);
 
+  // Qualquer alteração/reabertura do carrinho exige nova conferência do cupom.
+  window.ligfoodCupomCheckoutValidado = null;
+
   // FORMULÁRIO DE ENTREGA
   const formulario = criarElementoLigfood(
     "div",
@@ -772,13 +775,23 @@ function mostrarCarrinhoLigfood() {
   campoCupom.style.textTransform = "uppercase";
   formulario.appendChild(campoCupom);
 
+  const botaoAplicarCupom = criarElementoLigfood("button", "botao-aplicar-cupom-ligfood", "APLICAR CUPOM");
+  botaoAplicarCupom.type = "button";
+  botaoAplicarCupom.style.cssText = "width:100%;min-height:46px;margin:0 0 8px;padding:12px;border:0;border-radius:10px;background:#168a45;color:#fff;font-weight:800;cursor:pointer;";
+  formulario.appendChild(botaoAplicarCupom);
+
   const avisoCupom = criarElementoLigfood(
     "p",
     "aviso-cupom-ligfood",
-    "O cupom será conferido no sistema ao finalizar. O desconto só será aplicado se a campanha e o orçamento estiverem válidos."
+    "Digite o cupom e toque em APLICAR CUPOM. O desconto só será confirmado após a consulta ao sistema."
   );
+  avisoCupom.setAttribute("role", "status");
   avisoCupom.style.cssText = "margin:4px 0 12px;color:#52665a;font-size:12px;line-height:1.45;";
   formulario.appendChild(avisoCupom);
+
+  const linhaDesconto = criarElementoLigfood("p", "linha-desconto-cupom-carrinho", "Desconto: R$ 0,00");
+  linhaDesconto.style.cssText = "display:none;margin:6px 0;color:#168a45;font-weight:700;";
+  window.ligfoodLinhaDescontoCupom = linhaDesconto;
 
   // FORMA DE PAGAMENTO — OPÇÕES VISUAIS DO LIGFOOD, SEM MENU NATIVO DO NAVEGADOR.
   const pagamento = document.createElement("input");
@@ -890,7 +903,11 @@ function mostrarCarrinhoLigfood() {
     if (!mostrarValor) return;
 
     const recebido = Number(campoValorRecebido.value);
-    const totalPedidoTroco = subtotal + Number(taxaEntregaLigfood || 0);
+    const descontoTroco = window.ligfoodCupomCheckoutValidado &&
+      Number(window.ligfoodCupomCheckoutValidado.subtotal) === Number(subtotal) &&
+      Number(window.ligfoodCupomCheckoutValidado.taxa_entrega) === Number(taxaEntregaLigfood || 0)
+        ? Number(window.ligfoodCupomCheckoutValidado.desconto || 0) : 0;
+    const totalPedidoTroco = Math.max(0, subtotal + Number(taxaEntregaLigfood || 0) - descontoTroco);
     if (!campoValorRecebido.value || !Number.isFinite(recebido)) return;
 
     if (recebido < totalPedidoTroco) {
@@ -1198,7 +1215,7 @@ function mostrarCarrinhoLigfood() {
     "Entrega: informe seu bairro");
   const linhaTotal = criarElementoLigfood("strong", "total-geral-carrinho",
     "TOTAL: aguardando bairro");
-  resumo.append(linhaSubtotal, linhaFrete, linhaTotal);
+  resumo.append(linhaSubtotal, linhaFrete, linhaDesconto, linhaTotal);
   painel.appendChild(resumo);
 
   const avisoTaxaBairro = criarElementoLigfood("p", "aviso-taxa-bairro-ligfood",
@@ -1243,7 +1260,13 @@ function mostrarCarrinhoLigfood() {
         restauranteId: String(restauranteIdAtual)
       };
       linhaFrete.textContent = "Entrega: " + dinheiroLigfood(tarifa.taxaCliente);
-      linhaTotal.textContent = "TOTAL: " + dinheiroLigfood(subtotal + tarifa.taxaCliente);
+      const cupomAtivo = window.ligfoodCupomCheckoutValidado;
+      const descontoAtual = cupomAtivo && Number(cupomAtivo.subtotal) === Number(subtotal)
+        && Number(cupomAtivo.taxa_entrega) === Number(tarifa.taxaCliente)
+        ? Number(cupomAtivo.desconto || 0) : 0;
+      linhaDesconto.style.display = descontoAtual > 0 ? "block" : "none";
+      linhaDesconto.textContent = "Desconto do cupom: −" + dinheiroLigfood(descontoAtual);
+      linhaTotal.textContent = "TOTAL: " + dinheiroLigfood(subtotal + tarifa.taxaCliente - descontoAtual);
       avisoTaxaBairro.style.color = "#168a45";
       avisoTaxaBairro.textContent = "✓ Entrega configurada para " + tarifa.bairro + ".";
       atualizarTrocoLigfood();
@@ -1257,8 +1280,91 @@ function mostrarCarrinhoLigfood() {
     }
   }
 
-  document.getElementById("clienteBairro")?.addEventListener("change", atualizarTaxaBairroLigfood);
+  document.getElementById("clienteBairro")?.addEventListener("change", () => {
+    window.ligfoodCupomCheckoutValidado = null;
+    linhaDesconto.style.display = "none";
+    atualizarTaxaBairroLigfood();
+  });
   document.getElementById("clienteBairro")?.addEventListener("blur", atualizarTaxaBairroLigfood);
+
+  campoCupom.addEventListener("input", () => {
+    window.ligfoodCupomCheckoutValidado = null;
+    linhaDesconto.style.display = "none";
+    linhaTotal.textContent = taxaEntregaLigfood === null
+      ? "TOTAL: aguardando bairro"
+      : "TOTAL: " + dinheiroLigfood(subtotal + taxaEntregaLigfood);
+    avisoCupom.style.color = "#52665a";
+    avisoCupom.textContent = "Cupom alterado. Toque em APLICAR CUPOM para conferir novamente.";
+  });
+
+  botaoAplicarCupom.addEventListener("click", async () => {
+    const codigo = campoCupom.value.trim().toUpperCase();
+    const restauranteId = Number(window.carrinhoLigfood[0]?.restaurante_id);
+    if (!codigo) {
+      avisoCupom.style.color = "#b42318";
+      avisoCupom.textContent = "Digite um código de cupom antes de aplicar.";
+      campoCupom.focus();
+      return;
+    }
+    if (taxaEntregaLigfood === null || !Number.isFinite(Number(taxaEntregaLigfood))) {
+      avisoCupom.style.color = "#b42318";
+      avisoCupom.textContent = "Selecione primeiro o bairro para calcular a entrega.";
+      document.getElementById("clienteBairro")?.scrollIntoView({behavior:"smooth",block:"center"});
+      return;
+    }
+    const bancoCliente = window.bancoClientesLigfood;
+    if (!bancoCliente) {
+      avisoCupom.style.color = "#b42318";
+      avisoCupom.textContent = "Entre na sua conta para validar o cupom.";
+      if (typeof window.solicitarAcessoClienteLigfood === "function") window.solicitarAcessoClienteLigfood();
+      return;
+    }
+    botaoAplicarCupom.disabled = true;
+    botaoAplicarCupom.textContent = "CONFERINDO...";
+    avisoCupom.style.color = "#52665a";
+    avisoCupom.textContent = "Consultando a validade e o desconto no sistema...";
+    try {
+      const {data, error} = await bancoCliente.rpc("ligfood_prevalidar_cupom", {
+        p_codigo: codigo,
+        p_restaurante_id: restauranteId,
+        p_subtotal: Number(subtotal.toFixed(2)),
+        p_taxa_entrega: Number(Number(taxaEntregaLigfood).toFixed(2))
+      });
+      if (error) throw error;
+      const resultado = Array.isArray(data) ? data[0] : data;
+      if (!resultado || resultado.ok !== true) {
+        window.ligfoodCupomCheckoutValidado = null;
+        linhaDesconto.style.display = "none";
+        linhaTotal.textContent = "TOTAL: " + dinheiroLigfood(subtotal + taxaEntregaLigfood);
+        avisoCupom.style.color = "#b42318";
+        avisoCupom.textContent = resultado?.mensagem || "Não foi possível validar este cupom.";
+        return;
+      }
+      window.ligfoodCupomCheckoutValidado = {
+        codigo: resultado.codigo,
+        restaurante_id: restauranteId,
+        subtotal: Number(resultado.subtotal),
+        taxa_entrega: Number(resultado.taxa_entrega),
+        desconto: Number(resultado.desconto),
+        total: Number(resultado.total)
+      };
+      linhaDesconto.style.display = "block";
+      linhaDesconto.textContent = "Desconto do cupom: −" + dinheiroLigfood(resultado.desconto);
+      linhaTotal.textContent = "TOTAL: " + dinheiroLigfood(resultado.total);
+      avisoCupom.style.color = "#168a45";
+      avisoCupom.textContent = "✓ " + (resultado.mensagem || "Cupom validado. Confira o desconto no resumo.");
+      atualizarTrocoLigfood();
+    } catch (erroCupom) {
+      console.error("LIGFOOD: erro ao validar cupom:", erroCupom);
+      window.ligfoodCupomCheckoutValidado = null;
+      linhaDesconto.style.display = "none";
+      avisoCupom.style.color = "#b42318";
+      avisoCupom.textContent = "Não foi possível consultar o cupom agora. Tente novamente.";
+    } finally {
+      botaoAplicarCupom.disabled = false;
+      botaoAplicarCupom.textContent = "APLICAR CUPOM";
+    }
+  });
   if (document.getElementById("clienteBairro")?.value.trim()) {
     atualizarTaxaBairroLigfood();
   }
@@ -1861,10 +1967,17 @@ async function finalizarPedidoLigfood() {
   const precisaTroco = document.getElementById("clientePrecisaTroco")?.value === "sim";
   const campoValorRecebido = document.getElementById("clienteValorRecebido");
   const valorRecebido = Number(campoValorRecebido?.value || 0);
-  const totalParaTroco = window.carrinhoLigfood.reduce(
+  const subtotalParaTroco = window.carrinhoLigfood.reduce(
     (soma, produto) => soma + Number(produto.preco || 0) * Number(produto.quantidade || 0),
     0
-  ) + Number(window.ligfoodTarifaCheckoutAtual?.taxaCliente || 0);
+  );
+  const cupomParaTroco = window.ligfoodCupomCheckoutValidado;
+  const descontoParaTroco = cupomParaTroco &&
+    Number(cupomParaTroco.subtotal) === Number(subtotalParaTroco) &&
+    Number(cupomParaTroco.taxa_entrega) === Number(window.ligfoodTarifaCheckoutAtual?.taxaCliente || 0)
+      ? Number(cupomParaTroco.desconto || 0) : 0;
+  const totalParaTroco = Math.max(0, subtotalParaTroco +
+    Number(window.ligfoodTarifaCheckoutAtual?.taxaCliente || 0) - descontoParaTroco);
   const avisoTroco = document.getElementById("avisoTrocoLigfood");
 
   if (pagamento === "Dinheiro" && precisaTroco &&
@@ -1956,6 +2069,60 @@ async function finalizarPedidoLigfood() {
           hex.slice(12, 16) + "-" + hex.slice(16, 20) + "-" + hex.slice(20);
       })();
 
+  // CONFERIR O CUPOM APLICADO E GARANTIR QUE A PRÉVIA CORRESPONDE AO CARRINHO ATUAL.
+  const codigoCupomDigitado = document.getElementById("clienteCupom")?.value.trim().toUpperCase() || "";
+  const cupomValidadoCheckout = window.ligfoodCupomCheckoutValidado;
+  const subtotalConferido = window.carrinhoLigfood.reduce(
+    (soma, produto) => soma + Number(produto.preco || 0) * Number(produto.quantidade || 0), 0
+  );
+  const taxaConferida = Number(window.ligfoodTarifaCheckoutAtual?.taxaCliente || 0);
+  if (codigoCupomDigitado && (
+    !cupomValidadoCheckout ||
+    cupomValidadoCheckout.codigo !== codigoCupomDigitado ||
+    Number(cupomValidadoCheckout.restaurante_id) !== Number(restauranteId) ||
+    Math.abs(Number(cupomValidadoCheckout.subtotal) - subtotalConferido) > 0.009 ||
+    Math.abs(Number(cupomValidadoCheckout.taxa_entrega) - taxaConferida) > 0.009
+  )) {
+    alert("O cupom ainda não foi conferido para os valores atuais. Toque em APLICAR CUPOM novamente.");
+    document.getElementById("clienteCupom")?.scrollIntoView({behavior:"smooth",block:"center"});
+    return;
+  }
+
+  // CONFERÊNCIA FINAL: o cliente vê os produtos, endereço, pagamento e valores antes de qualquer gravação do pedido.
+  const linhasConferencia = window.carrinhoLigfood.map(produto => {
+    const qtd = Math.max(1, Number(produto.quantidade || 1));
+    const opcoes = Array.isArray(produto.opcoes) && produto.opcoes.length
+      ? " (" + produto.opcoes.map(opcao => opcao.grupo + ": " + opcao.nome).join(", ") + ")" : "";
+    return qtd + "x " + (produto.nome || "Produto") + opcoes + " — " +
+      dinheiroLigfood(Number(produto.preco || 0) * qtd);
+  });
+  const descontoConferido = cupomValidadoCheckout && codigoCupomDigitado
+    ? Number(cupomValidadoCheckout.desconto || 0) : 0;
+  const totalConferido = Math.max(0, subtotalConferido + taxaConferida - descontoConferido);
+  const textoConferencia = [
+    "CONFIRME SEU PEDIDO",
+    "",
+    "PRODUTOS:",
+    ...linhasConferencia,
+    "",
+    "Subtotal: " + dinheiroLigfood(subtotalConferido),
+    "Entrega: " + dinheiroLigfood(taxaConferida),
+    "Desconto" + (codigoCupomDigitado ? " (" + codigoCupomDigitado + ")" : "") + ": −" + dinheiroLigfood(descontoConferido),
+    "TOTAL: " + dinheiroLigfood(totalConferido),
+    "",
+    "ENTREGA:",
+    nome,
+    telefone,
+    endereco,
+    "",
+    "PAGAMENTO: " + pagamento,
+    "",
+    "Toque em OK somente se todos os dados estiverem corretos."
+  ].join("\n");
+  if (!window.confirm(textoConferencia)) {
+    return;
+  }
+
   // SALVAR/ATUALIZAR SOMENTE OS DADOS PESSOAIS. O ENDEREÇO INFORMADO AQUI É DESTE PEDIDO E NÃO SOBRESCREVE O ENDEREÇO PRINCIPAL DO PERFIL.
   let clienteId = null;
 
@@ -1986,7 +2153,7 @@ async function finalizarPedidoLigfood() {
     endereco_id: enderecoIdValidado ? Number(enderecoIdValidado) : null,
     cotacao_entrega_id: cotacaoEntregaIdConfirmada,
     itens: itens,
-    cupom_codigo: document.getElementById("clienteCupom")?.value.trim() || null,
+    cupom_codigo: codigoCupomDigitado ? cupomValidadoCheckout.codigo : null,
     subtotal: 0,
     taxa_entrega: 0,
     desconto: 0,
@@ -2038,7 +2205,7 @@ async function finalizarPedidoLigfood() {
       titulo.style.cssText = "margin:0 0 10px;color:#075329;font-size:23px;line-height:1.2;";
       const mensagem = document.createElement("p");
       mensagem.textContent = pedido.cupom_codigo
-        ? "Seu pedido já foi encaminhado ao restaurante. Seu cupom foi validado e o desconto registrado. Quer acompanhar seu pedido agora?"
+        ? "Seu pedido já foi encaminhado ao restaurante. Seu cupom foi validado novamente no envio e o desconto foi registrado. Quer acompanhar seu pedido agora?"
         : "Seu pedido já foi encaminhado ao restaurante. Agora você pode acompanhar cada etapa da entrega.";
       mensagem.style.cssText = "margin:0 0 22px;color:#52645a;font-size:15px;line-height:1.55;";
       const acompanhar = document.createElement("button");
