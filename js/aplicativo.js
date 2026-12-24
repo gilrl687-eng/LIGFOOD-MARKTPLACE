@@ -3881,6 +3881,84 @@ function prepararMenuMasterLigfood() {
       }
     }
 
+    const tituloPatrocinios = criarElementoLigfood("h3", "", "Compromissos do patrocínio Master");
+    tituloPatrocinios.style.cssText = "margin:24px 0 8px;color:#176b39;";
+    const ajudaPatrocinios = criarElementoLigfood("p", "", "Valores patrocinados pelo Master ficam registrados separadamente do Fundo Central. Marque como pago somente depois de realizar o pagamento.");
+    ajudaPatrocinios.style.cssText = "margin:0 0 10px;color:#68766d;line-height:1.5;";
+    const listaPatrocinios = criarElementoLigfood("div", "");
+    listaPatrocinios.style.cssText = "display:grid;gap:10px;";
+
+    async function carregarPatrociniosMaster() {
+      listaPatrocinios.replaceChildren();
+      const carregando = criarElementoLigfood("p", "", "Carregando compromissos...");
+      listaPatrocinios.appendChild(carregando);
+      try {
+        const { data, error } = await banco.from("ligfood_patrocinios_master_lancamentos")
+          .select("id,campanha_id,pedido_id,restaurante_id,valor,status,criado_em,pago_em,cupom_utilizacao_id")
+          .order("criado_em", { ascending: false });
+        if (error) throw error;
+        listaPatrocinios.replaceChildren();
+        if (!data?.length) {
+          listaPatrocinios.textContent = "Nenhum compromisso de patrocínio registrado até agora.";
+          return;
+        }
+        const totais = data.reduce((acc, item) => {
+          acc[item.status] = (acc[item.status] || 0) + Number(item.valor || 0);
+          return acc;
+        }, {});
+        const resumo = criarElementoLigfood("strong", "",
+          "Pendente: " + dinheiroLigfood(totais.pendente || 0) +
+          " · Pago: " + dinheiroLigfood(totais.pago || 0) +
+          " · Cancelado: " + dinheiroLigfood(totais.cancelado || 0));
+        resumo.style.cssText = "color:#245c36;line-height:1.5;";
+        listaPatrocinios.appendChild(resumo);
+        data.forEach(item => {
+          const cartao = criarElementoLigfood("section", "");
+          cartao.style.cssText = "display:grid;gap:7px;padding:13px;border:1px solid #dce8df;border-radius:12px;background:#fff;";
+          const tituloItem = criarElementoLigfood("strong", "",
+            "Pedido #" + item.pedido_id + " · " + dinheiroLigfood(item.valor));
+          tituloItem.style.color = "#245c36";
+          const detalhe = criarElementoLigfood("span", "",
+            "Restaurante ID " + item.restaurante_id + " · Campanha #" + item.campanha_id);
+          const status = criarElementoLigfood("span", "",
+            item.status === "pendente" ? "Pagamento pendente — compromisso a pagar" :
+            item.status === "pago" ? "Pago" : "Cancelado");
+          status.style.cssText = "font-weight:700;color:" + (item.status === "pendente" ? "#9a5b00" : item.status === "pago" ? "#16703a" : "#68766d") + ";";
+          cartao.append(tituloItem, detalhe, status);
+          if (item.status === "pendente") {
+            const pagar = criarElementoLigfood("button", "botao-secundario", "Registrar pagamento realizado");
+            pagar.type = "button";
+            pagar.style.cssText = "min-height:42px;padding:9px 12px;border:1px solid #168a45;border-radius:9px;background:#edf8f0;color:#176b39;font-weight:700;";
+            pagar.addEventListener("click", async () => {
+              if (!window.confirm("Confirma que este compromisso de " + dinheiroLigfood(item.valor) + " já foi pago de verdade?")) return;
+              pagar.disabled = true;
+              pagar.textContent = "Registrando...";
+              try {
+                const { data: usuarioResp, error: erroUsuario } = await banco.auth.getUser();
+                if (erroUsuario) throw erroUsuario;
+                if (!usuarioResp?.user?.id) throw new Error("Entre como Master para registrar o pagamento.");
+                const { error: erroPagamento } = await banco.from("ligfood_patrocinios_master_lancamentos")
+                  .update({ status: "pago", pago_em: new Date().toISOString(), pago_por: usuarioResp.user.id })
+                  .eq("id", item.id).eq("status", "pendente");
+                if (erroPagamento) throw erroPagamento;
+                await carregarPatrociniosMaster();
+              } catch (erro) {
+                console.error("Erro ao registrar pagamento do patrocínio:", erro);
+                status.textContent = "Não foi possível registrar: " + (erro.message || "erro inesperado");
+                pagar.disabled = false;
+                pagar.textContent = "Tentar novamente";
+              }
+            });
+            cartao.appendChild(pagar);
+          }
+          listaPatrocinios.appendChild(cartao);
+        });
+      } catch (erro) {
+        console.error("Erro ao carregar compromissos do Master:", erro);
+        listaPatrocinios.textContent = "Não foi possível carregar os compromissos: " + (erro.message || "erro de conexão");
+      }
+    }
+
     async function alterarStatusCampanha(id, novoStatus) {
       if (!banco) return;
       const acao = novoStatus === "ativa" ? "ativar" : "pausar";
@@ -3911,6 +3989,7 @@ function prepararMenuMasterLigfood() {
         mensagem.textContent = "Campanha " + (novoStatus === "ativa" ? "ativada" : "pausada") + ".";
         mensagem.style.color = "#16703a";
         await carregarCampanhas();
+        await carregarPatrociniosMaster();
       } catch (erro) {
         console.error("Erro ao alterar campanha:", erro);
         mensagem.textContent = "Não foi possível alterar a campanha: " + (erro.message || "erro inesperado");
@@ -4067,12 +4146,13 @@ function prepararMenuMasterLigfood() {
     tabela.append(cabecalho, tabelaCorpo);
     tabelaArea.appendChild(tabela);
 
-    area.replaceChildren(voltar, titulo, descricao, aviso, tituloForm, ajuda, formulario, resumoCampanhas, tituloTabela, tabelaArea);
+    area.replaceChildren(voltar, titulo, descricao, aviso, tituloForm, ajuda, formulario, resumoCampanhas, tituloPatrocinios, ajudaPatrocinios, listaPatrocinios, tituloTabela, tabelaArea);
     // Mantém o formulário visualmente agrupado e a tabela independente.
     formulario.insertBefore(tituloForm, formulario.firstChild);
     formulario.insertBefore(ajuda, tituloForm.nextSibling);
     carregarRestaurantesCampanha();
     carregarCampanhas();
+    carregarPatrociniosMaster();
   }
   prepararPainelCampanhas(areaCampanhas);
 
