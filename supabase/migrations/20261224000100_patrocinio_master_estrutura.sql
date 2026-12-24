@@ -49,8 +49,9 @@ create table if not exists public.ligfood_patrocinios_master_lancamentos (
   pedido_id bigint not null unique references public.pedidos(id) on delete restrict,
   restaurante_id bigint not null references public.restaurantes(id) on delete restrict,
   valor numeric(12,2) not null check (valor > 0),
+  valor_recuperavel numeric(12,2) not null default 0 check (valor_recuperavel >= 0),
   status text not null default 'pendente'
-    check (status = any (array['pendente','pago','cancelado']::text[])),
+    check (status = any (array['pendente','pago','cancelado','estorno_pendente']::text[])),
   criado_por uuid references auth.users(id),
   criado_em timestamptz not null default now(),
   pago_por uuid references auth.users(id),
@@ -59,8 +60,8 @@ create table if not exists public.ligfood_patrocinios_master_lancamentos (
   observacao text,
   constraint ligfood_patrocinios_master_pagamento_check
     check (
-      (status = 'pago' and pago_em is not null)
-      or (status <> 'pago' and pago_em is null)
+      (status in ('pago','estorno_pendente') and pago_em is not null)
+      or (status in ('pendente','cancelado') and pago_em is null)
     )
 );
 
@@ -558,9 +559,14 @@ begin
 
     if v_uso.valor_master>0 then
       update public.ligfood_patrocinios_master_lancamentos
-         set status='cancelado',cancelado_em=now(),
-             observacao=coalesce(observacao,'Cancelado automaticamente porque o pedido foi cancelado.')
-       where cupom_utilizacao_id=v_uso.id and status='pendente';
+         set status=case when status='pago' then 'estorno_pendente' else 'cancelado' end,
+             valor_recuperavel=case when status='pago' then valor else 0 end,
+             cancelado_em=now(),
+             observacao=case when status='pago'
+               then 'Pedido cancelado após o pagamento do patrocínio. Valor a recuperar em acerto separado.'
+               else coalesce(observacao,'Compromisso cancelado automaticamente porque o pedido foi cancelado.')
+             end
+       where cupom_utilizacao_id=v_uso.id and status in ('pendente','pago');
       if not found then
         raise exception 'Não foi possível localizar o compromisso do patrocínio Master para cancelar.';
       end if;
