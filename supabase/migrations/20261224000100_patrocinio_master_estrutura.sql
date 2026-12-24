@@ -84,7 +84,7 @@ create policy "Master consulta patrocinio master"
   ));
 
 -- O ledger não permite edição direta pelo navegador. A baixa de pagamento é feita por RPC validada.
-revoke all on public.ligfood_patrocinios_master_lancamentos from anon, authenticated;
+revoke all on public.ligfood_patrocinios_master_lancamentos from public, anon, authenticated;
 grant select on public.ligfood_patrocinios_master_lancamentos to authenticated;
 
 create or replace function public.ligfood_master_registrar_pagamento_patrocinio(p_lancamento_id bigint)
@@ -196,7 +196,7 @@ begin
     elsif v_financiamento='master' and (v_valor_master<>v_destino_orcamento or v_valor_ligfood<>0 or v_valor_restaurante<>0) then
       raise exception 'O financiamento desta campanha deve ser integralmente do Master.';
     elsif v_financiamento='compartilhado' and
-      ((v_valor_ligfood<=0 and v_valor_restaurante<=0)
+      ((v_valor_ligfood<=0 or v_valor_restaurante<=0)
        or v_valor_master<>0
        or v_valor_ligfood+v_valor_restaurante<>v_destino_orcamento) then
       raise exception 'O financiamento compartilhado exige divisão válida entre LIGFOOD e restaurante.';
