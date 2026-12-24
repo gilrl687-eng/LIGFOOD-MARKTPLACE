@@ -207,4 +207,370 @@ begin
 end;
 $function$;
 
+
+-- Pré-validação: o patrocínio Master é compromisso separado e não consulta o Fundo Central.
+create or replace function public.ligfood_prevalidar_cupom(
+  p_codigo text, p_restaurante_id bigint, p_subtotal numeric, p_taxa_entrega numeric default 0
+) returns jsonb
+language plpgsql stable security definer
+set search_path to 'pg_catalog','public'
+as $function$
+declare
+  v_cliente_id bigint;
+  v_cupom public.ligfood_cupons%rowtype;
+  v_campanha public.ligfood_campanhas%rowtype;
+  v_destino public.ligfood_campanhas_destinos%rowtype;
+  v_tem_destinos boolean := false;
+  v_desconto numeric(12,2) := 0;
+  v_ligfood numeric(12,2) := 0;
+  v_restaurante numeric(12,2) := 0;
+  v_master numeric(12,2) := 0;
+  v_gasto numeric(12,2) := 0;
+  v_gasto_destino numeric(12,2) := 0;
+  v_saldo numeric(12,2) := 0;
+  v_codigo text;
+begin
+  if auth.uid() is null then
+    return jsonb_build_object('ok',false,'mensagem','Entre na sua conta para validar o cupom.');
+  end if;
+  if p_codigo is null or length(btrim(p_codigo)) not between 3 and 40
+     or p_restaurante_id is null or p_subtotal is null or p_subtotal < 0
+     or p_taxa_entrega is null or p_taxa_entrega < 0 then
+    return jsonb_build_object('ok',false,'mensagem','Confira o cupom e os valores do pedido.');
+  end if;
+
+  select c.id into v_cliente_id from public.clientes c
+   where c.auth_user_id=auth.uid() order by c.id limit 1;
+  if v_cliente_id is null then
+    return jsonb_build_object('ok',false,'mensagem','Não encontramos seu cadastro de cliente.');
+  end if;
+
+  v_codigo:=upper(btrim(p_codigo));
+  select c.* into v_cupom from public.ligfood_cupons c
+   where lower(btrim(c.codigo))=lower(btrim(v_codigo)) limit 1;
+  if not found or v_cupom.status<>'ativo' then
+    return jsonb_build_object('ok',false,'mensagem','Cupom inválido ou indisponível.');
+  end if;
+
+  select c.* into v_campanha from public.ligfood_campanhas c where c.id=v_cupom.campanha_id;
+  if not found or v_campanha.status<>'ativa'
+     or now()<v_campanha.inicio_em or now()>=v_campanha.encerramento_em
+     or (v_cupom.inicio_em is not null and now()<v_cupom.inicio_em)
+     or (v_cupom.encerramento_em is not null and now()>=v_cupom.encerramento_em) then
+    return jsonb_build_object('ok',false,'mensagem','Esta campanha ou cupom está fora do período válido.');
+  end if;
+  if v_cupom.limite_utilizacoes is not null and v_cupom.utilizacoes>=v_cupom.limite_utilizacoes then
+    return jsonb_build_object('ok',false,'mensagem','O limite de utilizações deste cupom foi atingido.');
+  end if;
+  if exists(select 1 from public.ligfood_cupons_utilizacoes u
+    where u.cupom_id=v_cupom.id and u.cliente_id=v_cliente_id and u.status in ('reservado','utilizado')) then
+    return jsonb_build_object('ok',false,'mensagem','Este cupom já foi utilizado na sua conta.');
+  end if;
+  if p_subtotal<v_campanha.pedido_minimo then
+    return jsonb_build_object('ok',false,'mensagem','O pedido não atingiu o valor mínimo exigido.');
+  end if;
+
+  select exists(select 1 from public.ligfood_campanhas_destinos d where d.campanha_id=v_campanha.id)
+    into v_tem_destinos;
+  if v_tem_destinos then
+    select d.* into v_destino from public.ligfood_campanhas_destinos d
+     where d.campanha_id=v_campanha.id and d.restaurante_id=p_restaurante_id limit 1;
+    if not found then
+      return jsonb_build_object('ok',false,'mensagem','Este cupom não é válido para o restaurante escolhido.');
+    end if;
+  elsif v_campanha.financiamento<>'ligfood' then
+    return jsonb_build_object('ok',false,'mensagem','A campanha precisa ter restaurante participante e divisão de custos configurados.');
+  end if;
+
+  if v_tem_destinos and v_campanha.financiamento='ligfood'
+    and (v_destino.valor_ligfood<>v_destino.orcamento_destinado or v_destino.valor_restaurante<>0 or coalesce(v_destino.valor_master,0)<>0) then
+    return jsonb_build_object('ok',false,'mensagem','A divisão do orçamento da campanha está inconsistente.');
+  elsif v_tem_destinos and v_campanha.financiamento='restaurante'
+    and (v_destino.valor_restaurante<>v_destino.orcamento_destinado or v_destino.valor_ligfood<>0 or coalesce(v_destino.valor_master,0)<>0) then
+    return jsonb_build_object('ok',false,'mensagem','A divisão do orçamento da campanha está inconsistente.');
+  elsif v_tem_destinos and v_campanha.financiamento='master'
+    and (coalesce(v_destino.valor_master,0)<>v_destino.orcamento_destinado or v_destino.valor_ligfood<>0 or v_destino.valor_restaurante<>0) then
+    return jsonb_build_object('ok',false,'mensagem','A divisão do patrocínio Master está inconsistente.');
+  elsif v_tem_destinos and v_campanha.financiamento='compartilhado'
+    and (v_destino.valor_ligfood<=0 or v_destino.valor_restaurante<=0 or coalesce(v_destino.valor_master,0)<>0) then
+    return jsonb_build_object('ok',false,'mensagem','A divisão compartilhada da campanha está inconsistente.');
+  end if;
+
+  case v_campanha.tipo
+    when 'percentual' then
+      v_desconto:=round(p_subtotal*v_campanha.valor_beneficio/100,2);
+      if v_campanha.desconto_maximo is not null then v_desconto:=least(v_desconto,v_campanha.desconto_maximo); end if;
+      v_desconto:=least(v_desconto,p_subtotal);
+    when 'valor_fixo' then v_desconto:=least(v_campanha.valor_beneficio,p_subtotal);
+    when 'entrega_gratis' then v_desconto:=least(v_campanha.valor_beneficio,p_taxa_entrega);
+    else return jsonb_build_object('ok',false,'mensagem','Tipo de benefício não reconhecido.');
+  end case;
+  v_desconto:=round(greatest(v_desconto,0),2);
+  if v_desconto<=0 then return jsonb_build_object('ok',false,'mensagem','Não há desconto aplicável a este pedido.'); end if;
+
+  select coalesce(sum(u.beneficio_valor),0) into v_gasto
+    from public.ligfood_cupons_utilizacoes u
+   where u.campanha_id=v_campanha.id and u.status in ('reservado','utilizado');
+  if v_gasto+v_desconto>v_campanha.orcamento then
+    return jsonb_build_object('ok',false,'mensagem','O orçamento desta campanha foi esgotado.');
+  end if;
+  if v_tem_destinos then
+    select coalesce(sum(u.beneficio_valor),0) into v_gasto_destino
+      from public.ligfood_cupons_utilizacoes u
+     where u.campanha_id=v_campanha.id and u.restaurante_id=p_restaurante_id and u.status in ('reservado','utilizado');
+    if v_gasto_destino+v_desconto>v_destino.orcamento_destinado then
+      return jsonb_build_object('ok',false,'mensagem','O orçamento reservado para este restaurante foi esgotado.');
+    end if;
+  end if;
+
+  if v_campanha.financiamento='ligfood' then
+    v_ligfood:=v_desconto;
+  elsif v_campanha.financiamento='restaurante' then
+    v_restaurante:=v_desconto;
+  elsif v_campanha.financiamento='master' then
+    v_master:=v_desconto;
+  else
+    v_ligfood:=round(v_desconto*v_destino.valor_ligfood/v_destino.orcamento_destinado,2);
+    v_restaurante:=round(v_desconto-v_ligfood,2);
+  end if;
+
+  if v_ligfood>0 then
+    v_saldo:=public.ligfood_consultar_saldo_fundo();
+    if v_saldo<v_ligfood then
+      return jsonb_build_object('ok',false,'mensagem','O Fundo Central não possui saldo suficiente para este benefício.');
+    end if;
+  end if;
+
+  return jsonb_build_object(
+    'ok',true,'codigo',upper(btrim(v_cupom.codigo)),'cupom_id',v_cupom.id,
+    'campanha_id',v_campanha.id,'restaurante_id',p_restaurante_id,
+    'subtotal',round(p_subtotal,2),'taxa_entrega',round(p_taxa_entrega,2),
+    'desconto',v_desconto,'total',round(p_subtotal+p_taxa_entrega-v_desconto,2),
+    'valor_ligfood',v_ligfood,'valor_restaurante',v_restaurante,'valor_master',v_master,
+    'mensagem','Cupom válido! Desconto conferido. Revise o resumo antes de finalizar.'
+  );
+end;
+$function$;
+
+-- Validação final no INSERT do pedido: apenas a parcela LIGFOOD consulta o Fundo Central.
+create or replace function public.ligfood_preparar_cupom_pedido()
+returns trigger language plpgsql security definer
+set search_path to 'pg_catalog','public'
+as $function$
+declare
+  v_auth uuid:=auth.uid();
+  v_cliente_auth uuid;
+  v_cupom public.ligfood_cupons%rowtype;
+  v_campanha public.ligfood_campanhas%rowtype;
+  v_destino public.ligfood_campanhas_destinos%rowtype;
+  v_tem_destinos boolean:=false;
+  v_desconto numeric(12,2):=0;
+  v_gasto_campanha numeric(12,2):=0;
+  v_gasto_destino numeric(12,2):=0;
+  v_valor_ligfood numeric(12,2):=0;
+  v_valor_restaurante numeric(12,2):=0;
+  v_valor_master numeric(12,2):=0;
+  v_saldo numeric(12,2):=0;
+begin
+  if new.cupom_codigo is null or btrim(new.cupom_codigo)='' then
+    new.cupom_codigo:=null; new.cupom_id:=null; return new;
+  end if;
+  if v_auth is null or new.cliente_id is null then raise exception 'CUPOM: entre na sua conta para utilizar um cupom.'; end if;
+  select c.auth_user_id into v_cliente_auth from public.clientes c where c.id=new.cliente_id;
+  if not found or v_cliente_auth is distinct from v_auth then raise exception 'CUPOM: este cupom só pode ser utilizado pela conta do cliente autenticado.'; end if;
+
+  select * into v_cupom from public.ligfood_cupons c
+   where lower(btrim(c.codigo))=lower(btrim(new.cupom_codigo)) for update;
+  if not found or v_cupom.status<>'ativo' then raise exception 'CUPOM: código inválido ou indisponível.'; end if;
+  select * into v_campanha from public.ligfood_campanhas c where c.id=v_cupom.campanha_id for update;
+  if not found or v_campanha.status<>'ativa' or now()<v_campanha.inicio_em or now()>=v_campanha.encerramento_em then
+    raise exception 'CUPOM: esta campanha não está ativa neste momento.';
+  end if;
+  if (v_cupom.inicio_em is not null and now()<v_cupom.inicio_em)
+     or (v_cupom.encerramento_em is not null and now()>=v_cupom.encerramento_em) then
+    raise exception 'CUPOM: este código está fora do período de utilização.';
+  end if;
+  if v_cupom.limite_utilizacoes is not null and v_cupom.utilizacoes>=v_cupom.limite_utilizacoes then
+    raise exception 'CUPOM: o limite de utilizações deste código foi atingido.';
+  end if;
+  if new.subtotal<v_campanha.pedido_minimo then raise exception 'CUPOM: o pedido não atingiu o valor mínimo exigido.'; end if;
+
+  select exists(select 1 from public.ligfood_campanhas_destinos d where d.campanha_id=v_campanha.id) into v_tem_destinos;
+  if v_tem_destinos then
+    select * into v_destino from public.ligfood_campanhas_destinos d
+     where d.campanha_id=v_campanha.id and d.restaurante_id=new.restaurante_id for update;
+    if not found then raise exception 'CUPOM: este benefício não é válido para o restaurante escolhido.'; end if;
+  elsif v_campanha.financiamento<>'ligfood' then
+    raise exception 'CUPOM: a campanha precisa ter um destino e uma divisão de custos configurados.';
+  end if;
+
+  if v_tem_destinos and v_campanha.financiamento='ligfood'
+    and (v_destino.valor_ligfood<>v_destino.orcamento_destinado or v_destino.valor_restaurante<>0 or coalesce(v_destino.valor_master,0)<>0) then
+    raise exception 'CUPOM: a divisão do orçamento desta campanha está inconsistente.';
+  elsif v_tem_destinos and v_campanha.financiamento='restaurante'
+    and (v_destino.valor_restaurante<>v_destino.orcamento_destinado or v_destino.valor_ligfood<>0 or coalesce(v_destino.valor_master,0)<>0) then
+    raise exception 'CUPOM: a divisão do orçamento desta campanha está inconsistente.';
+  elsif v_tem_destinos and v_campanha.financiamento='master'
+    and (coalesce(v_destino.valor_master,0)<>v_destino.orcamento_destinado or v_destino.valor_ligfood<>0 or v_destino.valor_restaurante<>0) then
+    raise exception 'CUPOM: a divisão do patrocínio Master está inconsistente.';
+  elsif v_tem_destinos and v_campanha.financiamento='compartilhado'
+    and (v_destino.valor_ligfood<=0 or v_destino.valor_restaurante<=0 or coalesce(v_destino.valor_master,0)<>0) then
+    raise exception 'CUPOM: a divisão compartilhada precisa ter valores definidos para as duas partes.';
+  end if;
+
+  case v_campanha.tipo
+    when 'percentual' then
+      v_desconto:=round(new.subtotal*v_campanha.valor_beneficio/100,2);
+      if v_campanha.desconto_maximo is not null then v_desconto:=least(v_desconto,v_campanha.desconto_maximo); end if;
+      v_desconto:=least(v_desconto,new.subtotal);
+    when 'valor_fixo' then v_desconto:=least(v_campanha.valor_beneficio,new.subtotal);
+    when 'entrega_gratis' then v_desconto:=least(v_campanha.valor_beneficio,new.taxa_entrega);
+    else raise exception 'CUPOM: o tipo de benefício desta campanha não é reconhecido.';
+  end case;
+  v_desconto:=round(greatest(v_desconto,0),2);
+  if v_desconto<=0 then raise exception 'CUPOM: não há desconto aplicável a este pedido.'; end if;
+
+  select coalesce(sum(u.beneficio_valor),0) into v_gasto_campanha from public.ligfood_cupons_utilizacoes u
+   where u.campanha_id=v_campanha.id and u.status in ('reservado','utilizado');
+  if v_gasto_campanha+v_desconto>v_campanha.orcamento then raise exception 'CUPOM: o orçamento disponível desta campanha foi esgotado.'; end if;
+  if v_tem_destinos then
+    select coalesce(sum(u.beneficio_valor),0) into v_gasto_destino from public.ligfood_cupons_utilizacoes u
+     where u.campanha_id=v_campanha.id and u.restaurante_id=new.restaurante_id and u.status in ('reservado','utilizado');
+    if v_gasto_destino+v_desconto>v_destino.orcamento_destinado then raise exception 'CUPOM: o orçamento reservado para este restaurante foi esgotado.'; end if;
+  end if;
+
+  if v_campanha.financiamento='ligfood' then v_valor_ligfood:=v_desconto;
+  elsif v_campanha.financiamento='restaurante' then v_valor_restaurante:=v_desconto;
+  elsif v_campanha.financiamento='master' then v_valor_master:=v_desconto;
+  else
+    v_valor_ligfood:=round(v_desconto*v_destino.valor_ligfood/v_destino.orcamento_destinado,2);
+    v_valor_restaurante:=round(v_desconto-v_valor_ligfood,2);
+  end if;
+
+  if v_valor_ligfood>0 then
+    lock table public.ligfood_movimentacoes_fundo in share row exclusive mode;
+    select public.ligfood_consultar_saldo_fundo() into v_saldo;
+    if v_saldo<v_valor_ligfood then raise exception 'CUPOM: o Fundo Central não possui saldo suficiente para cobrir este benefício.'; end if;
+  end if;
+
+  new.cupom_id:=v_cupom.id;
+  new.cupom_codigo:=upper(btrim(v_cupom.codigo));
+  new.desconto:=v_desconto;
+  new.total:=round(new.subtotal+new.taxa_entrega-v_desconto,2);
+  return new;
+end;
+$function$;
+
+-- Registro da utilização e do compromisso do Master, sem movimento no Fundo Central.
+create or replace function public.ligfood_registrar_cupom_pedido()
+returns trigger language plpgsql security definer
+set search_path to 'pg_catalog','public'
+as $function$
+declare
+  v_campanha_id bigint;
+  v_financiamento text;
+  v_criado_por uuid;
+  v_destino public.ligfood_campanhas_destinos%rowtype;
+  v_tem_destino boolean:=false;
+  v_valor_ligfood numeric(12,2):=0;
+  v_valor_restaurante numeric(12,2):=0;
+  v_valor_master numeric(12,2):=0;
+  v_uso_id bigint;
+begin
+  if new.cupom_id is null then return new; end if;
+  select c.campanha_id,ca.financiamento,ca.criado_por
+    into v_campanha_id,v_financiamento,v_criado_por
+    from public.ligfood_cupons c join public.ligfood_campanhas ca on ca.id=c.campanha_id
+   where c.id=new.cupom_id;
+
+  select * into v_destino from public.ligfood_campanhas_destinos d
+   where d.campanha_id=v_campanha_id and d.restaurante_id=new.restaurante_id for update;
+  v_tem_destino:=found;
+
+  if v_financiamento='ligfood' then v_valor_ligfood:=new.desconto;
+  elsif v_financiamento='restaurante' then v_valor_restaurante:=new.desconto;
+  elsif v_financiamento='master' then v_valor_master:=new.desconto;
+  elsif v_financiamento='compartilhado' and v_tem_destino then
+    v_valor_ligfood:=round(new.desconto*v_destino.valor_ligfood/v_destino.orcamento_destinado,2);
+    v_valor_restaurante:=round(new.desconto-v_valor_ligfood,2);
+  else raise exception 'CUPOM: não foi possível registrar a divisão do benefício.'; end if;
+
+  insert into public.ligfood_cupons_utilizacoes
+    (cupom_id,cliente_id,pedido_id,campanha_id,restaurante_id,beneficio_valor,valor_ligfood,valor_restaurante,valor_master,status)
+  values
+    (new.cupom_id,new.cliente_id,new.id,v_campanha_id,new.restaurante_id,new.desconto,
+     v_valor_ligfood,v_valor_restaurante,v_valor_master,'reservado')
+  returning id into v_uso_id;
+
+  update public.ligfood_cupons set utilizacoes=utilizacoes+1 where id=new.cupom_id;
+
+  if v_valor_ligfood>0 then
+    insert into public.ligfood_movimentacoes_fundo
+      (tipo,categoria,valor,origem_tipo,origem_id,destino_tipo,destino_id,restaurante_destino_id,pedido_id,descricao,criado_por)
+    values
+      ('saida','promocao',v_valor_ligfood,'cupom',new.cupom_id::text,'pedido',new.id::text,
+       new.restaurante_id,new.id,'Desconto do cupom '||new.cupom_codigo||' no pedido #'||new.id,auth.uid());
+  end if;
+
+  if v_valor_master>0 then
+    insert into public.ligfood_patrocinios_master_lancamentos
+      (campanha_id,cupom_utilizacao_id,pedido_id,restaurante_id,valor,status,criado_por)
+    values (v_campanha_id,v_uso_id,new.id,new.restaurante_id,v_valor_master,'pendente',v_criado_por);
+  end if;
+  return new;
+exception when unique_violation then
+  raise exception 'CUPOM: este cupom já foi utilizado nesta conta.';
+end;
+$function$;
+
+-- Cancelamento: estorna apenas a parcela LIGFOOD no ledger existente e cancela o compromisso Master separado.
+create or replace function public.ligfood_atualizar_uso_cupom_pedido()
+returns trigger language plpgsql security definer
+set search_path to 'pg_catalog','public'
+as $function$
+declare
+  v_uso public.ligfood_cupons_utilizacoes%rowtype;
+  v_movimentacao_id bigint;
+  v_valor numeric(12,2);
+begin
+  if new.status is not distinct from old.status then return new; end if;
+  select * into v_uso from public.ligfood_cupons_utilizacoes u
+   where u.pedido_id=new.id and u.status in ('reservado','utilizado') for update;
+  if not found then return new; end if;
+
+  if new.status='delivered' and v_uso.status='reservado' then
+    update public.ligfood_cupons_utilizacoes set status='utilizado',utilizado_em=now() where id=v_uso.id;
+  elsif new.status='cancelled' then
+    if v_uso.valor_ligfood>0 then
+      lock table public.ligfood_movimentacoes_fundo in share row exclusive mode;
+      select m.id,m.valor into v_movimentacao_id,v_valor from public.ligfood_movimentacoes_fundo m
+       where m.pedido_id=new.id and m.tipo='saida' and m.categoria='promocao' and m.origem_tipo='cupom'
+       order by m.id desc limit 1 for update;
+      if not found then raise exception 'Não foi possível localizar a movimentação do desconto para registrar o estorno.'; end if;
+      if not exists(select 1 from public.ligfood_movimentacoes_fundo e
+        where e.tipo='estorno' and e.estorna_movimentacao_id=v_movimentacao_id) then
+        insert into public.ligfood_movimentacoes_fundo
+          (tipo,categoria,valor,origem_tipo,origem_id,destino_tipo,destino_id,restaurante_origem_id,pedido_id,descricao,estorna_movimentacao_id,criado_por)
+        values ('estorno','estorno',v_valor,'pedido_cancelado',new.id::text,'fundo_central','ligfood',
+          new.restaurante_id,new.id,'Estorno do desconto do cupom no pedido cancelado #'||new.id,v_movimentacao_id,auth.uid());
+      end if;
+    end if;
+
+    if v_uso.valor_master>0 then
+      update public.ligfood_patrocinios_master_lancamentos
+         set status='cancelado',cancelado_em=now(),
+             observacao=coalesce(observacao,'Cancelado automaticamente porque o pedido foi cancelado.')
+       where cupom_utilizacao_id=v_uso.id and status='pendente';
+      if not found then
+        raise exception 'Não foi possível localizar o compromisso do patrocínio Master para cancelar.';
+      end if;
+    end if;
+
+    update public.ligfood_cupons_utilizacoes set status='cancelado' where id=v_uso.id;
+    update public.ligfood_cupons set utilizacoes=greatest(utilizacoes-1,0) where id=v_uso.cupom_id;
+  end if;
+  return new;
+end;
+$function$;
+
 commit;
