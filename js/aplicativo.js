@@ -2120,29 +2120,111 @@ async function finalizarPedidoLigfood() {
   const descontoConferido = cupomValidadoCheckout && codigoCupomDigitado
     ? Number(cupomValidadoCheckout.desconto || 0) : 0;
   const totalConferido = Math.max(0, subtotalConferido + taxaConferida - descontoConferido);
-  const textoConferencia = [
-    "CONFIRME SEU PEDIDO",
-    "",
-    "PRODUTOS:",
-    ...linhasConferencia,
-    "",
-    "Subtotal: " + dinheiroLigfood(subtotalConferido),
-    "Entrega: " + dinheiroLigfood(taxaConferida),
-    "Desconto" + (codigoCupomDigitado ? " (" + codigoCupomDigitado + ")" : "") + ": −" + dinheiroLigfood(descontoConferido),
-    "TOTAL: " + dinheiroLigfood(totalConferido),
-    "",
-    "ENTREGA:",
-    nome,
-    telefone,
-    endereco,
-    "",
-    "PAGAMENTO: " + pagamento,
-    "",
-    "Toque em OK somente se todos os dados estiverem corretos."
-  ].join("\n");
-  if (!window.confirm(textoConferencia)) {
-    return;
-  }
+  // JANELA DE CONFERÊNCIA PERSONALIZADA LIGFOOD (SUBSTITUI O ALERTA PADRÃO DO NAVEGADOR).
+  // Nenhum pedido é gravado até o cliente tocar em CONFIRMAR PEDIDO.
+  const confirmarPedidoLigfood = await new Promise(resolve => {
+    const fundo = document.createElement("div");
+    fundo.setAttribute("role", "presentation");
+    fundo.style.cssText = "position:fixed;inset:0;z-index:100000;background:rgba(5,28,16,.76);display:flex;align-items:center;justify-content:center;padding:14px;box-sizing:border-box;font-family:Arial,sans-serif;";
+    const caixa = document.createElement("section");
+    caixa.setAttribute("role", "dialog");
+    caixa.setAttribute("aria-modal", "true");
+    caixa.setAttribute("aria-labelledby", "ligfood-confirmar-titulo");
+    caixa.style.cssText = "width:100%;max-width:440px;max-height:92vh;overflow:auto;background:#fff;border-radius:20px;box-shadow:0 18px 55px rgba(0,0,0,.32);padding:0;box-sizing:border-box;color:#183326;";
+    const topo = document.createElement("div");
+    topo.style.cssText = "padding:20px 20px 16px;background:#075329;border-radius:20px 20px 0 0;color:#fff;";
+    const marca = document.createElement("div");
+    marca.textContent = "LIGFOOD";
+    marca.style.cssText = "font-size:13px;font-weight:800;letter-spacing:2px;color:#ffb04a;margin-bottom:8px;";
+    const titulo = document.createElement("h2");
+    titulo.id = "ligfood-confirmar-titulo";
+    titulo.textContent = "Confirme seu pedido";
+    titulo.style.cssText = "margin:0;font-size:23px;line-height:1.2;color:#fff;";
+    const subtitulo = document.createElement("p");
+    subtitulo.textContent = "Confira os dados e os valores antes de continuar.";
+    subtitulo.style.cssText = "margin:7px 0 0;font-size:13px;line-height:1.4;color:#e4f3e9;";
+    topo.append(marca, titulo, subtitulo);
+    const conteudo = document.createElement("div");
+    conteudo.style.cssText = "padding:18px 20px 20px;";
+    const secao = rotulo => {
+      const bloco = document.createElement("div");
+      bloco.style.cssText = "padding:12px 0;border-bottom:1px solid #e8eee9;";
+      const h = document.createElement("h3");
+      h.textContent = rotulo;
+      h.style.cssText = "margin:0 0 9px;font-size:13px;letter-spacing:.5px;text-transform:uppercase;color:#176b39;";
+      bloco.appendChild(h);
+      return bloco;
+    };
+    const produtos = secao("Produtos");
+    linhasConferencia.forEach(linha => {
+      const p = document.createElement("p");
+      p.textContent = linha;
+      p.style.cssText = "margin:5px 0;font-size:14px;line-height:1.4;color:#263b2e;overflow-wrap:anywhere;";
+      produtos.appendChild(p);
+    });
+    const valores = secao("Resumo dos valores");
+    const linhaValor = (rotulo, valor, destaque = false) => {
+      const linha = document.createElement("div");
+      linha.style.cssText = "display:flex;justify-content:space-between;gap:12px;margin:8px 0;font-size:" + (destaque ? "17px" : "14px") + ";font-weight:" + (destaque ? "800" : "500") + ";color:" + (destaque ? "#075329" : "#35483b") + ";";
+      const nomeLinha = document.createElement("span");
+      nomeLinha.textContent = rotulo;
+      const valorLinha = document.createElement("strong");
+      valorLinha.textContent = valor;
+      valorLinha.style.cssText = "white-space:nowrap;";
+      linha.append(nomeLinha, valorLinha);
+      valores.appendChild(linha);
+    };
+    linhaValor("Subtotal", dinheiroLigfood(subtotalConferido));
+    linhaValor("Entrega", dinheiroLigfood(taxaConferida));
+    if (descontoConferido > 0) linhaValor("Desconto" + (codigoCupomDigitado ? " (" + codigoCupomDigitado + ")" : ""), "−" + dinheiroLigfood(descontoConferido));
+    linhaValor("TOTAL A PAGAR", dinheiroLigfood(totalConferido), true);
+    const entrega = secao("Dados da entrega");
+    [nome, telefone, endereco].forEach(dado => {
+      const p = document.createElement("p");
+      p.textContent = dado;
+      p.style.cssText = "margin:5px 0;font-size:14px;line-height:1.4;color:#263b2e;overflow-wrap:anywhere;";
+      entrega.appendChild(p);
+    });
+    const forma = secao("Pagamento");
+    const pagamentoTexto = document.createElement("p");
+    pagamentoTexto.textContent = pagamento;
+    pagamentoTexto.style.cssText = "margin:0;font-size:15px;font-weight:700;color:#263b2e;";
+    forma.appendChild(pagamentoTexto);
+    const aviso = document.createElement("p");
+    aviso.textContent = "Toque em CONFIRMAR PEDIDO somente se todos os dados estiverem corretos.";
+    aviso.style.cssText = "margin:15px 0 14px;font-size:12px;line-height:1.45;color:#65766a;text-align:center;";
+    const acoes = document.createElement("div");
+    acoes.style.cssText = "display:flex;flex-direction:column;gap:9px;";
+    const voltar = document.createElement("button");
+    voltar.type = "button";
+    voltar.textContent = "VOLTAR E CORRIGIR";
+    voltar.style.cssText = "width:100%;min-height:46px;border:1px solid #168a45;border-radius:11px;background:#fff;color:#176b39;font-size:14px;font-weight:800;";
+    const confirmar = document.createElement("button");
+    confirmar.type = "button";
+    confirmar.textContent = "CONFIRMAR PEDIDO";
+    confirmar.style.cssText = "width:100%;min-height:50px;border:0;border-radius:11px;background:#168a45;color:#fff;font-size:15px;font-weight:800;box-shadow:0 4px 10px rgba(22,138,69,.2);";
+    const teclaEsc = evento => {
+      if (evento.key === "Escape") finalizar(false);
+    };
+    const finalizar = valor => {
+      fundo.remove();
+      document.removeEventListener("keydown", teclaEsc);
+      resolve(valor);
+    };
+    voltar.addEventListener("click", () => finalizar(false));
+    confirmar.addEventListener("click", () => finalizar(true));
+    fundo.addEventListener("click", evento => {
+      if (evento.target === fundo) finalizar(false);
+    });
+    document.addEventListener("keydown", teclaEsc);
+    acoes.append(voltar, confirmar);
+    conteudo.append(produtos, valores, entrega, forma, aviso, acoes);
+    caixa.append(topo, conteudo);
+    fundo.appendChild(caixa);
+    document.body.appendChild(fundo);
+    confirmar.focus();
+  });
+  if (!confirmarPedidoLigfood) return;
 
   // SALVAR/ATUALIZAR SOMENTE OS DADOS PESSOAIS. O ENDEREÇO INFORMADO AQUI É DESTE PEDIDO E NÃO SOBRESCREVE O ENDEREÇO PRINCIPAL DO PERFIL.
   let clienteId = null;
