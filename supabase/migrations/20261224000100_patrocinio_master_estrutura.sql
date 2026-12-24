@@ -92,4 +92,119 @@ grant usage, select on sequence public.ligfood_patrocinios_master_lancamentos_id
 comment on table public.ligfood_patrocinios_master_lancamentos is
   'Controle separado de compromissos de descontos patrocinados pelo Master. Não representa depósito nem movimentação do Fundo Central.';
 
+
+-- RPC de criação: valida também a parcela do Master e mantém a campanha em rascunho.
+create or replace function public.ligfood_criar_campanha_master(
+  p_campanha jsonb, p_cupom jsonb, p_destinos jsonb
+) returns bigint
+language plpgsql
+set search_path to 'pg_catalog','public'
+as $function$
+declare
+  v_campanha_id bigint;
+  v_item jsonb;
+  v_restaurante_id bigint;
+  v_orcamento numeric(12,2);
+  v_destino_orcamento numeric(12,2);
+  v_valor_ligfood numeric(12,2);
+  v_valor_restaurante numeric(12,2);
+  v_valor_master numeric(12,2);
+  v_soma_destinos numeric(12,2) := 0;
+  v_qtd integer := 0;
+  v_qtd_unicos integer := 0;
+  v_financiamento text;
+  v_codigo text;
+begin
+  if auth.uid() is null then
+    raise exception 'É necessário entrar como Master para cadastrar campanhas.';
+  end if;
+  if jsonb_typeof(p_campanha) <> 'object'
+     or jsonb_typeof(p_cupom) <> 'object'
+     or jsonb_typeof(p_destinos) <> 'array'
+     or jsonb_array_length(p_destinos) < 1 then
+    raise exception 'Dados da campanha, cupom ou restaurantes participantes inválidos.';
+  end if;
+
+  v_orcamento := (p_campanha->>'orcamento')::numeric(12,2);
+  v_financiamento := p_campanha->>'financiamento';
+  v_codigo := upper(btrim(p_cupom->>'codigo'));
+  if v_orcamento <= 0 or v_financiamento not in ('ligfood','restaurante','compartilhado','master') then
+    raise exception 'Orçamento ou financiamento inválido.';
+  end if;
+  if length(v_codigo) not between 3 and 40 then
+    raise exception 'O código do cupom deve ter entre 3 e 40 caracteres.';
+  end if;
+
+  select count(*), count(distinct (item->>'restaurante_id')::bigint),
+         coalesce(sum((item->>'orcamento_destinado')::numeric),0)
+    into v_qtd,v_qtd_unicos,v_soma_destinos
+    from jsonb_array_elements(p_destinos) as item;
+  if v_qtd <> v_qtd_unicos or round(v_soma_destinos,2) <> v_orcamento then
+    raise exception 'A soma dos orçamentos dos restaurantes deve ser igual ao orçamento total, sem participantes repetidos.';
+  end if;
+
+  for v_item in select value from jsonb_array_elements(p_destinos) loop
+    v_restaurante_id := (v_item->>'restaurante_id')::bigint;
+    v_destino_orcamento := (v_item->>'orcamento_destinado')::numeric(12,2);
+    v_valor_ligfood := coalesce((v_item->>'valor_ligfood')::numeric,0);
+    v_valor_restaurante := coalesce((v_item->>'valor_restaurante')::numeric,0);
+    v_valor_master := coalesce((v_item->>'valor_master')::numeric,0);
+
+    if v_destino_orcamento <= 0 or v_valor_ligfood < 0 or v_valor_restaurante < 0
+       or v_valor_master < 0
+       or round(v_valor_ligfood+v_valor_restaurante+v_valor_master,2) <> v_destino_orcamento then
+      raise exception 'A divisão de orçamento de um restaurante está inválida.';
+    end if;
+    if v_financiamento='ligfood' and (v_valor_ligfood<>v_destino_orcamento or v_valor_restaurante<>0 or v_valor_master<>0) then
+      raise exception 'O financiamento desta campanha deve ser integralmente da LIGFOOD.';
+    elsif v_financiamento='restaurante' and (v_valor_restaurante<>v_destino_orcamento or v_valor_ligfood<>0 or v_valor_master<>0) then
+      raise exception 'O financiamento desta campanha deve ser integralmente do restaurante.';
+    elsif v_financiamento='master' and (v_valor_master<>v_destino_orcamento or v_valor_ligfood<>0 or v_valor_restaurante<>0) then
+      raise exception 'O financiamento desta campanha deve ser integralmente do Master.';
+    elsif v_financiamento='compartilhado' and
+      ((v_valor_ligfood<=0 and v_valor_restaurante<=0)
+       or v_valor_master<>0
+       or v_valor_ligfood+v_valor_restaurante<>v_destino_orcamento) then
+      raise exception 'O financiamento compartilhado exige divisão válida entre LIGFOOD e restaurante.';
+    end if;
+    if not exists(select 1 from public.restaurantes r
+      where r.id=v_restaurante_id and r.ativo=true and r.arquivado_em is null) then
+      raise exception 'Um dos restaurantes selecionados não está ativo ou disponível.';
+    end if;
+  end loop;
+
+  insert into public.ligfood_campanhas
+    (nome,descricao,tipo,financiamento,valor_beneficio,pedido_minimo,desconto_maximo,
+     orcamento,inicio_em,encerramento_em,status,criado_por)
+  values
+    (btrim(p_campanha->>'nome'),nullif(btrim(p_campanha->>'descricao'),''),
+     p_campanha->>'tipo',v_financiamento,(p_campanha->>'valor_beneficio')::numeric,
+     coalesce((p_campanha->>'pedido_minimo')::numeric,0),
+     nullif(p_campanha->>'desconto_maximo','')::numeric,v_orcamento,
+     (p_campanha->>'inicio_em')::timestamptz,(p_campanha->>'encerramento_em')::timestamptz,
+     'rascunho',auth.uid())
+  returning id into v_campanha_id;
+
+  insert into public.ligfood_cupons
+    (campanha_id,codigo,descricao,status,inicio_em,encerramento_em,limite_utilizacoes,criado_por)
+  values
+    (v_campanha_id,v_codigo,nullif(btrim(p_cupom->>'descricao'),''),
+     'pausado',(p_cupom->>'inicio_em')::timestamptz,
+     (p_cupom->>'encerramento_em')::timestamptz,
+     nullif(p_cupom->>'limite_utilizacoes','')::integer,auth.uid());
+
+  for v_item in select value from jsonb_array_elements(p_destinos) loop
+    insert into public.ligfood_campanhas_destinos
+      (campanha_id,restaurante_id,orcamento_destinado,valor_ligfood,valor_restaurante,valor_master)
+    values
+      (v_campanha_id,(v_item->>'restaurante_id')::bigint,
+       (v_item->>'orcamento_destinado')::numeric,
+       coalesce((v_item->>'valor_ligfood')::numeric,0),
+       coalesce((v_item->>'valor_restaurante')::numeric,0),
+       coalesce((v_item->>'valor_master')::numeric,0));
+  end loop;
+  return v_campanha_id;
+end;
+$function$;
+
 commit;
