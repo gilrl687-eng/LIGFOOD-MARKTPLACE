@@ -25,17 +25,13 @@ Deno.serve(async(req:Request)=>{
   const message=String(body?.mensagem||"").trim().slice(0,220);
   const teste=body?.teste===true;
   const recipientId=body?.destinatario_id==null?null:Number(body.destinatario_id);
-  if(!publico||!title||!message||(recipientId!==null&&(!Number.isInteger(recipientId)||recipientId<=0)))
-   return Response.json({ok:false,erro:"Informe público, título, mensagem e destinatário válido."},{status:400,headers:corsHeaders});
+  if(!publico||!title||!message||(recipientId!==null&&(!Number.isInteger(recipientId)||recipientId<=0))||(teste&&recipientId===null))
+   return Response.json({ok:false,erro:"Para o teste, selecione um destinatário específico."},{status:400,headers:corsHeaders});
   if(!VAPID_PUBLIC_KEY||!VAPID_PRIVATE_KEY)throw new Error("Chaves VAPID não configuradas.");
   webpush.setVapidDetails(VAPID_SUBJECT,VAPID_PUBLIC_KEY,VAPID_PRIVATE_KEY);
   let devices:any[]=[];
-  let recipientName=teste?"Dispositivos do Master":recipientId===null?(publico==="entregadores"?"Todos os entregadores ativos":"Todos os restaurantes ativos"):"Destinatário selecionado";
-  if(teste){
-   const {data:found,error}=await db.from("push_subscriptions").select("endpoint,subscription").eq("user_id",userData.user.id);
-   if(error)throw error;
-   devices=found||[];
-  }else if(publico==="restaurantes"){
+  let recipientName="Destinatário selecionado";
+  if(publico==="restaurantes"){
    let query:any=db.from("push_subscriptions_restaurantes").select("endpoint,subscription,restaurante_id");
    if(recipientId!==null){
     query=query.eq("restaurante_id",recipientId);
@@ -47,8 +43,8 @@ Deno.serve(async(req:Request)=>{
     const {data:shops,error}=await db.from("restaurantes").select("id").eq("ativo",true);
     if(error)throw error;
     const ids=(shops||[]).map((x:any)=>x.id);
-    if(!ids.length)query=null;
-    else query=query.in("restaurante_id",ids);
+    if(!ids.length)query=null;else query=query.in("restaurante_id",ids);
+    recipientName="Todos os restaurantes ativos";
    }
    if(query){const {data:found,error}=await query;if(error)throw error;devices=found||[];}
   }else{
@@ -63,8 +59,8 @@ Deno.serve(async(req:Request)=>{
     const {data:people,error}=await db.from("entregadores").select("id").eq("ativo",true);
     if(error)throw error;
     const ids=(people||[]).map((x:any)=>x.id);
-    if(!ids.length)query=null;
-    else query=query.in("entregador_id",ids);
+    if(!ids.length)query=null;else query=query.in("entregador_id",ids);
+    recipientName="Todos os entregadores ativos";
    }
    if(query){const {data:found,error}=await query;if(error)throw error;devices=found||[];}
   }
@@ -74,12 +70,12 @@ Deno.serve(async(req:Request)=>{
    try{await webpush.sendNotification(device.subscription,payload,{TTL:86400,urgency:"normal"});sent++;}
    catch(error:any){
     if([404,410].includes(error?.statusCode)){
-     const table=teste?"push_subscriptions":publico==="entregadores"?"push_subscriptions_entregadores":"push_subscriptions_restaurantes";
+     const table=publico==="entregadores"?"push_subscriptions_entregadores":"push_subscriptions_restaurantes";
      await db.from(table).delete().eq("endpoint",device.endpoint);removed++;
     }else{failed++;console.error("Falha no push Master:",error?.statusCode||error?.message);}
    }
   }
-  const {error:historyError}=await db.from("ligfood_push_historico").insert({publico,destinatario_id:teste?null:recipientId,destinatario_nome:recipientName,tipo:tipo==="app_update"?"app_update":"normal",titulo:title,mensagem:message,teste,dispositivos_encontrados:devices.length,enviados:sent,removidos:removed,falhas:failed,enviado_por:userData.user.id});
+  const {error:historyError}=await db.from("ligfood_push_historico").insert({publico,destinatario_id:recipientId,destinatario_nome:recipientName,tipo:tipo==="app_update"?"app_update":"normal",titulo:title,mensagem:message,teste,dispositivos_encontrados:devices.length,enviados:sent,removidos:removed,falhas:failed,enviado_por:userData.user.id});
   if(historyError)console.error("Não foi possível gravar histórico de push:",historyError.message);
   return Response.json({ok:true,dispositivos:devices.length,enviados:sent,removidos,falhas:failed,historico:!historyError},{headers:corsHeaders});
  }catch(error:any){
