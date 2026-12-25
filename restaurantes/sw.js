@@ -1,4 +1,4 @@
-const CACHE="ligfood-restaurantes-shell-v49";
+const CACHE="ligfood-restaurantes-shell-v50";
 const FILES=["./","./index.html","./styles.css?v=54","./app.js?v=134","./manifest.json","./icons/ligfood-restaurantes.svg"];
 self.addEventListener("install",event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES)));});
 self.addEventListener("message",event=>{if(event.data&&event.data.type==="LIGFOOD_SKIP_WAITING")self.skipWaiting();});
@@ -7,7 +7,7 @@ self.addEventListener("push",event=>{
  try{data=event.data?event.data.json():{};}catch(_){data={body:event.data?event.data.text():"Um novo pedido chegou para sua loja."};}
  const title=data.title||"🔔 Novo pedido no LIGFOOD";
  const body=data.body||"Um novo pedido está aguardando atendimento.";
- const isUpdate=/atualiza|nova versão|nova versao|versão nova|versao nova/i.test(title+" "+body);
+ const isUpdate=data.type==="app_update"||data.isUpdate===true||/atualiza|nova versão|nova versao|versão nova|versao nova/i.test(title+" "+body);
  const options={
   body,
   tag:data.tag||"ligfood-parceiro-novo-pedido",
