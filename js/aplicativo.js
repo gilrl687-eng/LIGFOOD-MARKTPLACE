@@ -5753,10 +5753,10 @@ async function carregarDestinosComunicadosMaster(){
  if(!banco||!select)return;
  if(destinosComunicadosMasterCarregados)return;
  select.innerHTML='<option value="todos">Todos os restaurantes ativos</option>';
- const {data,error}=await banco.from("restaurantes").select("id,nome").eq("ativo",true).order("nome",{ascending:true});
+ const {data,error}=await banco.from("restaurantes").select("id,nome,ativo").order("nome",{ascending:true});
  if(error){document.getElementById("master-push-status").textContent="Não foi possível carregar restaurantes: "+error.message;return;}
  (data||[]).forEach(restaurante=>{
-  const option=document.createElement("option");option.value=String(restaurante.id);option.textContent=restaurante.nome+" (#"+restaurante.id+")";select.appendChild(option);
+  const option=document.createElement("option");option.value=String(restaurante.id);option.textContent=restaurante.nome+" (#"+restaurante.id+")"+(restaurante.ativo===false?" — inativo":"");select.appendChild(option);
  });
  destinosComunicadosMasterCarregados=true;
 }
