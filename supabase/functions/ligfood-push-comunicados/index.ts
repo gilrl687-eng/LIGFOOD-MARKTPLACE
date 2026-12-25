@@ -27,6 +27,7 @@ Deno.serve(async(req:Request)=>{
   const body=await req.json();
   const title=String(body?.titulo||"").trim().slice(0,70);
   const message=String(body?.mensagem||"").trim().slice(0,220);
+  const type=body?.tipo==="app_update"?"app_update":"normal";
   const restaurantId=body?.restaurante_id==null?null:Number(body.restaurante_id);
   if(!title||!message|| (restaurantId!==null&&(!Number.isInteger(restaurantId)||restaurantId<=0))){
    return Response.json({ok:false,erro:"Informe título, mensagem e um destino válido."},{status:400,headers:corsHeaders});
@@ -45,7 +46,7 @@ Deno.serve(async(req:Request)=>{
   const {data:devices,error}=await query;
   if(error)throw error;
   let sent=0,removed=0;
-  const payload=JSON.stringify({title,body:message,tag:"ligfood-comunicado-"+crypto.randomUUID(),url:"https://gilrl687-eng.github.io/LIGFOOD-MARKTPLACE/restaurantes/"});
+  const payload=JSON.stringify({title,body:message,type,tag:"ligfood-comunicado-"+crypto.randomUUID(),url:"https://gilrl687-eng.github.io/LIGFOOD-MARKTPLACE/restaurantes/"});
   for(const device of devices||[]){
    try{await webpush.sendNotification(device.subscription,payload,{TTL:86400,urgency:"normal"});sent++;}
    catch(error:any){
