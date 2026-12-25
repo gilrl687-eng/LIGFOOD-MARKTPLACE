@@ -150,9 +150,7 @@ async function activatePartnerPush(){
 }
 $("enablePartnerPush")?.addEventListener("click",activatePartnerPush);
 
-function updateOrdersSyncStatus(message){const el=$("ordersSyncStatus");if(el)el.textContent=message;}
- let subcategoriesCache=[];
-const views=["authView","applicationView","pendingView","sessionRecoveryView","dashboardView"];
+function updateOrdersSyncStatus(message){const el=$("ordersSyncStatus");if(el)el.textContent=message;}const views=["authView","applicationView","pendingView","sessionRecoveryView","dashboardView"];
 function showView(id){views.forEach(v=>$(v).classList.toggle("hidden",v!==id));["accessibilityBtn","reviewNotificationsBtn"].forEach(controlId=>{const control=$(controlId);if(control)control.classList.toggle("hidden",id!=="dashboardView");});}
 function msg(id,text,error=false){$(id).textContent=text;$(id).style.color=error?"#b42318":"#116b3b";}
 let partnerLocationMap=null,partnerLocationMarker=null,partnerLocationCoords=null,partnerLocationLeafletPromise=null;
@@ -818,7 +816,7 @@ if(categoryPickerTrigger){
  });
  document.addEventListener("click",event=>{if(!categoryPicker.contains(event.target))closeCategoryPicker();});
  const productFormElement=$("productForm");
- if(productFormElement)productFormElement.addEventListener("reset",()=>{categoryPickerInput.value="";closeCategoryPicker();setTimeout(()=>{renderCategoryPicker();renderSubcategoryPickers();},0);});
+ 
 }
 async function loadCategories(){
  const {data,error}=await db.from("ligfood_categorias").select("id,nome,ordem,ativo").eq("restaurante_id",restaurantId).order("ordem").order("nome");
@@ -826,68 +824,7 @@ async function loadCategories(){
  categoriesCache=data||[];
  renderCategoryPicker();
  renderCategories();
- await loadSubcategories();
 }
-
-const productSubcategoryPicker=$("productSubcategoryPicker"),productSubcategoryTrigger=$("productSubcategoryTrigger"),productSubcategoryValue=$("productSubcategoryValue"),productSubcategoryOptions=$("productSubcategoryOptions");
-function closeProductSubcategoryPicker(){if(!productSubcategoryPicker)return;productSubcategoryOptions.classList.add("hidden");productSubcategoryTrigger.setAttribute("aria-expanded","false");}
-function renderProductSubcategoryPicker(choices,parentId){
- if(!productSubcategoryPicker)return;
- const product=$("productSubcategory"),selected=choices.find(s=>String(s.id)===String(product.value));
- productSubcategoryValue.textContent=selected?selected.nome:(parentId?(choices.length?"Sem subcategoria":"Esta categoria não tem subcategorias"):"Escolha uma categoria primeiro");
- productSubcategoryTrigger.disabled=!parentId||!choices.length;
- productSubcategoryOptions.innerHTML=choices.length?'<button type="button" class="subcategory-picker-option" role="option" aria-selected="'+(!product.value?'true':'false')+'" data-subcategory-option="">Sem subcategoria</button>'+choices.map(s=>'<button type="button" class="subcategory-picker-option" role="option" aria-selected="'+(String(s.id)===String(product.value)?'true':'false')+'" data-subcategory-option="'+esc(s.id)+'">'+esc(s.nome)+'</button>').join(""):'';
- if(productSubcategoryTrigger.disabled)closeProductSubcategoryPicker();
-}
-if(productSubcategoryTrigger){
- productSubcategoryTrigger.addEventListener("click",()=>{if(productSubcategoryTrigger.getAttribute("aria-expanded")==="true")closeProductSubcategoryPicker();else{productSubcategoryOptions.classList.remove("hidden");productSubcategoryTrigger.setAttribute("aria-expanded","true");}});
- productSubcategoryOptions.addEventListener("click",event=>{const option=event.target.closest("[data-subcategory-option]");if(!option)return;$("productSubcategory").value=option.dataset.subcategoryOption;renderSubcategoryPickers();closeProductSubcategoryPicker();productSubcategoryTrigger.focus();});
- productSubcategoryTrigger.addEventListener("keydown",event=>{if(event.key==="ArrowDown"&&!productSubcategoryTrigger.disabled){event.preventDefault();productSubcategoryOptions.classList.remove("hidden");productSubcategoryTrigger.setAttribute("aria-expanded","true");productSubcategoryOptions.querySelector('[role="option"]')?.focus();}});
- productSubcategoryOptions.addEventListener("keydown",event=>{const options=[...productSubcategoryOptions.querySelectorAll('[role="option"]')],index=options.indexOf(document.activeElement);if(event.key==="Escape"){event.preventDefault();closeProductSubcategoryPicker();productSubcategoryTrigger.focus();}else if(event.key==="ArrowDown"&&options.length){event.preventDefault();options[(index+1)%options.length].focus();}else if(event.key==="ArrowUp"&&options.length){event.preventDefault();options[(index-1+options.length)%options.length].focus();}else if(event.key==="Tab")closeProductSubcategoryPicker();});
- document.addEventListener("click",event=>{if(!productSubcategoryPicker.contains(event.target))closeProductSubcategoryPicker();});
-}
-function renderSubcategoryPickers(){
- const parent=$("subcategoryParent"),product=$("productSubcategory");
- const activeCats=categoriesCache.filter(c=>c.ativo);
- if(parent){const prev=parent.value;parent.innerHTML='<option value="">Selecione uma categoria</option>'+activeCats.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.nome)+'</option>').join("");if(activeCats.some(c=>String(c.id)===prev))parent.value=prev;}
- if(product){
-  const parentId=$("productCategory")?.value||"",prev=product.value;
-  const choices=subcategoriesCache.filter(s=>s.ativo&&String(s.categoria_id)===String(parentId));
-  if(!parentId){product.innerHTML='<option value="">Escolha uma categoria primeiro</option>';product.disabled=true;}
-  else if(!choices.length){product.innerHTML='<option value="">Esta categoria não tem subcategorias</option>';product.disabled=true;}
-  else{product.innerHTML='<option value="">Sem subcategoria</option>'+choices.map(s=>'<option value="'+esc(s.id)+'">'+esc(s.nome)+'</option>').join("");product.disabled=false;if(choices.some(s=>String(s.id)===prev))product.value=prev;else product.value="";}
-  renderProductSubcategoryPicker(choices,parentId);
-  const help=$("productSubcategoryHelp");
-  if(help)help.textContent=!parentId?"Escolha a categoria principal primeiro.":choices.length?"Selecione uma subcategoria ou mantenha “Sem subcategoria”.":"Não há subcategorias cadastradas para esta categoria. Você pode continuar sem preencher este campo.";
- }
-}
-async function loadSubcategories(){
- const {data,error}=await db.from("ligfood_subcategorias").select("id,categoria_id,nome,ordem,ativo").eq("restaurante_id",restaurantId).order("ordem").order("nome");
- if(error){$("subcategoriesList").innerHTML='<p class="muted">Não foi possível carregar subcategorias.</p>';msg("subcategoryMessage","Erro ao carregar subcategorias: "+error.message,true);return;}
- subcategoriesCache=data||[];renderSubcategoryPickers();renderSubcategories();
-}
-function renderSubcategories(){
- const root=$("subcategoriesList");if(!root)return;
- if(!subcategoriesCache.length){root.innerHTML='<p class="muted">Nenhuma subcategoria cadastrada ainda.</p>';return;}
- root.innerHTML=categoriesCache.map(cat=>{const items=subcategoriesCache.filter(s=>String(s.categoria_id)===String(cat.id));if(!items.length)return "";return '<section class="subcategory-group"><strong>'+esc(cat.nome)+'</strong>'+items.map(s=>'<div class="subcategory-row"><span>'+esc(s.nome)+'</span><span class="category-state '+(s.ativo?'category-state-on':'category-state-off')+'">'+(s.ativo?'Ativa':'Inativa')+'</span><div class="category-actions"><button type="button" class="btn btn-light" data-subcategory-rename="'+esc(s.id)+'">Renomear</button><button type="button" class="btn btn-light" data-subcategory-toggle="'+esc(s.id)+'" data-active="'+(s.ativo?'true':'false')+'">'+(s.ativo?'Desativar':'Ativar')+'</button></div></div>').join("")+'</section>';}).join("")||'<p class="muted">Nenhuma subcategoria cadastrada ainda.</p>';
-}
-$("subcategoryParent")?.addEventListener("change",renderSubcategoryPickers);
-$("productCategory")?.addEventListener("change",renderSubcategoryPickers);
-$("categoryPickerOptions")?.addEventListener("click",()=>setTimeout(renderSubcategoryPickers,0));
-$("subcategoryForm")?.addEventListener("submit",async e=>{
- e.preventDefault();const form=e.currentTarget,f=new FormData(form),categoryId=String(f.get("categoria_id")||""),name=String(f.get("nome")||"").trim(),button=form.querySelector('button[type="submit"]'),parent=categoriesCache.find(c=>String(c.id)===categoryId&&c.ativo);
- if(!parent||!name){msg("subcategoryMessage","Selecione uma categoria ativa e informe o nome.",true);return;}
- if(subcategoriesCache.some(s=>String(s.categoria_id)===categoryId&&s.nome.trim().toLocaleLowerCase("pt-BR")===name.toLocaleLowerCase("pt-BR"))){msg("subcategoryMessage","Essa subcategoria já existe nesta categoria.",true);return;}
- button.disabled=true;button.textContent="Criando…";
- try{const ordem=subcategoriesCache.filter(s=>String(s.categoria_id)===categoryId).reduce((max,s)=>Math.max(max,Number(s.ordem)||0),-1)+1;const {error}=await db.from("ligfood_subcategorias").insert({restaurante_id:restaurantId,categoria_id:Number(categoryId),nome:name,ordem,ativo:true});if(error)throw error;form.elements.nome.value="";await loadSubcategories();msg("subcategoryMessage","Subcategoria criada com sucesso!");}
- catch(error){msg("subcategoryMessage","Não foi possível criar: "+(error.message||"erro inesperado"),true);}
- finally{button.disabled=false;button.textContent="Criar subcategoria";}
-});
-$("subcategoriesList")?.addEventListener("click",async e=>{
- const rename=e.target.closest("[data-subcategory-rename]"),toggle=e.target.closest("[data-subcategory-toggle]");
- if(rename){const item=subcategoriesCache.find(s=>String(s.id)===rename.dataset.subcategoryRename);if(!item)return;const value=prompt("Novo nome da subcategoria:",item.nome);if(value===null)return;const name=value.trim();if(!name){alert("O nome não pode ficar vazio.");return;}if(subcategoriesCache.some(s=>String(s.id)!==String(item.id)&&String(s.categoria_id)===String(item.categoria_id)&&s.nome.trim().toLocaleLowerCase("pt-BR")===name.toLocaleLowerCase("pt-BR"))){alert("Essa subcategoria já existe nesta categoria.");return;}const {error}=await db.from("ligfood_subcategorias").update({nome:name}).eq("id",item.id).eq("restaurante_id",restaurantId);if(error){alert("Não foi possível renomear: "+error.message);return;}await loadSubcategories();msg("subcategoryMessage","Subcategoria renomeada.");}
- if(toggle){const item=subcategoriesCache.find(s=>String(s.id)===toggle.dataset.subcategoryToggle);if(!item)return;const {error}=await db.from("ligfood_subcategorias").update({ativo:toggle.dataset.active!=="true"}).eq("id",item.id).eq("restaurante_id",restaurantId);if(error){alert("Não foi possível alterar: "+error.message);return;}await loadSubcategories();msg("subcategoryMessage",item.ativo?"Subcategoria desativada.":"Subcategoria ativada.");}
-});
 
 function renderCategories(){
  const term=String($("categorySearch")?.value||"").trim().toLocaleLowerCase("pt-BR");
@@ -941,28 +878,20 @@ $("categoriesList").addEventListener("click",async e=>{
   await loadCategories();msg("categoryMessage",active?"Categoria desativada. Produtos preservados.":"Categoria ativada.");return;
  }
  if(remove){
-  const id=remove.dataset.categoryDelete;
-  const category=categoriesCache.find(c=>String(c.id)===String(id));if(!category)return;
-  remove.disabled=true;
-  const [productsCheck,subcategoriesCheck]=await Promise.all([
-   db.from("produtos").select("id",{count:"exact",head:true}).eq("restaurante_id",restaurantId).eq("categoria_id",id),
-   db.from("ligfood_subcategorias").select("id",{count:"exact",head:true}).eq("restaurante_id",restaurantId).eq("categoria_id",id)
-  ]);
-  if(productsCheck.error||subcategoriesCheck.error){
-   alert("Não foi possível verificar os vínculos desta categoria. Nenhum dado foi excluído. "+(productsCheck.error||subcategoriesCheck.error).message);remove.disabled=false;return;
+   const id=remove.dataset.categoryDelete;
+   const category=categoriesCache.find(c=>String(c.id)===String(id));if(!category)return;
+   remove.disabled=true;
+   const productsCheck=await db.from("produtos").select("id",{count:"exact",head:true}).eq("restaurante_id",restaurantId).eq("categoria_id",id);
+   if(productsCheck.error){alert("Não foi possível verificar os vínculos desta categoria. Nenhum dado foi excluído. "+productsCheck.error.message);remove.disabled=false;return;}
+   const productCount=productsCheck.count||0;
+   if(productCount){alert("Não é possível excluir \""+category.nome+"\" porque ela possui "+productCount+" produto(s) vinculado(s). Reorganize esses itens primeiro. Para apenas ocultar a categoria, use Desativar.");remove.disabled=false;return;}
+   pendingCategoryDelete={id,category,button:remove};
+   $("deleteCategoryName").textContent=category.nome;
+   $("deleteCategoryModal").classList.remove("hidden");
+   $("cancelDeleteCategory").focus();
+   return;
   }
-  const productCount=productsCheck.count||0,subcategoryCount=subcategoriesCheck.count||0;
-  if(productCount||subcategoryCount){
-   const reasons=[];if(productCount)reasons.push(productCount+" produto(s) vinculado(s)");if(subcategoryCount)reasons.push(subcategoryCount+" subcategoria(s) vinculada(s)");
-   alert("Não é possível excluir \""+category.nome+"\" porque ela possui "+reasons.join(" e ")+". Reorganize esses itens primeiro. Para apenas ocultar a categoria, use Desativar.");remove.disabled=false;return;
-  }
-  pendingCategoryDelete={id,category,button:remove};
-  $("deleteCategoryName").textContent=category.nome;
-  $("deleteCategoryModal").classList.remove("hidden");
-  $("cancelDeleteCategory").focus();
-  return;
- }
- if(move){
+  if(move){
   const index=categoriesCache.findIndex(c=>String(c.id)===move.dataset.categoryMove),target=categoriesCache[index+Number(move.dataset.direction)];if(index<0||!target)return;
   const current=categoriesCache[index];
   const {error}=await db.from("ligfood_categorias").update({ordem:target.ordem}).eq("id",current.id).eq("restaurante_id",restaurantId);
@@ -991,7 +920,7 @@ $("confirmDeleteCategory").addEventListener("click",async()=>{
   if(error)throw error;
   if(!data||!data.length)throw new Error("A categoria não foi excluída. Atualize a lista e tente novamente.");
   $("deleteCategoryModal").classList.add("hidden");pendingCategoryDelete=null;
-  await Promise.all([loadCategories(),loadSubcategories(),loadProducts()]);msg("categoryMessage","Categoria excluída com sucesso.");
+  msg("categoryMessage","Categoria excluída com sucesso.");
  }catch(error){alert("Não foi possível excluir a categoria: "+(error.message||"erro inesperado."));closeDeleteCategoryModal();}
  finally{button.disabled=false;button.textContent="Excluir";}
 });
@@ -1025,7 +954,7 @@ async function loadProducts(){
  const pageSize=500;
  let offset=0;
  while(true){
-  const {data,error}=await db.from("produtos").select("id,nome,categoria,categoria_id,subcategoria_id,descricao,preco_app,preco,imagem_url,ativo").eq("restaurante_id",restaurantId).order("nome").range(offset,offset+pageSize-1);
+  const {data,error}=await db.from("produtos").select("id,nome,categoria,categoria_id,descricao,preco_app,preco,imagem_url,ativo").eq("restaurante_id",restaurantId).order("nome").range(offset,offset+pageSize-1);
   if(error){$("productsList").innerHTML='<p class="muted">Não foi possível carregar o cardápio.</p>';return;}
   const page=data||[];
   products.push(...page);
@@ -1043,7 +972,7 @@ const categoryGroups=new Map();
   });
   const groups=[...categoryGroups.values()].filter(g=>g.products.length).sort((a,b)=>a.order-b.order||a.name.localeCompare(b.name,"pt-BR"));
   if(uncategorized.products.length)groups.push(uncategorized);
-  $("productsList").innerHTML=groups.length?groups.map(group=>'<details class="product-category-card" data-product-category="'+esc(group.id)+'"><summary class="product-category-heading"><span>'+esc(group.name)+'</span><span class="product-category-count">'+group.products.length+' '+(group.products.length===1?'produto':'produtos')+'</span></summary><div class="product-category-content">'+group.products.map(p=>{return '<article class="product-item" data-product-card="'+esc(p.id)+'"><div class="product-card-identity">'+(p.imagem_url?'<img class="product-photo" src="'+esc(p.imagem_url)+'" alt="Foto de '+esc(p.nome)+'" loading="lazy">':'<div class="product-photo-placeholder" aria-hidden="true">'+esc(String(p.nome||"P").trim().charAt(0).toLocaleUpperCase("pt-BR"))+'</div>')+'<div class="product-card-heading"><div class="product-card-title"><span>'+esc(p.nome)+'</span><span class="product-status '+(p.ativo?"product-status-available":"product-status-unavailable")+'">'+(p.ativo?"Disponível":"Indisponível")+'</span></div></div></div><div class="product-card-prices"><div><small>Preço cadastrado</small><strong>'+money(p.preco)+'</strong></div></div><p class="product-card-category"><strong>Categoria:</strong> '+esc(p.categoria||"Sem categoria")+(p.subcategoria_id&&subcategoriesCache.find(x=>String(x.id)===String(p.subcategoria_id))?' <span>·</span> <strong>Subcategoria:</strong> '+esc(subcategoriesCache.find(x=>String(x.id)===String(p.subcategoria_id)).nome):"")+'</p>'+(p.descricao?'<p>'+esc(p.descricao)+'</p>':"")+'<div class="order-actions"><button type="button" class="btn product-availability" style="'+(p.ativo?"background-color:#168a45;color:#ffffff;border:1px solid #116b3b":"background-color:#c62828;color:#ffffff;border:1px solid #a51f1f")+'" data-toggle-product="'+esc(p.id)+'" data-next-active="'+(p.ativo?"false":"true")+'">'+(p.ativo?"Marcar indisponível":"Reativar produto")+'</button><button type="button" class="btn btn-light product-complements-button" data-manage-complements="'+esc(p.id)+'">Gerenciar complementos</button><button type="button" class="btn btn-light product-edit" data-edit-product="'+esc(p.id)+'">Editar produto</button></div><form class="product-edit-form hidden" data-product-edit-form="'+esc(p.id)+'"><h4>Editar informações do produto</h4><p class="muted">Atualize os dados abaixo. O preço do aplicativo será recalculado ao salvar.</p><div class="product-edit-photo"><strong>Foto do produto</strong><img class="product-edit-photo-preview" src="'+(p.imagem_url?esc(p.imagem_url):"")+'" alt="Foto atual de '+esc(p.nome)+'" '+(p.imagem_url?'':'hidden')+'><p class="product-edit-photo-empty muted" '+(p.imagem_url?'hidden':'')+'>Este produto ainda não tem foto.</p><label>Escolher uma nova foto<input class="product-edit-photo-input" name="imagem" type="file" accept="image/jpeg,image/png,image/webp"></label><small class="muted">JPG, PNG ou WEBP · máximo 5 MB. A foto atual será mantida se você não escolher outra.</small></div><label>Nome<input name="nome" required maxlength="120" value="'+esc(p.nome)+'"></label><label>Categoria<select name="categoria_id" class="product-edit-category" required><option value="">Selecione uma categoria</option>'+categoriesCache.filter(c=>c.ativo).map(c=>'<option value="'+esc(c.id)+'" '+(String(c.id)===String(p.categoria_id)||((p.categoria_id==null)&&c.nome.trim().toLocaleLowerCase("pt-BR")===String(p.categoria||"").trim().toLocaleLowerCase("pt-BR"))?'selected':'')+'>'+esc(c.nome)+'</option>').join("")+'</select><small class="field-help">Escolha uma categoria já cadastrada na loja.</small></label><label>Subcategoria<select name="subcategoria_id" class="product-edit-subcategory" '+(categoriesCache.some(c=>c.ativo&&(String(c.id)===String(p.categoria_id)||((p.categoria_id==null)&&c.nome.trim().toLocaleLowerCase("pt-BR")===String(p.categoria||"").trim().toLocaleLowerCase("pt-BR"))))?'':'disabled')+'>'+(function(){const cat=categoriesCache.find(c=>c.ativo&&(String(c.id)===String(p.categoria_id)||((p.categoria_id==null)&&c.nome.trim().toLocaleLowerCase("pt-BR")===String(p.categoria||"").trim().toLocaleLowerCase("pt-BR"))));const choices=cat?subcategoriesCache.filter(x=>x.ativo&&String(x.categoria_id)===String(cat.id)):[];return '<option value="">'+(cat?(choices.length?'Sem subcategoria':'Esta categoria não tem subcategorias'):'Escolha uma categoria ativa primeiro')+'</option>'+choices.map(x=>'<option value="'+esc(x.id)+'" '+(String(x.id)===String(p.subcategoria_id)?'selected':'')+'>'+esc(x.nome)+'</option>').join('');})()+'</select><small class="field-help">As opções acompanham a categoria escolhida.</small></label><label>Descrição<textarea name="descricao" rows="3" maxlength="1000">'+esc(p.descricao||"")+'</textarea></label><label>Preço físico (R$)<input name="preco" type="number" min="0.01" step="0.01" required inputmode="decimal" value="'+esc(p.preco??"")+'"></label><p class="product-edit-price-note product-edit-price-preview" aria-live="polite">No aplicativo: '+money(Math.round((Number(p.preco||0)*1.3+Number.EPSILON)*100)/100)+' · Valor da loja: '+money(Number(p.preco||0))+'</p><div class="order-actions"><button class="btn btn-primary" type="submit">Salvar alterações</button><button class="btn btn-light product-edit-cancel" type="button">Cancelar</button></div><p class="message" role="status"></p></form></article>';}).join("")+'</div></details>').join(""):'<p class="muted">Nenhum produto cadastrado ainda.</p>';
+  $("productsList").innerHTML=groups.length?groups.map(group=>'<details class="product-category-card" data-product-category="'+esc(group.id)+'"><summary class="product-category-heading"><span>'+esc(group.name)+'</span><span class="product-category-count">'+group.products.length+' '+(group.products.length===1?'produto':'produtos')+'</span></summary><div class="product-category-content">'+group.products.map(p=>{return '<article class="product-item" data-product-card="'+esc(p.id)+'"><div class="product-card-identity">'+(p.imagem_url?'<img class="product-photo" src="'+esc(p.imagem_url)+'" alt="Foto de '+esc(p.nome)+'" loading="lazy">':'<div class="product-photo-placeholder" aria-hidden="true">'+esc(String(p.nome||"P").trim().charAt(0).toLocaleUpperCase("pt-BR"))+'</div>')+'<div class="product-card-heading"><div class="product-card-title"><span>'+esc(p.nome)+'</span><span class="product-status '+(p.ativo?"product-status-available":"product-status-unavailable")+'">'+(p.ativo?"Disponível":"Indisponível")+'</span></div></div></div><div class="product-card-prices"><div><small>Preço cadastrado</small><strong>'+money(p.preco)+'</strong></div></div><p class="product-card-category"><strong>Categoria:</strong> '+esc(p.categoria||"Sem categoria")+'</p>'+(p.descricao?'<p>'+esc(p.descricao)+'</p>':"")+'<div class="order-actions"><button type="button" class="btn product-availability" style="'+(p.ativo?"background-color:#168a45;color:#ffffff;border:1px solid #116b3b":"background-color:#c62828;color:#ffffff;border:1px solid #a51f1f")+'" data-toggle-product="'+esc(p.id)+'" data-next-active="'+(p.ativo?"false":"true")+'">'+(p.ativo?"Marcar indisponível":"Reativar produto")+'</button><button type="button" class="btn btn-light product-complements-button" data-manage-complements="'+esc(p.id)+'">Gerenciar complementos</button><button type="button" class="btn btn-light product-edit" data-edit-product="'+esc(p.id)+'">Editar produto</button></div><form class="product-edit-form hidden" data-product-edit-form="'+esc(p.id)+'"><h4>Editar informações do produto</h4><p class="muted">Atualize os dados abaixo. O preço do aplicativo será recalculado ao salvar.</p><div class="product-edit-photo"><strong>Foto do produto</strong><img class="product-edit-photo-preview" src="'+(p.imagem_url?esc(p.imagem_url):"")+'" alt="Foto atual de '+esc(p.nome)+'" '+(p.imagem_url?'':'hidden')+'><p class="product-edit-photo-empty muted" '+(p.imagem_url?'hidden':'')+'>Este produto ainda não tem foto.</p><label>Escolher uma nova foto<input class="product-edit-photo-input" name="imagem" type="file" accept="image/jpeg,image/png,image/webp"></label><small class="muted">JPG, PNG ou WEBP · máximo 5 MB. A foto atual será mantida se você não escolher outra.</small></div><label>Nome<input name="nome" required maxlength="120" value="'+esc(p.nome)+'"></label><label>Categoria<select name="categoria_id" class="product-edit-category" required><option value="">Selecione uma categoria</option>'+categoriesCache.filter(c=>c.ativo).map(c=>'<option value="'+esc(c.id)+'" '+(String(c.id)===String(p.categoria_id)||((p.categoria_id==null)&&c.nome.trim().toLocaleLowerCase("pt-BR")===String(p.categoria||"").trim().toLocaleLowerCase("pt-BR"))?'selected':'')+'>'+esc(c.nome)+'</option>').join("")+'</select><small class="field-help">Escolha uma categoria já cadastrada na loja.</small></label><label>Descrição<textarea name="descricao" rows="3" maxlength="1000">'+esc(p.descricao||"")+'</textarea></label><label>Preço físico (R$)<input name="preco" type="number" min="0.01" step="0.01" required inputmode="decimal" value="'+esc(p.preco??"")+'"></label><p class="product-edit-price-note product-edit-price-preview" aria-live="polite">No aplicativo: '+money(Math.round((Number(p.preco||0)*1.3+Number.EPSILON)*100)/100)+' · Valor da loja: '+money(Number(p.preco||0))+'</p><div class="order-actions"><button class="btn btn-primary" type="submit">Salvar alterações</button><button class="btn btn-light product-edit-cancel" type="button">Cancelar</button></div><p class="message" role="status"></p></form></article>';}).join("")+'</div></details>').join(""):'<p class="muted">Nenhum produto cadastrado ainda.</p>';
   applyProductSearch();
   applyProductSearch();
 }
@@ -1287,21 +1216,18 @@ productsList.addEventListener("submit",async e=>{
  const productId=form.dataset.productEditForm, data=new FormData(form);
  const name=String(data.get("nome")||"").trim();
  const categoriaId=String(data.get("categoria_id")||"");
- const subcategoriaId=String(data.get("subcategoria_id")||"");
- const categoriaRegistro=categoriesCache.find(c=>c.ativo&&String(c.id)===categoriaId);
- const subcategoriaRegistro=subcategoriaId?subcategoriesCache.find(x=>x.ativo&&String(x.id)===subcategoriaId&&String(x.categoria_id)===categoriaId):null;
- const categoriaProduto=categoriaRegistro?.nome||"";
+  const categoriaRegistro=categoriesCache.find(c=>c.ativo&&String(c.id)===categoriaId);
+  const categoriaProduto=categoriaRegistro?.nome||"";
  const price=Number(String(data.get("preco")||"").replace(",","."));
  const photoInput=form.querySelector(".product-edit-photo-input"),photoFile=photoInput?.files?.[0]||null;
  const button=form.querySelector('button[type="submit"]'),status=form.querySelector(".message");
  if(!name||!categoriaRegistro||!Number.isFinite(price)||price<=0){status.textContent="Informe nome, escolha uma categoria ativa e informe um preço físico válido.";status.style.color="#b42318";return;}
- if(subcategoriaId&&!subcategoriaRegistro){status.textContent="A subcategoria escolhida não pertence à categoria selecionada ou está inativa. Escolha novamente.";status.style.color="#b42318";return;}
- if(photoFile&&photoFile.size>5*1024*1024){status.textContent="A foto deve ter no máximo 5 MB.";status.style.color="#b42318";return;}
+  if(photoFile&&photoFile.size>5*1024*1024){status.textContent="A foto deve ter no máximo 5 MB.";status.style.color="#b42318";return;}
  if(photoFile&&!["image/jpeg","image/png","image/webp"].includes(photoFile.type)){status.textContent="Use uma foto JPG, PNG ou WEBP.";status.style.color="#b42318";return;}
  button.disabled=true;button.textContent="Salvando…";status.textContent=photoFile?"Enviando foto e salvando alterações…":"Salvando alterações…";status.style.color="#116b3b";
  let uploadedImagePath=null;
  try{
-  const changes={nome:name,categoria:categoriaProduto,categoria_id:categoriaRegistro.id,subcategoria_id:subcategoriaRegistro?subcategoriaRegistro.id:null,descricao:String(data.get("descricao")||"").trim(),preco:price};
+  const changes={nome:name,categoria:categoriaProduto,categoria_id:categoriaRegistro.id,descricao:String(data.get("descricao")||"").trim(),preco:price};
   if(photoFile){
    const ext=({"image/jpeg":"jpg","image/png":"png","image/webp":"webp"})[photoFile.type];
    uploadedImagePath=restaurantId+"/"+crypto.randomUUID()+"."+ext;
@@ -1323,12 +1249,8 @@ productsList.addEventListener("submit",async e=>{
 });
 productsList.addEventListener("change",event=>{
  const category=event.target.closest(".product-edit-category");
- if(category){
-  const form=category.closest("[data-product-edit-form]"),sub=form?.querySelector(".product-edit-subcategory");
-  if(sub){const choices=subcategoriesCache.filter(x=>x.ativo&&String(x.categoria_id)===String(category.value));sub.innerHTML='<option value="">'+(choices.length?"Sem subcategoria":"Esta categoria não tem subcategorias") +'</option>'+choices.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.nome)+'</option>').join("");sub.disabled=!category.value||!choices.length;}
-  return;
- }
- const input=event.target.closest(".product-edit-photo-input");
+  if(category)return;
+  const input=event.target.closest(".product-edit-photo-input");
  if(!input)return;
  const form=input.closest("[data-product-edit-form]"),preview=form?.querySelector(".product-edit-photo-preview"),empty=form?.querySelector(".product-edit-photo-empty");
  const file=input.files?.[0];
@@ -1425,7 +1347,7 @@ if(productForm) productForm.addEventListener("submit",async e=>{
    if(upload.error)throw upload.error;
    imageUrl=db.storage.from("ligfood-produtos-parceiros").getPublicUrl(imagePath).data.publicUrl;
   }
-  const {error}=await db.from("produtos").insert({restaurante_id:restaurantId,nome:name,categoria:category,categoria_id:categoriaRegistro.id,subcategoria_id:null,descricao:String(f.get("descricao")||"").trim(),preco:price,imagem_url:imageUrl,ativo:true});
+  const {error}=await db.from("produtos").insert({restaurante_id:restaurantId,nome:name,categoria:category,categoria_id:categoriaRegistro.id,descricao:String(f.get("descricao")||"").trim(),preco:price,imagem_url:imageUrl,ativo:true});
   if(error)throw error;
   form.reset();msg("productMessage","Produto cadastrado! O preço do aplicativo foi calculado automaticamente.");
   await loadProducts();
