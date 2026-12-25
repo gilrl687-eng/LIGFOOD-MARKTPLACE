@@ -1,1 +1,21 @@
-{"id":"./","name":"LIGFOOD Restaurantes","short_name":"LIGFOOD Lojas","description":"Gestão de pedidos e cardápio para restaurantes parceiros LIGFOOD.","lang":"pt-BR","start_url":"./index.html","scope":"./","display":"standalone","orientation":"portrait","background_color":"#f4f7f4","theme_color":"#116b3b","icons":[{"src":"./icons/ligfood-restaurantes.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]}
+{
+  "id": "./",
+  "name": "LIGFOOD Restaurantes",
+  "short_name": "LIGFOOD",
+  "description": "Gestão de pedidos e cardápio para restaurantes parceiros LIGFOOD.",
+  "lang": "pt-BR",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f4f7f4",
+  "theme_color": "#116b3b",
+  "icons": [
+    {
+      "src": "./icons/ligfood-restaurantes.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
