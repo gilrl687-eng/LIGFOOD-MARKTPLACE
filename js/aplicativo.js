@@ -2442,6 +2442,7 @@ async function carregarRestaurantes() {
   }
 
   lista.innerHTML = "<p>Carregando restaurantes...</p>";
+  document.getElementById("secao-ofertas-especiais-ligfood")?.remove();
 
   try {
     const { data: restaurantes, error } = await banco
