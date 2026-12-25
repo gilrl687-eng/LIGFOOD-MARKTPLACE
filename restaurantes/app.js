@@ -699,6 +699,7 @@ async function renderOrdersFromServer(){
  updateOrdersSyncStatus((ordersRealtimeState==="connected"?"Tempo real conectado":"Atualização automática ativa")+" · Última atualização às "+updatedTime);
  const expandedOrderIds=new Set([...$("ordersList").querySelectorAll("details.order-details[open]")].map(detail=>detail.dataset.orderDetails));
  const orders=data||[];
+ syncOrderAlarmWithOrders(orders);
  // Detecta pedidos que chegaram desde a última consulta bem-sucedida.
  const currentOrderIds=new Set(orders.map(order=>String(order.id)));
  if(knownOrderIds===null){knownOrderIds=currentOrderIds;}
@@ -1470,6 +1471,18 @@ function playOrderAlarmTone(){
   oscillator.connect(gain);gain.connect(orderAudioContext.destination);oscillator.start(now+delay);oscillator.stop(now+delay+.24);
  });
 }
+function stopOrderAlarmAfterAcceptance(){
+ if(orderAlarmTimer){clearInterval(orderAlarmTimer);orderAlarmTimer=null;}
+ pendingOrderAlarm=false;
+ const stopButton=$("stopOrderAlarm");
+ if(stopButton){stopButton.classList.add("hidden");stopButton.textContent="Ver pedido pendente";}
+}
+function syncOrderAlarmWithOrders(orders){
+ // "pending" é o único estado anterior ao aceite do restaurante.
+ const hasUnacceptedOrder=(orders||[]).some(order=>String(order.status||"").toLowerCase()==="pending");
+ if(hasUnacceptedOrder)startOrderAlarm();
+ else stopOrderAlarmAfterAcceptance();
+}
 function startOrderAlarm(){
  pendingOrderAlarm=true;
  const enableButton=$("enableOrderSound"),stopButton=$("stopOrderAlarm");
@@ -1496,10 +1509,8 @@ $("enableOrderSound").addEventListener("click",async()=>{
  }catch(error){$("enableOrderSound").textContent="Som indisponível";alert(error.message||"Não foi possível ativar o som.");}
 });
 $("stopOrderAlarm").addEventListener("click",()=>{
- if(orderAlarmTimer){clearInterval(orderAlarmTimer);orderAlarmTimer=null;}
- pendingOrderAlarm=false;
- $("stopOrderAlarm").classList.add("hidden");
- $("enableOrderSound").textContent=orderSoundEnabled?"Som ativado":"Ativar som";
+ const pending=$("ordersList")?.querySelector(".order-action-new");
+ if(pending){pending.scrollIntoView({behavior:"smooth",block:"center"});pending.focus();}
 });
 function subscribeOrders(){
  if(realtimeChannel){db.removeChannel(realtimeChannel);realtimeChannel=null;}
@@ -1527,7 +1538,7 @@ function subscribeOrders(){
  // quedas temporárias da conexão em redes móveis.
  if(ordersSyncTimer)clearInterval(ordersSyncTimer);
  ordersSyncTimer=setInterval(()=>{
-  if(restaurantId&&document.visibilityState==="visible")loadOrders();
+  if(restaurantId)loadOrders();
  },5000);
 }
 document.addEventListener("visibilitychange",()=>{if(restaurantId&&document.visibilityState==="visible")loadOrders();});
