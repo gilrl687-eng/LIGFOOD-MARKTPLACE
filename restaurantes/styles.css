@@ -721,3 +721,6 @@ html[data-a11y-theme="dark"] .performance-comparison,html[data-a11y-theme="dark"
     margin: 0 !important;
   }
 }
+
+/* LIGFOOD — editor de promoções do produto */
+.product-promotion-editor{margin:12px 0;padding:12px;border:1px solid #f0d8b8;border-radius:12px;background:#fffaf3}.product-promotion-editor summary{cursor:pointer;color:#9a4b08;font-weight:800}.product-promotion-editor label{display:block;margin-top:10px}.product-promotion-editor .promotion-check{display:flex;align-items:center;gap:8px}.product-promotion-editor small{display:block;margin-top:10px;line-height:1.45}
