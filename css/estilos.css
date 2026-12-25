@@ -7891,3 +7891,10 @@ body:not(.master-aberto) #listaRestaurantes .cartao-restaurante > .cartao-conteu
 
 
 
+
+
+/* Etiquetas, urgência e validade da vitrine de ofertas */
+.card-oferta-especial-ligfood{position:relative;overflow:hidden}
+.oferta-selo-percentual-home{display:inline-block;align-self:flex-start;margin:5px 0;padding:6px 9px;border-radius:8px;background:#e65b16;color:#fff;font-size:12px;font-weight:900}
+.oferta-urgencia-home{display:inline-block;margin:2px 0;padding:5px 8px;border-radius:7px;background:#fff1e8;color:#b54708;font-size:11px;font-weight:850}
+.oferta-validade-home{display:block;margin:2px 0;color:#59685e;font-size:11px;font-weight:650}
