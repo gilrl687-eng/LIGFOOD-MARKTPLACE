@@ -55,7 +55,8 @@ self.addEventListener("push", evento => {
     requireInteraction: true,
     icon: "./icons/ligfood-entregador.svg",
     badge: "./icons/ligfood-entregador.svg",
-    data: { url: dados.url || (new URL("./entregador-teste.html" + (pedidoId ? "?pedido=" + encodeURIComponent(pedidoId) : ""), self.registration.scope)).href }
+    ...(dados.isUpdate ? { actions: [{ action: "update", title: "ATUALIZAR AGORA" }] } : {}),
+    data: { url: dados.url || (new URL("./entregador-teste.html" + (pedidoId ? "?pedido=" + encodeURIComponent(pedidoId) : ""), self.registration.scope)).href, isUpdate: !!dados.isUpdate }
   };
 
   evento.waitUntil((async () => {
@@ -76,11 +77,17 @@ self.addEventListener("push", evento => {
 
 self.addEventListener("notificationclick", evento => {
   evento.notification.close();
-  const destino = evento.notification.data && evento.notification.data.url
-    ? evento.notification.data.url
-    : new URL("./entregador-teste.html", self.registration.scope).href;
-  evento.waitUntil(
-    clients.matchAll({ type: "window", includeUncontrolled: true }).then(janelas => {
+  const dados = evento.notification.data || {};
+  const urlBase = dados.url || new URL("./entregador-teste.html", self.registration.scope).href;
+  evento.waitUntil((async () => {
+    if (dados.isUpdate && (evento.action === "update" || !evento.action)) {
+      try { await self.registration.update(); } catch (erro) { console.warn("Falha ao verificar atualização:", erro); }
+    }
+    const url = new URL(urlBase);
+    if (dados.isUpdate) url.searchParams.set("atualizacao", String(Date.now()));
+    const destino = url.href;
+    const janelas = await clients.matchAll({ type: "window", includeUncontrolled: true });
+    {
       for (const janela of janelas) {
         if (janela.url.startsWith(self.registration.scope)) {
           if (typeof janela.navigate === "function") janela.navigate(destino);
@@ -88,6 +95,6 @@ self.addEventListener("notificationclick", evento => {
         }
       }
       return clients.openWindow(destino);
-    })
-  );
+    }
+  })());
 });
