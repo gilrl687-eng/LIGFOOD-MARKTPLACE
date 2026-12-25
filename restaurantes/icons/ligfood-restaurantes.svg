@@ -1,1 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="116" fill="#116b3b"/><path d="M145 104h68v236h154v68H145z" fill="#fff"/><circle cx="350" cy="143" r="40" fill="#f59b27"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+<title id="title">LIGFOOD Restaurantes</title>
+<rect width="512" height="512" fill="#116b3b"/>
+<text x="256" y="226" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="126" font-weight="800" letter-spacing="-5" fill="#ffffff">LIG</text>
+<text x="256" y="340" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="104" font-weight="800" letter-spacing="-4" fill="#f59b27">FOOD</text>
+<path d="M142 380H370" stroke="#ffffff" stroke-width="12" stroke-linecap="round" opacity=".9"/>
+</svg>
