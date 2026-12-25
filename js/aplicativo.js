@@ -5789,7 +5789,7 @@ function prepararCentralComunicadosMaster(){
   if(!titulo||!body){status.textContent="Preencha o título e a mensagem.";return;}
   enviar.disabled=true;enviar.textContent="Enviando…";status.textContent=ehAtualizacao?"Enviando aviso de atualização aos dispositivos autorizados…":"Enviando comunicado aos dispositivos autorizados…";
   try{
-   const {data,error}=await banco.functions.invoke("ligfood-push-comunicados",{body:{titulo,mensagem:body,restaurante_id:restauranteId}});
+   const {data,error}=await banco.functions.invoke("ligfood-push-comunicados",{body:{titulo,mensagem:body,restaurante_id:restauranteId,tipo:ehAtualizacao?"app_update":"normal"}});
    if(error)throw error;if(!data?.ok)throw new Error(data?.erro||"O servidor não confirmou o envio.");
    status.textContent=(ehAtualizacao?"Aviso de atualização enviado. Dispositivos alcançados: ":"Comunicado enviado. Dispositivos alcançados: ")+Number(data.enviados||0)+".";
    form.reset();destino.value=restauranteId===null?"todos":String(restauranteId);
