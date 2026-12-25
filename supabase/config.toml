@@ -6,3 +6,6 @@ verify_jwt = true
 
 [functions.ligfood-gerar-acesso-entregador]
 verify_jwt = true
+
+[functions.ligfood-push-comunicados]
+verify_jwt = true
