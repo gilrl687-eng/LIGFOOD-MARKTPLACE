@@ -3398,14 +3398,15 @@ function prepararMenuMasterLigfood() {
   const botaoPagamentosEntregadores = criarElementoLigfood("button", "botao-principal", "💸 Pagamentos dos entregadores");
   const botaoIndicacoes = criarElementoLigfood("button", "botao-principal", "🤝 Indicações");
   const botaoCarteiras = criarElementoLigfood("button", "botao-principal", "🎁 Carteiras");
+  const botaoComunicados = criarElementoLigfood("button", "botao-principal", "📣 Comunicados e Push");
   const botaoEntregadores = criarElementoLigfood("button", "botao-principal", "🛵 Entregadores");
   const botaoMapaEntregadores = criarElementoLigfood("button", "botao-principal", "📍 Mapa dos entregadores");
-  [botaoVisaoGeral, botaoPedidos, botaoRestaurantes, botaoEntregadores, botaoMapaEntregadores, botaoFinanceiro, botaoFundoCentral, botaoCampanhas, botaoTaxasBairro, botaoPagamentosEntregadores, botaoIndicacoes, botaoCarteiras].forEach(botao => {
+  [botaoVisaoGeral, botaoPedidos, botaoRestaurantes, botaoEntregadores, botaoMapaEntregadores, botaoFinanceiro, botaoFundoCentral, botaoCampanhas, botaoTaxasBairro, botaoPagamentosEntregadores, botaoIndicacoes, botaoCarteiras, botaoComunicados].forEach(botao => {
     botao.type = "button";
     botao.style.margin = "5px";
     botao.style.minHeight = "46px";
   });
-  botoes.append(botaoVisaoGeral, botaoPedidos, botaoRestaurantes, botaoEntregadores, botaoMapaEntregadores, botaoFinanceiro, botaoFundoCentral, botaoCampanhas, botaoTaxasBairro, botaoPagamentosEntregadores, botaoIndicacoes, botaoCarteiras);
+  botoes.append(botaoVisaoGeral, botaoPedidos, botaoRestaurantes, botaoEntregadores, botaoMapaEntregadores, botaoFinanceiro, botaoFundoCentral, botaoCampanhas, botaoTaxasBairro, botaoPagamentosEntregadores, botaoIndicacoes, botaoCarteiras, botaoComunicados);
   menu.append(titulo, descricao, botoes);
 
   const areaPedidos = criarElementoLigfood("div", "master-subarea");
@@ -3432,6 +3433,8 @@ function prepararMenuMasterLigfood() {
   areaIndicacoes.id = "master-area-indicacoes";
   const areaCarteiras = criarElementoLigfood("div", "master-subarea");
   areaCarteiras.id = "master-area-carteiras";
+  const areaComunicados = criarElementoLigfood("div", "master-subarea");
+  areaComunicados.id = "master-area-comunicados";
 
   const botaoVoltarPedidos = criarElementoLigfood("button", "botao-secundario", "← Voltar ao menu");
   const botaoVoltarRestaurantes = criarElementoLigfood("button", "botao-secundario", "← Voltar ao menu");
@@ -5290,6 +5293,7 @@ function prepararMenuMasterLigfood() {
   painel.insertBefore(areaPagamentosEntregadores, areaTaxasBairro.nextSibling);
   painel.insertBefore(areaIndicacoes, areaTaxasBairro.nextSibling);
   painel.insertBefore(areaCarteiras, areaIndicacoes.nextSibling);
+  painel.insertBefore(areaComunicados, areaCarteiras.nextSibling);
 
   // INÍCIO — MAPA AO VIVO DOS ENTREGADORES
   const tituloMapa = criarElementoLigfood("h2", "", "📍 Entregadores em tempo real");
@@ -5556,7 +5560,7 @@ function prepararMenuMasterLigfood() {
   // FIM — MAPA AO VIVO DOS ENTREGADORES
 
   function ocultarTodasAreasMaster() {
-    [areaPedidos, areaRestaurantes, areaEntregadores, areaMapaEntregadores, areaVisaoGeral, areaFinanceiro, areaFundoCentral, areaCampanhas, areaTaxasBairro, areaPagamentosEntregadores, areaIndicacoes, areaCarteiras]
+    [areaPedidos, areaRestaurantes, areaEntregadores, areaMapaEntregadores, areaVisaoGeral, areaFinanceiro, areaFundoCentral, areaCampanhas, areaTaxasBairro, areaPagamentosEntregadores, areaIndicacoes, areaCarteiras, areaComunicados]
       .forEach(area => area.style.display = "none");
   }
   function mostrarMenu() {
@@ -5657,6 +5661,14 @@ function prepararMenuMasterLigfood() {
     areaCarteiras.style.display = "block";
     pararAtualizacaoMapaMaster();
   }
+  function mostrarComunicados() {
+    salvarSecao("comunicados");
+    menu.style.display = "none";
+    ocultarTodasAreasMaster();
+    areaComunicados.style.display = "block";
+    pararAtualizacaoMapaMaster();
+    carregarDestinosComunicadosMaster();
+  }
 
   botaoAtualizarMapa.addEventListener("click", atualizarMapaEntregadoresMaster);
   botaoVisaoGeral.addEventListener("click", mostrarVisaoGeral);
@@ -5671,6 +5683,7 @@ function prepararMenuMasterLigfood() {
   botaoPagamentosEntregadores.addEventListener("click", mostrarPagamentosEntregadores);
   botaoIndicacoes.addEventListener("click", mostrarIndicacoes);
   botaoCarteiras.addEventListener("click", mostrarCarteiras);
+  botaoComunicados.addEventListener("click", mostrarComunicados);
   botaoVoltarVisaoGeral.addEventListener("click", mostrarMenu);
   botaoVoltarFinanceiro.addEventListener("click", mostrarMenu);
   botaoVoltarPedidos.addEventListener("click", mostrarMenu);
@@ -5689,7 +5702,9 @@ function prepararMenuMasterLigfood() {
   // Restaurar a última área utilizada após recarregar a página.
   // Se ainda não houver uma escolha salva, abrir diretamente Pedidos.
   const secaoSalva = recuperarSecao();
-  if (secaoSalva === "fundo-central") {
+  if (secaoSalva === "comunicados") {
+    mostrarComunicados();
+  } else if (secaoSalva === "fundo-central") {
     mostrarFundoCentral();
   } else if (secaoSalva === "campanhas") {
     mostrarCampanhas();
@@ -5727,6 +5742,59 @@ function prepararMenuMasterLigfood() {
    BLOCO 12 — FIM
    ========================================================= */
 
+
+
+/* =========================================================
+   LIGFOOD — CENTRAL MASTER DE COMUNICADOS PUSH
+   ========================================================= */
+let destinosComunicadosMasterCarregados=false;
+async function carregarDestinosComunicadosMaster(){
+ const banco=obterBancoLigfood(),select=document.getElementById("master-push-destino");
+ if(!banco||!select)return;
+ if(destinosComunicadosMasterCarregados)return;
+ select.innerHTML='<option value="todos">Todos os restaurantes ativos</option>';
+ const {data,error}=await banco.from("restaurantes").select("id,nome").eq("ativo",true).order("nome",{ascending:true});
+ if(error){document.getElementById("master-push-status").textContent="Não foi possível carregar restaurantes: "+error.message;return;}
+ (data||[]).forEach(restaurante=>{
+  const option=document.createElement("option");option.value=String(restaurante.id);option.textContent=restaurante.nome+" (#"+restaurante.id+")";select.appendChild(option);
+ });
+ destinosComunicadosMasterCarregados=true;
+}
+function prepararCentralComunicadosMaster(){
+ const area=document.getElementById("master-area-comunicados");
+ if(!area||area.dataset.iniciado==="sim")return;
+ area.dataset.iniciado="sim";
+ const voltar=criarElementoLigfood("button","botao-secundario","← Voltar ao menu");
+ voltar.type="button";voltar.style.cssText="display:block;width:100%;min-height:48px;margin:0 0 16px;padding:12px 16px;background:#e8f5ec;color:#126b36;border:2px solid #168a45;border-radius:10px;font-size:16px;font-weight:700;";
+ voltar.addEventListener("click",()=>{document.getElementById("master-menu-principal")?.style.setProperty("display","block");area.style.display="none";try{localStorage.setItem("ligfoodMasterSecaoAtiva","menu");}catch(_){}});
+ const titulo=criarElementoLigfood("h2","","📣 Central de comunicados e notificações");
+ const descricao=criarElementoLigfood("p","","Envie avisos diretamente ao celular dos restaurantes que ativaram as notificações LIGFOOD.");
+ const aviso=criarElementoLigfood("p","","O envio alcança somente dispositivos autorizados. Novos pedidos continuam com alerta automático, separado dos comunicados.");
+ aviso.style.cssText="padding:12px;border-radius:10px;background:#f0f8f2;color:#245b35;line-height:1.5;";
+ const form=document.createElement("form");form.style.cssText="display:grid;gap:12px;max-width:620px;padding:16px;border:1px solid #dce8df;border-radius:14px;background:#fff;";
+ function label(text,control){const l=criarElementoLigfood("label","",text);l.style.cssText="display:grid;gap:6px;font-weight:700;color:#33483a;";l.appendChild(control);return l;}
+ const destino=document.createElement("select");destino.id="master-push-destino";destino.innerHTML='<option value="todos">Todos os restaurantes ativos</option>';
+ const assunto=document.createElement("input");assunto.id="master-push-titulo";assunto.type="text";assunto.maxLength=70;assunto.required=true;assunto.placeholder="Ex.: Aviso importante do LIGFOOD";
+ const mensagem=document.createElement("textarea");mensagem.id="master-push-mensagem";mensagem.rows=4;mensagem.maxLength=220;mensagem.required=true;mensagem.placeholder="Escreva o comunicado para os parceiros…";
+ const enviar=criarElementoLigfood("button","botao-principal","📨 Enviar comunicado");enviar.type="submit";
+ const status=criarElementoLigfood("p","","");status.id="master-push-status";status.setAttribute("role","status");status.setAttribute("aria-live","polite");
+ form.append(label("Enviar para",destino),label("Título",assunto),label("Mensagem",mensagem),enviar,status);
+ form.addEventListener("submit",async event=>{
+  event.preventDefault();const banco=obterBancoLigfood();if(!banco)return;
+  const {data:sessionData,error:sessionError}=await banco.auth.getSession();if(sessionError||!sessionData?.session){status.textContent="Sua sessão Master expirou. Entre novamente.";return;}
+  const titulo=assunto.value.trim(),body=mensagem.value.trim(),restauranteId=destino.value==="todos"?null:Number(destino.value);
+  if(!titulo||!body){status.textContent="Preencha o título e a mensagem.";return;}
+  enviar.disabled=true;enviar.textContent="Enviando…";status.textContent="Enviando comunicado aos dispositivos autorizados…";
+  try{
+   const {data,error}=await banco.functions.invoke("ligfood-push-comunicados",{body:{titulo,mensagem:body,restaurante_id:restauranteId}});
+   if(error)throw error;if(!data?.ok)throw new Error(data?.erro||"O servidor não confirmou o envio.");
+   status.textContent="Comunicado enviado. Dispositivos alcançados: "+Number(data.enviados||0)+".";
+   form.reset();destino.value=restauranteId===null?"todos":String(restauranteId);
+  }catch(error){console.error("Erro no comunicado push:",error);status.textContent=error.message||"Não foi possível enviar o comunicado.";}
+  finally{enviar.disabled=false;enviar.textContent="📨 Enviar comunicado";}
+ });
+ area.append(voltar,titulo,descricao,aviso,form);
+}
 
 /* =========================================================
    BLOCO 13 — ENVIO DE IMAGENS PARA O SUPABASE
@@ -13039,6 +13107,7 @@ function iniciarPainelMasterLigfood() {
   painelMasterIniciadoLigfood = true;
 
   prepararMenuMasterLigfood();
+  prepararCentralComunicadosMaster();
 
   iniciarTaxasBairroMasterLigfood();
 
