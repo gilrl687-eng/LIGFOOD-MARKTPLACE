@@ -83,6 +83,73 @@ const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{storageKe
 let currentUser=null, restaurantId=null, realtimeChannel=null, installPrompt=null, ordersSyncTimer=null, radarStartAt=null,currentSchedule=null;
 let ordersLoadPromise=null, ordersLoadQueued=false, ordersRealtimeState="connecting", ordersLastUpdatedAt=null;
 let knownOrderIds=null;
+
+const PARTNER_PUSH_PUBLIC_KEY="BIEBOspF-LJTSGL2Yhi8rm8CDhIr-CJVHSG6EaP0QI9hO88fY8KUBh7Dosp_riKwvtKTI89iAydfP2zdiWueGgQ";
+function partnerPushKeyBytes(value){
+ const padding="=".repeat((4-value.length%4)%4);
+ const base64=(value+padding).replace(/-/g,"+").replace(/_/g,"/");
+ const binary=atob(base64);
+ return Uint8Array.from(binary,char=>char.charCodeAt(0));
+}
+function partnerPushStatus(message,error=false){
+ const el=$("partnerPushStatus");
+ if(el){el.textContent=message;el.style.color=error?"#b42318":"#116b3b";}
+}
+async function preparePartnerPush(){
+ const button=$("enablePartnerPush");
+ if(!button||!currentUser?.id||!restaurantId)return;
+ if(!("Notification" in window)||!("PushManager" in window)||!("serviceWorker" in navigator)){
+  button.disabled=true;partnerPushStatus("Este navegador não oferece suporte a notificações push.",true);return;
+ }
+ if(Notification.permission==="denied"){
+  button.disabled=true;partnerPushStatus("As notificações estão bloqueadas nas permissões do navegador.",true);return;
+ }
+ try{
+  const registration=await navigator.serviceWorker.register("./sw.js",{scope:"./",updateViaCache:"none"});
+  const subscription=await registration.pushManager.getSubscription();
+  if(subscription&&Notification.permission==="granted"){
+   const {error}=await db.from("push_subscriptions_restaurantes").upsert({
+    user_id:currentUser.id,restaurante_id:Number(restaurantId),endpoint:subscription.endpoint,
+    subscription:subscription.toJSON(),user_agent:navigator.userAgent,updated_at:new Date().toISOString()
+   },{onConflict:"endpoint"});
+   if(error)throw error;
+   button.textContent="✓ Notificações ativadas";
+   partnerPushStatus("Este aparelho está cadastrado para receber avisos de novos pedidos.");
+  }else{
+   button.textContent="Ativar notificações";
+   partnerPushStatus("Ative para receber alertas de novos pedidos mesmo quando o portal estiver fechado.");
+  }
+ }catch(error){
+  console.error("LIGFOOD: falha ao verificar push do parceiro:",error);
+  partnerPushStatus(error.message||"Não foi possível preparar as notificações.",true);
+ }
+}
+async function activatePartnerPush(){
+ const button=$("enablePartnerPush");
+ if(!button||!currentUser?.id||!restaurantId)return;
+ const original=button.textContent;button.disabled=true;button.textContent="Ativando…";
+ try{
+  if(!("Notification" in window)||!("PushManager" in window))throw new Error("Este navegador não oferece suporte a notificações push.");
+  const registration=await navigator.serviceWorker.register("./sw.js",{scope:"./",updateViaCache:"none"});
+  let permission=Notification.permission;
+  if(permission==="default")permission=await Notification.requestPermission();
+  if(permission!=="granted")throw new Error("Permissão de notificações não concedida. Autorize o LIGFOOD nas configurações do navegador.");
+  let subscription=await registration.pushManager.getSubscription();
+  if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:partnerPushKeyBytes(PARTNER_PUSH_PUBLIC_KEY)});
+  const {error}=await db.from("push_subscriptions_restaurantes").upsert({
+   user_id:currentUser.id,restaurante_id:Number(restaurantId),endpoint:subscription.endpoint,
+   subscription:subscription.toJSON(),user_agent:navigator.userAgent,updated_at:new Date().toISOString()
+  },{onConflict:"endpoint"});
+  if(error)throw error;
+  button.textContent="✓ Notificações ativadas";
+  partnerPushStatus("Celular cadastrado! Você receberá um alerta quando chegar um novo pedido.");
+ }catch(error){
+  console.error("LIGFOOD: não foi possível ativar push do parceiro:",error);
+  button.textContent=original;partnerPushStatus(error.message||"Não foi possível ativar as notificações.",true);
+ }finally{button.disabled=false;}
+}
+$("enablePartnerPush")?.addEventListener("click",activatePartnerPush);
+
 function updateOrdersSyncStatus(message){const el=$("ordersSyncStatus");if(el)el.textContent=message;}
  let subcategoriesCache=[];
 const views=["authView","applicationView","pendingView","sessionRecoveryView","dashboardView"];
@@ -193,6 +260,7 @@ async function routeUser(){
   partnerLocationSavedCoords=shop.latitude!==null&&shop.latitude!==undefined&&shop.longitude!==null&&shop.longitude!==undefined&&Number.isFinite(Number(shop.latitude))&&Number.isFinite(Number(shop.longitude))?{lat:Number(shop.latitude),lng:Number(shop.longitude)}:null;
   radarStartAt=shop.radar_vendas_desde||new Date().toISOString();$("shopName").textContent=shop.nome;$("shopAddress").textContent=shop.endereco||"";if($("partnerLocationAddress"))$("partnerLocationAddress").value=shop.endereco||"";currentSchedule={abertura:(shop.horario_abertura||"").slice(0,5),fechamento:(shop.horario_fechamento||"").slice(0,5),dias:Array.isArray(shop.dias_funcionamento)?shop.dias_funcionamento:[]};$("scheduleOpening").value=currentSchedule.abertura;$("scheduleClosing").value=currentSchedule.fechamento;$("prepTimeMinimum").value=shop.tempo_preparo_minimo_minutos??"";$("prepTimeMaximum").value=shop.tempo_preparo_maximo_minutos??"";document.querySelectorAll("[data-schedule-day]").forEach(el=>{el.checked=currentSchedule.dias.includes(el.value);});renderScheduleStatus();$("toggleReceiving").dataset.receiving=String(shop.recebendo_pedidos!==false);renderReceivingStatus(shop.recebendo_pedidos!==false);
   showView("dashboardView");
+   preparePartnerPush();
    const loadArea=async(name,task,target,fallback)=>{
     try{await task();}
     catch(error){console.error("Erro ao carregar "+name+" no Portal do Parceiro:",error);const area=$(target);if(area)area.innerHTML='<p class="muted">'+fallback+'</p>';}
@@ -1503,6 +1571,52 @@ $("refreshStatus").addEventListener("click",async()=>{try{const {data,error}=awa
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;$("installBtn").classList.remove("hidden");});
 $("installBtn").addEventListener("click",async()=>{if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$("installBtn").classList.add("hidden");});
 db.auth.onAuthStateChange((event,session)=>{if(event==="INITIAL_SESSION")setTimeout(()=>finishInitialSession(session),0);});
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(console.error));
+
+// Atualização assistida do PWA: o parceiro escolhe quando recarregar a nova versão.
+function showPartnerUpdateNotice(registration){
+ if(document.getElementById("ligfoodPartnerUpdateNotice"))return;
+ const notice=document.createElement("section");
+ notice.id="ligfoodPartnerUpdateNotice";
+ notice.setAttribute("role","status");
+ notice.setAttribute("aria-live","polite");
+ notice.innerHTML='<div><strong>Nova versão disponível</strong><span>Atualize o aplicativo para usar as melhorias mais recentes.</span></div><button type="button">Atualizar agora</button>';
+ const style=document.createElement("style");
+ style.textContent="#ligfoodPartnerUpdateNotice{position:fixed;z-index:10000;left:14px;right:14px;bottom:14px;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:15px 16px;background:#fff;border:1px solid #d7e5dc;border-left:5px solid #168a45;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.2);color:#173b28;font:14px/1.4 system-ui,sans-serif}#ligfoodPartnerUpdateNotice div{display:grid;gap:4px}#ligfoodPartnerUpdateNotice strong{font-size:15px}#ligfoodPartnerUpdateNotice span{color:#52645a}#ligfoodPartnerUpdateNotice button{flex-shrink:0;border:0;border-radius:9px;padding:11px 13px;background:#168a45;color:#fff;font-weight:700;font-size:14px}#ligfoodPartnerUpdateNotice button:disabled{opacity:.65}@media(max-width:420px){#ligfoodPartnerUpdateNotice{align-items:stretch;flex-direction:column}#ligfoodPartnerUpdateNotice button{width:100%}}";
+ document.head.appendChild(style);
+ const button=notice.querySelector("button");
+ button.addEventListener("click",()=>{
+  const waiting=registration.waiting;
+  if(!waiting){button.textContent="Verificando atualização…";button.disabled=true;registration.update().catch(()=>{}).finally(()=>{if(registration.waiting)registration.waiting.postMessage({type:"LIGFOOD_SKIP_WAITING"});else{button.textContent="Abra novamente em instantes";}});return;}
+  button.disabled=true;button.textContent="Atualizando…";
+  window.__ligfoodPartnerUpdateApproved=true;
+  waiting.postMessage({type:"LIGFOOD_SKIP_WAITING"});
+ });
+ document.body.appendChild(notice);
+}
+if("serviceWorker" in navigator){
+ navigator.serviceWorker.addEventListener("controllerchange",()=>{
+  if(window.__ligfoodPartnerUpdateApproved&&!window.__ligfoodPartnerReloading){
+   window.__ligfoodPartnerReloading=true;
+   window.location.reload();
+  }
+ });
+ window.addEventListener("load",()=>{
+  navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).then(registration=>{
+   if(registration.waiting&&navigator.serviceWorker.controller)showPartnerUpdateNotice(registration);
+   registration.addEventListener("updatefound",()=>{
+    const installing=registration.installing;
+    if(!installing)return;
+    installing.addEventListener("statechange",()=>{
+     if(installing.state==="installed"&&navigator.serviceWorker.controller)showPartnerUpdateNotice(registration);
+    });
+   });
+   const checkForPartnerUpdate=()=>{
+    if(document.visibilityState==="visible")registration.update().catch(()=>{});
+   };
+   window.setTimeout(checkForPartnerUpdate,3000);
+   document.addEventListener("visibilitychange",checkForPartnerUpdate);
+  }).catch(console.error);
+ });
+}
 start();
 })();
