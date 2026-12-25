@@ -1,4 +1,4 @@
-const CACHE="ligfood-restaurantes-shell-v48";
+const CACHE="ligfood-restaurantes-shell-v49";
 const FILES=["./","./index.html","./styles.css?v=54","./app.js?v=134","./manifest.json","./icons/ligfood-restaurantes.svg"];
 self.addEventListener("install",event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES)));});
 self.addEventListener("message",event=>{if(event.data&&event.data.type==="LIGFOOD_SKIP_WAITING")self.skipWaiting();});
@@ -6,26 +6,63 @@ self.addEventListener("push",event=>{
  let data={};
  try{data=event.data?event.data.json():{};}catch(_){data={body:event.data?event.data.text():"Um novo pedido chegou para sua loja."};}
  const title=data.title||"🔔 Novo pedido no LIGFOOD";
+ const body=data.body||"Um novo pedido está aguardando atendimento.";
+ const isUpdate=/atualiza|nova versão|nova versao|versão nova|versao nova/i.test(title+" "+body);
  const options={
-  body:data.body||"Um novo pedido está aguardando atendimento.",
+  body,
   tag:data.tag||"ligfood-parceiro-novo-pedido",
   renotify:true,requireInteraction:true,
-  data:{url:data.url||new URL("./",self.registration.scope).href}
+  ...(isUpdate?{actions:[{action:"update",title:"ATUALIZAR AGORA"}]}:{}),
+  data:{url:data.url||new URL("./",self.registration.scope).href,isUpdate}
  };
  event.waitUntil(self.registration.showNotification(title,options));
 });
-self.addEventListener("notificationclick",event=>{
- event.notification.close();
- const target=event.notification.data&&event.notification.data.url||new URL("./",self.registration.scope).href;
- event.waitUntil(clients.matchAll({type:"window",includeUncontrolled:true}).then(windows=>{
-  for(const client of windows){
-   if(client.url.startsWith(self.registration.scope)){
-    if(typeof client.navigate==="function")client.navigate(target);
-    return client.focus();
-   }
+async function openPartnerPortal(target){
+ const windows=await clients.matchAll({type:"window",includeUncontrolled:true});
+ for(const client of windows){
+  if(client.url.startsWith(self.registration.scope)){
+   await client.navigate(target);
+   return client.focus();
   }
-  return clients.openWindow(target);
- }));
+ }
+ return clients.openWindow(target);
+}
+async function updatePartnerPwa(target){
+ const registration=self.registration;
+ try{
+  await registration.update();
+  let worker=registration.waiting;
+  if(!worker&&registration.installing){
+   worker=registration.installing;
+   await new Promise(resolve=>{
+    if(worker.state==="installed"||worker.state==="activated"||worker.state==="redundant"){resolve();return;}
+    const done=()=>{if(worker.state==="installed"||worker.state==="activated"||worker.state==="redundant"){worker.removeEventListener("statechange",done);resolve();}};
+    worker.addEventListener("statechange",done);
+    setTimeout(()=>{worker.removeEventListener("statechange",done);resolve();},20000);
+   });
+   worker=registration.waiting||worker;
+  }
+  if(worker&&worker.state!=="activated"&&worker.state!=="redundant"){
+   if(worker.state==="installed")worker.postMessage({type:"LIGFOOD_SKIP_WAITING"});
+   await new Promise(resolve=>{
+    if(worker.state==="activated"||worker.state==="redundant"){resolve();return;}
+    const done=()=>{if(worker.state==="activated"||worker.state==="redundant"){worker.removeEventListener("statechange",done);resolve();}};
+    worker.addEventListener("statechange",done);
+    setTimeout(()=>{worker.removeEventListener("statechange",done);resolve();},20000);
+   });
+  }
+ }catch(error){console.error("Não foi possível verificar a atualização do PWA parceiro:",error);}
+ const url=new URL(target,self.registration.scope);
+ url.searchParams.set("atualizacao","1");
+ url.searchParams.set("v",String(Date.now()));
+ return openPartnerPortal(url.href);
+}
+self.addEventListener("notificationclick",event=>{
+ const notification=event.notification;
+ notification.close();
+ const target=notification.data&&notification.data.url||new URL("./",self.registration.scope).href;
+ const shouldUpdate=!!(notification.data&&notification.data.isUpdate);
+ event.waitUntil(shouldUpdate&&(event.action==="update"||!event.action)?updatePartnerPwa(target):openPartnerPortal(target));
 });
 self.addEventListener("activate",event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
 self.addEventListener("fetch",event=>{const url=new URL(event.request.url);if(event.request.method!=="GET"||url.origin!==self.location.origin||!url.pathname.startsWith(new URL("./",self.registration.scope).pathname))return;event.respondWith(fetch(event.request).then(response=>{if(response.ok){const copy=response.clone();caches.open(CACHE).then(cache=>cache.put(event.request,copy));}return response;}).catch(()=>caches.match(event.request).then(hit=>hit||caches.match("./index.html"))));});
