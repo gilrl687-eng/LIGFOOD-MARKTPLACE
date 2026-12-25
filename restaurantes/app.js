@@ -1503,6 +1503,52 @@ $("refreshStatus").addEventListener("click",async()=>{try{const {data,error}=awa
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;$("installBtn").classList.remove("hidden");});
 $("installBtn").addEventListener("click",async()=>{if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$("installBtn").classList.add("hidden");});
 db.auth.onAuthStateChange((event,session)=>{if(event==="INITIAL_SESSION")setTimeout(()=>finishInitialSession(session),0);});
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(console.error));
+
+// Atualização assistida do PWA: o parceiro escolhe quando recarregar a nova versão.
+function showPartnerUpdateNotice(registration){
+ if(document.getElementById("ligfoodPartnerUpdateNotice"))return;
+ const notice=document.createElement("section");
+ notice.id="ligfoodPartnerUpdateNotice";
+ notice.setAttribute("role","status");
+ notice.setAttribute("aria-live","polite");
+ notice.innerHTML='<div><strong>Nova versão disponível</strong><span>Atualize o aplicativo para usar as melhorias mais recentes.</span></div><button type="button">Atualizar agora</button>';
+ const style=document.createElement("style");
+ style.textContent="#ligfoodPartnerUpdateNotice{position:fixed;z-index:10000;left:14px;right:14px;bottom:14px;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:15px 16px;background:#fff;border:1px solid #d7e5dc;border-left:5px solid #168a45;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.2);color:#173b28;font:14px/1.4 system-ui,sans-serif}#ligfoodPartnerUpdateNotice div{display:grid;gap:4px}#ligfoodPartnerUpdateNotice strong{font-size:15px}#ligfoodPartnerUpdateNotice span{color:#52645a}#ligfoodPartnerUpdateNotice button{flex-shrink:0;border:0;border-radius:9px;padding:11px 13px;background:#168a45;color:#fff;font-weight:700;font-size:14px}#ligfoodPartnerUpdateNotice button:disabled{opacity:.65}@media(max-width:420px){#ligfoodPartnerUpdateNotice{align-items:stretch;flex-direction:column}#ligfoodPartnerUpdateNotice button{width:100%}}";
+ document.head.appendChild(style);
+ const button=notice.querySelector("button");
+ button.addEventListener("click",()=>{
+  const waiting=registration.waiting;
+  if(!waiting){button.textContent="Verificando atualização…";button.disabled=true;registration.update().catch(()=>{}).finally(()=>{if(registration.waiting)registration.waiting.postMessage({type:"LIGFOOD_SKIP_WAITING"});else{button.textContent="Abra novamente em instantes";}});return;}
+  button.disabled=true;button.textContent="Atualizando…";
+  window.__ligfoodPartnerUpdateApproved=true;
+  waiting.postMessage({type:"LIGFOOD_SKIP_WAITING"});
+ });
+ document.body.appendChild(notice);
+}
+if("serviceWorker" in navigator){
+ navigator.serviceWorker.addEventListener("controllerchange",()=>{
+  if(window.__ligfoodPartnerUpdateApproved&&!window.__ligfoodPartnerReloading){
+   window.__ligfoodPartnerReloading=true;
+   window.location.reload();
+  }
+ });
+ window.addEventListener("load",()=>{
+  navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).then(registration=>{
+   if(registration.waiting&&navigator.serviceWorker.controller)showPartnerUpdateNotice(registration);
+   registration.addEventListener("updatefound",()=>{
+    const installing=registration.installing;
+    if(!installing)return;
+    installing.addEventListener("statechange",()=>{
+     if(installing.state==="installed"&&navigator.serviceWorker.controller)showPartnerUpdateNotice(registration);
+    });
+   });
+   const checkForPartnerUpdate=()=>{
+    if(document.visibilityState==="visible")registration.update().catch(()=>{});
+   };
+   window.setTimeout(checkForPartnerUpdate,3000);
+   document.addEventListener("visibilitychange",checkForPartnerUpdate);
+  }).catch(console.error);
+ });
+}
 start();
 })();
