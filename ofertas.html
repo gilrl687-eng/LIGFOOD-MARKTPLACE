@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#168a45">
+  <meta name="description" content="Confira as ofertas especiais dos restaurantes parceiros do LIGFOOD.">
+  <title>Todas as Ofertas | LIGFOOD</title>
+  <link rel="icon" type="image/svg+xml" href="icons/ligfood.svg">
+  <link rel="stylesheet" href="css/estilos.css?v=94">
+  <link rel="stylesheet" href="css/ofertas.css?v=1">
+</head>
+<body class="pagina-ofertas-ligfood">
+  <header class="topo">
+    <div class="cabecalho-conteudo">
+      <a class="logo logo-ligfood" href="./index.html" aria-label="LIGFOOD — voltar ao início">
+        <span class="logo-ligfood-nome"><span class="logo-lig">LIG</span><span class="logo-food">FOOD</span></span>
+        <span class="logo-ligfood-slogan">Seu delivery, perto de você!</span>
+      </a>
+      <nav class="menu-principal"><a href="./index.html#restaurantes">Restaurantes</a></nav>
+    </div>
+  </header>
+  <main class="conteudo ofertas-pagina-conteudo">
+    <a class="voltar-ofertas" href="./index.html">← Voltar ao início</a>
+    <h1 class="titulo-secao">🔥 Todas as Ofertas LIGFOOD</h1>
+    <p class="texto-suave">Encontre produtos com desconto nos restaurantes parceiros.</p>
+    <section class="filtros-ofertas" aria-label="Filtros de ofertas">
+      <label>Buscar produto<input id="ofertas-busca" type="search" placeholder="Digite o nome do produto"></label>
+      <label>Categoria<select id="ofertas-categoria"><option value="">Todas as categorias</option></select></label>
+      <label>Restaurante<select id="ofertas-restaurante"><option value="">Todos os restaurantes</option></select></label>
+      <label>Ordenar por<select id="ofertas-ordem">
+        <option value="relevancia">Mais relevantes</option>
+        <option value="desconto">Maior desconto</option>
+        <option value="preco">Menor preço</option>
+      </select></label>
+    </section>
+    <p id="ofertas-contagem" class="ofertas-contagem" aria-live="polite">Carregando ofertas...</p>
+    <section id="ofertas-lista" class="grade-ofertas-pagina" aria-label="Lista de ofertas"></section>
+    <button id="ofertas-carregar-mais" class="botao-ver-mais-ofertas-ligfood" type="button" hidden>CARREGAR MAIS OFERTAS</button>
+    <p id="ofertas-mensagem" class="ofertas-mensagem" role="status" aria-live="polite"></p>
+  </main>
+  <footer class="rodape"><p>LIGFOOD Marketplace © 2026</p><p>Seu delivery, perto de você!</p><a href="./index.html">Voltar ao início</a></footer>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase.js?v=3"></script>
+  <script src="js/promocoes.js?v=1"></script>
+  <script src="js/ofertas.js?v=1"></script>
+</body>
+</html>
