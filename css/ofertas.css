@@ -1,0 +1,21 @@
+.pagina-ofertas-ligfood .ofertas-pagina-conteudo{max-width:1120px;margin:0 auto;padding-top:22px}
+.voltar-ofertas{display:inline-block;margin:0 0 14px;color:#176b39;font-weight:800;text-decoration:none}
+.filtros-ofertas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:22px 0 14px;padding:16px;background:#f5faf6;border:1px solid #dcebe0;border-radius:15px}
+.filtros-ofertas label{display:flex;flex-direction:column;gap:7px;color:#31513b;font-size:13px;font-weight:800}
+.filtros-ofertas input,.filtros-ofertas select{box-sizing:border-box;width:100%;min-height:43px;padding:9px 10px;border:1px solid #cbd9ce;border-radius:9px;background:#fff;color:#263b2c;font:inherit;font-weight:500}
+.ofertas-contagem{margin:12px 0;color:#53645a;font-weight:700}
+.grade-ofertas-pagina{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px}
+.card-oferta-pagina{display:flex;min-width:0;flex-direction:column;gap:8px;padding:12px;border:1px solid #e4eae5;border-radius:15px;background:#fff;box-shadow:0 4px 15px rgba(20,60,30,.06)}
+.card-oferta-pagina>img,.oferta-sem-imagem{width:100%;height:145px;object-fit:cover;border-radius:10px}
+.oferta-sem-imagem{display:grid;place-items:center;background:#f1f6f2;font-size:38px}
+.card-oferta-pagina small{color:#69766d;font-size:12px}
+.card-oferta-pagina h2{min-height:38px;margin:0;color:#183d25;font-size:15px;line-height:1.3}
+.oferta-categoria{color:#69766d;font-size:11px}
+.card-oferta-pagina s{color:#858585;font-size:12px}
+.card-oferta-pagina>strong{color:#168a45;font-size:20px}
+.oferta-desconto{color:#9a4b08;font-size:12px;font-weight:800}
+.botao-oferta-pagina{display:block;margin-top:auto;padding:10px;text-align:center;text-decoration:none}
+.ofertas-mensagem{margin:20px 0;color:#53645a;text-align:center}
+.link-todas-ofertas-ligfood{display:inline-block;padding:8px 13px;border:1px solid #168a45;border-radius:22px;color:#075329;font-size:12px;font-weight:850;text-decoration:none;white-space:nowrap}
+@media(max-width:850px){.grade-ofertas-pagina{grid-template-columns:repeat(3,minmax(0,1fr))}.filtros-ofertas{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.grade-ofertas-pagina{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.card-oferta-pagina{padding:9px}.card-oferta-pagina>img,.oferta-sem-imagem{height:115px}.card-oferta-pagina h2{font-size:13px}.card-oferta-pagina>strong{font-size:17px}.filtros-ofertas{gap:9px;padding:11px}.filtros-ofertas label{font-size:12px}}
