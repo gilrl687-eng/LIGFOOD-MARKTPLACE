@@ -26,19 +26,29 @@
     const { produto, restaurante, oferta, categoria } = registro;
     const card = document.createElement("article");
     card.className = "card-oferta-pagina";
+    const imagemWrap = document.createElement("div");
+    imagemWrap.className = "oferta-imagem-wrap";
     if (produto.imagem_url) {
       const img = document.createElement("img");
       img.src = produto.imagem_url;
       img.alt = produto.nome || "Produto em oferta";
       img.loading = "lazy";
       img.decoding = "async";
-      card.appendChild(img);
+      imagemWrap.appendChild(img);
     } else {
       const semFoto = document.createElement("div");
       semFoto.className = "oferta-sem-imagem";
       semFoto.textContent = "🍽️";
-      card.appendChild(semFoto);
+      imagemWrap.appendChild(semFoto);
     }
+    const percentual = oferta.precoNormal > 0
+      ? Math.round(((oferta.precoNormal - oferta.precoApp) / oferta.precoNormal) * 100)
+      : 0;
+    const selo = document.createElement("span");
+    selo.className = "oferta-selo-percentual";
+    selo.textContent = percentual > 0 ? percentual + "% OFF" : "OFERTA";
+    imagemWrap.appendChild(selo);
+    card.appendChild(imagemWrap);
     const loja = document.createElement("small");
     loja.textContent = restaurante.nome || "Restaurante parceiro";
     card.appendChild(loja);
@@ -59,6 +69,23 @@
     desconto.className = "oferta-desconto";
     desconto.textContent = "Você economiza " + moeda(oferta.precoNormal - oferta.precoApp);
     card.appendChild(desconto);
+
+    const limite = produto.promocao_limite_unidades == null ? null : Number(produto.promocao_limite_unidades);
+    const vendidas = Number(produto.promocao_unidades_vendidas || 0);
+    const restantes = limite == null ? null : Math.max(0, limite - vendidas);
+    if (restantes !== null && restantes > 0 && (restantes <= 5 || restantes <= Math.max(1, Math.ceil(limite * 0.2)))) {
+      const urgencia = document.createElement("span");
+      urgencia.className = "oferta-urgencia";
+      urgencia.textContent = restantes === 1 ? "Última unidade disponível!" : "Últimas " + restantes + " unidades!";
+      card.appendChild(urgencia);
+    }
+    if (produto.promocao_fim) {
+      const validade = document.createElement("small");
+      validade.className = "oferta-validade";
+      validade.textContent = "Oferta válida até " + new Date(produto.promocao_fim).toLocaleDateString("pt-BR");
+      card.appendChild(validade);
+    }
+
     const link = document.createElement("a");
     link.className = "botao-principal botao-oferta-pagina";
     link.href = "./index.html#restaurantes";
