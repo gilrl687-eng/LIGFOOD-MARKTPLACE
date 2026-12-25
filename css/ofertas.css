@@ -19,3 +19,12 @@
 .link-todas-ofertas-ligfood{display:inline-block;padding:8px 13px;border:1px solid #168a45;border-radius:22px;color:#075329;font-size:12px;font-weight:850;text-decoration:none;white-space:nowrap}
 @media(max-width:850px){.grade-ofertas-pagina{grid-template-columns:repeat(3,minmax(0,1fr))}.filtros-ofertas{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.grade-ofertas-pagina{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.card-oferta-pagina{padding:9px}.card-oferta-pagina>img,.oferta-sem-imagem{height:115px}.card-oferta-pagina h2{font-size:13px}.card-oferta-pagina>strong{font-size:17px}.filtros-ofertas{gap:9px;padding:11px}.filtros-ofertas label{font-size:12px}}
+
+/* Destaques visuais das ofertas */
+.card-oferta-pagina{position:relative;overflow:hidden}
+.oferta-imagem-wrap{position:relative;width:100%;height:145px;overflow:hidden;border-radius:10px;background:#f1f6f2}
+.oferta-imagem-wrap>img,.oferta-imagem-wrap>.oferta-sem-imagem{display:block;width:100%;height:100%;object-fit:cover;border-radius:10px}
+.oferta-selo-percentual{position:absolute;top:9px;left:9px;padding:6px 9px;border-radius:8px;background:#e65b16;color:#fff;font-size:12px;font-weight:900;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.oferta-urgencia{display:inline-block;align-self:flex-start;padding:5px 8px;border-radius:7px;background:#fff1e8;color:#b54708;font-size:12px;font-weight:850}
+.oferta-validade{color:#59685e;font-size:11px;font-weight:650}
+@media(max-width:560px){.oferta-imagem-wrap{height:115px}.oferta-selo-percentual{top:6px;left:6px;padding:5px 7px;font-size:10px}}
