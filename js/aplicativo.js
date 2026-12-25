@@ -2405,6 +2405,31 @@ function iniciarAtualizacaoStatusRestaurantesLigfood() {
 }
 
 
+function obterOfertaAtivaLigfood(produto) {
+  if (!produto || produto.promocao_ativa !== true) return null;
+  const agora = Date.now();
+  const inicio = produto.promocao_inicio ? new Date(produto.promocao_inicio).getTime() : 0;
+  const fim = produto.promocao_fim ? new Date(produto.promocao_fim).getTime() : Infinity;
+  if ((inicio && agora < inicio) || (fim && agora >= fim)) return null;
+  const limite = produto.promocao_limite_unidades == null ? Infinity : Number(produto.promocao_limite_unidades);
+  const vendidas = Number(produto.promocao_unidades_vendidas || 0);
+  if (vendidas >= limite) return null;
+  const fisico = Number(produto.preco || 0);
+  const valor = Number(produto.promocao_valor || 0);
+  let desconto = 0;
+  if (produto.promocao_tipo === "percentual" && valor > 0 && valor < 100) desconto = Math.round((fisico * valor / 100 + Number.EPSILON) * 100) / 100;
+  else if (produto.promocao_tipo === "valor_fixo" && valor > 0 && valor < fisico) desconto = Math.round(valor * 100) / 100;
+  if (!desconto || fisico - desconto <= 0) return null;
+  const fisicoPromo = Math.round((fisico - desconto + Number.EPSILON) * 100) / 100;
+  const appPromo = Math.round((fisicoPromo * 1.30 + Number.EPSILON) * 100) / 100;
+  return { desconto, precoFisico: fisicoPromo, precoApp: appPromo, precoNormal: Number(produto.preco_app || fisico * 1.30) };
+}
+
+function produtoComPrecoPromocionalLigfood(produto) {
+  const oferta = obterOfertaAtivaLigfood(produto);
+  return oferta ? { ...produto, preco_app: oferta.precoApp, preco: oferta.precoFisico } : produto;
+}
+
 async function carregarRestaurantes() {
   const lista = document.getElementById("listaRestaurantes");
   const banco = obterBancoLigfood();
@@ -2430,6 +2455,7 @@ async function carregarRestaurantes() {
 
     lista.innerHTML = "";
     lista.classList.add("grade-cartoes");
+    const ofertasDestaque = [];
 
     if (!restaurantes || restaurantes.length === 0) {
       lista.appendChild(criarElementoLigfood(
@@ -2453,6 +2479,7 @@ async function carregarRestaurantes() {
       }
 
       const produtosRestaurante = produtos || [];
+      produtosRestaurante.forEach(produto => { const oferta=obterOfertaAtivaLigfood(produto); if(oferta) ofertasDestaque.push({produto,oferta,restaurante}); });
 
       // Avaliações públicas por função segura: retorna somente o primeiro nome.
       const { data: avaliacoesPublicas, error: erroAvaliacoesPublicas } = await banco
@@ -2794,8 +2821,17 @@ async function carregarRestaurantes() {
           produtoCard.appendChild(criarElementoLigfood(
             "strong",
             "cartao-preco",
-            dinheiroLigfood(produto.preco_app)
+            dinheiroLigfood(obterOfertaAtivaLigfood(produto)?.precoApp ?? produto.preco_app)
           ));
+          const ofertaProduto = obterOfertaAtivaLigfood(produto);
+          if (ofertaProduto) {
+            const precoAntigo = criarElementoLigfood("small", "preco-antigo-promocao", dinheiroLigfood(ofertaProduto.precoNormal));
+            precoAntigo.style.cssText = "display:block;color:#777;text-decoration:line-through;font-size:13px;margin:0 11px;";
+            produtoCard.insertBefore(precoAntigo, produtoCard.querySelector(".cartao-preco"));
+            const selo = criarElementoLigfood("span", "selo-oferta-ligfood", "OFERTA ESPECIAL");
+            selo.style.cssText = "display:inline-block;margin:8px 11px 0;padding:5px 9px;border-radius:20px;background:#fff0df;color:#a64b00;font-size:11px;font-weight:800;";
+            produtoCard.insertBefore(selo, produtoCard.querySelector(".cartao-preco"));
+          }
 
           const adicionar = criarElementoLigfood(
             "button",
@@ -2816,7 +2852,7 @@ async function carregarRestaurantes() {
               return;
             }
 
-            abrirPersonalizacaoProdutoLigfood(produto, restaurante);
+            abrirPersonalizacaoProdutoLigfood(produtoComPrecoPromocionalLigfood(produto), restaurante);
           });
 
           produtoCard.appendChild(adicionar);
@@ -2937,6 +2973,34 @@ async function carregarRestaurantes() {
 
       lista.appendChild(cartao);
 
+    }
+
+    if (ofertasDestaque.length) {
+      const secaoOfertas = criarElementoLigfood("section", "secao-ofertas-especiais-ligfood");
+      secaoOfertas.appendChild(criarElementoLigfood("h2", "titulo-ofertas-especiais-ligfood", "🔥 Ofertas especiais LIGFOOD"));
+      secaoOfertas.appendChild(criarElementoLigfood("p", "subtitulo-ofertas-especiais-ligfood", "Promoções dos restaurantes parceiros por tempo limitado."));
+      const gradeOfertas = criarElementoLigfood("div", "grade-ofertas-especiais-ligfood");
+      ofertasDestaque.forEach(({produto,oferta,restaurante}) => {
+        const item = criarElementoLigfood("article", "card-oferta-especial-ligfood");
+        if (produto.imagem_url) item.appendChild(criarImagemLigfood(produto.imagem_url, produto.nome, "produto"));
+        item.appendChild(criarElementoLigfood("small", "oferta-restaurante-nome", restaurante.nome || "Restaurante parceiro"));
+        item.appendChild(criarElementoLigfood("h3", "oferta-produto-nome", produto.nome || "Produto"));
+        item.appendChild(criarElementoLigfood("s", "oferta-preco-antigo", dinheiroLigfood(oferta.precoNormal)));
+        item.appendChild(criarElementoLigfood("strong", "oferta-preco-atual", dinheiroLigfood(oferta.precoApp)));
+        const botao = criarElementoLigfood("button", "botao-principal botao-oferta-especial", "VER OFERTA");
+        botao.type = "button";
+        botao.addEventListener("click", () => {
+          const situacao=verificarFuncionamentoRestauranteLigfood(restaurante);
+          if (!situacao.aberto || restaurante.recebendo_pedidos===false) { alert("Este restaurante não está recebendo pedidos neste momento."); return; }
+          abrirPersonalizacaoProdutoLigfood(produtoComPrecoPromocionalLigfood(produto), restaurante);
+        });
+        item.appendChild(botao);
+        gradeOfertas.appendChild(item);
+      });
+      secaoOfertas.appendChild(gradeOfertas);
+      lista.parentNode.insertBefore(secaoOfertas, lista);
+    } else {
+      document.getElementById("secao-ofertas-especiais-ligfood")?.remove();
     }
 
     // Liberar a página após a restauração (ou após uma falha/ID inválido).
