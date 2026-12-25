@@ -7865,30 +7865,29 @@ body:not(.master-aberto) #listaRestaurantes .cartao-restaurante > .cartao-conteu
   box-sizing: border-box !important;
 }
 
-/* LIGFOOD — ofertas especiais */
-.secao-ofertas-especiais-ligfood{margin:22px auto 28px;padding:18px;max-width:1200px;background:#fffaf3;border:1px solid #f3dfc4;border-radius:18px}
-.titulo-ofertas-especiais-ligfood{margin:0 0 5px;color:#075329;font-size:22px;font-weight:850}
-.subtitulo-ofertas-especiais-ligfood{margin:0 0 14px;color:#6b6258;font-size:13px}
-.grade-ofertas-especiais-ligfood{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px}
-.card-oferta-especial-ligfood{min-width:0;display:flex;flex-direction:column;gap:7px;padding:11px;background:#fff;border:1px solid #f0e2d1;border-radius:14px}
-.card-oferta-especial-ligfood .imagem-produto{width:100%;height:120px;object-fit:cover;border-radius:9px}
+/* LIGFOOD — vitrine principal de ofertas, independente dos cartões de restaurantes */
+.secao-ofertas-especiais-ligfood{width:100%;margin:22px 0 28px;padding:20px;box-sizing:border-box;background:linear-gradient(135deg,#fffaf2 0%,#ffffff 75%);border:1px solid #f0dfc7;border-radius:20px;box-shadow:0 8px 24px rgba(96,65,25,.055)}
+.cabecalho-ofertas-ligfood{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:4px 18px;margin-bottom:15px}
+.titulo-ofertas-especiais-ligfood{margin:0 0 5px;color:#075329;font-size:clamp(20px,3vw,25px);font-weight:850}
+.subtitulo-ofertas-especiais-ligfood{margin:0;color:#6b6258;font-size:13px}
+.grade-ofertas-especiais-ligfood{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.card-oferta-especial-ligfood{min-width:0;display:flex;flex-direction:column;gap:7px;padding:12px;background:#fff;border:1px solid #f0e2d1;border-radius:15px;box-shadow:0 3px 12px rgba(40,55,40,.045)}
+.card-oferta-especial-ligfood .imagem-produto{width:100%;height:150px;object-fit:cover;border-radius:10px}
 .oferta-restaurante-nome{color:#68756b;font-size:11px}
-.oferta-produto-nome{margin:0;color:#183d25;font-size:14px;line-height:1.3}
+.oferta-produto-nome{margin:0;color:#183d25;font-size:14px;line-height:1.3;min-height:36px}
 .oferta-preco-antigo{color:#858585;font-size:12px}
 .oferta-preco-atual{color:#168a45;font-size:19px}
 .botao-oferta-especial{margin-top:auto;width:100%;font-size:12px}
+.botao-ver-mais-ofertas-ligfood{display:block;margin:17px auto 0;padding:11px 20px;border:1px solid #168a45;border-radius:24px;background:#fff;color:#075329;font-weight:800;cursor:pointer}
+.botao-ver-mais-ofertas-ligfood[hidden]{display:none}
 .selo-oferta-ligfood{letter-spacing:.3px}
 .preco-antigo-promocao{margin-top:6px}
+@media(max-width:760px){.grade-ofertas-especiais-ligfood{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.secao-ofertas-especiais-ligfood{padding:15px}.card-oferta-especial-ligfood{padding:9px}.card-oferta-especial-ligfood .imagem-produto{height:125px}}
+@media(max-width:380px){.card-oferta-especial-ligfood .imagem-produto{height:105px}.oferta-produto-nome{font-size:13px}}
 .product-promotion-editor{margin:12px 0;padding:12px;border:1px solid #f0d8b8;border-radius:12px;background:#fffaf3}
 .product-promotion-editor summary{cursor:pointer;color:#9a4b08;font-weight:800}
 .product-promotion-editor label{display:block;margin-top:10px}
 .product-promotion-editor .promotion-check{display:flex;align-items:center;gap:8px}
 
 
-/* LIGFOOD — vitrine de ofertas ocupa a largura completa da seção de restaurantes. */
-.grade-cartoes > .secao-ofertas-especiais-ligfood {
-  grid-column: 1 / -1;
-  width: 100%;
-  max-width: 1200px;
-  box-sizing: border-box;
-}
+
