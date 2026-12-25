@@ -7883,3 +7883,12 @@ body:not(.master-aberto) #listaRestaurantes .cartao-restaurante > .cartao-conteu
 .product-promotion-editor summary{cursor:pointer;color:#9a4b08;font-weight:800}
 .product-promotion-editor label{display:block;margin-top:10px}
 .product-promotion-editor .promotion-check{display:flex;align-items:center;gap:8px}
+
+
+/* LIGFOOD — vitrine de ofertas ocupa a largura completa da seção de restaurantes. */
+.grade-cartoes > .secao-ofertas-especiais-ligfood {
+  grid-column: 1 / -1;
+  width: 100%;
+  max-width: 1200px;
+  box-sizing: border-box;
+}
