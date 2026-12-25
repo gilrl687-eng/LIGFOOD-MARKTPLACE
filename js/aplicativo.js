@@ -2455,8 +2455,21 @@ function renderizarVitrineOfertasLigfood(ofertas) {
       if (produto.imagem_url) item.appendChild(criarImagemLigfood(produto.imagem_url, produto.nome, "produto"));
       item.appendChild(criarElementoLigfood("small", "oferta-restaurante-nome", restaurante.nome || "Restaurante parceiro"));
       item.appendChild(criarElementoLigfood("h3", "oferta-produto-nome", produto.nome || "Produto"));
+      const percentual = oferta.precoNormal > 0
+        ? Math.round(((oferta.precoNormal - oferta.precoApp) / oferta.precoNormal) * 100)
+        : 0;
+      item.appendChild(criarElementoLigfood("span", "oferta-selo-percentual-home", percentual > 0 ? percentual + "% OFF" : "OFERTA"));
       item.appendChild(criarElementoLigfood("s", "oferta-preco-antigo", dinheiroLigfood(oferta.precoNormal)));
       item.appendChild(criarElementoLigfood("strong", "oferta-preco-atual", dinheiroLigfood(oferta.precoApp)));
+      const limite = produto.promocao_limite_unidades == null ? null : Number(produto.promocao_limite_unidades);
+      const vendidas = Number(produto.promocao_unidades_vendidas || 0);
+      const restantes = limite == null ? null : Math.max(0, limite - vendidas);
+      if (restantes !== null && restantes > 0 && (restantes <= 5 || restantes <= Math.max(1, Math.ceil(limite * 0.2)))) {
+        item.appendChild(criarElementoLigfood("small", "oferta-urgencia-home", restantes === 1 ? "Última unidade!" : "Últimas " + restantes + " unidades!"));
+      }
+      if (produto.promocao_fim) {
+        item.appendChild(criarElementoLigfood("small", "oferta-validade-home", "Válida até " + new Date(produto.promocao_fim).toLocaleDateString("pt-BR")));
+      }
       const botao = criarElementoLigfood("button", "botao-principal botao-oferta-especial", "VER OFERTA");
       botao.type = "button";
       botao.addEventListener("click", () => {
