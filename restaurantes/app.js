@@ -1368,6 +1368,30 @@ if(productForm) productForm.addEventListener("submit",async e=>{
 });
 
 let orderAudioContext=null,orderAlarmTimer=null,orderSoundEnabled=false,pendingOrderAlarm=false;
+const ORDER_SOUND_PREFERENCE="ligfood_partner_order_sound_enabled";
+function setOrderSoundButton(label){const button=$("enableOrderSound");if(button)button.textContent=label;}
+async function restoreSavedOrderSound(){
+ if(!orderSoundEnabled)return false;
+ try{
+  const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+  if(!AudioContextClass)return false;
+  if(!orderAudioContext)orderAudioContext=new AudioContextClass();
+  if(orderAudioContext.state!=="running")await orderAudioContext.resume();
+  if(orderAudioContext.state==="running"){
+   setOrderSoundButton("Som ativado");
+   if(pendingOrderAlarm)startOrderAlarm();
+   return true;
+  }
+ }catch(_){}
+ return false;
+}
+function tryRestoreOrderSound(){
+ if(!orderSoundEnabled||orderAudioContext?.state==="running")return;
+ restoreSavedOrderSound();
+}
+try{orderSoundEnabled=localStorage.getItem(ORDER_SOUND_PREFERENCE)==="true";}catch(_){}
+if(orderSoundEnabled)setOrderSoundButton("Som salvo · toque na tela");
+["pointerdown","touchstart","keydown"].forEach(eventName=>document.addEventListener(eventName,tryRestoreOrderSound,{passive:true}));
 function playOrderAlarmTone(){
  if(!orderAudioContext)return;
  const now=orderAudioContext.currentTime;
@@ -1397,6 +1421,7 @@ $("enableOrderSound").addEventListener("click",async()=>{
   await orderAudioContext.resume();
   if(orderAudioContext.state!=="running")throw new Error("O navegador não liberou o áudio. Verifique o volume e tente novamente.");
   orderSoundEnabled=true;
+  try{localStorage.setItem(ORDER_SOUND_PREFERENCE,"true");}catch(_){}
   $("enableOrderSound").textContent="Som ativado";
   playOrderAlarmTone();
   if(pendingOrderAlarm)startOrderAlarm();
