@@ -8,22 +8,28 @@ const VAPID_PRIVATE_KEY = Deno.env.get("VAPID_PRIVATE_KEY")!;
 const VAPID_SUBJECT = Deno.env.get("VAPID_SUBJECT") || "mailto:gilrl218@gmail.com";
 const db = createClient(URL,SERVICE_ROLE);
 
+const corsHeaders = {
+ "Access-Control-Allow-Origin": "https://gilrl687-eng.github.io",
+ "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+ "Access-Control-Allow-Methods": "POST, OPTIONS"
+};
 Deno.serve(async(req:Request)=>{
- if(req.method!=="POST")return new Response("Método não permitido",{status:405});
+ if(req.method==="OPTIONS")return new Response("ok",{headers:corsHeaders});
+ if(req.method!=="POST")return new Response("Método não permitido",{status:405,headers:corsHeaders});
  try{
   const auth=req.headers.get("Authorization")||"";
   const token=auth.replace(/^Bearer\s+/i,"");
-  if(!token)return new Response("Não autorizado",{status:401});
+  if(!token)return new Response("Não autorizado",{status:401,headers:corsHeaders});
   const {data:userData,error:userError}=await db.auth.getUser(token);
   if(userError||!userData?.user)return new Response("Não autorizado",{status:401});
   const {data:admin,error:adminError}=await db.from("admin_users").select("user_id").eq("user_id",userData.user.id).maybeSingle();
-  if(adminError||!admin)return new Response("Acesso restrito ao Master",{status:403});
+  if(adminError||!admin)return new Response("Acesso restrito ao Master",{status:403,headers:corsHeaders});
   const body=await req.json();
   const title=String(body?.titulo||"").trim().slice(0,70);
   const message=String(body?.mensagem||"").trim().slice(0,220);
   const restaurantId=body?.restaurante_id==null?null:Number(body.restaurante_id);
   if(!title||!message|| (restaurantId!==null&&(!Number.isInteger(restaurantId)||restaurantId<=0))){
-   return Response.json({ok:false,erro:"Informe título, mensagem e um destino válido."},{status:400});
+   return Response.json({ok:false,erro:"Informe título, mensagem e um destino válido."},{status:400,headers:corsHeaders});
   }
   if(!VAPID_PUBLIC_KEY||!VAPID_PRIVATE_KEY)throw new Error("Chaves VAPID não configuradas.");
   webpush.setVapidDetails(VAPID_SUBJECT,VAPID_PUBLIC_KEY,VAPID_PRIVATE_KEY);
@@ -33,7 +39,7 @@ Deno.serve(async(req:Request)=>{
    const {data:shops,error}=await db.from("restaurantes").select("id").eq("ativo",true);
    if(error)throw error;
    const ids=(shops||[]).map((x:any)=>x.id);
-   if(!ids.length)return Response.json({ok:true,enviados:0,observacao:"Nenhuma loja ativa."});
+   if(!ids.length)return Response.json({ok:true,enviados:0,observacao:"Nenhuma loja ativa."},{headers:corsHeaders});
    query=query.in("restaurante_id",ids);
   }
   const {data:devices,error}=await query;
@@ -47,9 +53,9 @@ Deno.serve(async(req:Request)=>{
     else console.error("Falha no comunicado push:",error?.statusCode||error?.message);
    }
   }
-  return Response.json({ok:true,enviados:sent,dispositivos_removidos:removed});
+  return Response.json({ok:true,enviados:sent,dispositivos_removidos:removed},{headers:corsHeaders});
  }catch(error:any){
   console.error("Erro no comunicado Master:",error?.message||error);
-  return Response.json({ok:false,erro:"Não foi possível enviar o comunicado."},{status:500});
+  return Response.json({ok:false,erro:"Não foi possível enviar o comunicado."},{status:500,headers:corsHeaders});
  }
 });
