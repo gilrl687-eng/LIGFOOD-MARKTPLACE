@@ -399,9 +399,31 @@ function fecharCarrinhoLigfood() {
   atualizarBarraCarrinhoLigfood();
 }
 
+function contarUnidadesPromocionaisCarrinhoLigfood(restauranteId) {
+  return (window.carrinhoLigfood || []).reduce((total, item) => {
+    const mesmoRestaurante = restauranteId == null ||
+      String(item.restaurante_id) === String(restauranteId);
+    return total + (mesmoRestaurante && item.promocao_cliente_limitada
+      ? Math.max(0, Number(item.quantidade || 0))
+      : 0);
+  }, 0);
+}
+
 function alterarQuantidadeLigfood(indice, alteracao) {
   const produto = window.carrinhoLigfood[indice];
   if (!produto) return;
+
+  if (
+    alteracao > 0 &&
+    produto.promocao_cliente_limitada &&
+    contarUnidadesPromocionaisCarrinhoLigfood(produto.restaurante_id) >= 1
+  ) {
+    alert(
+      "Limite da promoção: é permitida somente 1 unidade promocional por cliente neste restaurante. " +
+      "Você pode continuar adicionando produtos sem promoção normalmente."
+    );
+    return;
+  }
 
   produto.quantidade = Number(produto.quantidade || 1) + alteracao;
 
@@ -688,6 +710,20 @@ function mostrarCarrinhoLigfood() {
 
     lista.appendChild(item);
   });
+
+  const unidadesPromocionaisNoCarrinho = contarUnidadesPromocionaisCarrinhoLigfood(
+    window.carrinhoLigfood[0]?.restaurante_id
+  );
+  if (unidadesPromocionaisNoCarrinho > 0) {
+    const avisoPromocao = criarElementoLigfood(
+      "div",
+      "aviso-limite-promocao-carrinho",
+      "🎁 Limite da oferta: 1 unidade promocional por cliente neste restaurante. Produtos sem promoção continuam sem limite."
+    );
+    avisoPromocao.setAttribute("role", "status");
+    avisoPromocao.style.cssText = "margin:0 0 14px;padding:12px 14px;border:1px solid #f2c078;border-radius:12px;background:#fff8eb;color:#75420a;font-size:13px;line-height:1.45;font-weight:700;";
+    painel.appendChild(avisoPromocao);
+  }
 
   painel.appendChild(lista);
 
@@ -1793,6 +1829,17 @@ function adicionarProdutoLigfood(produto, restaurante, opcoesSelecionadas = []) 
     window.carrinhoLigfood = [];
   }
 
+  if (
+    produto.promocao_cliente_limitada &&
+    contarUnidadesPromocionaisCarrinhoLigfood(restaurante.id) >= 1
+  ) {
+    alert(
+      "Você já tem 1 unidade promocional deste restaurante no carrinho. " +
+      "O limite é de 1 unidade promocional por cliente. Produtos sem promoção podem ser adicionados normalmente."
+    );
+    return;
+  }
+
   const idsNovos = opcoesSelecionadas.map(opcao => Number(opcao.opcao_id)).sort((a,b) => a-b);
   const chaveNovasOpcoes = idsNovos.join(",");
   const existente = window.carrinhoLigfood.find(item => {
@@ -2492,7 +2539,14 @@ function renderizarVitrineOfertasLigfood(ofertas) {
 
 function produtoComPrecoPromocionalLigfood(produto) {
   const oferta = obterOfertaAtivaLigfood(produto);
-  return oferta ? { ...produto, preco_app: oferta.precoApp, preco: oferta.precoFisico } : produto;
+  return oferta
+    ? {
+        ...produto,
+        preco_app: oferta.precoApp,
+        preco: oferta.precoFisico,
+        promocao_cliente_limitada: true
+      }
+    : produto;
 }
 
 async function carregarRestaurantes() {
