@@ -724,3 +724,18 @@ html[data-a11y-theme="dark"] .performance-comparison,html[data-a11y-theme="dark"
 
 /* LIGFOOD — editor de promoções do produto */
 .product-promotion-editor{margin:12px 0;padding:12px;border:1px solid #f0d8b8;border-radius:12px;background:#fffaf3}.product-promotion-editor summary{cursor:pointer;color:#9a4b08;font-weight:800}.product-promotion-editor label{display:block;margin-top:10px}.product-promotion-editor .promotion-check{display:flex;align-items:center;gap:8px}.product-promotion-editor small{display:block;margin-top:10px;line-height:1.45}
+
+
+/* Prévia ao vivo da promoção no portal do parceiro */
+.promotion-live-preview{display:grid;gap:9px;margin-top:14px;padding:12px;border:1px solid #d9e8dc;border-radius:13px;background:#f6fbf7}
+.promotion-live-preview>strong{color:#174c2d;font-size:13px}
+.promotion-preview-card{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:9px;padding:12px;border:1px solid #e2e9e3;border-radius:11px;background:#fff}
+.promotion-preview-badge{align-self:start;padding:6px 8px;border-radius:7px;background:#e65327;color:#fff;font-size:11px;font-weight:950;white-space:nowrap}
+.promotion-preview-card>div:nth-child(2){min-width:0;display:grid;gap:4px}
+.promotion-preview-card>div:nth-child(2)>b{color:#263b2c;font-size:13px;overflow-wrap:anywhere}
+.promotion-preview-card small{color:#66756a;font-size:11px;line-height:1.4}
+.promotion-preview-prices{grid-column:1/-1;display:flex;align-items:baseline;gap:9px;flex-wrap:wrap}
+.promotion-preview-prices del{color:#89938b;font-size:12px}
+.promotion-preview-prices strong{color:#176b3c;font-size:20px;font-weight:950}
+.promotion-preview-card>[data-preview-stock]{grid-column:1/-1;padding-top:7px;border-top:1px solid #edf1ed}
+@media(max-width:420px){.promotion-live-preview{padding:10px}.promotion-preview-card{padding:10px}.promotion-preview-prices strong{font-size:18px}}
