@@ -21,7 +21,7 @@ Deno.serve(async(req:Request)=>{
   const token=auth.replace(/^Bearer\s+/i,"");
   if(!token)return new Response("Não autorizado",{status:401,headers:corsHeaders});
   const {data:userData,error:userError}=await db.auth.getUser(token);
-  if(userError||!userData?.user)return new Response("Não autorizado",{status:401});
+  if(userError||!userData?.user)return new Response("Não autorizado",{status:401,headers:corsHeaders});
   const {data:admin,error:adminError}=await db.from("admin_users").select("user_id").eq("user_id",userData.user.id).maybeSingle();
   if(adminError||!admin)return new Response("Acesso restrito ao Master",{status:403,headers:corsHeaders});
   const body=await req.json();
