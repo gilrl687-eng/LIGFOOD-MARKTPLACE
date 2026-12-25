@@ -1,5 +1,5 @@
-const CACHE="ligfood-restaurantes-shell-v52";
-const FILES=["./","./index.html","./styles.css?v=56","./app.js?v=135","./manifest.json","./icons/ligfood-restaurantes-v2.svg"];
+const CACHE="ligfood-restaurantes-shell-v53";
+const FILES=["./","./index.html","./styles.css?v=57","./app.js?v=136","./manifest.json","./icons/ligfood-restaurantes-v2.svg"];
 self.addEventListener("install",event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES)));});
 self.addEventListener("message",event=>{if(event.data&&event.data.type==="LIGFOOD_SKIP_WAITING")self.skipWaiting();});
 self.addEventListener("push",event=>{
