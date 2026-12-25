@@ -12,7 +12,7 @@
   "theme_color": "#116b3b",
   "icons": [
     {
-      "src": "./icons/ligfood-restaurantes.svg",
+      "src": "./icons/ligfood-restaurantes-v2.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"
