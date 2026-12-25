@@ -5747,62 +5747,178 @@ function prepararMenuMasterLigfood() {
 /* =========================================================
    LIGFOOD — CENTRAL MASTER DE COMUNICADOS PUSH
    ========================================================= */
+/* =========================================================
+   LIGFOOD — CENTRAL MASTER DE COMUNICADOS PUSH
+   ========================================================= */
 let destinosComunicadosMasterCarregados=false;
+let historicoComunicadosMasterCarregado=false;
+
 async function carregarDestinosComunicadosMaster(){
- const banco=obterBancoLigfood(),select=document.getElementById("master-push-destino");
- if(!banco||!select)return;
- if(destinosComunicadosMasterCarregados)return;
- select.innerHTML='<option value="todos">Todos os restaurantes ativos</option>';
- const {data,error}=await banco.from("restaurantes").select("id,nome,ativo").order("nome",{ascending:true});
- if(error){document.getElementById("master-push-status").textContent="Não foi possível carregar restaurantes: "+error.message;return;}
- (data||[]).forEach(restaurante=>{
-  const option=document.createElement("option");option.value=String(restaurante.id);option.textContent=restaurante.nome+" (#"+restaurante.id+")"+(restaurante.ativo===false?" — inativo":"");select.appendChild(option);
+ const banco=obterBancoLigfood();
+ const publico=document.getElementById("master-push-publico");
+ const destino=document.getElementById("master-push-destino");
+ if(!banco||!publico||!destino)return;
+ const tipoPublico=publico.value;
+ destino.innerHTML="";
+ const todos=document.createElement("option");
+ todos.value="todos";
+ todos.textContent=tipoPublico==="entregadores"?"Todos os entregadores ativos":"Todos os restaurantes ativos";
+ destino.appendChild(todos);
+ const tabela=tipoPublico==="entregadores"?"entregadores":"restaurantes";
+ const campos=tipoPublico==="entregadores"?"id,nome,ativo":"id,nome,ativo";
+ const {data,error}=await banco.from(tabela).select(campos).order("nome",{ascending:true});
+ if(error){
+  const status=document.getElementById("master-push-status");
+  if(status)status.textContent="Não foi possível carregar destinatários: "+error.message;
+  return;
+ }
+ (data||[]).forEach(pessoa=>{
+  const option=document.createElement("option");
+  option.value=String(pessoa.id);
+  option.textContent=(pessoa.nome||"Cadastro")+" (#"+pessoa.id+")"+(pessoa.ativo===false?" — inativo":"");
+  destino.appendChild(option);
  });
  destinosComunicadosMasterCarregados=true;
 }
+
+async function carregarHistoricoComunicadosMaster(){
+ const banco=obterBancoLigfood();
+ const lista=document.getElementById("master-push-historico");
+ const status=document.getElementById("master-push-historico-status");
+ if(!banco||!lista)return;
+ lista.textContent="Carregando histórico…";
+ const {data,error}=await banco.from("ligfood_push_historico")
+  .select("id,publico,destinatario_nome,tipo,titulo,mensagem,teste,dispositivos_encontrados,enviados,removidos,falhas,criado_em")
+  .order("criado_em",{ascending:false}).limit(25);
+ if(error){
+  lista.textContent="Histórico indisponível: "+error.message;
+  if(status)status.textContent="Verifique a sessão Master.";
+  return;
+ }
+ lista.innerHTML="";
+ if(!data?.length){lista.textContent="Nenhum comunicado enviado ainda.";return;}
+ data.forEach(item=>{
+  const card=document.createElement("article");
+  card.style.cssText="padding:12px;margin:10px 0;border:1px solid #dce8df;border-radius:12px;background:#fff;";
+  const dataHora=new Date(item.criado_em).toLocaleString("pt-BR");
+  const publicoNome=item.publico==="entregadores"?"Entregadores":"Restaurantes";
+  const linha=document.createElement("p");
+  linha.style.cssText="margin:0 0 6px;font-size:13px;color:#52645a;";
+  linha.textContent=dataHora+" · "+publicoNome+" · "+(item.destinatario_nome||"Todos")+(item.teste?" · TESTE":"");
+  const titulo=document.createElement("strong");
+  titulo.textContent=item.titulo;
+  const texto=document.createElement("p");
+  texto.style.cssText="margin:6px 0;white-space:pre-wrap;";
+  texto.textContent=item.mensagem;
+  const resultado=document.createElement("p");
+  resultado.style.cssText="margin:0;font-size:13px;color:#176b39;";
+  resultado.textContent="Dispositivos: "+item.dispositivos_encontrados+" · Enviados: "+item.enviados+" · Removidos: "+item.removidos+" · Falhas: "+item.falhas;
+  card.append(linha,titulo,texto,resultado);
+  lista.appendChild(card);
+ });
+ historicoComunicadosMasterCarregado=true;
+}
+
 function prepararCentralComunicadosMaster(){
  const area=document.getElementById("master-area-comunicados");
  if(!area||area.dataset.iniciado==="sim")return;
  area.dataset.iniciado="sim";
  const voltar=criarElementoLigfood("button","botao-secundario","← Voltar ao menu");
- voltar.type="button";voltar.style.cssText="display:block;width:100%;min-height:48px;margin:0 0 16px;padding:12px 16px;background:#e8f5ec;color:#126b36;border:2px solid #168a45;border-radius:10px;font-size:16px;font-weight:700;";
+ voltar.type="button";
+ voltar.style.cssText="display:block;width:100%;min-height:48px;margin:0 0 16px;padding:12px 16px;background:#e8f5ec;color:#126b36;border:2px solid #168a45;border-radius:10px;font-size:16px;font-weight:700;";
  voltar.addEventListener("click",()=>{document.getElementById("master-menu-principal")?.style.setProperty("display","block");area.style.display="none";try{localStorage.setItem("ligfoodMasterSecaoAtiva","menu");}catch(_){}});
  const titulo=criarElementoLigfood("h2","","📣 Central de comunicados e notificações");
- const descricao=criarElementoLigfood("p","","Envie avisos diretamente ao celular dos restaurantes que ativaram as notificações LIGFOOD.");
- const aviso=criarElementoLigfood("p","","O envio alcança somente dispositivos autorizados. Novos pedidos continuam com alerta automático, separado dos comunicados.");
+ const descricao=criarElementoLigfood("p","","Administre avisos enviados aos aplicativos LIGFOOD. Os alertas automáticos de pedidos e ofertas continuam separados.");
+ const aviso=criarElementoLigfood("p","","Envio imediato somente para dispositivos que ativaram o Push. A Central não altera pedidos, entregas ou permissões dos aplicativos.");
  aviso.style.cssText="padding:12px;border-radius:10px;background:#f0f8f2;color:#245b35;line-height:1.5;";
- const form=document.createElement("form");form.style.cssText="display:grid;gap:12px;max-width:620px;padding:16px;border:1px solid #dce8df;border-radius:14px;background:#fff;";
- function label(text,control){const l=criarElementoLigfood("label","",text);l.style.cssText="display:grid;gap:6px;font-weight:700;color:#33483a;";l.appendChild(control);return l;}
- const destino=document.createElement("select");destino.id="master-push-destino";destino.innerHTML='<option value="todos">Todos os restaurantes ativos</option>';
- const tipo=document.createElement("select");tipo.id="master-push-tipo";tipo.innerHTML='<option value="normal">Mensagem normal</option><option value="atualizacao">Atualização do aplicativo</option>';
- const assunto=document.createElement("input");assunto.id="master-push-titulo";assunto.type="text";assunto.maxLength=70;assunto.required=true;assunto.placeholder="Ex.: Aviso importante do LIGFOOD";
- const mensagem=document.createElement("textarea");mensagem.id="master-push-mensagem";mensagem.rows=4;mensagem.maxLength=220;mensagem.required=true;mensagem.placeholder="Escreva o comunicado para os parceiros…";
- const enviar=criarElementoLigfood("button","botao-principal","📨 Enviar comunicado");enviar.type="submit";
+ const form=document.createElement("form");
+ form.style.cssText="display:grid;gap:12px;max-width:680px;padding:16px;border:1px solid #dce8df;border-radius:14px;background:#fff;";
+ function label(text,control){const l=criarElementoLigfood("label","","");l.textContent=text;l.style.cssText="display:grid;gap:6px;font-weight:700;color:#33483a;";l.appendChild(control);return l;}
+ function selectBase(){const s=document.createElement("select");s.style.cssText="width:100%;min-height:44px;padding:10px;border:1px solid #bdcfc2;border-radius:9px;background:#fff;";return s;}
+ function inputBase(){const x=document.createElement("input");x.style.cssText="width:100%;min-height:44px;box-sizing:border-box;padding:10px;border:1px solid #bdcfc2;border-radius:9px;";return x;}
+ const publico=selectBase();publico.id="master-push-publico";
+ publico.innerHTML='<option value="restaurantes">Restaurantes parceiros</option><option value="entregadores">Entregadores</option><option value="clientes" disabled>Clientes — preparação pendente</option>';
+ const destino=selectBase();destino.id="master-push-destino";
+ const tipo=selectBase();tipo.id="master-push-tipo";tipo.innerHTML='<option value="normal">Mensagem normal</option><option value="app_update">Atualização do aplicativo</option><option value="aviso">Aviso importante</option><option value="manutencao">Manutenção programada</option><option value="novidade">Novidades e melhorias</option>';
+ const assunto=inputBase();assunto.id="master-push-titulo";assunto.type="text";assunto.maxLength=70;assunto.required=true;assunto.placeholder="Ex.: Aviso importante do LIGFOOD";
+ const mensagem=document.createElement("textarea");mensagem.id="master-push-mensagem";mensagem.rows=4;mensagem.maxLength=220;mensagem.required=true;mensagem.placeholder="Escreva o comunicado…";mensagem.style.cssText="width:100%;box-sizing:border-box;padding:10px;border:1px solid #bdcfc2;border-radius:9px;";
+ const previa=document.createElement("div");previa.style.cssText="padding:14px;border:1px solid #dce8df;border-radius:12px;background:#f7fbf8;";
+ const previaTitulo=criarElementoLigfood("strong","","Prévia da notificação");
+ const previaTexto=criarElementoLigfood("p","","O título e a mensagem aparecerão aqui.");
+ previaTexto.style.cssText="margin:8px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;";
+ previa.append(previaTitulo,previaTexto);
+ const teste=criarElementoLigfood("button","botao-secundario","🔔 Enviar teste somente ao meu Master");
+ teste.type="button";teste.style.cssText="min-height:46px;border:1px solid #168a45;border-radius:9px;padding:10px;background:#eef8f0;color:#176b39;font-weight:700;";
+ const enviar=criarElementoLigfood("button","botao-principal","📨 Enviar comunicado");
+ enviar.type="submit";enviar.style.minHeight="48px";
  const status=criarElementoLigfood("p","","");status.id="master-push-status";status.setAttribute("role","status");status.setAttribute("aria-live","polite");
- form.append(label("Enviar para",destino),label("Tipo de comunicado",tipo),label("Título",assunto),label("Mensagem",mensagem),enviar,status);
- form.addEventListener("submit",async event=>{
-  event.preventDefault();const banco=obterBancoLigfood();if(!banco)return;
-  const {data:sessionData,error:sessionError}=await banco.auth.getSession();if(sessionError||!sessionData?.session){status.textContent="Sua sessão Master expirou. Entre novamente.";return;}
-  const tituloInformado=assunto.value.trim(),body=mensagem.value.trim(),restauranteId=destino.value==="todos"?null:Number(destino.value);
-  const ehAtualizacao=tipo.value==="atualizacao";
-  const titulo=ehAtualizacao&&!/atualiza/i.test(tituloInformado)?"Atualização: "+tituloInformado:tituloInformado;
-  if(!titulo||!body){status.textContent="Preencha o título e a mensagem.";return;}
-  enviar.disabled=true;enviar.textContent="Enviando…";status.textContent=ehAtualizacao?"Enviando aviso de atualização aos dispositivos autorizados…":"Enviando comunicado aos dispositivos autorizados…";
-  try{
-   const {data,error}=await banco.functions.invoke("ligfood-push-comunicados",{body:{titulo,mensagem:body,restaurante_id:restauranteId,tipo:ehAtualizacao?"app_update":"normal"}});
-   if(error)throw error;if(!data?.ok)throw new Error(data?.erro||"O servidor não confirmou o envio.");
-   status.textContent=(ehAtualizacao?"Aviso de atualização enviado. Dispositivos alcançados: ":"Comunicado enviado. Dispositivos alcançados: ")+Number(data.enviados||0)+".";
-   form.reset();destino.value=restauranteId===null?"todos":String(restauranteId);
-  }catch(error){console.error("Erro no comunicado push:",error);status.textContent=error.message||"Não foi possível enviar o comunicado.";}
-  finally{enviar.disabled=false;enviar.textContent="📨 Enviar comunicado";}
+ const notaCliente=criarElementoLigfood("p","","Clientes: o cadastro de Push ainda não está ativo no aplicativo do cliente. Por isso, o envio para esse público permanece bloqueado.");
+ notaCliente.style.cssText="font-size:13px;color:#765b19;background:#fff8e6;padding:10px;border-radius:9px;";
+ form.append(label("Público",publico),label("Destinatário",destino),label("Tipo de comunicado",tipo),label("Título",assunto),label("Mensagem",mensagem),previa,teste,enviar,status,notaCliente);
+ publico.addEventListener("change",()=>carregarDestinosComunicadosMaster());
+ function atualizarPrevia(){previaTitulo.textContent=assunto.value.trim()||"Prévia da notificação";previaTexto.textContent=mensagem.value.trim()||"O texto da notificação aparecerá aqui."; }
+ assunto.addEventListener("input",atualizarPrevia);
+ mensagem.addEventListener("input",atualizarPrevia);
+ tipo.addEventListener("change",()=>{
+  if(tipo.value==="app_update"&&!/atualiza/i.test(assunto.value))assunto.value="Atualização: "+assunto.value;
+  atualizarPrevia();
  });
- area.append(voltar,titulo,descricao,aviso,form);
+ async function enviarPush(testeMaster){
+  const banco=obterBancoLigfood();
+  if(!banco){status.textContent="Conexão indisponível. Atualize o painel.";return;}
+  const {data:sessionData,error:sessionError}=await banco.auth.getSession();
+  if(sessionError||!sessionData?.session){status.textContent="Sua sessão Master expirou. Entre novamente.";return;}
+  const publicoValor=publico.value;
+  if(publicoValor==="clientes"){status.textContent="Push para clientes ainda não está disponível.";return;}
+  const tituloInformado=assunto.value.trim();
+  const body=mensagem.value.trim();
+  if(!tituloInformado||!body){status.textContent="Preencha o título e a mensagem.";return;}
+  const destinoValor=destino.value;
+  const nomeDestino=destinoValor==="todos"?(publicoValor==="entregadores"?"Todos os entregadores ativos":"Todos os restaurantes ativos"):destino.options[destino.selectedIndex]?.textContent||"Destinatário selecionado";
+  const ehAtualizacao=tipo.value==="app_update";
+  const tituloPush=ehAtualizacao&&!/atualiza/i.test(tituloInformado)?"Atualização: "+tituloInformado:tituloInformado;
+  const confirmacao=testeMaster
+   ?"Enviar uma notificação de teste somente para os dispositivos do Master?"
+   :"Confirmar envio para "+nomeDestino+"?\n\nTítulo: "+tituloPush+"\nMensagem: "+body+"\n\nO envio será feito imediatamente.";
+  if(!window.confirm(confirmacao))return;
+  const botao=testeMaster?teste:enviar;
+  botao.disabled=true;botao.textContent=testeMaster?"Enviando teste…":"Enviando…";
+  status.textContent=testeMaster?"Enviando teste somente ao Master…":"Enviando aos dispositivos autorizados…";
+  try{
+   const {data,error}=await banco.functions.invoke("ligfood-push-comunicados",{
+    body:{publico:publicoValor,destinatario_id:destinoValor==="todos"?null:Number(destinoValor),titulo:tituloPush,mensagem:body,tipo:tipo.value,teste:testeMaster}
+   });
+   if(error)throw error;
+   if(!data?.ok)throw new Error(data?.erro||"O servidor não confirmou o envio.");
+   status.textContent=(testeMaster?"Teste concluído. ":"Envio concluído. ")+
+    "Encontrados: "+Number(data.dispositivos||0)+" · Enviados: "+Number(data.enviados||0)+" · Falhas: "+Number(data.falhas||0)+".";
+   if(!testeMaster){form.reset();publico.value=publicoValor;await carregarDestinosComunicadosMaster();destino.value="todos";atualizarPrevia();}
+   await carregarHistoricoComunicadosMaster();
+  }catch(error){
+   console.error("Erro no comunicado push:",error);
+   status.textContent=error.message||"Não foi possível enviar o comunicado.";
+  }finally{
+   botao.disabled=false;botao.textContent=testeMaster?"🔔 Enviar teste somente ao meu Master":"📨 Enviar comunicado";
+  }
+ }
+ teste.addEventListener("click",()=>enviarPush(true));
+ form.addEventListener("submit",event=>{event.preventDefault();enviarPush(false);});
+ const historicoTitulo=criarElementoLigfood("h3","","🕘 Histórico de envios");
+ const atualizar=criarElementoLigfood("button","botao-secundario","↻ Atualizar histórico");
+ atualizar.type="button";atualizar.style.cssText="min-height:42px;padding:8px 12px;margin:6px 0;";
+ atualizar.addEventListener("click",carregarHistoricoComunicadosMaster);
+ const historicoStatus=criarElementoLigfood("p","","Últimos 25 comunicados enviados.");historicoStatus.id="master-push-historico-status";
+ const historico=criarElementoLigfood("div","");historico.id="master-push-historico";
+ area.append(voltar,titulo,descricao,aviso,form,historicoTitulo,atualizar,historicoStatus,historico);
+ carregarDestinosComunicadosMaster();
+ carregarHistoricoComunicadosMaster();
 }
 
 /* =========================================================
    BLOCO 13 — ENVIO DE IMAGENS PARA O SUPABASE
    INÍCIO
    ========================================================= */
+
 
 async function enviarImagemLigfood(arquivo, pasta) {
   if (!arquivo) return "";
