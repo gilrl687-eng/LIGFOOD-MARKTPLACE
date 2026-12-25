@@ -5847,7 +5847,7 @@ function prepararCentralComunicadosMaster(){
  const previaTexto=criarElementoLigfood("p","","O título e a mensagem aparecerão aqui.");
  previaTexto.style.cssText="margin:8px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;";
  previa.append(previaTitulo,previaTexto);
- const teste=criarElementoLigfood("button","botao-secundario","🔔 Enviar teste somente ao meu Master");
+ const teste=criarElementoLigfood("button","botao-secundario","🔔 Enviar teste ao destinatário selecionado");
  teste.type="button";teste.style.cssText="min-height:46px;border:1px solid #168a45;border-radius:9px;padding:10px;background:#eef8f0;color:#176b39;font-weight:700;";
  const enviar=criarElementoLigfood("button","botao-principal","📨 Enviar comunicado");
  enviar.type="submit";enviar.style.minHeight="48px";
@@ -5870,6 +5870,7 @@ function prepararCentralComunicadosMaster(){
   if(sessionError||!sessionData?.session){status.textContent="Sua sessão Master expirou. Entre novamente.";return;}
   const publicoValor=publico.value;
   if(publicoValor==="clientes"){status.textContent="Push para clientes ainda não está disponível.";return;}
+  if(testeMaster&&destino.value==="todos"){status.textContent="Para testar com segurança, escolha primeiro um destinatário específico.";return;}
   const tituloInformado=assunto.value.trim();
   const body=mensagem.value.trim();
   if(!tituloInformado||!body){status.textContent="Preencha o título e a mensagem.";return;}
@@ -5878,7 +5879,7 @@ function prepararCentralComunicadosMaster(){
   const ehAtualizacao=tipo.value==="app_update";
   const tituloPush=ehAtualizacao&&!/atualiza/i.test(tituloInformado)?"Atualização: "+tituloInformado:tituloInformado;
   const confirmacao=testeMaster
-   ?"Enviar uma notificação de teste somente para os dispositivos do Master?"
+   ?"Enviar uma notificação de teste somente para "+nomeDestino+"?"
    :"Confirmar envio para "+nomeDestino+"?\n\nTítulo: "+tituloPush+"\nMensagem: "+body+"\n\nO envio será feito imediatamente.";
   if(!window.confirm(confirmacao))return;
   const botao=testeMaster?teste:enviar;
