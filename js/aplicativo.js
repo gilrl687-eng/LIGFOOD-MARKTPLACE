@@ -1674,7 +1674,7 @@ async function abrirPersonalizacaoProdutoLigfood(produto, restaurante) {
   const idsGrupos = grupos.map(grupo => grupo.id);
   const { data: opcoes, error: erroOpcoes } = await banco
     .from("ligfood_opcoes_produto")
-    .select("id,grupo_id,nome,preco_fisico,preco_app,ordem")
+    .select("id,grupo_id,nome,preco_fisico,preco_app,imagem_url,ordem")
     .in("grupo_id", idsGrupos)
     .eq("ativo", true)
     .order("ordem", { ascending: true });
@@ -1733,8 +1733,18 @@ async function abrirPersonalizacaoProdutoLigfood(produto, restaurante) {
       textoOpcao.textContent = opcao.nome + (precoOpcao > 0 ? "  +" + dinheiroLigfood(precoOpcao) : "  · Grátis");
       textoOpcao.style.cssText = "flex:1;";
       const linha = document.createElement("label");
-      linha.style.cssText = "display:flex;align-items:center;gap:10px;padding:10px 4px;cursor:pointer;";
-      linha.append(entrada, textoOpcao);
+      linha.style.cssText = "display:flex;align-items:center;gap:10px;padding:10px 4px;cursor:pointer;min-height:58px;";
+      if(opcao.imagem_url){
+        const foto=document.createElement("img");
+        foto.src=opcao.imagem_url;
+        foto.alt="";
+        foto.width=56;foto.height=56;
+        foto.loading="lazy";foto.decoding="async";
+        foto.style.cssText="width:56px;height:56px;object-fit:cover;border-radius:9px;flex:0 0 56px;background:#f1f1f1;";
+        linha.append(entrada,foto,textoOpcao);
+      }else{
+        linha.append(entrada,textoOpcao);
+      }
       bloco.appendChild(linha);
       controles.push({ grupo, entrada, opcao, preco: precoOpcao });
     });
