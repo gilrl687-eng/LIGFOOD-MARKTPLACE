@@ -819,3 +819,13 @@ html[data-a11y-theme="dark"] .performance-comparison,html[data-a11y-theme="dark"
 /* Orientação prática dentro de cada alerta promocional */
 .promotion-alert-item p.promotion-alert-action{margin-top:9px;padding:8px 10px;border-left:3px solid #168a45;border-radius:6px;background:#f1f8f2;color:#245b36;font-size:12px;line-height:1.5}
 .promotion-alert-item p.promotion-alert-action strong{display:inline;margin:0;color:#176b3c;font-size:12px}
+
+
+/* Isolamento definitivo das telas de autenticação e painel */
+#authView[hidden],
+#dashboardView[hidden],
+#applicationView[hidden],
+#pendingView[hidden],
+#sessionRecoveryView[hidden] {
+  display: none !important;
+}
