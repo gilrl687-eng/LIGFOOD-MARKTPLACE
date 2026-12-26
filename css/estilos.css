@@ -7953,3 +7953,9 @@ body:not(.master-aberto) #listaRestaurantes .cartao-restaurante > .cartao-conteu
 body.ligfood-cardapio-aberto:not(.master-aberto) #listaRestaurantes .cartao-restaurante > .capa-restaurante {
   display: none !important;
 }
+
+
+/* LIGFOOD — ocultar avaliações públicas dentro da tela de cardápio; avaliações continuam disponíveis na vitrine e na página própria. */
+body.ligfood-cardapio-aberto:not(.master-aberto) #listaRestaurantes .cartao-restaurante .cardapio > .avaliacoes-publicas-restaurante {
+  display: none !important;
+}
