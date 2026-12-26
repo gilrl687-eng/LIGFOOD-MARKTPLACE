@@ -762,3 +762,23 @@ html[data-a11y-theme="dark"] .performance-comparison,html[data-a11y-theme="dark"
 .promotion-audit-list article{display:grid;gap:4px;padding:10px;border-bottom:1px solid var(--line);font-size:12px}
 .promotion-audit-list article span,.promotion-audit-list article small{color:var(--muted);line-height:1.5}
 @media(max-width:600px){.promotion-management-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.promotion-management-details{grid-template-columns:1fr}.promotion-management-heading{align-items:flex-start}}
+
+
+/* Relatórios de desempenho das promoções */
+.promotion-report{margin-top:16px;padding:15px;border:1px solid #dce9df;border-radius:14px;background:#f7fbf8}
+.promotion-report-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.promotion-report-head h4{margin:5px 0}.promotion-report-head .muted{margin:4px 0}
+.promotion-report-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:13px}
+.promotion-report-card{min-width:0;padding:13px;border:1px solid var(--line);border-radius:12px;background:#fff}
+.promotion-report-card h5{margin:0 0 12px;color:var(--green);font-size:14px}
+.promotion-report-bars{display:grid;gap:12px}
+.promotion-report-bar-row{display:grid;gap:5px}.promotion-report-bar-row>div:first-child{display:flex;justify-content:space-between;gap:8px;font-size:12px}.promotion-report-bar-row span{min-width:0;overflow-wrap:anywhere}.promotion-report-bar-row b{white-space:nowrap;color:var(--green)}
+.promotion-report-track,.promotion-report-day-track{overflow:hidden;border-radius:20px;background:#edf2ed}
+.promotion-report-track{height:9px}.promotion-report-track i{display:block;height:100%;border-radius:20px;background:#168a45}
+.promotion-report-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;align-items:end;min-height:120px}
+.promotion-report-day{display:grid;grid-template-rows:18px 70px auto;gap:4px;justify-items:center;min-width:0}
+.promotion-report-day>b{font-size:12px;color:var(--green)}
+.promotion-report-day-track{display:flex;align-items:end;width:100%;height:70px;border-radius:6px}
+.promotion-report-day-track i{display:block;width:100%;min-height:3px;border-radius:6px;background:#ff9f1c}
+.promotion-report-day small{font-size:9px;color:var(--muted);white-space:nowrap}
+@media(max-width:600px){.promotion-report-grid{grid-template-columns:1fr}.promotion-report-head{align-items:stretch}.promotion-report-head .btn{width:100%}.promotion-report{padding:11px}}
