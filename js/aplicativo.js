@@ -618,29 +618,57 @@ function mostrarCarrinhoLigfood() {
       produto.nome
     ));
 
-    // DESCRIÇÃO DO PRODUTO — EXIBIDA SOMENTE NO CARRINHO
-    if (produto.descricao) {
-      conteudo.appendChild(criarElementoLigfood(
-        "p",
-        "descricao-item-carrinho",
-        produto.descricao
-      ));
-    }
-
+    // RESUMO ENXUTO: evitar repetir a descrição do produto no carrinho.
     conteudo.appendChild(criarElementoLigfood(
       "p",
       "preco-unitario-carrinho",
       dinheiroLigfood(preco) + " cada"
     ));
 
-    // OPÇÕES PERSONALIZADAS DO PRODUTO
+    // AGRUPAR AS ESCOLHAS: cada grupo aparece uma única vez,
+    // com o preço correspondente a cada complemento selecionado.
     if (Array.isArray(produto.opcoes) && produto.opcoes.length) {
-      const resumoOpcoes = criarElementoLigfood(
-        "p",
-        "opcoes-item-carrinho",
-        produto.opcoes.map(opcao => opcao.grupo + ": " + opcao.nome + (Number(opcao.quantidade || 1) > 1 ? " × " + Number(opcao.quantidade) : "")).join(" · ")
-      );
-      resumoOpcoes.style.cssText = "font-size:13px;color:#555;margin:4px 0;";
+      const resumoOpcoes = criarElementoLigfood("div", "opcoes-item-carrinho");
+      resumoOpcoes.style.cssText = "font-size:13px;color:#475467;margin:6px 0;";
+      const gruposResumo = new Map();
+
+      produto.opcoes.forEach(opcao => {
+        const nomeGrupo = String(opcao.grupo || "Complementos");
+        if (!gruposResumo.has(nomeGrupo)) gruposResumo.set(nomeGrupo, []);
+        gruposResumo.get(nomeGrupo).push(opcao);
+      });
+
+      gruposResumo.forEach((opcoesGrupo, nomeGrupo) => {
+        const blocoGrupo = criarElementoLigfood("div", "grupo-opcoes-carrinho");
+        blocoGrupo.style.cssText = "margin:7px 0;";
+        const tituloGrupo = criarElementoLigfood("strong", "", nomeGrupo);
+        tituloGrupo.style.cssText = "display:block;color:#344054;margin-bottom:3px;";
+        blocoGrupo.appendChild(tituloGrupo);
+
+        opcoesGrupo.forEach(opcao => {
+          const quantidadeOpcao = Math.max(1, Number(opcao.quantidade || 1));
+          const precoOpcao = Math.max(0, Number(opcao.preco || 0));
+          const subtotalOpcao = precoOpcao * quantidadeOpcao;
+          const linha = criarElementoLigfood("div", "linha-opcao-carrinho");
+          linha.style.cssText = "display:flex;justify-content:space-between;gap:10px;padding:2px 0;";
+          const nomeOpcao = criarElementoLigfood(
+            "span",
+            "",
+            String(opcao.nome || "Opção") + (quantidadeOpcao > 1 ? " × " + quantidadeOpcao : "")
+          );
+          const valorOpcao = criarElementoLigfood(
+            "span",
+            "",
+            precoOpcao > 0 ? dinheiroLigfood(subtotalOpcao) : "Grátis"
+          );
+          valorOpcao.style.cssText = "white-space:nowrap;font-weight:600;";
+          linha.append(nomeOpcao, valorOpcao);
+          blocoGrupo.appendChild(linha);
+        });
+
+        resumoOpcoes.appendChild(blocoGrupo);
+      });
+
       conteudo.appendChild(resumoOpcoes);
     }
 
