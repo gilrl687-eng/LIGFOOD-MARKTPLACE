@@ -1032,12 +1032,13 @@ async function loadPromotionManagement(){
  const daily=Array.from({length:7},(_,i)=>{const d=new Date(today);d.setDate(today.getDate()-(6-i));const key=[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");return {key,label:d.toLocaleDateString("pt-BR",{weekday:"short",day:"2-digit"}),count:uses.filter(u=>{if(!u.usado_em||u.liberado_em)return false;const x=new Date(u.usado_em);return x.getFullYear()===d.getFullYear()&&x.getMonth()===d.getMonth()&&x.getDate()===d.getDate();}).length};});
  const maxDaily=Math.max(1,...daily.map(d=>d.count));
  const periodStart=new Date(today);periodStart.setDate(today.getDate()-6);
+
+ const previousStart=new Date(today);previousStart.setDate(today.getDate()-13);
+ const tomorrow=new Date(today);tomorrow.setDate(today.getDate()+1);
  const viewsByProduct7d=new Map(),dailyViews=Array.from({length:7},(_,i)=>{const d=new Date(today);d.setDate(today.getDate()-(6-i));const key=[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");return {key,label:d.toLocaleDateString("pt-BR",{weekday:"short",day:"2-digit"}),sessions:new Set()};});
  views.forEach(v=>{if(!v.visualizado_em)return;const x=new Date(v.visualizado_em);if(!Number.isFinite(x.getTime())||x<periodStart||x>=tomorrow)return;const dayKey=[x.getFullYear(),String(x.getMonth()+1).padStart(2,"0"),String(x.getDate()).padStart(2,"0")].join("-");const day=dailyViews.find(d=>d.key===dayKey);if(day)day.sessions.add(String(v.produto_id)+":"+String(v.sessao_id));const k=String(v.produto_id);if(!viewsByProduct7d.has(k))viewsByProduct7d.set(k,new Set());viewsByProduct7d.get(k).add(String(v.sessao_id));});
  dailyViews.forEach(d=>{d.count=d.sessions.size;});
  const maxDailyViews=Math.max(1,...dailyViews.map(d=>d.count));
- const previousStart=new Date(today);previousStart.setDate(today.getDate()-13);
- const tomorrow=new Date(today);tomorrow.setDate(today.getDate()+1);
  const validUses=uses.filter(u=>u.usado_em&&!u.liberado_em);
  const countInPeriod=(start,end)=>validUses.filter(u=>{const t=new Date(u.usado_em).getTime();return Number.isFinite(t)&&t>=start.getTime()&&t<end.getTime();}).length;
  const currentPeriodUses=countInPeriod(periodStart,tomorrow);
