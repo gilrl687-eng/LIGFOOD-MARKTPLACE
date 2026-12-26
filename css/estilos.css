@@ -3855,9 +3855,10 @@ body.ligfood-cardapio-aberto .cartao-restaurante {
 
 body.ligfood-cardapio-aberto .cartao-restaurante .cardapio {
   display: block !important;
-  width: 100%;
-  margin: 0;
-  padding: 16px;
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
   box-sizing: border-box;
 }
 
@@ -4746,7 +4747,7 @@ body:not(.master-aberto) #listaRestaurantes .telefone-restaurante {
   display: none !important;
 }
 
-body:not(.master-aberto) #listaRestaurantes .cartao-restaurante > .cardapio {
+body:not(.master-aberto):not(.ligfood-cardapio-aberto) #listaRestaurantes .cartao-restaurante > .cardapio {
   margin: 12px;
   padding-top: 10px;
   border-top: 1px solid #edf0ed;
