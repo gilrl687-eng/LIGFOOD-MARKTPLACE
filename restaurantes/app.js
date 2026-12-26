@@ -954,7 +954,7 @@ async function loadProducts(){
  const pageSize=500;
  let offset=0;
  while(true){
-  const {data,error}=await db.from("produtos").select("id,nome,categoria,categoria_id,descricao,preco_app,preco,imagem_url,ativo,promocao_ativa,promocao_tipo,promocao_valor,promocao_inicio,promocao_fim,promocao_limite_unidades,promocao_unidades_vendidas").eq("restaurante_id",restaurantId).order("nome").range(offset,offset+pageSize-1);
+  const {data,error}=await db.from("produtos").select("id,nome,categoria,categoria_id,descricao,preco_app,preco,imagem_url,ativo,promocao_ativa,promocao_tipo,promocao_valor,promocao_inicio,promocao_fim,promocao_limite_unidades,promocao_unidades_vendidas,promocao_ciclo_id").eq("restaurante_id",restaurantId).order("nome").range(offset,offset+pageSize-1);
   if(error){$("productsList").innerHTML='<p class="muted">Não foi possível carregar o cardápio.</p>';return;}
   const page=data||[];
   products.push(...page);
