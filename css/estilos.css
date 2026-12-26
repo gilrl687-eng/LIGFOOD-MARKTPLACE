@@ -3813,57 +3813,76 @@ body:not(.master-aberto) .rodape {
    INÍCIO
    ========================================================= */
 
-/* No modo cardápio, remove o espaçamento do contêiner geral da página. */
-body.ligfood-cardapio-aberto #inicio {
-  width: 100%;
-  max-width: none;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-  background: transparent;
-}
-
-body.ligfood-cardapio-aberto #restaurantes,
-body.ligfood-cardapio-aberto #listaRestaurantes {
-  width: 100%;
-  margin: 0;
-  padding: 0;
-  gap: 0;
-}
-
-body.ligfood-cardapio-aberto #inicio > .titulo-secao,
-body.ligfood-cardapio-aberto #inicio > .texto-suave,
-body.ligfood-cardapio-aberto #inicio > .campo-busca,
-body.ligfood-cardapio-aberto #categorias,
-body.ligfood-cardapio-aberto #restaurantes > .titulo-secao {
-  display: none !important;
-}
-
-/* Mantém somente os produtos e o botão de retorno na tela. */
-body.ligfood-cardapio-aberto .cartao-restaurante > img,
-body.ligfood-cardapio-aberto .cartao-restaurante > .cartao-conteudo {
-  display: none !important;
-}
-
-body.ligfood-cardapio-aberto .cartao-restaurante {
-  width: 100%;
-  max-width: 100%;
-  margin: 0 auto;
-}
-
-body.ligfood-cardapio-aberto .cartao-restaurante .cardapio {
-  display: block !important;
+/* MODO CARDÁPIO EXCLUSIVO — zera os espaçamentos dos ancestrais.
+   Esta regra substitui os ajustes anteriores que eram anulados por regras posteriores. */
+body.ligfood-cardapio-aberto:not(.master-aberto) #inicio.conteudo {
   width: 100% !important;
+  max-width: none !important;
   margin: 0 !important;
   padding: 0 !important;
   border: 0 !important;
-  box-sizing: border-box;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  box-sizing: border-box !important;
 }
 
-body.ligfood-cardapio-aberto .cartao-restaurante .grade-produtos {
-  width: 100%;
+body.ligfood-cardapio-aberto:not(.master-aberto) #restaurantes,
+body.ligfood-cardapio-aberto:not(.master-aberto) .grade-cartoes,
+body.ligfood-cardapio-aberto:not(.master-aberto) #listaRestaurantes {
+  display: block !important;
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  gap: 0 !important;
+}
+
+body.ligfood-cardapio-aberto:not(.master-aberto) #inicio > .titulo-secao,
+body.ligfood-cardapio-aberto:not(.master-aberto) #inicio > .texto-suave,
+body.ligfood-cardapio-aberto:not(.master-aberto) #inicio > .campo-busca,
+body.ligfood-cardapio-aberto:not(.master-aberto) #categorias,
+body.ligfood-cardapio-aberto:not(.master-aberto) #restaurantes > .titulo-secao {
+  display: none !important;
+}
+
+/* Mantém somente o cardápio da loja selecionada. */
+body.ligfood-cardapio-aberto:not(.master-aberto) #listaRestaurantes .cartao-restaurante {
+  display: block !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  transform: none !important;
+  box-sizing: border-box !important;
+}
+
+body.ligfood-cardapio-aberto:not(.master-aberto) .cartao-restaurante > img,
+body.ligfood-cardapio-aberto:not(.master-aberto) .cartao-restaurante > .cartao-conteudo {
+  display: none !important;
+}
+
+body.ligfood-cardapio-aberto:not(.master-aberto) .cartao-restaurante .cardapio {
+  display: block !important;
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 0 0 88px !important;
+  border: 0 !important;
+  box-sizing: border-box !important;
+}
+
+body.ligfood-cardapio-aberto:not(.master-aberto) .cartao-restaurante .cardapio > .titulo-cardapio {
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+body.ligfood-cardapio-aberto:not(.master-aberto) .cartao-restaurante .grade-produtos {
+  width: 100% !important;
+  margin-top: 0 !important;
 }
 
 /* FIM — MODO CARDÁPIO EXCLUSIVO DO CLIENTE */
