@@ -3118,7 +3118,10 @@ async function carregarRestaurantes() {
             outroCartao === cartao ? "block" : "none";
         });
 
-        // MOSTRAR O CARDÁPIO SELECIONADO
+        // MOSTRAR SOMENTE O CARDÁPIO: retirar o cabeçalho do cartão
+        // (logo, nome, categoria, avaliações, preparo, status e botão).
+        // Nenhum cadastro ou conteúdo do cardápio é removido.
+        conteudo.hidden = true;
         cardapio.hidden = false;
         botaoCardapio.hidden = true;
 
