@@ -1118,6 +1118,37 @@ async function loadPromotionManagement(productsFromCardio){
   rows.push([],["UTILIZACOES (ate 300 mais recentes; comparacao por ciclo)"],["Pedido","Ciclo","Usado em","Direito devolvido em","Motivo da devolucao"]);
   uses.forEach(x=>rows.push([x.pedido_id,x.ciclo_id,x.usado_em,x.liberado_em,x.motivo_liberacao]));
   rows.push([],["VISUALIZACOES ANONIMAS (ate 5000 mais recentes)"],["Produto ID","Sessao","Visualizado em","Dia local"]);views.forEach(x=>rows.push([x.produto_id,x.sessao_id,x.visualizado_em,x.dia_local]));
+  const performanceSectionIndex=rows.findIndex(row=>row[0]==="DESEMPENHO POR PRODUTO");
+  const usesSectionIndex=rows.findIndex(row=>row[0]==="UTILIZACOES (ate 300 mais recentes; comparacao por ciclo)");
+  const viewsSectionIndex=rows.findIndex(row=>row[0]==="VISUALIZACOES ANONIMAS (ate 5000 mais recentes)");
+  const csvPerformanceRows=performanceSectionIndex>=0&&usesSectionIndex>performanceSectionIndex?rows.slice(performanceSectionIndex+2,usesSectionIndex).filter(row=>row.length):[];
+  const csvHistoryIndex=rows.findIndex(row=>row[0]==="HISTORICO DE ALTERACOES (ate 300 mais recentes)");
+  const csvHistoryRows=csvHistoryIndex>=0&&performanceSectionIndex>csvHistoryIndex?rows.slice(csvHistoryIndex+2,performanceSectionIndex).filter(row=>row.length):[];
+  const csvUseRows=usesSectionIndex>=0&&viewsSectionIndex>usesSectionIndex?rows.slice(usesSectionIndex+2,viewsSectionIndex).filter(row=>row.length):[];
+  const csvViewRows=viewsSectionIndex>=0?rows.slice(viewsSectionIndex+2).filter(row=>row.length):[];
+  const sameNumber=(value,expected)=>Number(value)===Number(expected);
+  const performanceRowsMatch=csvPerformanceRows.length===current.length&&csvPerformanceRows.every((row,index)=>{
+   const p=current[index],key=String(p.id),expected=[Number(p.promocao_unidades_vendidas||0),viewsByProduct.get(key)?.size||0,viewsByProduct7d.get(key)?.size||0,viewsByProductPrevious7d.get(key)?.size||0,ordersByProduct7d.get(key)?.size||0,ordersByProductPrevious7d.get(key)?.size||0,ordersByProduct.get(key)?.size||0];
+   return [1,5,6,7,9,10,12].every((column,metricIndex)=>sameNumber(row[column],expected[metricIndex]));
+  });
+  const csvSoldTotal=csvPerformanceRows.reduce((total,row)=>total+Number(row[1]||0),0);
+  const auditChecks=[
+   {name:"produtos e indicadores por produto",ok:performanceRowsMatch},
+   {name:"total de unidades vendidas",ok:sameNumber(csvSoldTotal,sold)},
+   {name:"histórico",ok:csvHistoryRows.length===history.length},
+   {name:"utilizações",ok:csvUseRows.length===uses.length},
+   {name:"visualizações",ok:csvViewRows.length===views.length}
+  ];
+  const auditOk=auditChecks.every(check=>check.ok);
+  const auditFeedback=$("promotionExportMessage");
+  if(!auditOk){
+   const failed=auditChecks.filter(check=>!check.ok).map(check=>check.name).join(", ");
+   if(auditFeedback)auditFeedback.textContent="Conferência interrompida: foram encontradas divergências em "+failed+". Atualize os dados antes de exportar.";
+   console.error("LIGFOOD: conferência do CSV encontrou divergências.",auditChecks);
+   return;
+  }
+  rows.push([],["CONFERENCIA AUTOMATICA","OK","Painel e CSV conferidos antes da exportação."],["Registros conferidos","Produtos",csvPerformanceRows.length,"Histórico",csvHistoryRows.length,"Utilizações",csvUseRows.length,"Visualizações",csvViewRows.length],["Totais conferidos","Unidades vendidas",csvSoldTotal,"Limites ultrapassados","Utilizações: "+(usesLimitReached?"SIM":"NAO")+"; visualizações: "+(viewsLimitReached?"SIM":"NAO")]);
+  if(auditFeedback)auditFeedback.textContent="Conferência OK: painel e CSV estão consistentes. Preparando o download.";
   const csv="\uFEFF"+rows.map(row=>row.map(safe).join(";")).join("\r\n");
   const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"});
   const url=URL.createObjectURL(blob),link=document.createElement("a");
