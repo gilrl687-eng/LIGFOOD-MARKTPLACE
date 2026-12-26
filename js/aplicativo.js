@@ -2700,13 +2700,45 @@ async function carregarRestaurantes() {
     });
     renderizarVitrineOfertasLigfood(ofertasDestaque);
 
+    // Consultas auxiliares de todas as lojas executadas em paralelo.
+    const dadosAuxiliaresRestaurantes = await Promise.all(
+      restaurantes.map(async restaurante => {
+        const [respostaAvaliacoes, respostaCategorias] = await Promise.all([
+          banco.rpc("ligfood_listar_avaliacoes_publicas", {
+            p_restaurante_id: restaurante.id
+          }),
+          banco
+            .from("ligfood_categorias")
+            .select("id,nome,ordem")
+            .eq("restaurante_id", restaurante.id)
+            .eq("ativo", true)
+            .order("ordem", { ascending: true })
+            .order("nome", { ascending: true })
+        ]);
+
+        return {
+          id: String(restaurante.id),
+          avaliacoes: respostaAvaliacoes.data || [],
+          erroAvaliacoes: respostaAvaliacoes.error,
+          categorias: respostaCategorias.data || [],
+          erroCategorias: respostaCategorias.error
+        };
+      })
+    );
+
+    const dadosAuxiliaresPorRestaurante = new Map(
+      dadosAuxiliaresRestaurantes.map(dados => [dados.id, dados])
+    );
+
     for (const restaurante of restaurantes) {
       const produtosRestaurante = produtosPorRestaurante.get(String(restaurante.id)) || [];
+      const dadosAuxiliares = dadosAuxiliaresPorRestaurante.get(String(restaurante.id));
 
       // Avaliações públicas por função segura: retorna somente o primeiro nome.
-      const { data: avaliacoesPublicas, error: erroAvaliacoesPublicas } = await banco
-        .rpc("ligfood_listar_avaliacoes_publicas", { p_restaurante_id: restaurante.id });
-      if (erroAvaliacoesPublicas) console.error("Erro ao carregar avaliações públicas:", erroAvaliacoesPublicas);
+      const avaliacoesPublicas = dadosAuxiliares?.avaliacoes || [];
+      if (dadosAuxiliares?.erroAvaliacoes) {
+        console.error("Erro ao carregar avaliações públicas:", dadosAuxiliares.erroAvaliacoes);
+      }
       const avaliacoesRestaurante = avaliacoesPublicas || [];
       const quantidadeAvaliacoes = avaliacoesRestaurante.length;
       const mediaAvaliacoes = quantidadeAvaliacoes
@@ -2937,17 +2969,10 @@ async function carregarRestaurantes() {
         "grade-produtos"
       );
 
-      // CARREGAR CATEGORIAS ATIVAS PARA IDENTIFICAR OS GRUPOS DO CARDÁPIO
-      const { data: categoriasCardapio, error: erroCategoriasCardapio } = await banco
-        .from("ligfood_categorias")
-        .select("id,nome,ordem")
-        .eq("restaurante_id", restaurante.id)
-        .eq("ativo", true)
-        .order("ordem", { ascending: true })
-        .order("nome", { ascending: true });
-
-      if (erroCategoriasCardapio) {
-        console.error("Erro ao carregar categorias do cardápio:", erroCategoriasCardapio);
+      // Usar as categorias já carregadas em paralelo.
+      const categoriasCardapio = dadosAuxiliares?.categorias || [];
+      if (dadosAuxiliares?.erroCategorias) {
+        console.error("Erro ao carregar categorias do cardápio:", dadosAuxiliares.erroCategorias);
       }
 
       // VERIFICAR SE EXISTEM PRODUTOS
