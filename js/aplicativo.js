@@ -1858,8 +1858,11 @@ async function abrirPersonalizacaoProdutoLigfood(produto, restaurante) {
       preco: item.preco,
       quantidade: item.getQuantidade()
     }));
-    adicionarProdutoLigfood(produto, restaurante, escolhidas);
-    overlay.remove();
+    const adicionou = adicionarProdutoLigfood(produto, restaurante, escolhidas);
+    if (adicionou) {
+      overlay.remove();
+      abrirCarrinhoLigfood();
+    }
   });
 
   acoes.append(fechar, confirmar);
@@ -1874,10 +1877,10 @@ async function abrirPersonalizacaoProdutoLigfood(produto, restaurante) {
 function adicionarProdutoLigfood(produto, restaurante, opcoesSelecionadas = []) {
   if (restaurante?.recebendo_pedidos === false) {
     alert("Este restaurante está temporariamente sem receber novos pedidos.");
-    return;
+    return false;
   }
 
-  if (!produto || !restaurante) return;
+  if (!produto || !restaurante) return false;
 
   // Reidentificar itens antigos do mesmo produto quando o cliente o seleciona novamente.
   if (produto.promocao_cliente_limitada) {
@@ -1902,7 +1905,7 @@ function adicionarProdutoLigfood(produto, restaurante, opcoesSelecionadas = []) 
       "Deseja limpar o carrinho e adicionar este produto?"
     );
 
-    if (!confirmar) return;
+    if (!confirmar) return false;
 
     window.carrinhoLigfood = [];
   }
@@ -1915,7 +1918,7 @@ function adicionarProdutoLigfood(produto, restaurante, opcoesSelecionadas = []) 
       "Você já tem 1 unidade promocional deste restaurante no carrinho. " +
       "O limite é de 1 unidade promocional por cliente. Produtos sem promoção podem ser adicionados normalmente."
     );
-    return;
+    return false;
   }
 
   const idsNovos = opcoesSelecionadas.map(opcao => Number(opcao.opcao_id)).sort((a,b) => a-b);
@@ -1958,6 +1961,8 @@ function adicionarProdutoLigfood(produto, restaurante, opcoesSelecionadas = []) 
       block: "nearest"
     });
   }
+
+  return true;
 }
 
 
