@@ -974,7 +974,6 @@ const categoryGroups=new Map();
   if(uncategorized.products.length)groups.push(uncategorized);
   $("productsList").innerHTML=groups.length?groups.map(group=>'<details class="product-category-card" data-product-category="'+esc(group.id)+'"><summary class="product-category-heading"><span>'+esc(group.name)+'</span><span class="product-category-count">'+group.products.length+' '+(group.products.length===1?'produto':'produtos')+'</span></summary><div class="product-category-content">'+group.products.map(p=>{return '<article class="product-item" data-product-card="'+esc(p.id)+'"><div class="product-card-identity">'+(p.imagem_url?'<img class="product-photo" src="'+esc(p.imagem_url)+'" alt="Foto de '+esc(p.nome)+'" loading="lazy">':'<div class="product-photo-placeholder" aria-hidden="true">'+esc(String(p.nome||"P").trim().charAt(0).toLocaleUpperCase("pt-BR"))+'</div>')+'<div class="product-card-heading"><div class="product-card-title"><span>'+esc(p.nome)+'</span><span class="product-status '+(p.ativo?"product-status-available":"product-status-unavailable")+'">'+(p.ativo?"Disponível":"Indisponível")+'</span></div></div></div><div class="product-card-prices"><div><small>Preço cadastrado</small><strong>'+money(p.preco)+'</strong></div></div><p class="product-card-category"><strong>Categoria:</strong> '+esc(p.categoria||"Sem categoria")+'</p>'+(p.descricao?'<p>'+esc(p.descricao)+'</p>':"")+'<div class="order-actions"><button type="button" class="btn product-availability" style="'+(p.ativo?"background-color:#168a45;color:#ffffff;border:1px solid #116b3b":"background-color:#c62828;color:#ffffff;border:1px solid #a51f1f")+'" data-toggle-product="'+esc(p.id)+'" data-next-active="'+(p.ativo?"false":"true")+'">'+(p.ativo?"Marcar indisponível":"Reativar produto")+'</button><button type="button" class="btn btn-light product-complements-button" data-manage-complements="'+esc(p.id)+'">Gerenciar complementos</button><button type="button" class="btn btn-light product-edit" data-edit-product="'+esc(p.id)+'">Editar produto</button></div><form class="product-edit-form hidden" data-product-edit-form="'+esc(p.id)+'"><h4>Editar informações do produto</h4><p class="muted">Atualize os dados abaixo. O preço do aplicativo será recalculado ao salvar.</p><div class="product-edit-photo"><strong>Foto do produto</strong><img class="product-edit-photo-preview" src="'+(p.imagem_url?esc(p.imagem_url):"")+'" alt="Foto atual de '+esc(p.nome)+'" '+(p.imagem_url?'':'hidden')+'><p class="product-edit-photo-empty muted" '+(p.imagem_url?'hidden':'')+'>Este produto ainda não tem foto.</p><label>Escolher uma nova foto<input class="product-edit-photo-input" name="imagem" type="file" accept="image/jpeg,image/png,image/webp"></label><small class="muted">JPG, PNG ou WEBP · máximo 5 MB. A foto atual será mantida se você não escolher outra.</small></div><label>Nome<input name="nome" required maxlength="120" value="'+esc(p.nome)+'"></label><label>Categoria<select name="categoria_id" class="product-edit-category" required><option value="">Selecione uma categoria</option>'+categoriesCache.filter(c=>c.ativo).map(c=>'<option value="'+esc(c.id)+'" '+(String(c.id)===String(p.categoria_id)||((p.categoria_id==null)&&c.nome.trim().toLocaleLowerCase("pt-BR")===String(p.categoria||"").trim().toLocaleLowerCase("pt-BR"))?'selected':'')+'>'+esc(c.nome)+'</option>').join("")+'</select><small class="field-help">Escolha uma categoria já cadastrada na loja.</small></label><label>Descrição<textarea name="descricao" rows="3" maxlength="1000">'+esc(p.descricao||"")+'</textarea></label><label>Preço físico (R$)<input name="preco" type="number" min="0.01" step="0.01" required inputmode="decimal" value="'+esc(p.preco??"")+'"></label><details class="product-promotion-editor"><summary>🏷️ Promoção deste produto</summary><label class="promotion-check"><input type="checkbox" name="promocao_ativa" '+(p.promocao_ativa?"checked":"")+' > Ativar promoção</label><label>Tipo de desconto<select name="promocao_tipo"><option value="percentual" '+(p.promocao_tipo==="percentual"?"selected":"")+' >Percentual (%)</option><option value="valor_fixo" '+(p.promocao_tipo==="valor_fixo"?"selected":"")+' >Valor fixo (R$)</option></select></label><label>Desconto<input name="promocao_valor" type="number" min="0.01" step="0.01" value="'+esc(p.promocao_valor??"")+'" placeholder="Ex.: 10"></label><label>Início<input name="promocao_inicio" type="datetime-local" value="'+(p.promocao_inicio?esc(new Date(p.promocao_inicio).toISOString().slice(0,16)):"")+'"></label><label>Fim<input name="promocao_fim" type="datetime-local" value="'+(p.promocao_fim?esc(new Date(p.promocao_fim).toISOString().slice(0,16)):"")+'"></label><label>Limite de unidades (opcional)<input name="promocao_limite_unidades" type="number" min="1" step="1" value="'+esc(p.promocao_limite_unidades??"")+'"></label><small class="field-help">O desconto é aplicado ao preço físico. Depois, o aplicativo calcula os 30% da reserva LIGFOOD sobre o novo preço físico. Vendidas na promoção: '+Number(p.promocao_unidades_vendidas||0)+'</small><div class="promotion-live-preview" data-promotion-preview aria-live="polite"><strong>Prévia para o cliente</strong><div class="promotion-preview-card"><span class="promotion-preview-badge" data-preview-badge>OFERTA</span><div><b data-preview-name>'+esc(p.nome)+'</b><small data-preview-period>Defina o período da promoção</small></div><div class="promotion-preview-prices"><del data-preview-old>'+money(p.preco_app||Number(p.preco||0)*1.3)+'</del><strong data-preview-new>Preencha o desconto para ver o preço</strong></div><small data-preview-stock>Sem limite de unidades informado</small></div><p class="field-help" data-preview-summary>Ative a promoção e informe o desconto para visualizar a oferta.</p></div></details><p class="product-edit-price-note product-edit-price-preview" aria-live="polite">No aplicativo: '+money(Math.round((Number(p.preco||0)*1.3+Number.EPSILON)*100)/100)+' · Valor da loja: '+money(Number(p.preco||0))+'</p><div class="order-actions"><button class="btn btn-primary" type="submit">Salvar alterações</button><button class="btn btn-light product-edit-cancel" type="button">Cancelar</button></div><p class="message" role="status"></p></form></article>';}).join("")+'</div></details>').join(""):'<p class="muted">Nenhum produto cadastrado ainda.</p>';
   applyProductSearch();
-  applyProductSearch();
   try{await loadPromotionManagement();}catch(error){console.error("Falha ao atualizar o painel de promoções:",error);const panel=$("promotionManagementContent");if(panel)panel.innerHTML='<p class="message">Não foi possível atualizar os alertas agora. Seus produtos continuam disponíveis; toque em Atualizar no painel de promoções.</p>';}
 }
 
@@ -1015,21 +1014,35 @@ async function loadPromotionManagement(){
   const start=p.promocao_inicio?new Date(p.promocao_inicio).getTime():null;
   if(s==="scheduled"&&start!==null&&Number.isFinite(start)&&start>now&&start-now<=24*60*60*1000)alerts.push({p,kind:"scheduled",title:"Promoção prestes a começar",detail:"Esta oferta começa em "+date(p.promocao_inicio)+". Prepare o estoque para o início da promoção."});
  });
- // Alerta de desempenho: considera somente visualizações e pedidos do ciclo promocional atual.
- products.forEach(p=>{
-  if(state(p)!=="active")return;
+ // Alerta de desempenho: agrega os dados do ciclo atual em uma única passagem.
+ const activePromotionByProduct=new Map(products.filter(p=>state(p)==="active").map(p=>[String(p.id),p]));
+ const currentViewsByProduct=new Map(),currentOrdersByProduct=new Map();
+ views.forEach(v=>{
+  const key=String(v.produto_id),p=activePromotionByProduct.get(key);
+  if(!p)return;
   const start=p.promocao_inicio?new Date(p.promocao_inicio).getTime():null;
-  const currentViews=new Set(views.filter(v=>String(v.produto_id)===String(p.id)&&(!Number.isFinite(start)||start===null||new Date(v.visualizado_em).getTime()>=start)).map(v=>v.sessao_id));
-  const currentOrders=new Set();
-  uses.filter(u=>{
-   if(u.liberado_em)return false;
-   if(p.promocao_ciclo_id)return String(u.ciclo_id)===String(p.promocao_ciclo_id);
-   return !Number.isFinite(start)||start===null||new Date(u.usado_em).getTime()>=start;
-  }).forEach(u=>(Array.isArray(u.itens_promocionais)?u.itens_promocionais:[]).forEach(item=>{
-   if(String(item.produto_id)===String(p.id))currentOrders.add(String(u.pedido_id));
-  }));
-  const viewCount=currentViews.size;
-  if(viewCount>=10&&currentOrders.size===0)alerts.push({p,kind:"performance",title:"Muitas visualizações e nenhum pedido",detail:"Esta promoção atual teve "+viewCount+" visualizações e ainda não gerou pedido promocional. Vale revisar o preço, a foto e a descrição. Nenhuma alteração será feita automaticamente."});
+  const viewedAt=new Date(v.visualizado_em).getTime();
+  if(Number.isFinite(start)&&start!==null&&(!Number.isFinite(viewedAt)||viewedAt<start))return;
+  if(!currentViewsByProduct.has(key))currentViewsByProduct.set(key,new Set());
+  currentViewsByProduct.get(key).add(v.sessao_id);
+ });
+ uses.forEach(u=>{
+  if(u.liberado_em)return;
+  (Array.isArray(u.itens_promocionais)?u.itens_promocionais:[]).forEach(item=>{
+   const key=String(item.produto_id),p=activePromotionByProduct.get(key);
+   if(!p)return;
+   const start=p.promocao_inicio?new Date(p.promocao_inicio).getTime():null;
+   if(p.promocao_ciclo_id){
+    if(String(u.ciclo_id)!==String(p.promocao_ciclo_id))return;
+   }else if(Number.isFinite(start)&&start!==null&&new Date(u.usado_em).getTime()<start)return;
+   if(!currentOrdersByProduct.has(key))currentOrdersByProduct.set(key,new Set());
+   currentOrdersByProduct.get(key).add(String(u.pedido_id));
+  });
+ });
+ activePromotionByProduct.forEach((p,key)=>{
+  const viewCount=currentViewsByProduct.get(key)?.size||0;
+  const orderCount=currentOrdersByProduct.get(key)?.size||0;
+  if(viewCount>=10&&orderCount===0)alerts.push({p,kind:"performance",title:"Muitas visualizações e nenhum pedido",detail:"Esta promoção atual teve "+viewCount+" visualizações e ainda não gerou pedido promocional. Vale revisar o preço, a foto e a descrição. Nenhuma alteração será feita automaticamente."});
  });
  const alertsHtml='<section class="promotion-alert-center" aria-labelledby="promotionAlertsTitle"><div class="promotion-alert-heading"><div><span class="eyebrow">ATENÇÃO ÀS SUAS OFERTAS</span><h4 id="promotionAlertsTitle">Alertas das promoções</h4><p class="muted">Avisos atualizados sempre que o painel é carregado.</p></div><strong>'+alerts.length+' '+(alerts.length===1?"alerta":"alertas")+'</strong></div>'+(alerts.length?'<div class="promotion-alert-list">'+alerts.map(x=>'<article class="promotion-alert-item '+x.kind+'"><div><b>'+esc(x.title)+'</b><strong>'+esc(x.p.nome)+'</strong><p>'+esc(x.detail)+'</p></div><button class="btn btn-light" type="button" data-promotion-alert-product="'+esc(x.p.id)+'">Ver produto</button></article>').join("")+'</div>':'<p class="promotion-alert-empty">Nenhum alerta no momento. Suas promoções estão sob controle!</p>')+'</section>';
  const discount=p=>p.promocao_tipo==="percentual"?Number(p.promocao_valor||0).toLocaleString("pt-BR")+"% OFF":money(p.promocao_valor||0)+" OFF";
