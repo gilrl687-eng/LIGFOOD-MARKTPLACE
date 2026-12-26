@@ -4860,9 +4860,6 @@ body:not(.master-aberto) #carrinhoLigfood .descricao-item-carrinho {
     height: 105px;
   }
 
-  body:not(.master-aberto) .grade-produtos .produto .produto-titulo {
-    font-size: 13px;
-  }
 
   body:not(.master-aberto) .grade-produtos .produto .cartao-preco {
     font-size: 15px;
