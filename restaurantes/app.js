@@ -1062,20 +1062,22 @@ async function loadPromotionManagement(productsFromCardio){
  const maxViews=Math.max(1,...topViewedProducts.map(x=>x.count));
  const today=new Date();today.setHours(0,0,0,0);
  const daily=Array.from({length:7},(_,i)=>{const d=new Date(today);d.setDate(today.getDate()-(6-i));const key=[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");return {key,label:d.toLocaleDateString("pt-BR",{weekday:"short",day:"2-digit"}),count:uses.filter(u=>{if(!u.usado_em||u.liberado_em)return false;const x=new Date(u.usado_em);return x.getFullYear()===d.getFullYear()&&x.getMonth()===d.getMonth()&&x.getDate()===d.getDate();}).length};});
+ const dailyUseCounts=new Map(daily.map(d=>[d.key,0]));
+ uses.forEach(u=>{if(!u.usado_em||u.liberado_em)return;const x=new Date(u.usado_em);if(!Number.isFinite(x.getTime()))return;const key=[x.getFullYear(),String(x.getMonth()+1).padStart(2,"0"),String(x.getDate()).padStart(2,"0")].join("-");if(dailyUseCounts.has(key))dailyUseCounts.set(key,dailyUseCounts.get(key)+1);});
+ daily.forEach(d=>{d.count=dailyUseCounts.get(d.key)||0;});
  const maxDaily=Math.max(1,...daily.map(d=>d.count));
  const periodStart=new Date(today);periodStart.setDate(today.getDate()-6);
 
  const previousStart=new Date(today);previousStart.setDate(today.getDate()-13);
  const tomorrow=new Date(today);tomorrow.setDate(today.getDate()+1);
  const viewsByProduct7d=new Map(),dailyViews=Array.from({length:7},(_,i)=>{const d=new Date(today);d.setDate(today.getDate()-(6-i));const key=[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");return {key,label:d.toLocaleDateString("pt-BR",{weekday:"short",day:"2-digit"}),sessions:new Set()};});
- const viewsByProductPrevious7d=new Map();
- views.forEach(v=>{if(!v.visualizado_em)return;const x=new Date(v.visualizado_em);if(!Number.isFinite(x.getTime())||x<previousStart||x>=tomorrow)return;const k=String(v.produto_id),session=String(v.sessao_id),time=x.getTime();if(time>=periodStart.getTime()){const dayKey=[x.getFullYear(),String(x.getMonth()+1).padStart(2,"0"),String(x.getDate()).padStart(2,"0")].join("-");const day=dailyViews.find(d=>d.key===dayKey);if(day)day.sessions.add(k+":"+session);if(!viewsByProduct7d.has(k))viewsByProduct7d.set(k,new Set());viewsByProduct7d.get(k).add(session);}else{if(!viewsByProductPrevious7d.has(k))viewsByProductPrevious7d.set(k,new Set());viewsByProductPrevious7d.get(k).add(session);}});
+ const viewsByProductPrevious7d=new Map(),dailyViewsByKey=new Map(dailyViews.map(d=>[d.key,d]));
+ views.forEach(v=>{if(!v.visualizado_em)return;const x=new Date(v.visualizado_em);if(!Number.isFinite(x.getTime())||x<previousStart||x>=tomorrow)return;const k=String(v.produto_id),session=String(v.sessao_id),time=x.getTime();if(time>=periodStart.getTime()){const dayKey=[x.getFullYear(),String(x.getMonth()+1).padStart(2,"0"),String(x.getDate()).padStart(2,"0")].join("-");const day=dailyViewsByKey.get(dayKey);if(day)day.sessions.add(k+":"+session);if(!viewsByProduct7d.has(k))viewsByProduct7d.set(k,new Set());viewsByProduct7d.get(k).add(session);}else{if(!viewsByProductPrevious7d.has(k))viewsByProductPrevious7d.set(k,new Set());viewsByProductPrevious7d.get(k).add(session);}});
  dailyViews.forEach(d=>{d.count=d.sessions.size;});
  const maxDailyViews=Math.max(1,...dailyViews.map(d=>d.count));
  const validUses=uses.filter(u=>u.usado_em&&!u.liberado_em);
- const countInPeriod=(start,end)=>validUses.filter(u=>{const t=new Date(u.usado_em).getTime();return Number.isFinite(t)&&t>=start.getTime()&&t<end.getTime();}).length;
- const currentPeriodUses=countInPeriod(periodStart,tomorrow);
- const previousPeriodUses=countInPeriod(previousStart,periodStart);
+ let currentPeriodUses=0,previousPeriodUses=0;
+ validUses.forEach(u=>{const time=new Date(u.usado_em).getTime();if(!Number.isFinite(time))return;if(time>=periodStart.getTime()&&time<tomorrow.getTime())currentPeriodUses++;else if(time>=previousStart.getTime()&&time<periodStart.getTime())previousPeriodUses++;});
  const ordersByProduct7d=new Map(),ordersByProductPrevious7d=new Map();
  const addProductOrders=(target,use)=>(Array.isArray(use.itens_promocionais)?use.itens_promocionais:[]).forEach(item=>{
   const key=String(item.produto_id);
