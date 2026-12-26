@@ -118,7 +118,7 @@
 
   function carregarLote() {
     const filtradas = el("ofertas-lista")._filtradas || [];
-    filtradas.slice(exibidas, exibidas + lote).forEach(item => el("ofertas-lista").appendChild(criarCard(item)));
+    filtradas.slice(exibidas, exibidas + lote).forEach(item => { const card=criarCard(item); el("ofertas-lista").appendChild(card); window.registrarVisualizacaoOfertaLigfood?.(card,item.produto); });
     exibidas = Math.min(exibidas + lote, filtradas.length);
     el("ofertas-carregar-mais").hidden = exibidas >= filtradas.length;
   }
