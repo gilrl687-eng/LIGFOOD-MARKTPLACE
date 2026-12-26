@@ -820,4 +820,100 @@ html[data-a11y-theme="dark"] .performance-comparison,html[data-a11y-theme="dark"
 .promotion-alert-item p.promotion-alert-action{margin-top:9px;padding:8px 10px;border-left:3px solid #168a45;border-radius:6px;background:#f1f8f2;color:#245b36;font-size:12px;line-height:1.5}
 .promotion-alert-item p.promotion-alert-action strong{display:inline;margin:0;color:#176b3c;font-size:12px}
 
+/* LIGFOOD: organização visual dos cartões de produtos — somente área do cardápio */
+#partnerMenu #productsList .product-category-content>.product-item{
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:10px;
+  padding:16px;
+  border:1px solid #dfe9e1;
+  border-radius:15px;
+  background:#fff;
+  box-shadow:0 3px 12px rgba(23,59,36,.045);
+}
+#partnerMenu #productsList .product-card-identity{
+  align-items:center;
+  gap:13px;
+}
+#partnerMenu #productsList .product-card-identity .product-photo,
+#partnerMenu #productsList .product-card-identity .product-photo-placeholder{
+  flex:0 0 76px;
+  width:76px;
+  height:76px;
+  border-radius:12px;
+}
+#partnerMenu #productsList .product-card-heading .product-card-title{
+  align-items:flex-start;
+  flex-wrap:wrap;
+  gap:7px;
+}
+#partnerMenu #productsList .product-card-heading .product-card-title>span:first-child{
+  color:#20372a;
+  font-size:15px;
+  font-weight:850;
+  line-height:1.4;
+}
+#partnerMenu #productsList .product-card-prices{
+  display:block;
+  margin:0;
+}
+#partnerMenu #productsList .product-card-prices>div{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:10px 12px;
+  border:1px solid #dcebe0;
+  border-radius:10px;
+  background:#f5faf6;
+}
+#partnerMenu #productsList .product-card-prices small{
+  color:#64756a;
+  font-size:11px;
+  font-weight:700;
+}
+#partnerMenu #productsList .product-card-prices strong{
+  color:#116b3b;
+  font-size:17px;
+  white-space:nowrap;
+}
+#partnerMenu #productsList .product-card-category{
+  margin:0;
+  color:#607066;
+  font-size:11px;
+}
+#partnerMenu #productsList .product-item>p:not(.product-card-category){
+  margin:0;
+  color:#68776e;
+  font-size:12px;
+  line-height:1.55;
+}
+#partnerMenu #productsList .product-item>.order-actions{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:8px;
+  margin-top:2px;
+}
+#partnerMenu #productsList .product-item>.order-actions .product-availability{
+  grid-column:1/-1;
+}
+#partnerMenu #productsList .product-item>.order-actions .btn{
+  width:100%;
+  min-width:0;
+  min-height:43px;
+  padding:10px 11px;
+  font-size:12px;
+  line-height:1.3;
+}
+#partnerMenu #productsList .product-item>.order-actions .product-complements-button{
+  margin-top:0;
+}
+@media(max-width:600px){
+  #partnerMenu #productsList .product-category-content>.product-item{padding:13px;gap:9px}
+  #partnerMenu #productsList .product-card-identity{gap:11px}
+  #partnerMenu #productsList .product-card-identity .product-photo,
+  #partnerMenu #productsList .product-card-identity .product-photo-placeholder{flex-basis:68px;width:68px;height:68px}
+  #partnerMenu #productsList .product-item>.order-actions{grid-template-columns:1fr}
+  #partnerMenu #productsList .product-item>.order-actions .product-availability{grid-column:auto}
+}
 
