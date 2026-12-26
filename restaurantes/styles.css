@@ -739,3 +739,26 @@ html[data-a11y-theme="dark"] .performance-comparison,html[data-a11y-theme="dark"
 .promotion-preview-prices strong{color:#176b3c;font-size:20px;font-weight:950}
 .promotion-preview-card>[data-preview-stock]{grid-column:1/-1;padding-top:7px;border-top:1px solid #edf1ed}
 @media(max-width:420px){.promotion-live-preview{padding:10px}.promotion-preview-card{padding:10px}.promotion-preview-prices strong{font-size:18px}}
+
+/* Gestão e auditoria de promoções */
+.promotion-management-panel{margin-top:22px;padding:18px;border:1px solid var(--line);border-radius:16px;background:#fbfdfb}
+.promotion-management-heading,.promotion-management-toolbar,.promotion-management-card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.promotion-management-heading h3{margin:6px 0}.promotion-management-heading .muted{margin:4px 0}
+.promotion-management-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:16px 0}
+.promotion-management-stats article{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px}
+.promotion-management-stats small{display:block;color:var(--muted);font-size:11px;line-height:1.4}
+.promotion-management-stats strong{display:block;color:var(--green);font-size:25px;margin-top:5px}
+.promotion-management-toolbar{margin:10px 0}.promotion-management-toolbar label{min-width:190px;flex:1;margin:0}
+.promotion-management-list{display:grid;gap:10px;margin:12px 0}
+.promotion-management-card{background:#fff;border:1px solid var(--line);border-radius:13px;padding:14px}
+.promotion-management-card-head>div{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.promotion-management-card-head>b{color:var(--green);white-space:nowrap}
+.promotion-status-badge{font-size:10px;font-weight:850;padding:5px 8px;border-radius:30px;background:#edf4ee;color:var(--green)}
+.promotion-status-badge.scheduled{background:#fff4df;color:#855a12}.promotion-status-badge.ended{background:#edf0ed;color:#68746c}.promotion-status-badge.soldout{background:#fff0e9;color:#a34618}
+.promotion-management-details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:12px 0;color:var(--muted);font-size:12px}
+.promotion-end-button{background:#fff0ed;color:#a12d22;border:1px solid #f2c8c2}
+.promotion-audit-details{margin-top:12px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px}
+.promotion-audit-details>summary{font-weight:850;color:var(--green);cursor:pointer}
+.promotion-audit-list{display:grid;gap:8px;margin-top:10px}
+.promotion-audit-list article{display:grid;gap:4px;padding:10px;border-bottom:1px solid var(--line);font-size:12px}
+.promotion-audit-list article span,.promotion-audit-list article small{color:var(--muted);line-height:1.5}
+@media(max-width:600px){.promotion-management-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.promotion-management-details{grid-template-columns:1fr}.promotion-management-heading{align-items:flex-start}}
