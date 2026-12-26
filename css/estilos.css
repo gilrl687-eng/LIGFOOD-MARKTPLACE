@@ -6232,9 +6232,6 @@ body:not(.master-aberto) #inicio .categoria-item:focus-visible {
     scrollbar-width: none;
   }
 
-  body:not(.master-aberto) #inicio .lista-categorias::-webkit-scrollbar {
-    display: none;
-  }
 
   body:not(.master-aberto) #inicio .categoria-item {
     min-height: 45px;
