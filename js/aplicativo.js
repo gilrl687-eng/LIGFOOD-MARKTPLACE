@@ -2950,13 +2950,6 @@ async function carregarRestaurantes() {
         console.error("Erro ao carregar categorias do cardápio:", erroCategoriasCardapio);
       }
 
-      const nomesCategoriasCardapio = new Map(
-        (categoriasCardapio || []).map(categoria => [
-          String(categoria.id),
-          categoria.nome
-        ])
-      );
-
       // VERIFICAR SE EXISTEM PRODUTOS
       if (produtosRestaurante.length === 0) {
         gradeProdutos.appendChild(criarElementoLigfood(
@@ -3085,19 +3078,6 @@ async function carregarRestaurantes() {
 
       cardapio.appendChild(gradeProdutos);
 
-      const secaoAvaliacoesPublicas = criarElementoLigfood("section", "avaliacoes-publicas-restaurante");
-      secaoAvaliacoesPublicas.appendChild(criarElementoLigfood("h3", "titulo-avaliacoes-publicas", "⭐ Avaliações dos clientes"));
-      secaoAvaliacoesPublicas.appendChild(criarElementoLigfood("p", "media-avaliacoes-publicas",
-        quantidadeAvaliacoes
-          ? "Média " + mediaAvaliacoes.toFixed(1).replace(".", ",") + " de 5 · " + quantidadeAvaliacoes + (quantidadeAvaliacoes === 1 ? " avaliação" : " avaliações")
-          : "Este restaurante ainda não recebeu avaliações."));
-      const botaoAbrirAvaliacoes = criarElementoLigfood("button", "botao-principal botao-ver-avaliacoes", "VER TODAS AS AVALIAÇÕES");
-      botaoAbrirAvaliacoes.type = "button";
-      botaoAbrirAvaliacoes.addEventListener("click", () => {
-        window.location.href = "avaliacoes.html?restaurante=" + encodeURIComponent(restaurante.id);
-      });
-      secaoAvaliacoesPublicas.appendChild(botaoAbrirAvaliacoes);
-      cardapio.appendChild(secaoAvaliacoesPublicas);
       cartao.appendChild(cardapio);
 
       // FIM — CARDÁPIO DO RESTAURANTE
