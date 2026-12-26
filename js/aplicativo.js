@@ -3152,7 +3152,7 @@ async function carregarRestaurantes() {
         botaoCardapio.hidden = true;
 
         cardapio.scrollIntoView({
-          behavior: "smooth",
+          behavior: "auto",
           block: "start"
        });
 
