@@ -999,7 +999,8 @@ async function loadPromotionManagement(productsFromLoadProducts){
   let dataLimitWarningHtml="";
   if(usesLimitReached)dataLimitWarningHtml+='<p class="field-help" role="status"><strong>Atenção:</strong> há mais de 300 utilizações promocionais recentes. Os indicadores de pedidos e as comparações usam as 300 mais recentes e podem estar incompletos.</p>';
   if(viewsLimitReached)dataLimitWarningHtml+='<p class="field-help" role="status"><strong>Atenção:</strong> há mais de 5.000 visualizações recentes. Os indicadores de visualizações usam as 5.000 mais recentes e podem estar incompletos.</p>';
- const viewsByProduct=new Map();views.forEach(v=>{const k=String(v.produto_id),day=String(v.dia_local||"");if(!day)return;if(!viewsByProduct.has(k))viewsByProduct.set(k,new Set());viewsByProduct.get(k).add(String(v.sessao_id)+":"+day);});
+ const validViews=views.filter(v=>String(v.sessao_id||"").trim()&&String(v.dia_local||"").trim()&&Number.isFinite(new Date(v.visualizado_em).getTime()));
+ const viewsByProduct=new Map();validViews.forEach(v=>{const k=String(v.produto_id),day=String(v.dia_local||"");if(!viewsByProduct.has(k))viewsByProduct.set(k,new Set());viewsByProduct.get(k).add(String(v.sessao_id)+":"+day);});
  const ordersByProduct=new Map();uses.filter(u=>!u.liberado_em).forEach(u=>(Array.isArray(u.itens_promocionais)?u.itens_promocionais:[]).forEach(item=>{const k=String(item.produto_id);if(!ordersByProduct.has(k))ordersByProduct.set(k,new Set());ordersByProduct.get(k).add(String(u.pedido_id));}));
  const state=p=>!p.promocao_ativa?"ended":p.promocao_inicio&&new Date(p.promocao_inicio).getTime()>now?"scheduled":p.promocao_fim&&new Date(p.promocao_fim).getTime()<now?"ended":p.promocao_limite_unidades!=null&&Number(p.promocao_unidades_vendidas||0)>=Number(p.promocao_limite_unidades)?"soldout":"active";
  const labels={active:"Ativa",scheduled:"Programada",ended:"Encerrada",soldout:"Estoque esgotado"};
@@ -1024,7 +1025,7 @@ async function loadPromotionManagement(productsFromLoadProducts){
  // Alerta de desempenho: agrega os dados do ciclo atual em uma única passagem.
  const activePromotionByProduct=new Map(products.filter(p=>state(p)==="active").map(p=>[String(p.id),p]));
  const currentViewsByProduct=new Map(),currentOrdersByProduct=new Map();
- views.forEach(v=>{
+ validViews.forEach(v=>{
   const key=String(v.produto_id),p=activePromotionByProduct.get(key);
   if(!p)return;
   const start=p.promocao_inicio?new Date(p.promocao_inicio).getTime():null;
@@ -1080,7 +1081,7 @@ async function loadPromotionManagement(productsFromLoadProducts){
  const tomorrow=new Date(today);tomorrow.setDate(today.getDate()+1);
  const viewsByProduct7d=new Map(),dailyViews=Array.from({length:7},(_,i)=>{const d=new Date(today);d.setDate(today.getDate()-(6-i));const key=[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");return {key,label:d.toLocaleDateString("pt-BR",{weekday:"short",day:"2-digit"}),sessions:new Set()};});
  const viewsByProductPrevious7d=new Map(),dailyViewsByKey=new Map(dailyViews.map(d=>[d.key,d]));
- views.forEach(v=>{if(!v.visualizado_em)return;const x=new Date(v.visualizado_em);if(!Number.isFinite(x.getTime())||x<previousStart||x>=tomorrow)return;const k=String(v.produto_id),session=String(v.sessao_id),dayKey=String(v.dia_local||""),time=x.getTime();if(!dayKey)return;if(time>=periodStart.getTime()){const day=dailyViewsByKey.get(dayKey);if(day)day.sessions.add(k+":"+session);if(!viewsByProduct7d.has(k))viewsByProduct7d.set(k,new Set());viewsByProduct7d.get(k).add(session+":"+dayKey);}else{if(!viewsByProductPrevious7d.has(k))viewsByProductPrevious7d.set(k,new Set());viewsByProductPrevious7d.get(k).add(session+":"+dayKey);}});
+ validViews.forEach(v=>{const x=new Date(v.visualizado_em);if(x<previousStart||x>=tomorrow)return;const k=String(v.produto_id),session=String(v.sessao_id),dayKey=String(v.dia_local||""),time=x.getTime();if(!dayKey)return;if(time>=periodStart.getTime()){const day=dailyViewsByKey.get(dayKey);if(day)day.sessions.add(k+":"+session);if(!viewsByProduct7d.has(k))viewsByProduct7d.set(k,new Set());viewsByProduct7d.get(k).add(session+":"+dayKey);}else{if(!viewsByProductPrevious7d.has(k))viewsByProductPrevious7d.set(k,new Set());viewsByProductPrevious7d.get(k).add(session+":"+dayKey);}});
  dailyViews.forEach(d=>{d.count=d.sessions.size;});
  const maxDailyViews=Math.max(1,...dailyViews.map(d=>d.count));
  const validUses=uses.filter(u=>u.usado_em&&!u.liberado_em);
