@@ -1723,6 +1723,15 @@ async function abrirPersonalizacaoProdutoLigfood(produto, restaurante) {
   const overlay = document.createElement("div");
   overlay.className = "ligfood-personalizacao-overlay";
   overlay.style.cssText = "position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto;";
+  // O botão flutuante VOLTAR não pode cobrir os controles desta janela.
+  const botaoVoltarCardapio = document.querySelector(".botao-voltar-restaurante-flutuante");
+  if (botaoVoltarCardapio) botaoVoltarCardapio.style.setProperty("display", "none", "important");
+  const fecharPersonalizacao = () => {
+    overlay.remove();
+    if (botaoVoltarCardapio && botaoVoltarCardapio.isConnected) {
+      botaoVoltarCardapio.style.removeProperty("display");
+    }
+  };
   const painel = document.createElement("section");
   painel.setAttribute("role", "dialog");
   painel.setAttribute("aria-modal", "true");
@@ -1830,7 +1839,7 @@ async function abrirPersonalizacaoProdutoLigfood(produto, restaurante) {
   const fechar = criarElementoLigfood("button", "botao-secundario", "Cancelar");
   fechar.type = "button";
   fechar.style.cssText = "padding:12px 16px;border:1px solid #bbb;border-radius:10px;background:#fff;";
-  fechar.addEventListener("click", () => overlay.remove());
+  fechar.addEventListener("click", fecharPersonalizacao);
   const confirmar = criarElementoLigfood("button", "botao-principal", "ADICIONAR AO CARRINHO");
   confirmar.type = "button";
   confirmar.style.cssText = "padding:12px 16px;border:0;border-radius:10px;background:#168a45;color:#fff;font-weight:700;";
@@ -1860,7 +1869,7 @@ async function abrirPersonalizacaoProdutoLigfood(produto, restaurante) {
     }));
     const adicionou = adicionarProdutoLigfood(produto, restaurante, escolhidas);
     if (adicionou) {
-      overlay.remove();
+      fecharPersonalizacao();
       abrirCarrinhoLigfood();
     }
   });
@@ -1868,7 +1877,7 @@ async function abrirPersonalizacaoProdutoLigfood(produto, restaurante) {
   acoes.append(fechar, confirmar);
   painel.appendChild(acoes);
   overlay.addEventListener("click", evento => {
-    if (evento.target === overlay) overlay.remove();
+    if (evento.target === overlay) fecharPersonalizacao();
   });
   overlay.appendChild(painel);
   document.body.appendChild(overlay);
@@ -3162,7 +3171,7 @@ async function carregarRestaurantes() {
         const botaoVoltar = criarElementoLigfood(
           "button",
           "botao-voltar-restaurante-flutuante",
-          "← VOLTAR AO RESTAURANTE"
+          "← VOLTAR"
         );
 
         botaoVoltar.type = "button";
