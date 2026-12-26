@@ -7909,3 +7909,41 @@ body:not(.master-aberto) #listaRestaurantes .cartao-restaurante > .cartao-conteu
 .painel-carrinho-ligfood:not([hidden]) .conteudo-painel-carrinho {
   background: #ffffff;
 }
+
+
+
+/* LIGFOOD — CARRINHO EM TELA EXCLUSIVA, SEM VITRINE AO FUNDO */
+#carrinhoLigfood.painel-carrinho-ligfood:not([hidden]) {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 99999 !important;
+    display: block !important;
+    width: 100vw !important;
+    max-width: none !important;
+    height: 100dvh !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 16px !important;
+    box-sizing: border-box !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    background: #f4f7f4 !important;
+    background-color: #f4f7f4 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    isolation: isolate !important;
+}
+#carrinhoLigfood .conteudo-painel-carrinho {
+    background: #ffffff !important;
+}
+@media (max-width: 600px) {
+    #carrinhoLigfood.painel-carrinho-ligfood:not([hidden]) {
+        inset: 0 !important;
+        width: 100vw !important;
+        height: 100dvh !important;
+        max-height: none !important;
+        padding: 12px !important;
+    }
+}
+
