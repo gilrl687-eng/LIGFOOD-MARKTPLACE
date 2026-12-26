@@ -983,6 +983,7 @@ const categoryGroups=new Map();
 let promotionManagementFilter="all";
 async function loadPromotionManagement(){
  const host=$("promotionManagementContent");if(!host||!restaurantId)return;
+ const mainRefresh=document.querySelector("[data-promotion-refresh-main]");if(mainRefresh)mainRefresh.onclick=loadPromotionManagement;
  host.innerHTML='<p class="muted">Atualizando suas promoções…</p>';
  const [pr,hr,ur]=await Promise.all([
   db.from("produtos").select("id,nome,ativo,preco,preco_app,promocao_ativa,promocao_tipo,promocao_valor,promocao_inicio,promocao_fim,promocao_limite_unidades,promocao_unidades_vendidas,promocao_ciclo_id").eq("restaurante_id",restaurantId).order("nome"),
