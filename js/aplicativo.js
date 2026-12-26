@@ -1708,6 +1708,8 @@ async function abrirPersonalizacaoProdutoLigfood(produto, restaurante) {
   precoBaseTexto.style.cssText = "margin:0 0 16px;color:#555;";
   painel.appendChild(precoBaseTexto);
 
+  let total = null;
+  let atualizarTotal = () => {};
   const controles = [];
   grupos.forEach(grupo => {
     const lista = opcoesPorGrupo.get(String(grupo.id)) || [];
@@ -1784,14 +1786,14 @@ async function abrirPersonalizacaoProdutoLigfood(produto, restaurante) {
     painel.appendChild(bloco);
   });
 
-  const total = criarElementoLigfood("p", "", "Total do produto: " + dinheiroLigfood(base));
+  total = criarElementoLigfood("p", "", "Total do produto: " + dinheiroLigfood(base));
   total.style.cssText = "font-size:19px;font-weight:800;text-align:right;margin:18px 0;";
   painel.appendChild(total);
 
-  const atualizarTotal = () => {
+  atualizarTotal = () => {
     const adicional = controles.reduce((soma, item) =>
       soma + (item.getQuantidade() * item.preco), 0);
-    total.textContent = "Total do produto: " + dinheiroLigfood(base + adicional);
+    if (total) total.textContent = "Total do produto: " + dinheiroLigfood(base + adicional);
   };
   atualizarTotal();
 
