@@ -2652,7 +2652,7 @@ async function carregarRestaurantes() {
   try {
     const { data: restaurantes, error } = await banco
       .from("restaurantes")
-      .select("*")
+      .select("id,nome,categoria,descricao,capa_url,imagem_url,logo_url,horario_abertura,horario_fechamento,recebendo_pedidos,tempo_preparo_minimo_minutos,tempo_preparo_maximo_minutos,ordem_exibicao")
       .eq("ativo", true)
       .order("ordem_exibicao", { ascending: true })
       .order("nome", { ascending: true });
@@ -2677,7 +2677,7 @@ async function carregarRestaurantes() {
     const idsRestaurantesAtivos = restaurantes.map(restaurante => restaurante.id);
     const { data: todosProdutos, error: erroTodosProdutos } = await banco
       .from("produtos")
-      .select("*")
+      .select("restaurante_id,categoria,categoria_id,descricao,imagem_url,nome,preco_app")
       .in("restaurante_id", idsRestaurantesAtivos)
       .eq("ativo", true)
       .order("nome");
