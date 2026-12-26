@@ -984,7 +984,7 @@ let promotionManagementFilter="all";
 async function loadPromotionManagement(){
  const host=$("promotionManagementContent");if(!host||!restaurantId)return;
  const mainRefresh=document.querySelector("[data-promotion-refresh-main]");if(mainRefresh)mainRefresh.onclick=loadPromotionManagement;
- host.innerHTML='<p class="muted">Atualizando suas promoções…</p>';
+ host.innerHTML='"+alertsHtml+'+'<p class="muted">Atualizando suas promoções…</p>';
  const [pr,hr,ur]=await Promise.all([
   db.from("produtos").select("id,nome,ativo,preco,preco_app,promocao_ativa,promocao_tipo,promocao_valor,promocao_inicio,promocao_fim,promocao_limite_unidades,promocao_unidades_vendidas,promocao_ciclo_id").eq("restaurante_id",restaurantId).order("nome"),
   db.from("ligfood_promocao_historico").select("id,produto_nome,evento,promocao_tipo,promocao_valor,promocao_inicio,promocao_fim,promocao_limite_unidades,promocao_unidades_vendidas,registrado_em").eq("restaurante_id",restaurantId).order("registrado_em",{ascending:false}).limit(300),
@@ -994,6 +994,18 @@ async function loadPromotionManagement(){
  const products=pr.data||[],history=hr.data||[],uses=ur.data||[],now=Date.now();
  const state=p=>!p.promocao_ativa?"ended":p.promocao_inicio&&new Date(p.promocao_inicio).getTime()>now?"scheduled":p.promocao_fim&&new Date(p.promocao_fim).getTime()<now?"ended":p.promocao_limite_unidades!=null&&Number(p.promocao_unidades_vendidas||0)>=Number(p.promocao_limite_unidades)?"soldout":"active";
  const labels={active:"Ativa",scheduled:"Programada",ended:"Encerrada",soldout:"Estoque esgotado"};
+ // Alertas automáticos: estoque baixo, fim próximo, esgotada e promoção vencida.
+ const alerts=[];
+ products.forEach(p=>{
+  if(!p.promocao_ativa)return;
+  const s=state(p),left=p.promocao_limite_unidades==null?null:Math.max(0,Number(p.promocao_limite_unidades)-Number(p.promocao_unidades_vendidas||0));
+  const end=p.promocao_fim?new Date(p.promocao_fim).getTime():null;
+  if(s==="soldout")alerts.push({p,kind:"soldout",title:"Promoção esgotada",detail:"As unidades promocionais acabaram."});
+  else if(s==="ended")alerts.push({p,kind:"ended",title:"Promoção encerrada",detail:"O prazo desta oferta terminou. Revise ou programe uma nova."});
+  else if(s==="active"&&left!==null&&left>0&&left<=5)alerts.push({p,kind:"stock",title:"Estoque promocional baixo",detail:"Restam apenas "+left+" unidade(s) promocional(is)."});
+  if(s==="active"&&end!==null&&end>=now&&end-now<=48*60*60*1000)alerts.push({p,kind:"expiry",title:"Promoção perto do fim",detail:"Esta oferta termina em "+date(p.promocao_fim)+"."});
+ });
+ const alertsHtml='<section class="promotion-alert-center" aria-labelledby="promotionAlertsTitle"><div class="promotion-alert-heading"><div><span class="eyebrow">ATENÇÃO ÀS SUAS OFERTAS</span><h4 id="promotionAlertsTitle">Alertas das promoções</h4><p class="muted">Avisos atualizados sempre que o painel é carregado.</p></div><strong>'+alerts.length+' '+(alerts.length===1?"alerta":"alertas")+'</strong></div>'+(alerts.length?'<div class="promotion-alert-list">'+alerts.map(x=>'<article class="promotion-alert-item '+x.kind+'"><div><b>'+esc(x.title)+'</b><strong>'+esc(x.p.nome)+'</strong><p>'+esc(x.detail)+'</p></div><button class="btn btn-light" type="button" data-promotion-alert-product="'+esc(x.p.id)+'">Ver produto</button></article>').join("")+'</div>':'<p class="promotion-alert-empty">Nenhum alerta no momento. Suas promoções estão sob controle!</p>')+'</section>';
  const date=v=>v?new Date(v).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"}):"Não informado";
  const discount=p=>p.promocao_tipo==="percentual"?Number(p.promocao_valor||0).toLocaleString("pt-BR")+"% OFF":money(p.promocao_valor||0)+" OFF";
  const current=products.filter(p=>p.promocao_ativa||p.promocao_tipo||p.promocao_valor!=null);
@@ -1029,6 +1041,13 @@ async function loadPromotionManagement(){
   const feedback=$("promotionExportMessage");if(feedback)feedback.textContent="Relatório gerado. Confira a pasta de downloads do aparelho.";
  });
 
+ host.querySelectorAll("[data-promotion-alert-product]").forEach(button=>button.addEventListener("click",()=>{
+  const card=document.querySelector('[data-product-card="'+CSS.escape(String(button.dataset.promotionAlertProduct))+'"]');
+  if(!card)return;
+  const category=card.closest("details");if(category)category.open=true;
+  card.scrollIntoView({behavior:"smooth",block:"center"});
+  card.querySelector("[data-edit-product]")?.click();
+ }));
  const filter=$("promotionManagementFilter");if(filter){filter.value=promotionManagementFilter;filter.addEventListener("change",()=>{promotionManagementFilter=filter.value;loadPromotionManagement();});}
  host.querySelector("[data-promotion-refresh]")?.addEventListener("click",loadPromotionManagement);
  host.querySelectorAll("[data-end-promotion]").forEach(button=>button.addEventListener("click",async()=>{const p=products.find(x=>String(x.id)===button.dataset.endPromotion);if(!p)return;if(!confirm('Encerrar a promoção de "'+p.nome+'"? O histórico e as unidades vendidas serão preservados.'))return;button.disabled=true;button.textContent="Encerrando…";const {error}=await db.from("produtos").update({promocao_ativa:false}).eq("id",p.id).eq("restaurante_id",restaurantId);if(error){alert("Não foi possível encerrar: "+error.message);button.disabled=false;button.textContent="Encerrar promoção";return;}await loadProducts();}));
