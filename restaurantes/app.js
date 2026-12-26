@@ -989,11 +989,11 @@ async function loadPromotionManagement(productsFromCardio){
   productRequest,
   db.from("ligfood_promocao_historico").select("id,produto_nome,evento,promocao_tipo,promocao_valor,promocao_inicio,promocao_fim,promocao_limite_unidades,promocao_unidades_vendidas,registrado_em").eq("restaurante_id",restaurantId).order("registrado_em",{ascending:false}).limit(300),
   db.from("ligfood_promocao_usos").select("id,pedido_id,usado_em,liberado_em,motivo_liberacao,ciclo_id,itens_promocionais").eq("restaurante_id",restaurantId).order("usado_em",{ascending:false}).limit(300),
-  db.from("ligfood_promocao_visualizacoes").select("produto_id,sessao_id,visualizado_em").eq("restaurante_id",restaurantId).order("visualizado_em",{ascending:false}).limit(5000)
+  db.from("ligfood_promocao_visualizacoes").select("produto_id,sessao_id,visualizado_em,dia_local").eq("restaurante_id",restaurantId).order("visualizado_em",{ascending:false}).limit(5000)
  ]);
  if(pr.error||hr.error||ur.error||vr.error){console.error(pr.error||hr.error||ur.error||vr.error);host.innerHTML='<p class="message">Não foi possível carregar todos os dados. Atualize a página ou fale com o suporte.</p>';return;}
  const products=pr.data||[],history=hr.data||[],uses=ur.data||[],views=vr.data||[],now=Date.now();
- const viewsByProduct=new Map();views.forEach(v=>{const k=String(v.produto_id);if(!viewsByProduct.has(k))viewsByProduct.set(k,new Set());viewsByProduct.get(k).add(v.sessao_id);});
+ const viewsByProduct=new Map();views.forEach(v=>{const k=String(v.produto_id),day=String(v.dia_local||"");if(!day)return;if(!viewsByProduct.has(k))viewsByProduct.set(k,new Set());viewsByProduct.get(k).add(String(v.sessao_id)+":"+day);});
  const ordersByProduct=new Map();uses.filter(u=>!u.liberado_em).forEach(u=>(Array.isArray(u.itens_promocionais)?u.itens_promocionais:[]).forEach(item=>{const k=String(item.produto_id);if(!ordersByProduct.has(k))ordersByProduct.set(k,new Set());ordersByProduct.get(k).add(String(u.pedido_id));}));
  const state=p=>!p.promocao_ativa?"ended":p.promocao_inicio&&new Date(p.promocao_inicio).getTime()>now?"scheduled":p.promocao_fim&&new Date(p.promocao_fim).getTime()<now?"ended":p.promocao_limite_unidades!=null&&Number(p.promocao_unidades_vendidas||0)>=Number(p.promocao_limite_unidades)?"soldout":"active";
  const labels={active:"Ativa",scheduled:"Programada",ended:"Encerrada",soldout:"Estoque esgotado"};
@@ -1022,10 +1022,10 @@ async function loadPromotionManagement(productsFromCardio){
   const key=String(v.produto_id),p=activePromotionByProduct.get(key);
   if(!p)return;
   const start=p.promocao_inicio?new Date(p.promocao_inicio).getTime():null;
-  const viewedAt=new Date(v.visualizado_em).getTime();
-  if(Number.isFinite(start)&&start!==null&&(!Number.isFinite(viewedAt)||viewedAt<start))return;
+  const viewedAt=new Date(v.visualizado_em).getTime(),viewDay=String(v.dia_local||"");
+  if(!viewDay||!Number.isFinite(viewedAt)||(Number.isFinite(start)&&start!==null&&viewedAt<start))return;
   if(!currentViewsByProduct.has(key))currentViewsByProduct.set(key,new Set());
-  currentViewsByProduct.get(key).add(v.sessao_id);
+  currentViewsByProduct.get(key).add(String(v.sessao_id)+":"+viewDay);
  });
  uses.forEach(u=>{
   if(u.liberado_em)return;
@@ -1072,7 +1072,7 @@ async function loadPromotionManagement(productsFromCardio){
  const tomorrow=new Date(today);tomorrow.setDate(today.getDate()+1);
  const viewsByProduct7d=new Map(),dailyViews=Array.from({length:7},(_,i)=>{const d=new Date(today);d.setDate(today.getDate()-(6-i));const key=[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");return {key,label:d.toLocaleDateString("pt-BR",{weekday:"short",day:"2-digit"}),sessions:new Set()};});
  const viewsByProductPrevious7d=new Map(),dailyViewsByKey=new Map(dailyViews.map(d=>[d.key,d]));
- views.forEach(v=>{if(!v.visualizado_em)return;const x=new Date(v.visualizado_em);if(!Number.isFinite(x.getTime())||x<previousStart||x>=tomorrow)return;const k=String(v.produto_id),session=String(v.sessao_id),time=x.getTime();if(time>=periodStart.getTime()){const dayKey=[x.getFullYear(),String(x.getMonth()+1).padStart(2,"0"),String(x.getDate()).padStart(2,"0")].join("-");const day=dailyViewsByKey.get(dayKey);if(day)day.sessions.add(k+":"+session);if(!viewsByProduct7d.has(k))viewsByProduct7d.set(k,new Set());viewsByProduct7d.get(k).add(session);}else{if(!viewsByProductPrevious7d.has(k))viewsByProductPrevious7d.set(k,new Set());viewsByProductPrevious7d.get(k).add(session);}});
+ views.forEach(v=>{if(!v.visualizado_em)return;const x=new Date(v.visualizado_em);if(!Number.isFinite(x.getTime())||x<previousStart||x>=tomorrow)return;const k=String(v.produto_id),session=String(v.sessao_id),dayKey=String(v.dia_local||""),time=x.getTime();if(!dayKey)return;if(time>=periodStart.getTime()){const day=dailyViewsByKey.get(dayKey);if(day)day.sessions.add(k+":"+session);if(!viewsByProduct7d.has(k))viewsByProduct7d.set(k,new Set());viewsByProduct7d.get(k).add(session+":"+dayKey);}else{if(!viewsByProductPrevious7d.has(k))viewsByProductPrevious7d.set(k,new Set());viewsByProductPrevious7d.get(k).add(session+":"+dayKey);}});
  dailyViews.forEach(d=>{d.count=d.sessions.size;});
  const maxDailyViews=Math.max(1,...dailyViews.map(d=>d.count));
  const validUses=uses.filter(u=>u.usado_em&&!u.liberado_em);
@@ -1111,7 +1111,7 @@ async function loadPromotionManagement(productsFromCardio){
   current.forEach(p=>rows.push([p.nome,labels[state(p)],discount(p),p.preco,p.preco_app,p.promocao_inicio,p.promocao_fim,Number(p.promocao_unidades_vendidas||0),p.promocao_limite_unidades??"Sem limite",p.promocao_ciclo_id]));
   rows.push([],["HISTORICO DE ALTERACOES (ate 300 mais recentes)"],["Produto","Evento","Registrado em","Tipo","Valor","Inicio","Fim","Vendidas","Limite"]);
   history.forEach(x=>rows.push([x.produto_nome,x.evento,x.registrado_em,x.promocao_tipo,x.promocao_valor,x.promocao_inicio,x.promocao_fim,x.promocao_unidades_vendidas,x.promocao_limite_unidades]));
-  rows.push([],["DESEMPENHO POR PRODUTO"],["Produto","Visualizacoes unicas","Visualizacoes nos ultimos 7 dias","Visualizacoes nos 7 dias anteriores","Variacao de visualizacoes","Pedidos nos ultimos 7 dias","Pedidos nos 7 dias anteriores","Variacao de pedidos","Pedidos promocionais","Pedidos por 100 visualizacoes"]);current.forEach(p=>{const v=viewsByProduct.get(String(p.id))?.size||0,v7=viewsByProduct7d.get(String(p.id))?.size||0,vPrevious=viewsByProductPrevious7d.get(String(p.id))?.size||0,o=ordersByProduct.get(String(p.id))?.size||0,o7=ordersByProduct7d.get(String(p.id))?.size||0,oPrevious=ordersByProductPrevious7d.get(String(p.id))?.size||0;rows.push([p.nome,v,v7,vPrevious,formatViewChange(v7,vPrevious),o7,oPrevious,formatOrderChange(o7,oPrevious),o,v?Math.round(o/v*100)+" por 100":"Aguardando dados"]);});
+  rows.push([],["DESEMPENHO POR PRODUTO"],["Produto","Visualizacoes (sessao/produto/dia)","Visualizacoes nos ultimos 7 dias","Visualizacoes nos 7 dias anteriores","Variacao de visualizacoes","Pedidos nos ultimos 7 dias","Pedidos nos 7 dias anteriores","Variacao de pedidos","Pedidos promocionais","Pedidos por 100 visualizacoes"]);current.forEach(p=>{const v=viewsByProduct.get(String(p.id))?.size||0,v7=viewsByProduct7d.get(String(p.id))?.size||0,vPrevious=viewsByProductPrevious7d.get(String(p.id))?.size||0,o=ordersByProduct.get(String(p.id))?.size||0,o7=ordersByProduct7d.get(String(p.id))?.size||0,oPrevious=ordersByProductPrevious7d.get(String(p.id))?.size||0;rows.push([p.nome,v,v7,vPrevious,formatViewChange(v7,vPrevious),o7,oPrevious,formatOrderChange(o7,oPrevious),o,v?Math.round(o/v*100)+" por 100":"Aguardando dados"]);});
   rows.push([],["UTILIZACOES (ate 300 mais recentes)"],["Pedido","Ciclo","Usado em","Direito devolvido em","Motivo da devolucao"]);
   uses.forEach(x=>rows.push([x.pedido_id,x.ciclo_id,x.usado_em,x.liberado_em,x.motivo_liberacao]));
   rows.push([],["VISUALIZACOES ANONIMAS (ate 5000 mais recentes)"],["Produto ID","Sessao","Visualizado em"]);views.forEach(x=>rows.push([x.produto_id,x.sessao_id,x.visualizado_em]));
