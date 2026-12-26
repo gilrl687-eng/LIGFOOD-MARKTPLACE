@@ -980,11 +980,11 @@ const categoryGroups=new Map();
 
 /* Painel de controle e auditoria das promoções */
 let promotionManagementFilter="all";
-async function loadPromotionManagement(productsFromCardio){
+async function loadPromotionManagement(productsFromLoadProducts){
  const host=$("promotionManagementContent");if(!host||!restaurantId)return;
  const mainRefresh=document.querySelector("[data-promotion-refresh-main]");if(mainRefresh)mainRefresh.onclick=loadPromotionManagement;
  host.innerHTML='<p class="muted">Atualizando suas promoções…</p>';
- const productRequest=Array.isArray(productsFromCardio)?Promise.resolve({data:productsFromCardio,error:null}):db.from("produtos").select("id,nome,ativo,preco,preco_app,promocao_ativa,promocao_tipo,promocao_valor,promocao_inicio,promocao_fim,promocao_limite_unidades,promocao_unidades_vendidas,promocao_ciclo_id").eq("restaurante_id",restaurantId).order("nome");
+ const productRequest=Array.isArray(productsFromLoadProducts)?Promise.resolve({data:productsFromLoadProducts,error:null}):db.from("produtos").select("id,nome,ativo,preco,preco_app,promocao_ativa,promocao_tipo,promocao_valor,promocao_inicio,promocao_fim,promocao_limite_unidades,promocao_unidades_vendidas,promocao_ciclo_id").eq("restaurante_id",restaurantId).order("nome");
  const [pr,hr,ur,vr]=await Promise.all([
   productRequest,
   db.from("ligfood_promocao_historico").select("id,produto_nome,evento,promocao_tipo,promocao_valor,promocao_inicio,promocao_fim,promocao_limite_unidades,promocao_unidades_vendidas,registrado_em").eq("restaurante_id",restaurantId).order("registrado_em",{ascending:false}).limit(300),
