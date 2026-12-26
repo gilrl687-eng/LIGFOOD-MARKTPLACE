@@ -7172,11 +7172,6 @@ body:not(.master-aberto) #listaRestaurantes .tempo-entrega-restaurante {
 }
 
 
-/* CORREÇÃO — nome e situação ao lado do logotipo no cartão */
-body:not(.master-aberto) #listaRestaurantes .cartao-restaurante > .cartao-conteudo {
-  display: grid !important;
-  align-items: center;
-}
 
 
 /* LIGFOOD — LAYOUT DEFINITIVO DO CARTÃO: FOTO + INFORMAÇÕES */
