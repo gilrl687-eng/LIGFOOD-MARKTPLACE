@@ -2677,7 +2677,7 @@ async function carregarRestaurantes() {
     const idsRestaurantesAtivos = restaurantes.map(restaurante => restaurante.id);
     const { data: todosProdutos, error: erroTodosProdutos } = await banco
       .from("produtos")
-      .select("restaurante_id,categoria,categoria_id,descricao,imagem_url,nome,preco_app")
+      .select("id,restaurante_id,categoria,categoria_id,descricao,imagem_url,nome,preco_app")
       .in("restaurante_id", idsRestaurantesAtivos)
       .eq("ativo", true)
       .order("nome");
