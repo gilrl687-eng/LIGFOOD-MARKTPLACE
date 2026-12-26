@@ -794,3 +794,6 @@ html[data-a11y-theme="dark"] .performance-comparison,html[data-a11y-theme="dark"
 .promotion-alert-item.soldout,.promotion-alert-item.ended{border-left-color:#b84b32}.promotion-alert-item.soldout b,.promotion-alert-item.ended b{color:#a13c28}.promotion-alert-item .btn{flex:0 0 auto;min-height:38px}
 .promotion-alert-empty{margin:12px 0 0;padding:12px;border-radius:10px;background:#eef7ef;color:#176b3c;font-size:13px}
 @media(max-width:520px){.promotion-alert-item{align-items:flex-start;flex-direction:column}.promotion-alert-item .btn{width:100%}}
+
+/* Destaque para ofertas programadas que começam em breve */
+.promotion-alert-item.scheduled{border-left-color:#3976b8}.promotion-alert-item.scheduled b{color:#285f9b}
