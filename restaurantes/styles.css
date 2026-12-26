@@ -829,3 +829,8 @@ html[data-a11y-theme="dark"] .performance-comparison,html[data-a11y-theme="dark"
 #sessionRecoveryView[hidden] {
   display: none !important;
 }
+
+/* Evita que o painel apareça junto da tela de login, mesmo se o estado JS falhar. */
+#authView:not(.hidden) ~ #dashboardView {
+  display: none !important;
+}
