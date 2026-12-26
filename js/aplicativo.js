@@ -1751,6 +1751,7 @@ async function abrirPersonalizacaoProdutoLigfood(produto, restaurante) {
   grupos.forEach(grupo => {
     const lista = opcoesPorGrupo.get(String(grupo.id)) || [];
     const bloco = document.createElement("fieldset");
+    bloco.dataset.grupoId = String(grupo.id);
     bloco.style.cssText = "border:1px solid #e2e2e2;border-radius:12px;padding:12px;margin:12px 0;";
     const legenda = document.createElement("legend");
     legenda.textContent = grupo.titulo + (Number(grupo.minimo_escolhas || 0) > 0 ? " · escolha obrigatória" : " · opcional");
@@ -1834,6 +1835,12 @@ async function abrirPersonalizacaoProdutoLigfood(produto, restaurante) {
   };
   atualizarTotal();
 
+  const avisoObrigatorio = document.createElement("div");
+  avisoObrigatorio.setAttribute("role", "alert");
+  avisoObrigatorio.setAttribute("aria-live", "polite");
+  avisoObrigatorio.style.cssText = "display:none;margin:14px 0;padding:13px 15px;border:1px solid #f0b7b7;border-left:5px solid #d93025;border-radius:10px;background:#fff3f2;color:#8f1d18;font-size:14px;font-weight:600;line-height:1.45;";
+  painel.appendChild(avisoObrigatorio);
+
   const acoes = document.createElement("div");
   acoes.style.cssText = "display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;";
   const fechar = criarElementoLigfood("button", "botao-secundario", "Cancelar");
@@ -1851,7 +1858,11 @@ async function abrirPersonalizacaoProdutoLigfood(produto, restaurante) {
       const minimo = Number(grupo.minimo_escolhas || 0);
       const maximo = grupo.maximo_escolhas === null ? Infinity : Number(grupo.maximo_escolhas);
       if (selecionadas.length < minimo) {
-        alert("Escolha pelo menos " + minimo + " opção(ões) em: " + grupo.titulo + ".");
+        avisoObrigatorio.textContent = "Só falta uma coisa: escolha pelo menos " + minimo + " opção(ões) no grupo “" + grupo.titulo + "” para adicionar este produto ao carrinho.";
+        avisoObrigatorio.style.display = "block";
+        const blocoComErro = painel.querySelector('[data-grupo-id="' + String(grupo.id) + '"]');
+        if (blocoComErro) blocoComErro.scrollIntoView({ behavior: "smooth", block: "center" });
+        avisoObrigatorio.scrollIntoView({ behavior: "smooth", block: "nearest" });
         return;
       }
       if (selecionadas.length > maximo) {
