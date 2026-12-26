@@ -980,7 +980,9 @@ const categoryGroups=new Map();
 
 /* Painel de controle e auditoria das promoções */
 let promotionManagementFilter="all";
+let promotionLoadSequence=0;
 async function loadPromotionManagement(productsFromLoadProducts){
+ const loadSequence=++promotionLoadSequence;
  const host=$("promotionManagementContent");if(!host||!restaurantId)return;
  const mainRefresh=document.querySelector("[data-promotion-refresh-main]");if(mainRefresh)mainRefresh.onclick=loadPromotionManagement;
  host.innerHTML='<p class="muted">Atualizando suas promoções…</p>';
@@ -991,6 +993,7 @@ async function loadPromotionManagement(productsFromLoadProducts){
   db.from("ligfood_promocao_usos").select("id,pedido_id,usado_em,liberado_em,motivo_liberacao,ciclo_id,itens_promocionais").eq("restaurante_id",restaurantId).order("usado_em",{ascending:false}).limit(301),
   db.from("ligfood_promocao_visualizacoes").select("produto_id,sessao_id,visualizado_em,dia_local").eq("restaurante_id",restaurantId).order("visualizado_em",{ascending:false}).limit(5001)
  ]);
+ if(loadSequence!==promotionLoadSequence)return;
  if(pr.error||hr.error||ur.error||vr.error){console.error(pr.error||hr.error||ur.error||vr.error);host.innerHTML='<p class="message">Não foi possível carregar todos os dados. Atualize a página ou fale com o suporte.</p>';return;}
  const products=pr.data||[],history=hr.data||[],usesLoaded=ur.data||[],viewsLoaded=vr.data||[],usesLimitReached=usesLoaded.length>300,viewsLimitReached=viewsLoaded.length>5000,uses=usesLoaded.slice(0,300),views=viewsLoaded.slice(0,5000),now=Date.now(),reportSnapshotAt=new Date();
   let dataLimitWarningHtml="";
