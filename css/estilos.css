@@ -7417,12 +7417,14 @@ body:not(.master-aberto) #listaRestaurantes .cartao-restaurante > .cartao-conteu
   line-height: 1.3 !important;
 }
 body:not(.master-aberto) #listaRestaurantes .cartao-restaurante > .cartao-conteudo > .status-funcionamento-restaurante {
-  grid-column: 1 !important;
-  grid-row: 4 !important;
+  grid-column: 1 / -1 !important;
+  grid-row: 5 !important;
+  justify-self: start !important;
+  white-space: normal !important;
 }
 body:not(.master-aberto) #listaRestaurantes .cartao-restaurante > .cartao-conteudo > .botao-principal {
   grid-column: 1 / -1 !important;
-  grid-row: 5 !important;
+  grid-row: 6 !important;
 }
 
 
