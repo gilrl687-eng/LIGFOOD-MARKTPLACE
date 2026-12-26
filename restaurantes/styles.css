@@ -782,3 +782,15 @@ html[data-a11y-theme="dark"] .performance-comparison,html[data-a11y-theme="dark"
 .promotion-report-day-track i{display:block;width:100%;min-height:3px;border-radius:6px;background:#ff9f1c}
 .promotion-report-day small{font-size:9px;color:var(--muted);white-space:nowrap}
 @media(max-width:600px){.promotion-report-grid{grid-template-columns:1fr}.promotion-report-head{align-items:stretch}.promotion-report-head .btn{width:100%}.promotion-report{padding:11px}}
+
+
+/* Central de alertas das promoções */
+.promotion-alert-center{margin:14px 0 18px;padding:14px;border:1px solid #f0d8b8;border-radius:14px;background:#fffaf3}
+.promotion-alert-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.promotion-alert-heading h4{margin:5px 0}.promotion-alert-heading .muted{margin:3px 0}.promotion-alert-heading>strong{padding:6px 10px;border-radius:20px;background:#fff0dc;color:#87500d;font-size:12px}
+.promotion-alert-list{display:grid;gap:9px;margin-top:12px}
+.promotion-alert-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px;border:1px solid #eadfce;border-left:4px solid #d88a20;border-radius:10px;background:#fff}
+.promotion-alert-item>div{min-width:0}.promotion-alert-item b,.promotion-alert-item strong{display:block}.promotion-alert-item b{font-size:12px;color:#87500d}.promotion-alert-item strong{margin-top:3px;color:#293b2d;font-size:13px;overflow-wrap:anywhere}.promotion-alert-item p{margin:4px 0 0;color:#68746c;font-size:12px;line-height:1.4}
+.promotion-alert-item.soldout,.promotion-alert-item.ended{border-left-color:#b84b32}.promotion-alert-item.soldout b,.promotion-alert-item.ended b{color:#a13c28}.promotion-alert-item .btn{flex:0 0 auto;min-height:38px}
+.promotion-alert-empty{margin:12px 0 0;padding:12px;border-radius:10px;background:#eef7ef;color:#176b3c;font-size:13px}
+@media(max-width:520px){.promotion-alert-item{align-items:flex-start;flex-direction:column}.promotion-alert-item .btn{width:100%}}
