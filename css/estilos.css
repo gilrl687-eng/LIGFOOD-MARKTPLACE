@@ -3813,6 +3813,26 @@ body:not(.master-aberto) .rodape {
    INÍCIO
    ========================================================= */
 
+/* No modo cardápio, remove o espaçamento do contêiner geral da página. */
+body.ligfood-cardapio-aberto #inicio {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+
+body.ligfood-cardapio-aberto #restaurantes,
+body.ligfood-cardapio-aberto #listaRestaurantes {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  gap: 0;
+}
+
 body.ligfood-cardapio-aberto #inicio > .titulo-secao,
 body.ligfood-cardapio-aberto #inicio > .texto-suave,
 body.ligfood-cardapio-aberto #inicio > .campo-busca,
