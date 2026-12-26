@@ -998,13 +998,17 @@ async function loadPromotionManagement(){
  // Alertas automáticos: estoque baixo, fim próximo, esgotada e promoção vencida.
  const alerts=[];
  products.forEach(p=>{
-  if(!p.promocao_ativa)return;
+  // Só considera produtos que tiveram uma promoção configurada; assim não alerta produtos comuns.
+  const hasPromotionData=Boolean(p.promocao_tipo)&&p.promocao_valor!=null;
+  if(!p.promocao_ativa&&!hasPromotionData)return;
   const s=state(p),left=p.promocao_limite_unidades==null?null:Math.max(0,Number(p.promocao_limite_unidades)-Number(p.promocao_unidades_vendidas||0));
   const end=p.promocao_fim?new Date(p.promocao_fim).getTime():null;
-  if(s==="soldout")alerts.push({p,kind:"soldout",title:"Promoção esgotada",detail:"As unidades promocionais acabaram."});
-  else if(s==="ended")alerts.push({p,kind:"ended",title:"Promoção encerrada",detail:"O prazo desta oferta terminou. Revise ou programe uma nova."});
-  else if(s==="active"&&left!==null&&left>0&&left<=5)alerts.push({p,kind:"stock",title:"Estoque promocional baixo",detail:"Restam apenas "+left+" unidade(s) promocional(is)."});
-  if(s==="active"&&end!==null&&end>=now&&end-now<=48*60*60*1000)alerts.push({p,kind:"expiry",title:"Promoção perto do fim",detail:"Esta oferta termina em "+date(p.promocao_fim)+"."});
+  if(s==="soldout")alerts.push({p,kind:"soldout",title:"Promoção esgotada",detail:"As unidades promocionais acabaram. A oferta não está mais disponível para compra."});
+  else if(s==="ended"){
+   const detail=end!==null&&Number.isFinite(end)&&end<now?"O prazo desta oferta terminou em "+date(p.promocao_fim)+".":"Esta promoção foi encerrada e não está mais disponível para compra.";
+   alerts.push({p,kind:"ended",title:"Promoção encerrada",detail});
+  }else if(s==="active"&&left!==null&&left>0&&left<=5)alerts.push({p,kind:"stock",title:"Estoque promocional baixo",detail:"Restam apenas "+left+" unidade(s) promocional(is)."});
+  if(s==="active"&&end!==null&&Number.isFinite(end)&&end>=now&&end-now<=48*60*60*1000)alerts.push({p,kind:"expiry",title:"Promoção perto do fim",detail:"Esta oferta termina em "+date(p.promocao_fim)+"."});
  });
  const alertsHtml='<section class="promotion-alert-center" aria-labelledby="promotionAlertsTitle"><div class="promotion-alert-heading"><div><span class="eyebrow">ATENÇÃO ÀS SUAS OFERTAS</span><h4 id="promotionAlertsTitle">Alertas das promoções</h4><p class="muted">Avisos atualizados sempre que o painel é carregado.</p></div><strong>'+alerts.length+' '+(alerts.length===1?"alerta":"alertas")+'</strong></div>'+(alerts.length?'<div class="promotion-alert-list">'+alerts.map(x=>'<article class="promotion-alert-item '+x.kind+'"><div><b>'+esc(x.title)+'</b><strong>'+esc(x.p.nome)+'</strong><p>'+esc(x.detail)+'</p></div><button class="btn btn-light" type="button" data-promotion-alert-product="'+esc(x.p.id)+'">Ver produto</button></article>').join("")+'</div>':'<p class="promotion-alert-empty">Nenhum alerta no momento. Suas promoções estão sob controle!</p>')+'</section>';
  const discount=p=>p.promocao_tipo==="percentual"?Number(p.promocao_valor||0).toLocaleString("pt-BR")+"% OFF":money(p.promocao_valor||0)+" OFF";
