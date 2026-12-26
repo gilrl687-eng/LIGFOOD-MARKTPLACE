@@ -1,4 +1,4 @@
-const CACHE="ligfood-restaurantes-shell-v94";
+const CACHE="ligfood-restaurantes-shell-v95";
 const FILES=["./","./index.html","./styles.css?v=68","./app.js?v=174","./manifest.json","./icons/ligfood-restaurantes-v2.svg"];
 self.addEventListener("install",event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES)));});
 self.addEventListener("message",event=>{if(event.data&&event.data.type==="LIGFOOD_SKIP_WAITING")self.skipWaiting();});
@@ -65,4 +65,4 @@ self.addEventListener("notificationclick",event=>{
  event.waitUntil(shouldUpdate&&(event.action==="update"||!event.action)?updatePartnerPwa(target):openPartnerPortal(target));
 });
 self.addEventListener("activate",event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith("ligfood-restaurantes-shell-")&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
-self.addEventListener("fetch",event=>{const url=new URL(event.request.url);if(event.request.method!=="GET"||url.origin!==self.location.origin||!url.pathname.startsWith(new URL("./",self.registration.scope).pathname))return;event.respondWith(fetch(event.request).then(response=>{if(response.ok){const copy=response.clone();caches.open(CACHE).then(cache=>cache.put(event.request,copy));}return response;}).catch(()=>caches.match(event.request).then(hit=>hit||caches.match("./index.html"))));});
+self.addEventListener("fetch",event=>{const request=event.request;const url=new URL(request.url);if(request.method!=="GET"||url.origin!==self.location.origin||!url.pathname.startsWith(new URL("./",self.registration.scope).pathname))return;event.respondWith(fetch(request).then(response=>{if(response.ok){const copy=response.clone();caches.open(CACHE).then(cache=>cache.put(request,copy));}return response;}).catch(async()=>{const cached=await caches.match(request,{ignoreSearch:true});if(cached)return cached;if(request.mode==="navigate"){const page=await caches.match("./index.html");if(page)return page;}return new Response("Recurso indisponível no momento.",{status:503,statusText:"Service Unavailable",headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store"}});}));});
