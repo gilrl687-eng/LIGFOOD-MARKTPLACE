@@ -1015,12 +1015,21 @@ async function loadPromotionManagement(){
   const start=p.promocao_inicio?new Date(p.promocao_inicio).getTime():null;
   if(s==="scheduled"&&start!==null&&Number.isFinite(start)&&start>now&&start-now<=24*60*60*1000)alerts.push({p,kind:"scheduled",title:"Promoção prestes a começar",detail:"Esta oferta começa em "+date(p.promocao_inicio)+". Prepare o estoque para o início da promoção."});
  });
- // Alerta de desempenho: reutiliza as mesmas sessões e pedidos já carregados no painel.
+ // Alerta de desempenho: considera somente visualizações e pedidos do ciclo promocional atual.
  products.forEach(p=>{
   if(state(p)!=="active")return;
-  const viewCount=viewsByProduct.get(String(p.id))?.size||0;
-  const orderCount=ordersByProduct.get(String(p.id))?.size||0;
-  if(viewCount>=10&&orderCount===0)alerts.push({p,kind:"performance",title:"Muitas visualizações e nenhum pedido",detail:"Esta oferta teve "+viewCount+" visualizações e ainda não gerou pedido promocional. Vale revisar o preço, a foto e a descrição. Nenhuma alteração será feita automaticamente."});
+  const start=p.promocao_inicio?new Date(p.promocao_inicio).getTime():null;
+  const currentViews=new Set(views.filter(v=>String(v.produto_id)===String(p.id)&&(!Number.isFinite(start)||start===null||new Date(v.visualizado_em).getTime()>=start)).map(v=>v.sessao_id));
+  const currentOrders=new Set();
+  uses.filter(u=>{
+   if(u.liberado_em)return false;
+   if(p.promocao_ciclo_id)return String(u.ciclo_id)===String(p.promocao_ciclo_id);
+   return !Number.isFinite(start)||start===null||new Date(u.usado_em).getTime()>=start;
+  }).forEach(u=>(Array.isArray(u.itens_promocionais)?u.itens_promocionais:[]).forEach(item=>{
+   if(String(item.produto_id)===String(p.id))currentOrders.add(String(u.pedido_id));
+  }));
+  const viewCount=currentViews.size;
+  if(viewCount>=10&&currentOrders.size===0)alerts.push({p,kind:"performance",title:"Muitas visualizações e nenhum pedido",detail:"Esta promoção atual teve "+viewCount+" visualizações e ainda não gerou pedido promocional. Vale revisar o preço, a foto e a descrição. Nenhuma alteração será feita automaticamente."});
  });
  const alertsHtml='<section class="promotion-alert-center" aria-labelledby="promotionAlertsTitle"><div class="promotion-alert-heading"><div><span class="eyebrow">ATENÇÃO ÀS SUAS OFERTAS</span><h4 id="promotionAlertsTitle">Alertas das promoções</h4><p class="muted">Avisos atualizados sempre que o painel é carregado.</p></div><strong>'+alerts.length+' '+(alerts.length===1?"alerta":"alertas")+'</strong></div>'+(alerts.length?'<div class="promotion-alert-list">'+alerts.map(x=>'<article class="promotion-alert-item '+x.kind+'"><div><b>'+esc(x.title)+'</b><strong>'+esc(x.p.nome)+'</strong><p>'+esc(x.detail)+'</p></div><button class="btn btn-light" type="button" data-promotion-alert-product="'+esc(x.p.id)+'">Ver produto</button></article>').join("")+'</div>':'<p class="promotion-alert-empty">Nenhum alerta no momento. Suas promoções estão sob controle!</p>')+'</section>';
  const discount=p=>p.promocao_tipo==="percentual"?Number(p.promocao_valor||0).toLocaleString("pt-BR")+"% OFF":money(p.promocao_valor||0)+" OFF";
