@@ -638,7 +638,7 @@ function mostrarCarrinhoLigfood() {
       const resumoOpcoes = criarElementoLigfood(
         "p",
         "opcoes-item-carrinho",
-        produto.opcoes.map(opcao => opcao.grupo + ": " + opcao.nome).join(" · ")
+        produto.opcoes.map(opcao => opcao.grupo + ": " + opcao.nome + (Number(opcao.quantidade || 1) > 1 ? " × " + Number(opcao.quantidade) : "")).join(" · ")
       );
       resumoOpcoes.style.cssText = "font-size:13px;color:#555;margin:4px 0;";
       conteudo.appendChild(resumoOpcoes);
@@ -1674,7 +1674,7 @@ async function abrirPersonalizacaoProdutoLigfood(produto, restaurante) {
   const idsGrupos = grupos.map(grupo => grupo.id);
   const { data: opcoes, error: erroOpcoes } = await banco
     .from("ligfood_opcoes_produto")
-    .select("id,grupo_id,nome,preco_fisico,preco_app,imagem_url,ordem")
+    .select("id,grupo_id,nome,preco_fisico,preco_app,imagem_url,max_quantidade,ordem")
     .in("grupo_id", idsGrupos)
     .eq("ativo", true)
     .order("ordem", { ascending: true });
@@ -1721,8 +1721,9 @@ async function abrirPersonalizacaoProdutoLigfood(produto, restaurante) {
     const tipoUnico = Number(grupo.maximo_escolhas) === 1;
     lista.forEach(opcao => {
       const precoOpcao = Number(opcao.preco_app ?? (Number(opcao.preco_fisico || 0) * 1.3));
+      const limiteQuantidade = Math.max(1, Math.min(99, Number(opcao.max_quantidade || 1)));
       const entrada = document.createElement("input");
-      entrada.type = tipoUnico ? "radio" : "checkbox";
+      entrada.type = "checkbox";
       entrada.name = "ligfood-grupo-" + grupo.id;
       entrada.value = String(opcao.id);
       entrada.dataset.nome = opcao.nome;
@@ -1730,10 +1731,10 @@ async function abrirPersonalizacaoProdutoLigfood(produto, restaurante) {
       entrada.dataset.preco = String(precoOpcao);
       entrada.style.cssText = "width:19px;height:19px;accent-color:#168a45;flex:0 0 auto;";
       const textoOpcao = document.createElement("span");
-      textoOpcao.textContent = opcao.nome + (precoOpcao > 0 ? "  +" + dinheiroLigfood(precoOpcao) : "  · Grátis");
+      textoOpcao.textContent = opcao.nome + (precoOpcao > 0 ? "  +" + dinheiroLigfood(precoOpcao) + " cada" : "  · Grátis");
       textoOpcao.style.cssText = "flex:1;";
-      const linha = document.createElement("label");
-      linha.style.cssText = "display:flex;align-items:center;gap:10px;padding:10px 4px;cursor:pointer;min-height:58px;";
+      const linha = document.createElement("div");
+      linha.style.cssText = "display:flex;align-items:center;gap:10px;padding:8px 4px;min-height:58px;";
       if(opcao.imagem_url){
         const foto=document.createElement("img");
         foto.src=opcao.imagem_url;
@@ -1745,8 +1746,34 @@ async function abrirPersonalizacaoProdutoLigfood(produto, restaurante) {
       }else{
         linha.append(entrada,textoOpcao);
       }
+      const quantidadeBox=document.createElement("div");
+      quantidadeBox.style.cssText="display:flex;align-items:center;gap:9px;flex:0 0 auto;";
+      const menos=document.createElement("button");menos.type="button";menos.textContent="−";
+      menos.setAttribute("aria-label","Diminuir "+opcao.nome);
+      menos.style.cssText="width:32px;height:32px;border:1px solid #ccc;border-radius:8px;background:#fff;font-size:19px;";
+      const quantidadeTexto=document.createElement("strong");quantidadeTexto.textContent="0";quantidadeTexto.style.minWidth="16px";quantidadeTexto.style.textAlign="center";
+      const mais=document.createElement("button");mais.type="button";mais.textContent="+";
+      mais.setAttribute("aria-label","Aumentar "+opcao.nome);
+      mais.style.cssText="width:32px;height:32px;border:1px solid #168a45;border-radius:8px;background:#eaf6ee;color:#116b3b;font-size:19px;";
+      let quantidade=0;
+      const definirQuantidade=(valor)=>{
+        quantidade=Math.max(0,Math.min(limiteQuantidade,valor));
+        quantidadeTexto.textContent=String(quantidade);
+        entrada.checked=quantidade>0;
+        menos.disabled=quantidade===0;
+        mais.disabled=quantidade>=limiteQuantidade;
+        menos.style.opacity=menos.disabled?".4":"1";
+        mais.style.opacity=mais.disabled?".4":"1";
+        atualizarTotal();
+      };
+      menos.addEventListener("click",()=>definirQuantidade(quantidade-1));
+      mais.addEventListener("click",()=>definirQuantidade(quantidade+1));
+      entrada.addEventListener("change",()=>definirQuantidade(entrada.checked?1:0));
+      definirQuantidade(0);
+      quantidadeBox.append(menos,quantidadeTexto,mais);
+      linha.appendChild(quantidadeBox);
       bloco.appendChild(linha);
-      controles.push({ grupo, entrada, opcao, preco: precoOpcao });
+      controles.push({ grupo, entrada, opcao, preco: precoOpcao, getQuantidade:()=>quantidade, limiteQuantidade });
     });
 
     if (!lista.length) {
@@ -1763,10 +1790,10 @@ async function abrirPersonalizacaoProdutoLigfood(produto, restaurante) {
 
   const atualizarTotal = () => {
     const adicional = controles.reduce((soma, item) =>
-      soma + (item.entrada.checked ? item.preco : 0), 0);
+      soma + (item.getQuantidade() * item.preco), 0);
     total.textContent = "Total do produto: " + dinheiroLigfood(base + adicional);
   };
-  controles.forEach(item => item.entrada.addEventListener("change", atualizarTotal));
+  atualizarTotal();
 
   const acoes = document.createElement("div");
   acoes.style.cssText = "display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;";
@@ -1781,7 +1808,7 @@ async function abrirPersonalizacaoProdutoLigfood(produto, restaurante) {
     for (const grupo of grupos) {
       const opcoesDisponiveis = controles.filter(item => String(item.grupo.id) === String(grupo.id));
       if (!opcoesDisponiveis.length) continue;
-      const selecionadas = opcoesDisponiveis.filter(item => item.entrada.checked);
+      const selecionadas = opcoesDisponiveis.filter(item => item.getQuantidade() > 0);
       const minimo = Number(grupo.minimo_escolhas || 0);
       const maximo = grupo.maximo_escolhas === null ? Infinity : Number(grupo.maximo_escolhas);
       if (selecionadas.length < minimo) {
@@ -1789,16 +1816,17 @@ async function abrirPersonalizacaoProdutoLigfood(produto, restaurante) {
         return;
       }
       if (selecionadas.length > maximo) {
-        alert("Escolha no máximo " + maximo + " opção(ões) em: " + grupo.titulo + ".");
+        alert("Escolha no máximo " + maximo + " opções diferentes em: " + grupo.titulo + ".");
         return;
       }
     }
 
-    const escolhidas = controles.filter(item => item.entrada.checked).map(item => ({
+    const escolhidas = controles.filter(item => item.getQuantidade() > 0).map(item => ({
       opcao_id: Number(item.opcao.id),
       grupo: item.grupo.titulo,
       nome: item.opcao.nome,
-      preco: item.preco
+      preco: item.preco,
+      quantidade: item.getQuantidade()
     }));
     adicionarProdutoLigfood(produto, restaurante, escolhidas);
     overlay.remove();
@@ -1868,7 +1896,7 @@ function adicionarProdutoLigfood(produto, restaurante, opcoesSelecionadas = []) 
   });
 
   const precoBase = Number(produto.preco_app ?? produto.preco ?? 0);
-  const precoOpcoes = opcoesSelecionadas.reduce((soma, opcao) => soma + Number(opcao.preco || 0), 0);
+  const precoOpcoes = opcoesSelecionadas.reduce((soma, opcao) => soma + Number(opcao.preco || 0) * Number(opcao.quantidade || 1), 0);
   const precoFinal = Math.round((precoBase + precoOpcoes) * 100) / 100;
 
   if (existente) {
@@ -2142,7 +2170,8 @@ async function finalizarPedidoLigfood() {
     produto_id: produto.id,
     quantidade: Number(produto.quantidade),
     opcoes: (produto.opcoes || []).map(opcao => ({
-      opcao_id: Number(opcao.opcao_id)
+      opcao_id: Number(opcao.opcao_id),
+      quantidade: Number(opcao.quantidade || 1)
     }))
   }));
 
