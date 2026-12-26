@@ -1811,6 +1811,16 @@ function adicionarProdutoLigfood(produto, restaurante, opcoesSelecionadas = []) 
 
   if (!produto || !restaurante) return;
 
+  // Reidentificar itens antigos do mesmo produto quando o cliente o seleciona novamente.
+  if (produto.promocao_cliente_limitada) {
+    (window.carrinhoLigfood || []).forEach(item => {
+      if (String(item.id) === String(produto.id) &&
+          String(item.restaurante_id) === String(restaurante.id)) {
+        item.promocao_cliente_limitada = true;
+      }
+    });
+  }
+
   const restauranteAtual = window.carrinhoLigfood.length
     ? window.carrinhoLigfood[0].restaurante_id
     : null;
@@ -1853,6 +1863,7 @@ function adicionarProdutoLigfood(produto, restaurante, opcoesSelecionadas = []) 
 
   if (existente) {
     existente.quantidade = Number(existente.quantidade || 1) + 1;
+    existente.promocao_cliente_limitada = Boolean(produto.promocao_cliente_limitada);
   } else {
     window.carrinhoLigfood.push({
       id: produto.id,
@@ -1864,7 +1875,8 @@ function adicionarProdutoLigfood(produto, restaurante, opcoesSelecionadas = []) 
       preco: precoFinal,
       opcoes: opcoesSelecionadas,
       quantidade: 1,
-      imagem_url: produto.imagem_url || ""
+      imagem_url: produto.imagem_url || "",
+      promocao_cliente_limitada: Boolean(produto.promocao_cliente_limitada)
     });
   }
 
