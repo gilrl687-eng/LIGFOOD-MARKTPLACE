@@ -1769,9 +1769,9 @@ async function abrirPersonalizacaoProdutoLigfood(produto, restaurante) {
   confirmar.style.cssText = "padding:12px 16px;border:0;border-radius:10px;background:#168a45;color:#fff;font-weight:700;";
   confirmar.addEventListener("click", () => {
     for (const grupo of grupos) {
-      const selecionadas = controles.filter(item =>
-        String(item.grupo.id) === String(grupo.id) && item.entrada.checked
-      );
+      const opcoesDisponiveis = controles.filter(item => String(item.grupo.id) === String(grupo.id));
+      if (!opcoesDisponiveis.length) continue;
+      const selecionadas = opcoesDisponiveis.filter(item => item.entrada.checked);
       const minimo = Number(grupo.minimo_escolhas || 0);
       const maximo = grupo.maximo_escolhas === null ? Infinity : Number(grupo.maximo_escolhas);
       if (selecionadas.length < minimo) {
