@@ -3112,17 +3112,38 @@ async function carregarRestaurantes() {
         // ATIVAR MODO CARDÁPIO EXCLUSIVO DO CLIENTE
         document.body.classList.add("ligfood-cardapio-aberto");
 
-        // ESCONDER TODOS OS OUTROS RESTAURANTES
+        // MODO EXCLUSIVO: ocultar os outros cartões e seus cardápios.
+        // O CSS antigo usa regras display: ... !important, que podem
+        // sobrepor o atributo hidden. Por isso, controlar display com
+        // prioridade inline neste ponto da navegação.
         document.querySelectorAll(".cartao-restaurante").forEach(outroCartao => {
-          outroCartao.style.display =
-            outroCartao === cartao ? "block" : "none";
+          const selecionado = outroCartao === cartao;
+          outroCartao.style.setProperty("display", selecionado ? "block" : "none", "important");
+
+          outroCartao.querySelectorAll(".cardapio").forEach(outroCardapio => {
+            outroCardapio.style.setProperty(
+              "display",
+              selecionado && outroCardapio === cardapio ? "block" : "none",
+              "important"
+            );
+          });
+
+          const cabecalhoOutro = outroCartao.querySelector(".cartao-conteudo");
+          if (cabecalhoOutro) {
+            cabecalhoOutro.style.setProperty(
+              "display",
+              selecionado ? "none" : "none",
+              "important"
+            );
+          }
         });
 
-        // MOSTRAR SOMENTE O CARDÁPIO: retirar o cabeçalho do cartão
-        // (logo, nome, categoria, avaliações, preparo, status e botão).
-        // Nenhum cadastro ou conteúdo do cardápio é removido.
+        // Mostrar apenas o cardápio da loja escolhida.
+        // Preserva produtos, complementos e avaliações dessa loja.
         conteudo.hidden = true;
+        conteudo.style.setProperty("display", "none", "important");
         cardapio.hidden = false;
+        cardapio.style.setProperty("display", "block", "important");
         botaoCardapio.hidden = true;
 
         cardapio.scrollIntoView({
