@@ -1035,10 +1035,12 @@ async function loadPromotionManagement(productsFromLoadProducts){
   (Array.isArray(u.itens_promocionais)?u.itens_promocionais:[]).forEach(item=>{
    const key=String(item.produto_id),p=activePromotionByProduct.get(key);
    if(!p)return;
+   const usedAt=new Date(u.usado_em).getTime();
+   if(!Number.isFinite(usedAt))return;
    const start=p.promocao_inicio?new Date(p.promocao_inicio).getTime():null;
    if(p.promocao_ciclo_id){
     if(String(u.ciclo_id)!==String(p.promocao_ciclo_id))return;
-   }else if(Number.isFinite(start)&&start!==null&&new Date(u.usado_em).getTime()<start)return;
+   }else if(Number.isFinite(start)&&start!==null&&usedAt<start)return;
    if(!currentOrdersByProduct.has(key))currentOrdersByProduct.set(key,new Set());
    currentOrdersByProduct.get(key).add(String(u.pedido_id));
   });
