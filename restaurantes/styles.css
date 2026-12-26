@@ -811,7 +811,7 @@ html[data-a11y-theme="dark"] .performance-comparison,html[data-a11y-theme="dark"
 .promotion-period-comparison{margin:12px 0}.promotion-period-values{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}.promotion-period-values>div{display:grid;gap:5px;padding:12px;border:1px solid var(--line);border-radius:10px;background:#f8faf8}.promotion-period-values small{font-size:11px;line-height:1.4;color:var(--muted)}.promotion-period-values strong{font-size:25px;color:var(--green)}.promotion-period-change{display:grid;gap:3px;padding:11px;border-radius:10px;background:#f1f5f1}.promotion-period-change strong{font-size:17px}.promotion-period-change span{font-size:11px;color:var(--muted)}.promotion-period-change.positive{background:#eaf6ed}.promotion-period-change.positive strong{color:#116b3b}.promotion-period-change.negative{background:#fff1ed}.promotion-period-change.negative strong{color:#a13c28}.promotion-period-change.neutral strong{color:var(--ink)}@media(max-width:420px){.promotion-period-values{grid-template-columns:1fr}}
 
 /* Colunas de conversão promocional */
-.promotion-performance-table table{min-width:760px}.promotion-performance-table th:nth-child(n+6),.promotion-performance-table td:nth-child(n+6){white-space:nowrap;text-align:center}
+.promotion-performance-table th:nth-child(n+6),.promotion-performance-table td:nth-child(n+6){white-space:nowrap;text-align:center}
 
 /* Coluna adicional de visualizações nos últimos 7 dias */
 .promotion-performance-table table{min-width:900px}
