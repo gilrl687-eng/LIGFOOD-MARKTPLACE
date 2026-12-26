@@ -812,3 +812,6 @@ html[data-a11y-theme="dark"] .performance-comparison,html[data-a11y-theme="dark"
 
 /* Colunas de conversão promocional */
 .promotion-performance-table table{min-width:760px}.promotion-performance-table th:nth-child(n+6),.promotion-performance-table td:nth-child(n+6){white-space:nowrap;text-align:center}
+
+/* Coluna adicional de visualizações nos últimos 7 dias */
+.promotion-performance-table table{min-width:900px}
