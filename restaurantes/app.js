@@ -1064,7 +1064,7 @@ async function loadPromotionManagement(productsFromCardio){
  const topViewedProducts=[...current].map(p=>({product:p,count:viewsByProduct.get(String(p.id))?.size||0})).filter(x=>x.count>0).sort((a,b)=>b.count-a.count||a.product.nome.localeCompare(b.product.nome,"pt-BR")).slice(0,5);
  const maxViews=Math.max(1,...topViewedProducts.map(x=>x.count));
  const today=new Date();today.setHours(0,0,0,0);
- const daily=Array.from({length:7},(_,i)=>{const d=new Date(today);d.setDate(today.getDate()-(6-i));const key=[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");return {key,label:d.toLocaleDateString("pt-BR",{weekday:"short",day:"2-digit"}),count:uses.filter(u=>{if(!u.usado_em||u.liberado_em)return false;const x=new Date(u.usado_em);return x.getFullYear()===d.getFullYear()&&x.getMonth()===d.getMonth()&&x.getDate()===d.getDate();}).length};});
+ const daily=Array.from({length:7},(_,i)=>{const d=new Date(today);d.setDate(today.getDate()-(6-i));const key=[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");return {key,label:d.toLocaleDateString("pt-BR",{weekday:"short",day:"2-digit"}),count:0};});
  const dailyUseCounts=new Map(daily.map(d=>[d.key,0]));
  uses.forEach(u=>{if(!u.usado_em||u.liberado_em)return;const x=new Date(u.usado_em);if(!Number.isFinite(x.getTime()))return;const key=[x.getFullYear(),String(x.getMonth()+1).padStart(2,"0"),String(x.getDate()).padStart(2,"0")].join("-");if(dailyUseCounts.has(key))dailyUseCounts.set(key,dailyUseCounts.get(key)+1);});
  daily.forEach(d=>{d.count=dailyUseCounts.get(d.key)||0;});
