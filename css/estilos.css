@@ -7776,14 +7776,6 @@ body:not(.master-aberto) .cardapio .grade-produtos > .titulo-categoria-cardapio 
   line-height: 1.25 !important;
 }
 
-/* LIGFOOD — mostrar o tempo de preparo individual na vitrine do cliente. */
-body:not(.master-aberto) #listaRestaurantes .cartao-restaurante > .cartao-conteudo > .tempo-entrega-restaurante {
-  display: inline-block !important;
-  grid-column: 2;
-  grid-row: 5;
-}
-
-
 /* TESTE VISUAL — tempo de preparo abaixo da categoria e antes do status. */
 body:not(.master-aberto) #listaRestaurantes .cartao-restaurante > .cartao-conteudo > .tempo-entrega-restaurante {
   display: block !important;
