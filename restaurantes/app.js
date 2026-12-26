@@ -151,7 +151,7 @@ async function activatePartnerPush(){
 $("enablePartnerPush")?.addEventListener("click",activatePartnerPush);
 
 function updateOrdersSyncStatus(message){const el=$("ordersSyncStatus");if(el)el.textContent=message;}const views=["authView","applicationView","pendingView","sessionRecoveryView","dashboardView"];
-function showView(id){views.forEach(v=>{const el=$(v);const visible=v===id;el.classList.toggle("hidden",!visible);el.style.setProperty("display",visible?"":"none","important");});["accessibilityBtn","reviewNotificationsBtn"].forEach(controlId=>{const control=$(controlId);if(control)control.classList.toggle("hidden",id!=="dashboardView");});}
+function showView(id){views.forEach(v=>{const el=$(v);const visible=v===id;el.hidden=!visible;el.classList.toggle("hidden",!visible);el.style.setProperty("display",visible?"":"none","important");});["accessibilityBtn","reviewNotificationsBtn"].forEach(controlId=>{const control=$(controlId);if(control)control.classList.toggle("hidden",id!=="dashboardView");});}
 function msg(id,text,error=false){$(id).textContent=text;$(id).style.color=error?"#b42318":"#116b3b";}
 let partnerLocationMap=null,partnerLocationMarker=null,partnerLocationCoords=null,partnerLocationLeafletPromise=null;
 let partnerLocationSavedCoords=null;
