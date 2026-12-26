@@ -2652,7 +2652,7 @@ async function carregarRestaurantes() {
   try {
     const { data: restaurantes, error } = await banco
       .from("restaurantes")
-      .select("id,nome,categoria,descricao,capa_url,imagem_url,logo_url,horario_abertura,horario_fechamento,recebendo_pedidos,tempo_preparo_minimo_minutos,tempo_preparo_maximo_minutos,ordem_exibicao")
+      .select("id,nome,categoria,descricao,capa_url,imagem_url,logo_url,horario_abertura,horario_fechamento,dias_funcionamento,recebendo_pedidos,tempo_preparo_minimo_minutos,tempo_preparo_maximo_minutos,ordem_exibicao")
       .eq("ativo", true)
       .order("ordem_exibicao", { ascending: true })
       .order("nome", { ascending: true });
