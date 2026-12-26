@@ -994,6 +994,7 @@ async function loadPromotionManagement(){
  const products=pr.data||[],history=hr.data||[],uses=ur.data||[],now=Date.now();
  const state=p=>!p.promocao_ativa?"ended":p.promocao_inicio&&new Date(p.promocao_inicio).getTime()>now?"scheduled":p.promocao_fim&&new Date(p.promocao_fim).getTime()<now?"ended":p.promocao_limite_unidades!=null&&Number(p.promocao_unidades_vendidas||0)>=Number(p.promocao_limite_unidades)?"soldout":"active";
  const labels={active:"Ativa",scheduled:"Programada",ended:"Encerrada",soldout:"Estoque esgotado"};
+ const date=v=>v?new Date(v).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"}):"Não informado";
  // Alertas automáticos: estoque baixo, fim próximo, esgotada e promoção vencida.
  const alerts=[];
  products.forEach(p=>{
@@ -1006,7 +1007,6 @@ async function loadPromotionManagement(){
   if(s==="active"&&end!==null&&end>=now&&end-now<=48*60*60*1000)alerts.push({p,kind:"expiry",title:"Promoção perto do fim",detail:"Esta oferta termina em "+date(p.promocao_fim)+"."});
  });
  const alertsHtml='<section class="promotion-alert-center" aria-labelledby="promotionAlertsTitle"><div class="promotion-alert-heading"><div><span class="eyebrow">ATENÇÃO ÀS SUAS OFERTAS</span><h4 id="promotionAlertsTitle">Alertas das promoções</h4><p class="muted">Avisos atualizados sempre que o painel é carregado.</p></div><strong>'+alerts.length+' '+(alerts.length===1?"alerta":"alertas")+'</strong></div>'+(alerts.length?'<div class="promotion-alert-list">'+alerts.map(x=>'<article class="promotion-alert-item '+x.kind+'"><div><b>'+esc(x.title)+'</b><strong>'+esc(x.p.nome)+'</strong><p>'+esc(x.detail)+'</p></div><button class="btn btn-light" type="button" data-promotion-alert-product="'+esc(x.p.id)+'">Ver produto</button></article>').join("")+'</div>':'<p class="promotion-alert-empty">Nenhum alerta no momento. Suas promoções estão sob controle!</p>')+'</section>';
- const date=v=>v?new Date(v).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"}):"Não informado";
  const discount=p=>p.promocao_tipo==="percentual"?Number(p.promocao_valor||0).toLocaleString("pt-BR")+"% OFF":money(p.promocao_valor||0)+" OFF";
  const current=products.filter(p=>p.promocao_ativa||p.promocao_tipo||p.promocao_valor!=null);
  const active=current.filter(p=>state(p)==="active"),scheduled=current.filter(p=>state(p)==="scheduled"),ended=current.filter(p=>["ended","soldout"].includes(state(p)));
