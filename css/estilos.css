@@ -7947,3 +7947,9 @@ body:not(.master-aberto) #listaRestaurantes .cartao-restaurante > .cartao-conteu
     }
 }
 
+
+
+/* LIGFOOD — no cardápio aberto, esconder somente a capa da vitrine do restaurante. */
+body.ligfood-cardapio-aberto:not(.master-aberto) #listaRestaurantes .cartao-restaurante > .capa-restaurante {
+  display: none !important;
+}
