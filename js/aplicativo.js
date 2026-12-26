@@ -2541,6 +2541,7 @@ function renderizarVitrineOfertasLigfood(ofertas) {
       });
       item.appendChild(botao);
       grade.appendChild(item);
+      window.registrarVisualizacaoOfertaLigfood?.(item,produto);
     });
     exibidas += lote.length;
     botaoMais.hidden = exibidas >= equilibradas.length;
