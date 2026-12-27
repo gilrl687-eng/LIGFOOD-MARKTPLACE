@@ -1135,22 +1135,30 @@ function mostrarCarrinhoLigfood() {
       const limparBairro=(valor)=>normalizarTexto(valor).replace(/^(jardim|jd)\s+/,"");
       const viaInformada=limparVia(ruaDestino);
       const bairroInformado=limparBairro(bairroDestino);
-      const candidato=resultados.find(item=>{
+      const avaliarCandidato=item=>{
         const a=item.address||{};
         const via=limparVia(a.road||a.pedestrian||a.residential||"");
         const bairro=limparBairro(a.neighbourhood||a.quarter||a.suburb||"");
         const numeroMapa=String(a.house_number||"").trim();
-        // Só aceita correspondência integral da rua e do bairro; nunca usa resultado parecido.
         const viaOk=Boolean(via&&viaInformada&&via===viaInformada);
         const bairroOk=Boolean(bairro&&bairroInformado&&bairro===bairroInformado);
         const numeroOk=!numeroMapa||normalizarTexto(numeroMapa)===normalizarTexto(numeroDestino);
-        return viaOk&&bairroOk&&numeroOk;
-      });
-      if(!candidato)throw new Error("O mapa não confirmou a mesma rua e o mesmo bairro informados. Confira o endereço; não vamos usar uma localização diferente.");
+        return {valido:viaOk&&bairroOk&&numeroOk, ruaValida:viaOk&&numeroOk, bairroOk};
+      };
+      // Prioridade: rua + bairro + número. Se o provedor não identificar o bairro,
+      // ainda permite abrir o mapa pela rua exata para o cliente posicionar o pino.
+      const candidatoExato=resultados.find(item=>avaliarCandidato(item).valido);
+      const candidatoRua=resultados.find(item=>avaliarCandidato(item).ruaValida);
+      const candidato=candidatoExato||candidatoRua;
+      if(!candidato)throw new Error("O mapa não encontrou a rua e o número informados. Confira os dados antes de tentar novamente.");
       const lat=Number(candidato.lat),lon=Number(candidato.lon);
       if(!Number.isFinite(lat)||!Number.isFinite(lon))throw new Error("O mapa não retornou uma posição válida para esse endereço.");
       await prepararMapaGpsLigfood(lat,lon,0);
-      estadoValidacaoEndereco.textContent="O mapa está mostrando o endereço informado para entrega, não a localização de quem está comprando. Confira e ajuste o marcador se necessário.";
+      if(candidatoExato){
+        estadoValidacaoEndereco.textContent="Endereço localizado. O mapa mostra o destino informado. Confira e mova o pino, se necessário.";
+      }else{
+        estadoValidacaoEndereco.textContent="A rua foi localizada, mas o mapa não confirmou o bairro. O pino abriu como ponto inicial: confira o bairro e mova-o até o endereço exato antes de confirmar.";
+      }
     }catch(e){
       estadoValidacaoEndereco.textContent=e.message||"Não foi possível localizar o endereço de entrega.";
     }finally{botaoGps.disabled=false;}
