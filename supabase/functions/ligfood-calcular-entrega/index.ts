@@ -12,6 +12,8 @@ function locateRestaurant(r: any) {
   const lat = Number(r.latitude);
   const lon = Number(r.longitude);
   if (r.precisao_localizacao !== "exata" ||
+      r.latitude === null || r.latitude === undefined || String(r.latitude).trim() === "" ||
+      r.longitude === null || r.longitude === undefined || String(r.longitude).trim() === "" ||
       !Number.isFinite(lat) || !Number.isFinite(lon) ||
       lat < -90 || lat > 90 || lon < -180 || lon > 180) {
     throw new Error("A localização exata do restaurante ainda não foi confirmada pelo Master. Confira e salve o marcador no painel antes de calcular a entrega.");
@@ -45,7 +47,9 @@ Deno.serve(async (req:Request) => {
     if(!r||r.ativo!==true)throw new Error("Restaurante indisponível.");
     if(!addr||addr.ativo!==true||addr.cliente_id!==client.id||addr.auth_user_id!==u.user.id)throw new Error("Endereço não pertence à sua conta ou está inativo.");
     const lat=Number(addr.latitude),lon=Number(addr.longitude);
-    if(!Number.isFinite(lat)||!Number.isFinite(lon)||!String(addr.bairro||"").trim())throw new Error("Valide o endereço do cliente novamente.");
+    if(addr.latitude===null||addr.latitude===undefined||String(addr.latitude).trim()===""||
+       addr.longitude===null||addr.longitude===undefined||String(addr.longitude).trim()===""||
+       !Number.isFinite(lat)||!Number.isFinite(lon)||!String(addr.bairro||"").trim())throw new Error("Valide o endereço do cliente novamente.");
     const origin=locateRestaurant(r);
     const payload={locations:[{lat:origin.lat,lon:origin.lon},{lat,lon}],costing:"motorcycle",costing_options:{motorcycle:{top_speed:100,use_highways:0.35,use_trails:0}},units:"kilometers",language:"pt-BR"};
     const routeRes=await fetch("https://valhalla1.openstreetmap.de/route?json="+encodeURIComponent(JSON.stringify(payload)),{headers:{"Accept":"application/json"}});
