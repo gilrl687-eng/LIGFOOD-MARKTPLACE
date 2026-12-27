@@ -152,28 +152,51 @@ footer{text-align:center;color:#6c7a70;font-size:12px;padding:14px}
    resultadoRota.innerHTML='<strong>Resultado do ensaio</strong><br>Distância em linha reta: <b>'+reta.toFixed(2)+' km</b><br>Rota real de motocicleta: <b>'+km.toFixed(2)+' km</b><br>Limite escolhido pelo Master: <b>'+limite+' km</b><br><b class="'+(dentro?'ok':'warn')+'">'+(dentro?'Dentro do limite — entrega pode seguir para as próximas validações.':'Entrega indisponível para este endereço')+'</b><br><span class="hint">Decisão baseada na rota de moto, não na distância em linha reta. Simulação isolada: não é cotação nem autorização de entrega; nenhuma tarifa ou pedido foi alterado.</span>';
   }catch(err){resultadoRota.textContent=err.message||'Não foi possível calcular a rota. Tente novamente.'}
  });
+ function normalizarComparacao(v){
+  return normalizar(v).replace(/\\b(jd|jardim)\\b/g,'jardim').replace(/\\b(rua|r|avenida|av|av\.)\\b/g,' ').replace(/\\s+/g,' ').trim();
+ }
+ function numeroNormalizado(v){
+  return String(v||'').toLowerCase().replace(/[^0-9a-z]/g,'').trim();
+ }
  async function localizar(){
   const rua=document.getElementById('rua').value.trim(),n=document.getElementById('numero').value.trim(),b=bairro.value.trim();
   if(!rua||!n||!b){status.textContent='Preencha rua, número e bairro antes de localizar.';return}
-  status.textContent='Procurando o endereço e verificando se o número foi encontrado…';
+  status.textContent='Procurando o endereço. Vamos conferir número, rua, bairro e município…';
   try{
-   const q=encodeURIComponent([rua,n,b,'Guarulhos','SP','Brasil'].join(', '));
-   const resp=await fetch('https://photon.komoot.io/api/?limit=5&q='+q);
+   const q=encodeURIComponent([rua,n,b,'Guarulhos','São Paulo','Brasil'].join(', '));
+   const resp=await fetch('https://photon.komoot.io/api/?limit=10&q='+q,{headers:{Accept:'application/json'}});
    if(!resp.ok)throw new Error('Busca indisponível');
    const data=await resp.json(),features=data.features||[];
    if(!features.length)throw new Error('Nenhum resultado');
-   const normalizarNumero=v=>(String(v||'').toLowerCase().match(/\\d+[a-z]?/)||[''])[0];
-   const numeroDigitado=normalizarNumero(n);
-   const resultadoComNumero=features.find(f=>normalizarNumero(f.properties&&f.properties.housenumber)===numeroDigitado);
-   const escolhido=resultadoComNumero||features[0];
-   const c=escolhido.geometry.coordinates,latlng=[c[1],c[0]];
-   marcador.setLatLng(latlng);mapa.setView(latlng,17);
-   if(resultadoComNumero){
-    status.textContent='O resultado do mapa informa o número '+n+'. Confira o marcador: ele ainda pode não indicar a entrada exata do imóvel.';
-   }else{
-    status.textContent='Atenção: o serviço não confirmou o número '+n+'. O ponto mostrado é aproximado; confira ou ajuste o marcador, ou use o GPS.';
+   const alvoRua=normalizarComparacao(rua),alvoBairro=normalizarComparacao(b),alvoNumero=numeroNormalizado(n);
+   function conferir(f){
+    const p=f.properties||{};
+    const numeroOk=numeroNormalizado(p.housenumber)===alvoNumero;
+    const ruaMapa=normalizarComparacao(p.street||p.name||'');
+    const ruaOk=!!ruaMapa&&(ruaMapa===alvoRua||ruaMapa.includes(alvoRua)||alvoRua.includes(ruaMapa));
+    const bairros=[p.district,p.suburb,p.neighbourhood,p.locality].filter(Boolean).map(normalizarComparacao);
+    const bairroOk=bairros.some(x=>x===alvoBairro||x.includes(alvoBairro)||alvoBairro.includes(x));
+    const cidade=normalizarComparacao(p.city||p.county||'');
+    const cidadeOk=cidade.includes('guarulhos');
+    const estado=normalizarComparacao(p.state||'');
+    const estadoOk=!estado||estado.includes('sao paulo');
+    return {p,numeroOk,ruaOk,bairroOk,cidadeOk,estadoOk,completo:numeroOk&&ruaOk&&bairroOk&&cidadeOk&&estadoOk};
    }
-  }catch(e){status.textContent='Não foi possível confirmar o endereço automaticamente. Você ainda pode mover o marcador manualmente ou tentar o GPS.'}
+   const avaliados=features.map(f=>({f,...conferir(f)}));
+   const escolhido=avaliados.find(x=>x.completo)||avaliados.find(x=>x.numeroOk)||avaliados[0];
+   const c=escolhido.f.geometry.coordinates,latlng=[c[1],c[0]];
+   marcador.setLatLng(latlng);mapa.setView(latlng,17);
+   if(escolhido.completo){
+    status.innerHTML='<span class="ok">Resultado compatível encontrado:</span> número, rua, bairro e município conferem com os dados retornados pelo mapa. Confira a entrada do imóvel no marcador.';
+   }else{
+    const faltas=[];
+    if(!escolhido.numeroOk)faltas.push('número');
+    if(!escolhido.ruaOk)faltas.push('rua');
+    if(!escolhido.bairroOk)faltas.push('bairro');
+    if(!escolhido.cidadeOk||!escolhido.estadoOk)faltas.push('município/estado');
+    status.innerHTML='<span class="warn">Endereço NÃO confirmado.</span> O mapa não confirmou: '+faltas.join(', ')+'. O marcador é apenas uma sugestão; não use este resultado como validação de entrega.';
+   }
+  }catch(e){status.textContent='Não foi possível consultar o mapa agora. O endereço não foi confirmado; você pode mover o marcador apenas para continuar a simulação.'}
  }
  document.getElementById('buscar').addEventListener('click',localizar);
  document.getElementById('gps').addEventListener('click',()=>{
