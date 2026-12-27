@@ -210,9 +210,9 @@ Deno.serve(async (req: Request) => {
       const ruaMapa = String(resultadoMapa.rua || "").trim().slice(0, 160);
       const numeroMapa = String(resultadoMapa.numero || "").trim().slice(0, 20);
       const bairroMapaOriginal = String(resultadoMapa.bairro || "").trim().slice(0, 100);
-      const bairroMapa = bairroCorrigidoPorLogradouro(rua, numero, bairroMapaOriginal);
+      const bairroMapa = bairroMapaOriginal;
       const cidadeMapa = String(resultadoMapa.cidade || "").trim().slice(0, 100);
-      // O bairro corrigido só é aplicado ao trecho específico da Avenida Armando Bei.
+      // Usa o bairro local informado pelo geocodificador, sem correções artificiais por rua.
       bairroValidado = bairroMapa;
       const estadoMapa = String(resultadoMapa.estado || "").trim().slice(0, 100);
       if (!Number.isFinite(latitude) || !Number.isFinite(longitude) ||
