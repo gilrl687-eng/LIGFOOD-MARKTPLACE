@@ -33,9 +33,19 @@ footer{text-align:center;color:#6c7a70;font-size:12px;padding:14px}
 <body>
 <header><div class="marca">LIG<span>FOOD</span></div><p>Laboratório de Endereços — protótipo independente</p></header>
 <main>
-<div class="aviso"><strong>Área de testes.</strong> Esta página não altera o cadastro oficial, não acessa o banco de dados e não salva endereço. Os bairros e valores abaixo são exemplos para testar a experiência.</div>
+<div class="aviso"><strong>Área de testes.</strong> Esta página é independente: não altera o cadastro oficial, não acessa o banco de dados e não salva endereço. Primeiro faça o teste de distância abaixo.</div>
+<section class="card" id="painel-distancia">
+<h2>1. Testar distância e cobertura</h2><p class="sub">Este teste usa a localização da Doce Panela Mágicaa e um ponto escolhido no mapa. Não altera taxas nem pedidos oficiais.</p>
+<div class="grid">
+<div><label for="raio">Raio de cobertura (teste)</label><select id="raio"><option value="2">2 km</option><option value="3">3 km</option><option value="5" selected>5 km</option><option value="7">7 km</option><option value="10">10 km</option></select></div>
+<div><label for="ponto-teste">Ponto de ensaio</label><select id="ponto-teste"><option value="">Escolher distância...</option><option value="1">Aproximadamente 1 km em linha reta</option><option value="2">Aproximadamente 2 km em linha reta</option><option value="3">Aproximadamente 3 km em linha reta</option><option value="5">Aproximadamente 5 km em linha reta</option><option value="7">Aproximadamente 7 km em linha reta</option><option value="10">Aproximadamente 10 km em linha reta</option></select></div>
+</div>
+<div class="actions"><button class="secondary" id="aplicar-ponto" type="button">Posicionar ponto de ensaio</button><button class="primary" id="calcular-rota" type="button">Calcular rota de moto</button></div>
+<div id="resultado-rota" class="resultado" aria-live="polite">Escolha um ponto de ensaio ou arraste o marcador do cliente e calcule a rota.</div>
+<p class="hint">O círculo mostra distância em linha reta. A decisão de cobertura do teste usa a distância real da rota de moto. O raio é apenas experimental, não representa uma regra oficial.</p>
+</section>
 <section class="card">
-<h1>Onde você quer receber?</h1>
+<h1>2. Conferir um endereço no mapa</h1>
 <p class="sub">Preencha o endereço do jeito que você conhece. A LIGFOOD tenta reconhecer o bairro para você.</p>
 <label for="rua">Rua ou avenida</label><input id="rua" autocomplete="street-address" placeholder="Ex.: Rua das Flores">
 <div class="grid">
@@ -48,28 +58,11 @@ footer{text-align:center;color:#6c7a70;font-size:12px;padding:14px}
 <p id="status" class="status" role="status">Digite o bairro para ver como o reconhecimento funciona.</p>
 <div id="mapa" aria-label="Mapa para conferir e ajustar a localização"></div>
 <p class="hint">O marcador do cliente pode ser arrastado. O ponto do restaurante é fixo e corresponde à localização cadastrada da Doce Panela Mágicaa (ID 11). Este laboratório não salva nada no sistema oficial.</p>
-<section class="resultado" id="painel-distancia">
-<strong>Teste de distância e cobertura</strong>
-<div class="grid">
-<div><label for="raio">Raio de cobertura (teste)</label><select id="raio"><option value="2">2 km</option><option value="3">3 km</option><option value="5" selected>5 km</option><option value="7">7 km</option><option value="10">10 km</option></select></div>
-<div><label for="ponto-teste">Ponto de ensaio</label><select id="ponto-teste"><option value="">Escolher distância...</option><option value="1">Aproximadamente 1 km em linha reta</option><option value="2">Aproximadamente 2 km em linha reta</option><option value="3">Aproximadamente 3 km em linha reta</option><option value="5">Aproximadamente 5 km em linha reta</option><option value="7">Aproximadamente 7 km em linha reta</option><option value="10">Aproximadamente 10 km em linha reta</option></select></div>
-</div>
-<div class="actions"><button class="secondary" id="aplicar-ponto" type="button">Posicionar ponto de ensaio</button><button class="primary" id="calcular-rota" type="button">Calcular rota de moto</button></div>
-<div id="resultado-rota" class="resultado" aria-live="polite">Escolha um ponto de ensaio ou arraste o marcador do cliente e calcule a rota.</div>
-<p class="hint">O círculo mostra distância em linha reta. A decisão de cobertura do teste usa a distância real da rota de moto. O raio é apenas experimental, não representa uma regra oficial.</p>
-</section>
+
 <button class="primary" id="confirmar" type="button">Confirmar endereço de teste</button>
 <div id="resumo" class="resultado" hidden></div>
 </section>
-<section class="card">
-<h2>Prévia de entrega nos restaurantes</h2>
-<p class="sub">Valores fictícios, apenas para demonstrar como a taxa poderá aparecer antes de abrir o cardápio.</p>
-<div class="cartoes">
-<div class="rest"><strong>Restaurante exemplo A</strong><span class="hint">Entrega estimada</span><div class="valor">R$ 7,99</div></div>
-<div class="rest"><strong>Restaurante exemplo B</strong><span class="hint">Entrega estimada</span><div class="valor">R$ 9,90</div></div>
-</div>
-<p class="hint">A taxa real só poderá ser exibida depois de conectar este protótipo às regras de entrega oficiais da LIGFOOD.</p>
-</section>
+
 </main>
 <footer>Protótipo isolado • Nenhum dado é enviado ou gravado na LIGFOOD oficial.</footer>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
