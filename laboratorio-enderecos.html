@@ -139,7 +139,20 @@ footer{text-align:center;color:#6c7a70;font-size:12px;padding:14px}
    const data=await response.json(),leg=data.trip?.legs?.[0],km=Number(leg?.summary?.length);
    if(!Number.isFinite(km)||km<=0)throw new Error('O serviço não retornou uma distância válida.');
    if(linhaRota)mapa.removeLayer(linhaRota);
-   const coords=leg.shape?L.Polyline.fromEncoded(leg.shape).getLatLngs():[L.latLng(origem),destino];
+   function decodificarPolylineValhalla(encoded){
+    let index=0,lat=0,lng=0,coords=[];
+    while(index<encoded.length){
+     let resultado=0,deslocamento=0,b;
+     do{b=encoded.charCodeAt(index++)-63;resultado|=(b&31)<<deslocamento;deslocamento+=5}while(b>=32);
+     lat+=(resultado&1)?~(resultado>>1):(resultado>>1);
+     resultado=0;deslocamento=0;
+     do{b=encoded.charCodeAt(index++)-63;resultado|=(b&31)<<deslocamento;deslocamento+=5}while(b>=32);
+     lng+=(resultado&1)?~(resultado>>1):(resultado>>1);
+     coords.push(L.latLng(lat/1e6,lng/1e6));
+    }
+    return coords;
+   }
+   const coords=leg.shape?decodificarPolylineValhalla(leg.shape):[L.latLng(origem),destino];
    linhaRota=L.polyline(coords,{color:'#ff9f1c',weight:5,opacity:.9}).addTo(mapa);
    mapa.fitBounds(L.latLngBounds([origem,destino]).pad(.2));
    const dentro=km<=limite;
