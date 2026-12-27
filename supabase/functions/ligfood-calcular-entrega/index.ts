@@ -21,6 +21,7 @@ function locateRestaurant(r: any) {
 
 Deno.serve(async (req:Request) => {
   if(req.method==="OPTIONS") return new Response("ok",{headers:corsHeaders});
+  if(req.method!=="POST") return new Response(JSON.stringify({error:"Método não permitido."}),{status:405,headers:corsHeaders});
   try {
     const auth=req.headers.get("Authorization")||"";
     if(!auth.startsWith("Bearer ")) throw new Error("Entre na sua conta para calcular a entrega.");
@@ -66,7 +67,7 @@ Deno.serve(async (req:Request) => {
     const tariff=(tariffs||[]).find((t:any)=>norm(t.bairro)===norm(addr.bairro));
     if(!tariff)throw new Error("Este restaurante ainda não atende ao bairro "+addr.bairro+".");
     const taxaCliente=Number(tariff.taxa),valorEntregador=Number(tariff.valor_entregador);
-    if(!Number.isFinite(taxaCliente)||taxaCliente<0||!Number.isFinite(valorEntregador)||valorEntregador<0)throw new Error("A taxa de entrega deste bairro ainda não está configurada corretamente pelo Master.");
+    if(tariff.valor_entregador===null||tariff.valor_entregador===undefined||!Number.isFinite(taxaCliente)||taxaCliente<0||!Number.isFinite(valorEntregador)||valorEntregador<0)throw new Error("A taxa de entrega deste bairro ainda não está configurada corretamente pelo Master.");
     const {data:quote,error:qe}=await admin.from("ligfood_cotacoes_entrega").insert({user_id:u.user.id,cliente_id:client.id,restaurante_id:rid,endereco_id:eid,bairro:addr.bairro,distancia_km:Number(distance.toFixed(3)),km_faixa:km,taxa_cliente:taxaCliente,valor_entregador:valorEntregador}).select("id,bairro,distancia_km,km_faixa,taxa_cliente,expira_em").single();
     if(qe)throw qe;
     return new Response(JSON.stringify({success:true,cotacao_id:quote.id,bairro:quote.bairro,distancia_km:Number(quote.distancia_km),km_faixa:quote.km_faixa,taxa_cliente:Number(quote.taxa_cliente),valor_entregador:valorEntregador,limite_rota_km:limitKm,expira_em:quote.expira_em}),{status:200,headers:corsHeaders});
