@@ -1190,7 +1190,22 @@ function mostrarCarrinhoLigfood() {
         valorEntregador: cotacao.valorEntregador,
         restauranteId: String(restauranteId)
       };
-      await atualizarTaxaBairroLigfood();
+      // Exibir os valores da cotação emitida pelo servidor.
+      // Não fazer uma segunda consulta independente para decidir a taxa do checkout.
+      linhaFrete.textContent = "Entrega: " + dinheiroLigfood(cotacao.taxaCliente);
+      const cupomAtivo = window.ligfoodCupomCheckoutValidado;
+      const descontoAtual = cupomAtivo &&
+        Number(cupomAtivo.subtotal) === Number(subtotal) &&
+        Number(cupomAtivo.taxa_entrega) === Number(cotacao.taxaCliente)
+          ? Number(cupomAtivo.desconto || 0) : 0;
+      linhaDesconto.style.display = descontoAtual > 0 ? "block" : "none";
+      linhaDesconto.textContent = descontoAtual > 0
+        ? "Desconto do cupom: −" + dinheiroLigfood(descontoAtual) : "";
+      linhaTotal.textContent = "TOTAL: " +
+        dinheiroLigfood(subtotal + cotacao.taxaCliente - descontoAtual);
+      avisoTaxaBairro.style.color = "#168a45";
+      avisoTaxaBairro.textContent = "✓ Entrega confirmada para " + cotacao.bairro + ".";
+      atualizarTrocoLigfood();
       estadoValidacaoEndereco.textContent =
         "✓ Endereço confirmado. Rota de moto: " + cotacao.distanciaKm.toFixed(2) +
         " km. Limite Master: " + cotacao.limiteRotaKm.toFixed(2) +
@@ -2203,8 +2218,7 @@ async function finalizarPedidoLigfood() {
   const pagamento = campoPagamento?.value || "";
   const observacoesDigitadas = document.getElementById("clienteObservacoes")?.value.trim() || "";
 
-  // O checkout permanece no fluxo anterior por bairro enquanto a validação de rota é ajustada.
-  // Não exigir cotação nem endereço geocodificado evita bloquear pedidos de teste.
+  // A finalização exige endereço validado e cotação vigente de cobertura no servidor.
   const avisoPagamento = document.getElementById("avisoPagamentoLigfood");
   if (!pagamento) {
     if (avisoPagamento) avisoPagamento.style.display = "block";
