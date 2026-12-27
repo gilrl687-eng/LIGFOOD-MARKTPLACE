@@ -3731,18 +3731,19 @@ function prepararMenuMasterLigfood() {
   const botaoFundoCentral = criarElementoLigfood("button", "botao-principal", "🏦 Fundo Central");
   const botaoCampanhas = criarElementoLigfood("button", "botao-principal", "🎯 Campanhas");
   const botaoTaxasBairro = criarElementoLigfood("button", "botao-principal", "🛵 Taxas por bairro");
+  const botaoCoberturaEntrega = criarElementoLigfood("button", "botao-principal", "📍 Limite de cobertura");
   const botaoPagamentosEntregadores = criarElementoLigfood("button", "botao-principal", "💸 Pagamentos dos entregadores");
   const botaoIndicacoes = criarElementoLigfood("button", "botao-principal", "🤝 Indicações");
   const botaoCarteiras = criarElementoLigfood("button", "botao-principal", "🎁 Carteiras");
   const botaoComunicados = criarElementoLigfood("button", "botao-principal", "📣 Comunicados e Push");
   const botaoEntregadores = criarElementoLigfood("button", "botao-principal", "🛵 Entregadores");
   const botaoMapaEntregadores = criarElementoLigfood("button", "botao-principal", "📍 Mapa dos entregadores");
-  [botaoVisaoGeral, botaoPedidos, botaoRestaurantes, botaoEntregadores, botaoMapaEntregadores, botaoFinanceiro, botaoFundoCentral, botaoCampanhas, botaoTaxasBairro, botaoPagamentosEntregadores, botaoIndicacoes, botaoCarteiras, botaoComunicados].forEach(botao => {
+  [botaoVisaoGeral, botaoPedidos, botaoRestaurantes, botaoEntregadores, botaoMapaEntregadores, botaoFinanceiro, botaoFundoCentral, botaoCampanhas, botaoTaxasBairro, botaoCoberturaEntrega, botaoPagamentosEntregadores, botaoIndicacoes, botaoCarteiras, botaoComunicados].forEach(botao => {
     botao.type = "button";
     botao.style.margin = "5px";
     botao.style.minHeight = "46px";
   });
-  botoes.append(botaoVisaoGeral, botaoPedidos, botaoRestaurantes, botaoEntregadores, botaoMapaEntregadores, botaoFinanceiro, botaoFundoCentral, botaoCampanhas, botaoTaxasBairro, botaoPagamentosEntregadores, botaoIndicacoes, botaoCarteiras, botaoComunicados);
+  botoes.append(botaoVisaoGeral, botaoPedidos, botaoRestaurantes, botaoEntregadores, botaoMapaEntregadores, botaoFinanceiro, botaoFundoCentral, botaoCampanhas, botaoTaxasBairro, botaoCoberturaEntrega, botaoPagamentosEntregadores, botaoIndicacoes, botaoCarteiras, botaoComunicados);
   menu.append(titulo, descricao, botoes);
 
   const areaPedidos = criarElementoLigfood("div", "master-subarea");
@@ -3763,6 +3764,8 @@ function prepararMenuMasterLigfood() {
   areaCampanhas.id = "master-area-campanhas";
   const areaTaxasBairro = criarElementoLigfood("div", "master-subarea");
   areaTaxasBairro.id = "master-area-taxas-bairro";
+  const areaCoberturaEntrega = criarElementoLigfood("div", "master-subarea");
+  areaCoberturaEntrega.id = "master-area-cobertura-entrega";
   const areaPagamentosEntregadores = criarElementoLigfood("div", "master-subarea");
   areaPagamentosEntregadores.id = "master-area-pagamentos-entregadores";
   const areaIndicacoes = criarElementoLigfood("div", "master-subarea");
@@ -4036,6 +4039,118 @@ function prepararMenuMasterLigfood() {
   }
 
   const atualizarSaldoFundoCentral = prepararPainelFundoCentral(areaFundoCentral);
+
+  // Limite máximo de rota: configuração independente das tarifas por bairro.
+  function prepararPainelCoberturaEntrega(area) {
+    const voltar = criarElementoLigfood("button", "botao-secundario", "← Voltar ao menu");
+    voltar.type = "button";
+    voltar.style.cssText = "display:block;width:100%;min-height:48px;margin:0 0 16px;padding:12px 16px;background:#e8f5ec;color:#126b36;border:2px solid #168a45;border-radius:10px;font-size:16px;font-weight:700;";
+    voltar.addEventListener("click", mostrarMenu);
+
+    const titulo = criarElementoLigfood("h2", "", "📍 Limite máximo de rota de entrega");
+    titulo.style.cssText = "margin:8px 0;color:#126b36;";
+    const descricao = criarElementoLigfood("p", "", "Defina a distância máxima permitida para a rota real de motocicleta entre o restaurante e o endereço do cliente. O padrão inicial do LIGFOOD é 5 km.");
+    descricao.style.cssText = "line-height:1.6;color:#58665d;";
+    const aviso = criarElementoLigfood("div", "");
+    aviso.style.cssText = "padding:13px 15px;margin:14px 0;border:1px solid #cfe5d5;border-radius:12px;background:#f0f8f2;color:#245c36;line-height:1.5;";
+    aviso.textContent = "Esta configuração é separada das taxas por bairro. Nesta etapa ela fica salva no painel Master, mas ainda não bloqueia pedidos do checkout.";
+
+    const formulario = criarElementoLigfood("form", "");
+    formulario.style.cssText = "display:grid;gap:12px;padding:16px;border:1px solid #dce8df;border-radius:14px;background:#fff;";
+    const rotulo = criarElementoLigfood("label", "", "Limite máximo da rota (km)");
+    rotulo.style.cssText = "display:grid;gap:7px;color:#33483a;font-weight:700;";
+    const campo = document.createElement("input");
+    campo.type = "number";
+    campo.min = "1";
+    campo.max = "50";
+    campo.step = "0.5";
+    campo.inputMode = "decimal";
+    campo.required = true;
+    campo.style.cssText = "box-sizing:border-box;width:100%;min-height:48px;padding:12px;border:1px solid #bdcfc1;border-radius:9px;background:#fff;font-size:18px;";
+    rotulo.appendChild(campo);
+    const mensagem = criarElementoLigfood("p", "");
+    mensagem.setAttribute("role", "status");
+    mensagem.setAttribute("aria-live", "polite");
+    mensagem.style.cssText = "margin:0;line-height:1.5;font-weight:700;";
+    const botaoSalvar = criarElementoLigfood("button", "botao-principal", "Salvar limite de cobertura");
+    botaoSalvar.type = "submit";
+    botaoSalvar.style.cssText = "min-height:48px;width:100%;";
+    const botaoAtualizar = criarElementoLigfood("button", "botao-secundario", "↻ Recarregar configuração");
+    botaoAtualizar.type = "button";
+    botaoAtualizar.style.cssText = "min-height:44px;width:100%;";
+    formulario.append(rotulo, botaoSalvar, botaoAtualizar, mensagem);
+
+    async function carregar() {
+      const banco = obterBancoLigfood();
+      if (!banco) throw new Error("Conexão com o sistema indisponível.");
+      const { data: authData, error: authError } = await banco.auth.getUser();
+      if (authError || !authData?.user || !(await verificarMasterLigfood(authData.user))) {
+        throw new Error("Acesso não autorizado. Entre novamente no painel Master.");
+      }
+      const { data, error } = await banco
+        .from("ligfood_configuracao_cobertura_entrega")
+        .select("limite_rota_km,atualizado_em")
+        .eq("id", 1)
+        .single();
+      if (error) throw error;
+      campo.value = Number(data.limite_rota_km).toString();
+      mensagem.style.color = "#176b39";
+      mensagem.textContent = "Limite atual salvo: " + Number(data.limite_rota_km).toLocaleString("pt-BR") + " km.";
+    }
+
+    formulario.addEventListener("submit", async evento => {
+      evento.preventDefault();
+      const limite = Number(campo.value);
+      if (!Number.isFinite(limite) || limite < 1 || limite > 50 || Math.round(limite * 2) !== limite * 2) {
+        mensagem.style.color = "#b42318";
+        mensagem.textContent = "Informe um limite entre 1 e 50 km, em passos de 0,5 km.";
+        return;
+      }
+      const banco = obterBancoLigfood();
+      botaoSalvar.disabled = true;
+      mensagem.style.color = "#52665a";
+      mensagem.textContent = "Salvando configuração...";
+      try {
+        const { data: authData, error: authError } = await banco.auth.getUser();
+        if (authError || !authData?.user || !(await verificarMasterLigfood(authData.user))) {
+          throw new Error("Acesso não autorizado. Entre novamente no painel Master.");
+        }
+        const { data, error } = await banco
+          .from("ligfood_configuracao_cobertura_entrega")
+          .update({
+            limite_rota_km: limite,
+            atualizado_em: new Date().toISOString(),
+            atualizado_por: authData.user.id
+          })
+          .eq("id", 1)
+          .select("limite_rota_km")
+          .single();
+        if (error) throw error;
+        campo.value = Number(data.limite_rota_km).toString();
+        mensagem.style.color = "#176b39";
+        mensagem.textContent = "✓ Limite salvo: " + Number(data.limite_rota_km).toLocaleString("pt-BR") + " km. O checkout ainda não utiliza essa regra.";
+      } catch (erro) {
+        mensagem.style.color = "#b42318";
+        mensagem.textContent = erro.message || "Não foi possível salvar o limite.";
+      } finally {
+        botaoSalvar.disabled = false;
+      }
+    });
+    botaoAtualizar.addEventListener("click", () => {
+      botaoAtualizar.disabled = true;
+      carregar().catch(erro => {
+        mensagem.style.color = "#b42318";
+        mensagem.textContent = erro.message || "Não foi possível carregar a configuração.";
+      }).finally(() => { botaoAtualizar.disabled = false; });
+    });
+
+    area.append(voltar, titulo, descricao, aviso, formulario);
+    carregar().catch(erro => {
+      mensagem.style.color = "#b42318";
+      mensagem.textContent = erro.message || "Não foi possível carregar a configuração.";
+    });
+  }
+  prepararPainelCoberturaEntrega(areaCoberturaEntrega);
 
   // Campanhas — gestão integrada ao banco principal, exclusiva do Master.
   function prepararPainelCampanhas(area) {
@@ -5626,7 +5741,8 @@ function prepararMenuMasterLigfood() {
   painel.insertBefore(areaFundoCentral, areaFinanceiro.nextSibling);
   painel.insertBefore(areaCampanhas, areaFundoCentral.nextSibling);
   painel.insertBefore(areaTaxasBairro, areaCampanhas.nextSibling);
-  painel.insertBefore(areaPagamentosEntregadores, areaTaxasBairro.nextSibling);
+  painel.insertBefore(areaCoberturaEntrega, areaTaxasBairro.nextSibling);
+  painel.insertBefore(areaPagamentosEntregadores, areaCoberturaEntrega.nextSibling);
   painel.insertBefore(areaIndicacoes, areaTaxasBairro.nextSibling);
   painel.insertBefore(areaCarteiras, areaIndicacoes.nextSibling);
   painel.insertBefore(areaComunicados, areaCarteiras.nextSibling);
@@ -5896,7 +6012,7 @@ function prepararMenuMasterLigfood() {
   // FIM — MAPA AO VIVO DOS ENTREGADORES
 
   function ocultarTodasAreasMaster() {
-    [areaPedidos, areaRestaurantes, areaEntregadores, areaMapaEntregadores, areaVisaoGeral, areaFinanceiro, areaFundoCentral, areaCampanhas, areaTaxasBairro, areaPagamentosEntregadores, areaIndicacoes, areaCarteiras, areaComunicados]
+    [areaPedidos, areaRestaurantes, areaEntregadores, areaMapaEntregadores, areaVisaoGeral, areaFinanceiro, areaFundoCentral, areaCampanhas, areaTaxasBairro, areaCoberturaEntrega, areaPagamentosEntregadores, areaIndicacoes, areaCarteiras, areaComunicados]
       .forEach(area => area.style.display = "none");
   }
   function mostrarMenu() {
@@ -5975,6 +6091,13 @@ function prepararMenuMasterLigfood() {
     areaTaxasBairro.style.display = "block";
     pararAtualizacaoMapaMaster();
   }
+  function mostrarCoberturaEntrega() {
+    salvarSecao("cobertura-entrega");
+    menu.style.display = "none";
+    ocultarTodasAreasMaster();
+    areaCoberturaEntrega.style.display = "block";
+    pararAtualizacaoMapaMaster();
+  }
   function mostrarPagamentosEntregadores() {
     salvarSecao("pagamentos-entregadores");
     menu.style.display = "none";
@@ -6016,6 +6139,7 @@ function prepararMenuMasterLigfood() {
   botaoFundoCentral.addEventListener("click", mostrarFundoCentral);
   botaoCampanhas.addEventListener("click", mostrarCampanhas);
   botaoTaxasBairro.addEventListener("click", mostrarTaxasBairro);
+  botaoCoberturaEntrega.addEventListener("click", mostrarCoberturaEntrega);
   botaoPagamentosEntregadores.addEventListener("click", mostrarPagamentosEntregadores);
   botaoIndicacoes.addEventListener("click", mostrarIndicacoes);
   botaoCarteiras.addEventListener("click", mostrarCarteiras);
@@ -6046,6 +6170,8 @@ function prepararMenuMasterLigfood() {
     mostrarCampanhas();
   } else if (secaoSalva === "taxas-bairro") {
     mostrarTaxasBairro();
+  } else if (secaoSalva === "cobertura-entrega") {
+    mostrarCoberturaEntrega();
   } else if (secaoSalva === "pagamentos-entregadores") {
     mostrarPagamentosEntregadores();
   } else if (secaoSalva === "indicacoes") {
