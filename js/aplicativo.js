@@ -184,6 +184,10 @@ async function validarEnderecoCheckoutLigfood(rua, numero, bairro, complemento) 
     const nomeNormalizado = normalizarMapa(nome).replace(/^(jardim|jd)\s+/, "").trim();
     if (avenidaArmandoBei && numero >= 40 && numero <= 1912 &&
         nomeNormalizado === "presidente dutra") return "Bonsucesso";
+    // A Av. José Rangel Filho pertence ao Jardim Ponte Alta (CEP 07179-350).
+    // O geocodificador às vezes retorna o distrito administrativo Jardim Presidente Dutra.
+    if (ruaNormalizada.includes("jose rangel filho") &&
+        nomeNormalizado === "presidente dutra") return "Jardim Ponte Alta";
     return nome;
   };
   const consulta = [rua, numero, bairro, "Guarulhos", "São Paulo", "Brasil"].join(", ");
