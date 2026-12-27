@@ -9,3 +9,9 @@ verify_jwt = true
 
 [functions.ligfood-push-comunicados]
 verify_jwt = true
+
+[functions.ligfood-calcular-entrega]
+verify_jwt = true
+
+[functions.ligfood-validar-endereco]
+verify_jwt = true
