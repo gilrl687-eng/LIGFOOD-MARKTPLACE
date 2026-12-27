@@ -1130,9 +1130,9 @@ function mostrarCarrinhoLigfood() {
       if(!resposta.ok)throw new Error("O serviço de mapas está temporariamente indisponível. Tente novamente.");
       const resultados=await resposta.json();
       if(!Array.isArray(resultados)||!resultados.length)throw new Error("Não encontramos esse endereço no mapa. Confira rua, número e bairro.");
-      const normalizarTexto=(valor)=>String(valor||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim().replace(/\\s+/g," ");
-      const limparVia=(valor)=>normalizarTexto(String(valor||"").replace(/^(rua|avenida|av\\.?|travessa|estrada|rodovia)\\s+/i,""));
-      const limparBairro=(valor)=>normalizarTexto(valor).replace(/^(jardim|jd)\\s+/,"");
+      const normalizarTexto=(valor)=>String(valor||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim().replace(/\s+/g," ");
+      const limparVia=(valor)=>normalizarTexto(String(valor||"").replace(/^(rua|avenida|av\.?|travessa|estrada|rodovia)\s+/i,""));
+      const limparBairro=(valor)=>normalizarTexto(valor).replace(/^(jardim|jd)\s+/,"");
       const viaInformada=limparVia(ruaDestino);
       const bairroInformado=limparBairro(bairroDestino);
       const candidato=resultados.find(item=>{
