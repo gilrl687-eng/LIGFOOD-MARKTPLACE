@@ -1131,12 +1131,21 @@ function mostrarCarrinhoLigfood() {
       const resultados=await resposta.json();
       if(!Array.isArray(resultados)||!resultados.length)throw new Error("Não encontramos esse endereço no mapa. Confira rua, número e bairro.");
       const normalizarTexto=(valor)=>String(valor||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+      const limparVia=(valor)=>normalizarTexto(String(valor||"").replace(/^(rua|avenida|av\\.?|travessa|estrada|rodovia)\\s+/i,""));
+      const limparBairro=(valor)=>normalizarTexto(valor).replace(/^(jardim|jd)\\s+/,"");
+      const viaInformada=limparVia(ruaDestino);
+      const bairroInformado=limparBairro(bairroDestino);
       const candidato=resultados.find(item=>{
         const a=item.address||{};
-        const via=normalizarTexto(a.road||a.pedestrian||a.residential||"");
-        const viaInformada=normalizarTexto(ruaDestino.replace(/^(rua|avenida|av\.?|travessa|estrada)\s+/i,""));
-        return via&&viaInformada&&(via===viaInformada||via.includes(viaInformada)||viaInformada.includes(via));
-      })||resultados[0];
+        const via=limparVia(a.road||a.pedestrian||a.residential||"");
+        const bairro=limparBairro(a.neighbourhood||a.quarter||a.suburb||"");
+        const numeroMapa=String(a.house_number||"").trim();
+        const viaOk=via&&viaInformada&&(via===viaInformada||via.includes(viaInformada)||viaInformada.includes(via));
+        const bairroOk=bairro&&bairroInformado&&(bairro===bairroInformado||bairro.includes(bairroInformado)||bairroInformado.includes(bairro));
+        const numeroOk=!numeroMapa||normalizarTexto(numeroMapa)===normalizarTexto(numeroDestino);
+        return viaOk&&bairroOk&&numeroOk;
+      });
+      if(!candidato)throw new Error("O mapa não confirmou a mesma rua e o mesmo bairro informados. Confira o endereço; não vamos usar uma localização diferente.");
       const lat=Number(candidato.lat),lon=Number(candidato.lon);
       if(!Number.isFinite(lat)||!Number.isFinite(lon))throw new Error("O mapa não retornou uma posição válida para esse endereço.");
       await prepararMapaGpsLigfood(lat,lon,0);
