@@ -13952,9 +13952,36 @@ function iniciarTaxasBairroMasterLigfood() {
       await carregarScript("https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.js");
       const mapa=L.map("ligfood-area-mapa").setView([-23.405,-46.405],12);
       L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(mapa);
-      const desenhos=new L.FeatureGroup();mapa.addLayer(desenhos);
+      const areasSalvas=L.featureGroup().addTo(mapa);
+      const desenhos=new L.FeatureGroup().addTo(mapa);
+      const coresAreas=["#168a45","#ff9f1c","#2878c8","#8b5cf6","#d94848"];
+      async function carregarAreasSalvas(ajustarMapa=true){
+        msg.style.color="#52665a";msg.textContent="Carregando áreas já cadastradas...";
+        const {data,error}=await banco.rpc("ligfood_master_listar_areas_entrega");
+        if(error) throw error;
+        areasSalvas.clearLayers();
+        (data||[]).forEach((area,indice)=>{
+          if(!area.geojson) return;
+          const camada=L.geoJSON(area.geojson,{
+            style:{color:coresAreas[indice%coresAreas.length],weight:3,opacity:0.95,fillOpacity:area.ativo?0.18:0.06,dashArray:area.ativo?null:"6 5"}
+          });
+          camada.eachLayer(layer=>{
+            layer.bindTooltip(String(area.nome_area||area.bairro||"Área")+(area.ativo?"":" (inativa)"));
+            layer.bindPopup("<strong>"+String(area.nome_area||"Área").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))+"</strong><br>"+String(area.bairro||"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))+"<br>Restaurante #"+area.restaurante_id+"<br>Tarifa cliente: "+dinheiroLigfood(area.taxa)+"<br>Status: "+(area.ativo?"Ativa":"Inativa"));
+          });
+          camada.addTo(areasSalvas);
+        });
+        const total=(data||[]).length;
+        msg.style.color="#168a45";
+        msg.textContent=total?total+" área(s) salva(s) exibida(s) no mapa.":"Nenhuma área salva encontrada.";
+        if(ajustarMapa&&areasSalvas.getLayers().length){
+          const limites=areasSalvas.getBounds();
+          if(limites.isValid()) mapa.fitBounds(limites,{padding:[22,22],maxZoom:14});
+        }
+      }
       mapa.addControl(new L.Control.Draw({draw:{polygon:{allowIntersection:false,showArea:true},rectangle:false,polyline:false,circle:false,circlemarker:false,marker:false},edit:{featureGroup:desenhos,remove:true}}));
       mapa.on(L.Draw.Event.CREATED,e=>{desenhos.clearLayers();desenhos.addLayer(e.layer);});
+      try{await carregarAreasSalvas(true);}catch(e){msg.style.color="#b42318";msg.textContent="Não foi possível carregar as áreas salvas: "+(e.message||"erro");}
       document.getElementById("ligfood-area-salvar").addEventListener("click",async()=>{
         const taxaId=Number(select.value),nome=document.getElementById("ligfood-area-nome").value.trim();
         const layer=desenhos.getLayers()[0];
@@ -13965,9 +13992,10 @@ function iniciarTaxasBairroMasterLigfood() {
         try{
           const {data,error}=await banco.rpc("ligfood_master_salvar_area_entrega",{p_taxa_id:taxaId,p_nome_area:nome,p_geojson:geo});
           if(error) throw error;
-          msg.style.color="#168a45";msg.textContent="✓ Área salva. Ela já pode ser consultada pelo sistema de cobertura.";
           desenhos.clearLayers();document.getElementById("ligfood-area-nome").value="";
-        }catch(e){msg.style.color="#b42318";msg.textContent=e.message||"Não foi possível salvar a área.";}
+          await carregarAreasSalvas(true);
+          msg.style.color="#168a45";msg.textContent="✓ Área salva e carregada novamente no mapa.";
+        }catch(e){msg.style.color="#b42318";msg.textContent=e.message||"Não foi possível salvar ou recarregar a área.";}
         finally{botao.disabled=false;}
       });
       setTimeout(()=>mapa.invalidateSize(),250);
