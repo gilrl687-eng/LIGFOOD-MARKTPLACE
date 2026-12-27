@@ -3461,17 +3461,10 @@ async function carregarRestaurantes() {
       const atualizarTaxaCartao = async () => {
         const bairros = window.ligfoodBairrosEntrega;
         if (bairros?.temLocalizacao?.()) {
-          linhaTaxaEntrega.textContent = "📍 Consultando entrega para sua localização...";
-          try {
-            const cobertura = await bairros.consultarArea(restaurante.id);
-            if (!bairros.temLocalizacao()) return;
-            linhaTaxaEntrega.textContent = cobertura?.ok
-              ? "🛵 Entrega: " + dinheiroLigfood(cobertura.taxa) + (cobertura.bairro ? " · " + cobertura.bairro : "")
-              : (cobertura?.mensagem || "Entrega não disponível para esta localização.");
-          } catch (erro) {
-            console.warn("LIGFOOD: não foi possível consultar a área deste restaurante:", erro);
-            linhaTaxaEntrega.textContent = "Não foi possível consultar a entrega. Tente novamente.";
-          }
+          // A posição GPS não é comparada com os polígonos antigos.
+          // A disponibilidade será confirmada no checkout pela rota real de moto
+          // e pelo limite configurável do Master.
+          linhaTaxaEntrega.textContent = "📍 Localização recebida. Taxa e disponibilidade serão confirmadas no carrinho pela rota real de moto.";
           return;
         }
         const bairroSelecionado = bairros?.atual() || "";
@@ -4608,7 +4601,7 @@ function prepararMenuMasterLigfood() {
     descricao.style.cssText = "line-height:1.6;color:#58665d;";
     const aviso = criarElementoLigfood("div", "");
     aviso.style.cssText = "padding:13px 15px;margin:14px 0;border:1px solid #cfe5d5;border-radius:12px;background:#f0f8f2;color:#245c36;line-height:1.5;";
-    aviso.textContent = "Esta configuração é separada das taxas por bairro. Nesta etapa ela fica salva no painel Master, mas ainda não bloqueia pedidos do checkout.";
+    aviso.textContent = "O checkout já calcula a rota real de motocicleta e aplica automaticamente este limite. As tarifas continuam sendo definidas por bairro; os polígonos do mapa não substituem a verificação da rota.";
 
     const formulario = criarElementoLigfood("form", "");
     formulario.style.cssText = "display:grid;gap:12px;padding:16px;border:1px solid #dce8df;border-radius:14px;background:#fff;";
@@ -4683,7 +4676,7 @@ function prepararMenuMasterLigfood() {
         if (error) throw error;
         campo.value = Number(data.limite_rota_km).toString();
         mensagem.style.color = "#176b39";
-        mensagem.textContent = "✓ Limite salvo: " + Number(data.limite_rota_km).toLocaleString("pt-BR") + " km. O checkout ainda não utiliza essa regra.";
+        mensagem.textContent = "✓ Limite salvo: " + Number(data.limite_rota_km).toLocaleString("pt-BR") + " km. O checkout já aplica este limite à rota real de moto.";
       } catch (erro) {
         mensagem.style.color = "#b42318";
         mensagem.textContent = erro.message || "Não foi possível salvar o limite.";
