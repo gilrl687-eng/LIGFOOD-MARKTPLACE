@@ -132,14 +132,11 @@ async function validarEnderecoCheckoutLigfood(rua, numero, bairro, complemento) 
   };
   const numeroMapa = valor => normalizarMapa(valor).replace(/[^a-z0-9]/g, "");
 
-  // Av. Armando Bei, números 40 a 1.912: classificação territorial Bonsucesso.
-  // Nesse trecho, não usar Jardim Presidente Dutra (distrito administrativo) como bairro.
-  const bairroResultadoMapa = (p, ruaInformada, numeroInformado) => {
-    const via = limparRuaMapa(ruaInformada || p.street || p.road || "");
-    const n = Number.parseInt(String(numeroInformado || p.housenumber || "").replace(/\\D/g, ""), 10);
-    if (via === "armando bei" && Number.isInteger(n) && n >= 40 && n <= 1912) return "Bonsucesso";
-    return p.neighbourhood || p.quarter || "";
-  };
+  // O bairro retornado pelo geocodificador não é usado como referência:
+  // provedores podem devolver distrito administrativo (ex.: Jardim Presidente Dutra)
+  // no campo neighbourhood. O bairro informado pelo cliente será validado pela
+  // cobertura/taxa cadastrada, sem substituir o bairro por uma referência do mapa.
+  const bairroResultadoMapa = (_p, _ruaInformada, _numeroInformado) => "";
   const consulta = [rua, numero, bairro, "Guarulhos", "São Paulo", "Brasil"].join(", ");
   const falhasMapa = [];
   let features = [];
