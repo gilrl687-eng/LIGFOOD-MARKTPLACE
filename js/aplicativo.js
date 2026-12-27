@@ -1232,7 +1232,7 @@ function mostrarCarrinhoLigfood() {
     });
   }
 
-  seletorEnderecoSalvo.addEventListener("change", () => {
+  seletorEnderecoSalvo.addEventListener("change", async () => {
     const op = seletorEnderecoSalvo.selectedOptions[0];
     if (!op?.value) { campoEnderecoId.value = ""; return; }
     try {
