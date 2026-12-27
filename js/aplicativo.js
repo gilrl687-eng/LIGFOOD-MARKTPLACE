@@ -14294,32 +14294,56 @@ function iniciarAplicativoLigfood() {
 
   window.ligfoodAplicativoIniciado = true;
 
-  // INICIAR CONTA DO CLIENTE COM SESSÃO SEPARADA DO MASTER
-  if (typeof window.iniciarClientesLigfood === "function") {
-    window.iniciarClientesLigfood();
+  // A vitrine é prioridade: iniciar antes dos módulos auxiliares.
+  // Assim, uma falha em clientes, filtros ou notificações não deixa
+  // a mensagem "Carregando restaurantes..." presa na página.
+  try {
+    const carregamentoVitrine = carregarRestaurantes();
+    if (carregamentoVitrine && typeof carregamentoVitrine.catch === "function") {
+      carregamentoVitrine.catch(erro => {
+        console.error("LIGFOOD: falha ao iniciar a vitrine:", erro);
+        const lista = document.getElementById("listaRestaurantes");
+        if (lista) lista.textContent = "Não foi possível carregar os restaurantes. Atualize a página.";
+      });
+    }
+  } catch (erro) {
+    console.error("LIGFOOD: não foi possível iniciar a vitrine:", erro);
+    const lista = document.getElementById("listaRestaurantes");
+    if (lista) lista.textContent = "Não foi possível carregar os restaurantes. Atualize a página.";
   }
 
-  prepararCarrinhoLigfood();
-  iniciarFiltrosCategoriaLigfood();
-  iniciarBuscaLigfood();
-  iniciarLoginMasterLigfood();
-  iniciarLiberacaoAutomaticaSomLigfood();
+  // Cada módulo auxiliar é isolado para não impedir os demais.
+  const iniciarModulo = (nome, iniciar) => {
+    try {
+      const resultado = iniciar();
+      if (resultado && typeof resultado.catch === "function") {
+        resultado.catch(erro => console.error("LIGFOOD: falha no módulo " + nome + ":", erro));
+      }
+    } catch (erro) {
+      console.error("LIGFOOD: falha no módulo " + nome + ":", erro);
+    }
+  };
 
-  // Preparar o Service Worker de notificações do LIGFOOD.
-  iniciarNotificacoesPushLigfood();
+  if (typeof window.iniciarClientesLigfood === "function") {
+    iniciarModulo("clientes", () => window.iniciarClientesLigfood());
+  }
+
+  iniciarModulo("carrinho", prepararCarrinhoLigfood);
+  iniciarModulo("filtros", iniciarFiltrosCategoriaLigfood);
+  iniciarModulo("busca", iniciarBuscaLigfood);
+  iniciarModulo("login Master", iniciarLoginMasterLigfood);
+  iniciarModulo("som", iniciarLiberacaoAutomaticaSomLigfood);
+  iniciarModulo("notificações", iniciarNotificacoesPushLigfood);
 
   // Abre a área Master ao tocar no link do menu ou do rodapé.
-document.querySelectorAll('.menu-principal a[href="#area-master"], .rodape a[href="#area-master"]').forEach(link => {
-  link.addEventListener("click", () => {
-    document.body.classList.add("master-login-aberto");
+  document.querySelectorAll('.menu-principal a[href="#area-master"], .rodape a[href="#area-master"]').forEach(link => {
+    link.addEventListener("click", () => {
+      document.body.classList.add("master-login-aberto");
+    });
   });
-});
 
-  // Mantém o painel fechado até confirmar a autorização.
-  mostrarPainelMasterLigfood(false);
-
-  carregarRestaurantes();
-  restaurarSessaoMasterLigfood();
+  iniciarModulo("painel Master", () => mostrarPainelMasterLigfood(false));
+  iniciarModulo("sessão Master", restaurarSessaoMasterLigfood);
 
   console.log("LIGFOOD Marketplace iniciado.");
 }
