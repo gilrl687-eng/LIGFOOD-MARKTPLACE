@@ -81,29 +81,63 @@
   function prepararCampo(campo) {
     if (!campo || campo.dataset.ligfoodBairrosPreparado === "1") return;
     campo.dataset.ligfoodBairrosPreparado = "1";
-    const listaId = "ligfood-lista-bairros-oficiais";
-    let lista = document.getElementById(listaId);
-    if (!lista) {
-      lista = document.createElement("datalist");
-      lista.id = listaId;
-      document.body.appendChild(lista);
-    }
-    campo.setAttribute("list", listaId);
-    carregar().then(() => {
+
+    const area = document.createElement("div");
+    area.className = "ligfood-bairro-sugestoes-area";
+    area.style.cssText = "position:relative;width:100%;z-index:1000;";
+    const lista = document.createElement("div");
+    lista.className = "ligfood-bairro-sugestoes-lista";
+    lista.style.cssText = "display:none;position:absolute;top:0;left:0;right:0;max-height:220px;overflow-y:auto;background:#fff;border:1px solid #b9d8c1;border-radius:0 0 10px 10px;box-shadow:0 5px 14px rgba(0,0,0,.14);z-index:10000;";
+    area.appendChild(lista);
+    campo.insertAdjacentElement("afterend", area);
+
+    function ocultar() { lista.style.display = "none"; }
+    async function renderizar() {
       lista.replaceChildren();
-      nomes().forEach(nome => {
-        const op = document.createElement("option");
-        op.value = nome;
-        lista.appendChild(op);
-      });
-      const canonico = resolver(campo.value);
-      if (canonico) campo.value = canonico;
-    }).catch(erro => console.warn("LIGFOOD: não foi possível carregar sugestões de bairros:", erro));
-    campo.addEventListener("change", () => {
+      try {
+        await carregar();
+        const termo = normalizar(campo.value);
+        const encontrados = nomes().filter(nome => !termo || normalizar(nome).includes(termo));
+        if (!encontrados.length) {
+          const vazio = document.createElement("div");
+          vazio.textContent = nomes().length ? "Nenhum bairro correspondente encontrado." : "Nenhum bairro com taxa cadastrada.";
+          vazio.style.cssText = "padding:12px;color:#66756b;font-size:14px;";
+          lista.appendChild(vazio);
+        } else {
+          encontrados.forEach(nome => {
+            const opcao = document.createElement("button");
+            opcao.type = "button";
+            opcao.textContent = nome;
+            opcao.style.cssText = "display:block;width:100%;padding:12px;text-align:left;border:0;border-bottom:1px solid #edf2ee;background:#fff;color:#173d25;font:inherit;font-size:15px;";
+            opcao.addEventListener("pointerdown", evento => evento.preventDefault());
+            opcao.addEventListener("click", () => {
+              campo.value = nome;
+              ocultar();
+              if (campo.id === "ligfood-bairro-entrega") salvar(nome);
+              campo.dispatchEvent(new Event("change", { bubbles: true }));
+            });
+            lista.appendChild(opcao);
+          });
+        }
+        lista.style.display = "block";
+      } catch (erro) {
+        const aviso = document.createElement("div");
+        aviso.textContent = "Não foi possível carregar os bairros. Tente novamente.";
+        aviso.style.cssText = "padding:12px;color:#9b2c2c;font-size:14px;";
+        lista.appendChild(aviso);
+        lista.style.display = "block";
+        console.warn("LIGFOOD: erro ao carregar sugestões de bairros:", erro);
+      }
+    }
+
+    campo.addEventListener("focus", renderizar);
+    campo.addEventListener("input", renderizar);
+    campo.addEventListener("blur", () => {
+      window.setTimeout(ocultar, 180);
       const canonico = resolver(campo.value);
       if (canonico) campo.value = canonico;
     });
-    campo.addEventListener("blur", () => {
+    campo.addEventListener("change", () => {
       const canonico = resolver(campo.value);
       if (canonico) campo.value = canonico;
     });
