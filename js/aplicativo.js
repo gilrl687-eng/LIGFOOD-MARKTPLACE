@@ -137,8 +137,9 @@ async function validarEnderecoCheckoutLigfood(rua, numero, bairro, complemento) 
   // Não confundir o distrito com o bairro nesse logradouro e faixa numérica.
   // Só considera divisões locais retornadas pelo mapa como bairro.
   // district/city_district são níveis administrativos e não substituem o bairro.
-  const bairroResultadoMapa = p =>
-    p.neighbourhood || p.quarter || p.suburb || p.locality || "";
+  // Só usamos divisões locais explícitas. "suburb" pode representar distrito
+  // administrativo amplo e não deve substituir o bairro escolhido pelo cliente.
+  const bairroResultadoMapa = p => p.neighbourhood || p.quarter || "";
   const consulta = [rua, numero, bairro, "Guarulhos", "São Paulo", "Brasil"].join(", ");
   const falhasMapa = [];
   let features = [];
@@ -170,7 +171,7 @@ async function validarEnderecoCheckoutLigfood(rua, numero, bairro, complemento) 
     const lat = Number(coords[1]), lon = Number(coords[0]);
     return limparRuaMapa(ruaMapa) === limparRuaMapa(rua) &&
       numeroMapa(p.housenumber) === numeroMapa(numero) &&
-      limparBairroMapa(bairroMapa) === limparBairroMapa(bairro) &&
+      (!bairroMapa || limparBairroMapa(bairroMapa) === limparBairroMapa(bairro)) &&
       normalizarMapa(cidadeMapa).includes("guarulhos") &&
       (!estadoMapa || normalizarMapa(estadoMapa).includes("sao paulo")) &&
       Number.isFinite(lat) && Number.isFinite(lon) &&
@@ -225,7 +226,7 @@ async function validarEnderecoCheckoutLigfood(rua, numero, bairro, complemento) 
     const lat = Number(coords[1]), lon = Number(coords[0]);
     return limparRuaMapa(ruaMapa) === limparRuaMapa(rua) &&
       numeroMapa(p.housenumber) === numeroMapa(numero) &&
-      limparBairroMapa(bairroMapa) === limparBairroMapa(bairro) &&
+      (!bairroMapa || limparBairroMapa(bairroMapa) === limparBairroMapa(bairro)) &&
       normalizarMapa(cidadeMapa).includes("guarulhos") &&
       (!estadoMapa || normalizarMapa(estadoMapa).includes("sao paulo")) &&
       Number.isFinite(lat) && Number.isFinite(lon) &&
@@ -318,7 +319,7 @@ async function validarEnderecoCheckoutLigfood(rua, numero, bairro, complemento) 
     const lat = Number(coords[1]), lon = Number(coords[0]);
     const ruaOk = limparRuaMapa(ruaMapa) === limparRuaMapa(rua);
     const numeroOk = numeroMapa(p.housenumber) === numeroMapa(numero);
-    const bairroOk = limparBairroMapa(bairroMapa) === limparBairroMapa(bairro);
+    const bairroOk = (!bairroMapa || limparBairroMapa(bairroMapa) === limparBairroMapa(bairro));
     const cidadeOk = normalizarMapa(cidadeMapa).includes("guarulhos");
     const estadoOk = !estadoMapa || normalizarMapa(estadoMapa).includes("sao paulo");
     const coordenadasOk = Number.isFinite(lat) && Number.isFinite(lon) &&
