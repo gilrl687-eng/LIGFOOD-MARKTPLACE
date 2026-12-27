@@ -1069,7 +1069,7 @@ function mostrarCarrinhoLigfood() {
 
   // NOVO FLUXO GPS: o cliente autoriza a localização, confere o marcador
   // e confirma o ponto. A área/taxa é decidida no banco pelos polígonos do Master.
-  const botaoGps = criarElementoLigfood("button","botao-gps-entrega-ligfood","📍 USAR MINHA LOCALIZAÇÃO NO MAPA");
+  const botaoGps = criarElementoLigfood("button","botao-gps-entrega-ligfood","📍 LOCALIZAR ENDEREÇO DE ENTREGA NO MAPA");
   botaoGps.type="button";
   botaoGps.style.cssText="width:100%;min-height:48px;margin:4px 0 8px;padding:12px;border:1px solid #168a45;border-radius:10px;background:#eef8f0;color:#096b35;font-weight:800;";
   formulario.appendChild(botaoGps);
@@ -1157,8 +1157,8 @@ function mostrarCarrinhoLigfood() {
   botaoConfirmarGps.addEventListener("click",async()=>{
     const nome=document.getElementById("clienteNome").value.trim();
     const telefone=document.getElementById("clienteTelefone").value.trim();
-    const rua=document.getElementById("clienteRua").value.trim();
-    const numero=document.getElementById("clienteNumero").value.trim();
+    let rua=document.getElementById("clienteRua").value.trim();
+    let numero=document.getElementById("clienteNumero").value.trim();
     const restauranteId=Number(window.carrinhoLigfood?.[0]?.restaurante_id);
     if(!nome||!telefone||!rua||!numero||!restauranteId){
       estadoValidacaoEndereco.textContent="Preencha nome, telefone, rua e número antes de confirmar a localização.";
@@ -1167,6 +1167,20 @@ function mostrarCarrinhoLigfood() {
     if(!posicaoGpsLigfood){estadoValidacaoEndereco.textContent="Marque o ponto de entrega no mapa.";return;}
     botaoConfirmarGps.disabled=true;botaoConfirmarGps.textContent="CONFIRMANDO LOCALIZAÇÃO...";
     try{
+      estadoValidacaoEndereco.textContent="Identificando o endereço exato do ponto escolhido...";
+      const urlReverso="https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=18&lat="+encodeURIComponent(posicaoGpsLigfood.lat)+"&lon="+encodeURIComponent(posicaoGpsLigfood.lon);
+      const respostaReversa=await fetch(urlReverso,{headers:{"Accept":"application/json","Accept-Language":"pt-BR"}});
+      if(!respostaReversa.ok)throw new Error("Não foi possível identificar o endereço deste ponto no mapa. Tente ajustar o marcador.");
+      const mapaReverso=await respostaReversa.json();
+      const partesEndereco=mapaReverso?.address||{};
+      const ruaMapa=String(partesEndereco.road||partesEndereco.pedestrian||partesEndereco.residential||partesEndereco.footway||"").trim();
+      if(!ruaMapa)throw new Error("O mapa não identificou o nome da rua neste ponto. Mova o marcador para a via correta e tente novamente.");
+      const numeroMapa=String(partesEndereco.house_number||"").trim();
+      rua=ruaMapa;
+      if(numeroMapa)numero=numeroMapa;
+      document.getElementById("clienteRua").value=rua;
+      document.getElementById("clienteNumero").value=numero;
+      estadoValidacaoEndereco.textContent="Endereço atualizado pelo ponto confirmado: "+rua+(numero?", "+numero:"")+". Calculando a taxa...";
       if(typeof window.salvarCadastroClienteLigfood==="function") await window.salvarCadastroClienteLigfood({nome,telefone});
       const db=window.bancoClientesLigfood||obterBancoLigfood();
       const {data,error}=await db.functions.invoke("ligfood-validar-endereco",{body:{
