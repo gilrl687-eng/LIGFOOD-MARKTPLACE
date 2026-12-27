@@ -1175,7 +1175,10 @@ function mostrarCarrinhoLigfood() {
     }
     campoBairroSelect.value = opcao.value;
     window.ligfoodBairrosEntrega?.salvar(opcao.value);
-    campoBairroSelect.dispatchEvent(new Event("change", { bubbles: true }));
+    // Atualizar apenas o seletor visual. O evento change também dispara
+    // uma consulta paralela de tarifa por bairro, que poderia sobrescrever
+    // a cotação recém-confirmada pelo servidor.
+    atualizarSeletorVisualBairroLigfood();
     campoEnderecoId.value = String(endereco.id);
     campoCotacaoEntregaId.value = "";
     estadoValidacaoEndereco.textContent = "Endereço reconhecido. Conferindo a rota real de motocicleta...";
