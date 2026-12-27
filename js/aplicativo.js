@@ -247,6 +247,96 @@ async function validarEnderecoCheckoutLigfood(rua, numero, bairro, complemento) 
     }
   }
 
+  // Segunda tentativa: buscas estruturadas, separando número, rua e bairro.
+  // Isso evita depender de o geocodificador interpretar corretamente a frase completa.
+  const existeEnderecoExato = () => features.some(feature => {
+    const p = feature.properties || {};
+    const ruaMapa = p.street || p.road || "";
+    const bairroMapa = p.district || p.suburb || p.neighbourhood || p.locality || "";
+    const cidadeMapa = p.city || p.town || p.county || "";
+    const estadoMapa = p.state || "";
+    const coords = feature.geometry?.coordinates || [];
+    const lat = Number(coords[1]), lon = Number(coords[0]);
+    return limparRuaMapa(ruaMapa) === limparRuaMapa(rua) &&
+      numeroMapa(p.housenumber) === numeroMapa(numero) &&
+      limparBairroMapa(bairroMapa) === limparBairroMapa(bairro) &&
+      normalizarMapa(cidadeMapa).includes("guarulhos") &&
+      (!estadoMapa || normalizarMapa(estadoMapa).includes("sao paulo")) &&
+      Number.isFinite(lat) && Number.isFinite(lon) &&
+      lat >= -23.60 && lat <= -23.30 && lon >= -46.60 && lon <= -46.30;
+  });
+
+  if (!existeEnderecoExato()) {
+    const parametrosPhoton = new URLSearchParams({
+      street: rua,
+      housenumber: numero,
+      district: bairro,
+      city: "Guarulhos",
+      state: "São Paulo",
+      countrycode: "br",
+      limit: "10",
+      lang: "pt"
+    });
+    try {
+      const resposta = await fetch(
+        "https://photon.komoot.io/structured?" + parametrosPhoton.toString(),
+        { headers: { Accept: "application/json", "Accept-Language": "pt-BR" } }
+      );
+      if (!resposta.ok) falhasMapa.push("Photon estruturado HTTP " + resposta.status);
+      else {
+        const dados = await resposta.json();
+        features = features.concat(Array.isArray(dados?.features) ? dados.features : []);
+      }
+    } catch (erro) {
+      falhasMapa.push("Photon estruturado: " + (erro?.message || "falha de conexão"));
+    }
+  }
+
+  if (!existeEnderecoExato()) {
+    const parametrosNominatim = new URLSearchParams({
+      street: numero + " " + rua,
+      city: "Guarulhos",
+      state: "São Paulo",
+      country: "Brazil",
+      format: "jsonv2",
+      addressdetails: "1",
+      limit: "10",
+      countrycodes: "br"
+    });
+    try {
+      const resposta = await fetch(
+        "https://nominatim.openstreetmap.org/search?" + parametrosNominatim.toString(),
+        { headers: { Accept: "application/json", "Accept-Language": "pt-BR" } }
+      );
+      if (!resposta.ok) falhasMapa.push("Nominatim estruturado HTTP " + resposta.status);
+      else {
+        const itens = await resposta.json();
+        const estruturados = (Array.isArray(itens) ? itens : []).map(item => {
+          const a = item.address || {};
+          return {
+            geometry: { coordinates: [Number(item.lon), Number(item.lat)] },
+            properties: {
+              name: item.name || "",
+              street: a.road || a.pedestrian || a.residential || "",
+              housenumber: a.house_number || "",
+              district: a.suburb || a.city_district || a.district || "",
+              suburb: a.suburb || "",
+              neighbourhood: a.neighbourhood || a.quarter || "",
+              locality: a.hamlet || a.village || "",
+              city: a.city || a.town || a.village || a.municipality || "",
+              county: a.county || "",
+              state: a.state || "",
+              postcode: a.postcode || ""
+            }
+          };
+        });
+        features = features.concat(estruturados);
+      }
+    } catch (erro) {
+      falhasMapa.push("Nominatim estruturado: " + (erro?.message || "falha de conexão"));
+    }
+  }
+
   if (!features.length && falhasMapa.length) {
     console.error("LIGFOOD: provedores de mapas indisponíveis:", falhasMapa);
     throw new Error("Os serviços de mapas não responderam. Tente novamente em alguns minutos.");
