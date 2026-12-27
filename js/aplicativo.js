@@ -172,6 +172,19 @@ async function validarEnderecoCheckoutLigfood(rua, numero, bairro, complemento) 
     return familiaBonsucesso.has(nome) ? "bonsucesso" : nome;
   };
   const numeroMapa = valor => normalizarMapa(valor).replace(/[^a-z0-9]/g, "");
+
+  // O IBGE classifica o trecho 40–1.912 da Av. Armando Bei como bairro Bonsucesso,
+  // embora o distrito administrativo seja Jardim Presidente Dutra.
+  // Não confundir o distrito com o bairro nesse logradouro e faixa numérica.
+  const bairroResultadoMapa = (p, ruaInformada, numeroInformado) => {
+    const nome = p.neighbourhood || p.quarter || p.suburb || p.district || p.locality || "";
+    const avenidaArmandoBei = limparRuaMapa(ruaInformada) === limparRuaMapa("Avenida Armando Bei");
+    const numero = Number(String(numeroInformado || "").replace(/[^0-9]/g, ""));
+    const nomeNormalizado = normalizarMapa(nome).replace(/^(jardim|jd)\\s+/, "").trim();
+    if (avenidaArmandoBei && numero >= 40 && numero <= 1912 &&
+        nomeNormalizado === "presidente dutra") return "Bonsucesso";
+    return nome;
+  };
   const consulta = [rua, numero, bairro, "Guarulhos", "São Paulo", "Brasil"].join(", ");
   const falhasMapa = [];
   let features = [];
@@ -196,7 +209,7 @@ async function validarEnderecoCheckoutLigfood(rua, numero, bairro, complemento) 
   const photonTemEnderecoExato = features.some(feature => {
     const p = feature.properties || {};
     const ruaMapa = p.street || p.road || "";
-    const bairroMapa = p.neighbourhood || p.quarter || p.suburb || p.district || p.locality || "";
+    const bairroMapa = bairroResultadoMapa(p, rua, numero);
     const cidadeMapa = p.city || p.town || p.county || "";
     const estadoMapa = p.state || "";
     const coords = feature.geometry?.coordinates || [];
@@ -251,7 +264,7 @@ async function validarEnderecoCheckoutLigfood(rua, numero, bairro, complemento) 
   const existeEnderecoExato = () => features.some(feature => {
     const p = feature.properties || {};
     const ruaMapa = p.street || p.road || "";
-    const bairroMapa = p.neighbourhood || p.quarter || p.suburb || p.district || p.locality || "";
+    const bairroMapa = bairroResultadoMapa(p, rua, numero);
     const cidadeMapa = p.city || p.town || p.county || "";
     const estadoMapa = p.state || "";
     const coords = feature.geometry?.coordinates || [];
@@ -344,7 +357,7 @@ async function validarEnderecoCheckoutLigfood(rua, numero, bairro, complemento) 
   const avaliados = features.map(feature => {
     const p = feature.properties || {};
     const ruaMapa = p.street || p.road || "";
-    const bairroMapa = p.neighbourhood || p.quarter || p.suburb || p.district || p.locality || "";
+    const bairroMapa = bairroResultadoMapa(p, rua, numero);
     const cidadeMapa = p.city || p.town || p.county || "";
     const estadoMapa = p.state || "";
     const coords = feature.geometry?.coordinates || [];
