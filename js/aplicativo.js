@@ -1025,7 +1025,7 @@ function mostrarCarrinhoLigfood() {
   campoBairroSelect.required = false;
   campoBairroSelect.setAttribute("aria-label", "Bairro de entrega selecionado");
   campoBairroSelect.style.cssText = "position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;";
-  const valorBairroAnterior = campoBairroTexto?.value?.trim() || "";
+  const valorBairroAnterior = campoBairroTexto?.value?.trim() || window.ligfoodBairrosEntrega?.atual() || "";
   const opcaoInicialBairro = document.createElement("option");
   opcaoInicialBairro.value = "";
   opcaoInicialBairro.textContent = "Selecione seu bairro";
@@ -1106,6 +1106,7 @@ function mostrarCarrinhoLigfood() {
       itemBairro.style.cssText = "display:block;width:100%;min-height:45px;padding:11px 12px;border:0;border-radius:9px;background:#fff;color:#244b32;font:600 14px inherit;text-align:left;cursor:pointer;";
       itemBairro.addEventListener("click", function() {
         campoBairroSelect.value = nome;
+        window.ligfoodBairrosEntrega?.salvar(nome);
         campoBairroSelect.dispatchEvent(new Event("change", { bubbles: true }));
         listaBairros.hidden = true;
         atualizarSeletorVisualBairroLigfood();
@@ -1114,27 +1115,33 @@ function mostrarCarrinhoLigfood() {
     });
 
     if (valorBairroAnterior) {
-      const chaveAnterior = normalizarCategoriaLigfood(valorBairroAnterior);
+      const bairroReconhecido = window.ligfoodBairrosEntrega?.resolver(valorBairroAnterior) || valorBairroAnterior;
+      const chaveAnterior = normalizarCategoriaLigfood(bairroReconhecido);
       const bairroCorrespondente = bairrosUnicos.get(chaveAnterior);
       if (bairroCorrespondente) campoBairroSelect.value = bairroCorrespondente;
     }
     atualizarSeletorVisualBairroLigfood();
   }
 
-  campoBairroSelect.addEventListener("change", atualizarSeletorVisualBairroLigfood);
+  campoBairroSelect.addEventListener("change", () => {
+    atualizarSeletorVisualBairroLigfood();
+    if (campoBairroSelect.value) window.ligfoodBairrosEntrega?.salvar(campoBairroSelect.value);
+  });
 
   function aplicarEnderecoValidadoLigfood(endereco) {
     campoEnderecoId.value = String(endereco.id);
     document.getElementById("clienteRua").value = endereco.rua || "";
     document.getElementById("clienteNumero").value = endereco.numero || "";
     document.getElementById("clienteComplemento").value = endereco.complemento || "";
+    const bairroReconhecido = window.ligfoodBairrosEntrega?.resolver(endereco.bairro) || endereco.bairro;
     const opcao = Array.from(campoBairroSelect.options).find(o =>
-      normalizarCategoriaLigfood(o.value) === normalizarCategoriaLigfood(endereco.bairro));
+      normalizarCategoriaLigfood(o.value) === normalizarCategoriaLigfood(bairroReconhecido));
     if (!opcao) {
       campoEnderecoId.value = "";
       throw new Error("Este restaurante ainda não atende ao bairro " + endereco.bairro + ".");
     }
     campoBairroSelect.value = opcao.value;
+    window.ligfoodBairrosEntrega?.salvar(opcao.value);
     campoBairroSelect.dispatchEvent(new Event("change", { bubbles: true }));
     estadoValidacaoEndereco.textContent = "✓ Endereço validado: " + endereco.rua + ", " + endereco.numero + " — " + endereco.bairro;
   }
@@ -2695,6 +2702,10 @@ async function carregarRestaurantes() {
     // Uma única consulta de produtos atende todos os restaurantes ativos.
     // Isso evita repetir a mesma consulta individualmente para cada loja.
     const idsRestaurantesAtivos = restaurantes.map(restaurante => restaurante.id);
+    if (window.ligfoodBairrosEntrega) {
+      try { await window.ligfoodBairrosEntrega.carregar(true); }
+      catch (erro) { console.warn("LIGFOOD: taxas por bairro indisponíveis na vitrine:", erro); }
+    }
     const { data: todosProdutos, error: erroTodosProdutos } = await banco
       .from("produtos")
       .select("id,restaurante_id,categoria,categoria_id,descricao,imagem_url,nome,preco_app")
@@ -2904,6 +2915,24 @@ async function carregarRestaurantes() {
         ));
       }
 
+
+      // TAXA DE ENTREGA — usa o mesmo cadastro de tarifas do checkout.
+      const linhaTaxaEntrega = criarElementoLigfood("p", "taxa-entrega-cartao-ligfood");
+      linhaTaxaEntrega.style.cssText = "margin:7px 0 10px;padding:8px 10px;border-radius:9px;background:#f0f8f2;color:#075329;font-size:13px;font-weight:800;";
+      const atualizarTaxaCartao = () => {
+        const bairroSelecionado = window.ligfoodBairrosEntrega?.atual() || "";
+        if (!bairroSelecionado) {
+          linhaTaxaEntrega.textContent = "📍 Informe seu bairro para ver a taxa de entrega";
+          return;
+        }
+        const taxa = window.ligfoodBairrosEntrega?.taxa(restaurante.id, bairroSelecionado);
+        linhaTaxaEntrega.textContent = taxa == null
+          ? "Entrega não disponível para " + bairroSelecionado
+          : "🛵 Entrega: " + dinheiroLigfood(taxa);
+      };
+      atualizarTaxaCartao();
+      window.addEventListener("ligfood:bairro-alterado", atualizarTaxaCartao);
+      conteudo.appendChild(linhaTaxaEntrega);
 
       // INDICADOR DE ABERTO OU FECHADO
       const statusRestaurante = criarElementoLigfood(
