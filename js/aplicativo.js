@@ -2696,6 +2696,77 @@ async function finalizarPedidoLigfood() {
     return;
   }
 
+  // CONFERIR A ROTA REAL DE MOTO NO SERVIDOR ANTES DE CONFIRMAR O PEDIDO.
+  // A função valida a sessão, o endereço do próprio cliente, a localização do restaurante,
+  // o limite configurado pelo Master e a tarifa ativa do bairro. Não usa linha reta nem polígonos.
+  window.ligfoodCotacaoEntregaAtual = null;
+  try {
+    const restauranteParaCotacao = Number(restauranteId);
+    const { data: cotacaoEntrega, error: erroCotacaoEntrega } =
+      await bancoAutenticadoCliente.functions.invoke("ligfood-calcular-entrega", {
+        body: {
+          restaurante_id: restauranteParaCotacao,
+          endereco_id: Number(enderecoIdValidado)
+        }
+      });
+
+    if (erroCotacaoEntrega) {
+      let mensagemCotacao = erroCotacaoEntrega.message || "Não foi possível calcular a rota de entrega.";
+      try {
+        const detalheCotacao = await erroCotacaoEntrega.context?.clone?.().json?.();
+        if (detalheCotacao?.error) mensagemCotacao = detalheCotacao.error;
+      } catch (_) {}
+      throw new Error(mensagemCotacao);
+    }
+
+    if (!cotacaoEntrega?.success || !cotacaoEntrega?.cotacao_id) {
+      throw new Error(cotacaoEntrega?.error || "Não foi possível confirmar a cobertura deste endereço.");
+    }
+
+    const distanciaCotacao = Number(cotacaoEntrega.distancia_km);
+    const limiteCotacao = Number(cotacaoEntrega.limite_rota_km);
+    const taxaCotacao = Number(cotacaoEntrega.taxa_cliente);
+    const repasseCotacao = Number(cotacaoEntrega.valor_entregador);
+
+    if (!Number.isFinite(distanciaCotacao) || distanciaCotacao <= 0 ||
+        !Number.isFinite(limiteCotacao) || limiteCotacao <= 0 ||
+        !Number.isFinite(taxaCotacao) || taxaCotacao < 0 ||
+        !Number.isFinite(repasseCotacao) || repasseCotacao < 0 ||
+        normalizarCategoriaLigfood(cotacaoEntrega.bairro) !== normalizarCategoriaLigfood(bairro)) {
+      throw new Error("A rota ou a tarifa retornada não corresponde ao endereço selecionado. Confira o bairro e tente novamente.");
+    }
+
+    // A cotação do servidor deve confirmar o mesmo valor que o cliente já viu no checkout.
+    // Se o Master alterou a tarifa durante a compra, exigimos atualização antes de prosseguir.
+    if (Math.abs(taxaCotacao - Number(window.ligfoodTarifaCheckoutAtual?.taxaCliente || 0)) > 0.009) {
+      window.ligfoodTarifaCheckoutAtual = {
+        bairro: cotacaoEntrega.bairro,
+        taxaCliente: taxaCotacao,
+        valorEntregador: repasseCotacao,
+        restauranteId: String(restauranteParaCotacao)
+      };
+      alert("A taxa de entrega foi atualizada pelo Master. Confira o novo valor e aplique o cupom novamente, se estiver usando.");
+      return;
+    }
+
+    window.ligfoodTarifaCheckoutAtual = {
+      bairro: cotacaoEntrega.bairro,
+      taxaCliente: taxaCotacao,
+      valorEntregador: repasseCotacao,
+      restauranteId: String(restauranteParaCotacao)
+    };
+    window.ligfoodCotacaoEntregaAtual = {
+      id: cotacaoEntrega.cotacao_id,
+      distanciaKm: distanciaCotacao,
+      limiteKm: limiteCotacao,
+      bairro: cotacaoEntrega.bairro
+    };
+  } catch (erroCotacaoEntrega) {
+    console.error("LIGFOOD: validação da rota de entrega:", erroCotacaoEntrega);
+    alert(erroCotacaoEntrega.message || "Não foi possível confirmar a rota. O pedido não foi enviado.");
+    return;
+  }
+
   // CONFERÊNCIA FINAL: o cliente vê os produtos, endereço, pagamento e valores antes de qualquer gravação do pedido.
   const linhasConferencia = window.carrinhoLigfood.map(produto => {
     const qtd = Math.max(1, Number(produto.quantidade || 1));
@@ -2766,7 +2837,18 @@ async function finalizarPedidoLigfood() {
     if (descontoConferido > 0) linhaValor("Desconto" + (codigoCupomDigitado ? " (" + codigoCupomDigitado + ")" : ""), "−" + dinheiroLigfood(descontoConferido));
     linhaValor("TOTAL A PAGAR", dinheiroLigfood(totalConferido), true);
     const entrega = secao("Dados da entrega");
-    [nome, telefone, endereco].forEach(dado => {
+    const cotacaoResumo = window.ligfoodCotacaoEntregaAtual;
+    const dadosEntregaConferencia = [nome, telefone, endereco];
+    if (cotacaoResumo) {
+      dadosEntregaConferencia.push(
+        "Percurso real de moto: " +
+        Number(cotacaoResumo.distanciaKm).toLocaleString("pt-BR", { maximumFractionDigits: 2 }) +
+        " km (limite do Master: " +
+        Number(cotacaoResumo.limiteKm).toLocaleString("pt-BR", { maximumFractionDigits: 2 }) +
+        " km)"
+      );
+    }
+    dadosEntregaConferencia.forEach(dado => {
       const p = document.createElement("p");
       p.textContent = dado;
       p.style.cssText = "margin:5px 0;font-size:14px;line-height:1.4;color:#263b2e;overflow-wrap:anywhere;";
@@ -2841,6 +2923,7 @@ async function finalizarPedidoLigfood() {
     telefone_cliente: telefone,
     endereco_entrega: endereco,
     endereco_id: enderecoIdValidado ? Number(enderecoIdValidado) : null,
+    cotacao_entrega_id: window.ligfoodCotacaoEntregaAtual?.id || null,
     itens: itens,
     cupom_codigo: codigoCupomDigitado ? cupomValidadoCheckout.codigo : null,
     subtotal: 0,
