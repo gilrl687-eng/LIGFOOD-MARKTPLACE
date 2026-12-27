@@ -1077,7 +1077,7 @@ function mostrarCarrinhoLigfood() {
   areaGps.style.cssText="display:none;margin:8px 0 14px;padding:10px;border:1px solid #dce8df;border-radius:12px;background:#f7fbf8;";
   const mapaGps = criarElementoLigfood("div","mapa-gps-cliente-ligfood");
   mapaGps.style.cssText="height:300px;border-radius:9px;overflow:hidden;background:#e9f0eb;";
-  const ajudaGps = criarElementoLigfood("p","","Autorize o GPS e confira o marcador. Você pode arrastá-lo ou tocar no mapa para ajustar o ponto exato da entrega.");
+  const ajudaGps = criarElementoLigfood("p","","Confira se o marcador está no endereço de quem vai receber. Você pode arrastá-lo ou tocar no mapa para ajustar o ponto exato da entrega. O GPS do comprador não define o destino.");
   ajudaGps.style.cssText="font-size:13px;color:#52665a;line-height:1.4;";
   const botaoConfirmarGps = criarElementoLigfood("button","","CONFIRMAR ESTE PONTO");
   botaoConfirmarGps.type="button";
@@ -1112,19 +1112,37 @@ function mostrarCarrinhoLigfood() {
     botaoConfirmarGps.disabled=false;
     setTimeout(()=>mapaGpsLigfood.invalidateSize(),200);
   }
-  botaoGps.addEventListener("click",()=>{
-    if(!navigator.geolocation){estadoValidacaoEndereco.textContent="Este navegador não disponibiliza GPS. Você pode continuar pelo preenchimento do endereço.";return;}
-    botaoGps.disabled=true;estadoValidacaoEndereco.textContent="Solicitando autorização de localização...";
-    navigator.geolocation.getCurrentPosition(async p=>{
-      try{
-        await prepararMapaGpsLigfood(p.coords.latitude,p.coords.longitude,p.coords.accuracy);
-        estadoValidacaoEndereco.textContent="Confira o marcador no mapa. Arraste ou toque no ponto correto antes de confirmar.";
-      }catch(e){estadoValidacaoEndereco.textContent="Não foi possível abrir o mapa: "+(e.message||"erro");}
-      finally{botaoGps.disabled=false;}
-    },e=>{
-      estadoValidacaoEndereco.textContent=e.code===1?"A localização não foi autorizada. Permita o acesso ao GPS ou continue pelo endereço.":"Não conseguimos obter sua localização. Tente novamente ou continue pelo endereço.";
-      botaoGps.disabled=false;
-    },{enableHighAccuracy:true,timeout:20000,maximumAge:0});
+  botaoGps.textContent="📍 LOCALIZAR ENDEREÇO DE ENTREGA NO MAPA";
+  botaoGps.addEventListener("click",async()=>{
+    const ruaDestino=document.getElementById("clienteRua").value.trim();
+    const numeroDestino=document.getElementById("clienteNumero").value.trim();
+    const bairroDestino=campoBairroSelect.value.trim();
+    if(!ruaDestino||!numeroDestino||!bairroDestino){
+      estadoValidacaoEndereco.textContent="Informe a rua, o número e o bairro de quem vai receber o pedido antes de abrir o mapa.";
+      return;
+    }
+    botaoGps.disabled=true;
+    estadoValidacaoEndereco.textContent="Localizando o endereço de entrega informado...";
+    try{
+      const consulta=[ruaDestino,numeroDestino,bairroDestino,"Guarulhos","São Paulo","Brasil"].join(", ");
+      const url="https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=5&countrycodes=br&q="+encodeURIComponent(consulta);
+      const resposta=await fetch(url,{headers:{"Accept":"application/json","Accept-Language":"pt-BR"}});
+      if(!resposta.ok)throw new Error("O serviço de mapas está temporariamente indisponível. Tente novamente.");
+      const resultados=await resposta.json();
+      if(!Array.isArray(resultados)||!resultados.length)throw new Error("Não encontramos esse endereço no mapa. Confira rua, número e bairro.");
+      const candidato=resultados.find(item=>{
+        const a=item.address||{};
+        const via=normalizarTextoLigfood(a.road||a.pedestrian||a.residential||"");
+        const viaInformada=normalizarTextoLigfood(ruaDestino.replace(/^(rua|avenida|av\.?|travessa|estrada)\s+/i,""));
+        return via&&viaInformada&&(via===viaInformada||via.includes(viaInformada)||viaInformada.includes(via));
+      })||resultados[0];
+      const lat=Number(candidato.lat),lon=Number(candidato.lon);
+      if(!Number.isFinite(lat)||!Number.isFinite(lon))throw new Error("O mapa não retornou uma posição válida para esse endereço.");
+      await prepararMapaGpsLigfood(lat,lon,0);
+      estadoValidacaoEndereco.textContent="O mapa está mostrando o endereço informado para entrega, não a localização de quem está comprando. Confira e ajuste o marcador se necessário.";
+    }catch(e){
+      estadoValidacaoEndereco.textContent=e.message||"Não foi possível localizar o endereço de entrega.";
+    }finally{botaoGps.disabled=false;}
   });
   botaoConfirmarGps.addEventListener("click",async()=>{
     const nome=document.getElementById("clienteNome").value.trim();
