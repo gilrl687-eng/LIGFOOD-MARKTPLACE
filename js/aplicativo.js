@@ -180,7 +180,7 @@ async function validarEnderecoCheckoutLigfood(rua, numero, bairro, complemento) 
     const nome = p.neighbourhood || p.quarter || p.suburb || p.district || p.locality || "";
     const avenidaArmandoBei = limparRuaMapa(ruaInformada) === limparRuaMapa("Avenida Armando Bei");
     const numero = Number(String(numeroInformado || "").replace(/[^0-9]/g, ""));
-    const nomeNormalizado = normalizarMapa(nome).replace(/^(jardim|jd)\\s+/, "").trim();
+    const nomeNormalizado = normalizarMapa(nome).replace(/^(jardim|jd)\s+/, "").trim();
     if (avenidaArmandoBei && numero >= 40 && numero <= 1912 &&
         nomeNormalizado === "presidente dutra") return "Bonsucesso";
     return nome;
