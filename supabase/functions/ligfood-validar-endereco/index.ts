@@ -202,7 +202,41 @@ Deno.serve(async (req: Request) => {
     let local;
     let bairroValidado = bairro;
     const resultadoMapa = body.resultado_mapa;
-    if (resultadoMapa && typeof resultadoMapa === "object") {
+
+    // Novo fluxo: localização GPS autorizada pelo cliente e confirmada no mapa.
+    // O bairro e a tarifa vêm da área geográfica cadastrada pelo Master, nunca do geocodificador.
+    if (body.gps_confirmado === true) {
+      const latitude = Number(body.latitude);
+      const longitude = Number(body.longitude);
+      const precisaoGps = Number(body.precisao_gps || 0);
+      const restauranteId = Number(body.restaurante_id);
+      if (!Number.isFinite(latitude) || !Number.isFinite(longitude) ||
+          latitude < -23.60 || latitude > -23.30 ||
+          longitude < -46.60 || longitude > -46.30 ||
+          !Number.isFinite(restauranteId) || restauranteId <= 0) {
+        throw new Error("A localização GPS ou o restaurante não foram identificados corretamente.");
+      }
+      if (Number.isFinite(precisaoGps) && precisaoGps > 100) {
+        throw new Error("A localização do celular está imprecisa. Ative a localização precisa ou ajuste o marcador no mapa.");
+      }
+      const { data: cobertura, error: erroCobertura } = await authClient.rpc(
+        "ligfood_consultar_area_entrega",
+        { p_restaurante_id: restauranteId, p_latitude: latitude, p_longitude: longitude }
+      );
+      if (erroCobertura) throw erroCobertura;
+      const area = Array.isArray(cobertura) ? cobertura[0] : cobertura;
+      if (!area?.ok || !area?.bairro) {
+        throw new Error(area?.mensagem || "Entrega indisponível para este endereço.");
+      }
+      bairroValidado = String(area.bairro);
+      local = {
+        latitude,
+        longitude,
+        cep: null,
+        precisao: "aproximada",
+        endereco_mapa: "Localização GPS confirmada pelo cliente"
+      };
+    } else if (resultadoMapa && typeof resultadoMapa === "object") {
       // Fallback de disponibilidade: Photon foi consultado pelo navegador.
       // A função valida correspondência dos campos, área, autenticação e gravação.
       const latitude = Number(resultadoMapa.latitude);
