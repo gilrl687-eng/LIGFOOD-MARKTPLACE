@@ -94,19 +94,27 @@ footer{text-align:center;color:#6c7a70;font-size:12px;padding:14px}
  let marcador=L.marker([-23.43,-46.43],{draggable:true}).addTo(mapa);
  marcador.on('dragend',()=>{const p=marcador.getLatLng();status.textContent='Ponto ajustado no mapa: '+p.lat.toFixed(5)+', '+p.lng.toFixed(5)+'. (Somente demonstração.)'});
  async function localizar(){
-  const r=document.getElementById('rua').value.trim(),n=document.getElementById('numero').value.trim(),b=bairro.value.trim();
-  if(!r||!n||!b){status.textContent='Preencha rua, número e bairro antes de localizar.';return}
-  status.textContent='Procurando uma localização aproximada…';
+  const rua=document.getElementById('rua').value.trim(),n=document.getElementById('numero').value.trim(),b=bairro.value.trim();
+  if(!rua||!n||!b){status.textContent='Preencha rua, número e bairro antes de localizar.';return}
+  status.textContent='Procurando o endereço e verificando se o número foi encontrado…';
   try{
-   const q=encodeURIComponent([r,n,b,'Guarulhos','SP','Brasil'].join(', '));
-   const resp=await fetch('https://photon.komoot.io/api/?limit=1&q='+q);
+   const q=encodeURIComponent([rua,n,b,'Guarulhos','SP','Brasil'].join(', '));
+   const resp=await fetch('https://photon.komoot.io/api/?limit=5&q='+q);
    if(!resp.ok)throw new Error('Busca indisponível');
-   const data=await resp.json(),f=data.features&&data.features[0];
-   if(!f)throw new Error('Nenhum resultado');
-   const c=f.geometry.coordinates,latlng=[c[1],c[0]];
+   const data=await resp.json(),features=data.features||[];
+   if(!features.length)throw new Error('Nenhum resultado');
+   const normalizarNumero=v=>(String(v||'').toLowerCase().match(/\\d+[a-z]?/)||[''])[0];
+   const numeroDigitado=normalizarNumero(n);
+   const resultadoComNumero=features.find(f=>normalizarNumero(f.properties&&f.properties.housenumber)===numeroDigitado);
+   const escolhido=resultadoComNumero||features[0];
+   const c=escolhido.geometry.coordinates,latlng=[c[1],c[0]];
    marcador.setLatLng(latlng);mapa.setView(latlng,17);
-   status.textContent='Encontramos uma posição aproximada. Confira o marcador e arraste-o se necessário.';
-  }catch(e){status.textContent='Não foi possível localizar automaticamente. Você ainda pode mover o marcador manualmente.'}
+   if(resultadoComNumero){
+    status.textContent='O resultado do mapa informa o número '+n+'. Confira o marcador: ele ainda pode não indicar a entrada exata do imóvel.';
+   }else{
+    status.textContent='Atenção: o serviço não confirmou o número '+n+'. O ponto mostrado é aproximado; confira ou ajuste o marcador, ou use o GPS.';
+   }
+  }catch(e){status.textContent='Não foi possível confirmar o endereço automaticamente. Você ainda pode mover o marcador manualmente ou tentar o GPS.'}
  }
  document.getElementById('buscar').addEventListener('click',localizar);
  document.getElementById('gps').addEventListener('click',()=>{
