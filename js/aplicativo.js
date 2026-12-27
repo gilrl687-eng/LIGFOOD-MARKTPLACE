@@ -1139,11 +1139,11 @@ function mostrarCarrinhoLigfood() {
         const a=item.address||{};
         const via=limparVia(a.road||a.pedestrian||a.residential||"");
         const bairro=limparBairro(a.neighbourhood||a.quarter||a.suburb||"");
-        const numeroMapa=String(a.house_number||"").trim();
         const viaOk=Boolean(via&&viaInformada&&via===viaInformada);
         const bairroOk=Boolean(bairro&&bairroInformado&&bairro===bairroInformado);
-        const numeroOk=!numeroMapa||normalizarTexto(numeroMapa)===normalizarTexto(numeroDestino);
-        return {valido:viaOk&&bairroOk&&numeroOk, ruaValida:viaOk&&numeroOk, bairroOk};
+        // O número é confirmado pelo usuário ao posicionar o pino; o geocodificador
+        // frequentemente retorna o centro da rua ou outro número da mesma via.
+        return {valido:viaOk&&bairroOk, ruaValida:viaOk, bairroOk};
       };
       // Prioridade: rua + bairro + número. Se o provedor não identificar o bairro,
       // ainda permite abrir o mapa pela rua exata para o cliente posicionar o pino.
