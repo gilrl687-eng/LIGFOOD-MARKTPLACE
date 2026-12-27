@@ -504,6 +504,7 @@ function mostrarCarrinhoLigfood() {
     "clienteNome",
     "clienteTelefone",
     "clienteEnderecoId",
+    "clienteCotacaoEntregaId",
     "clienteRua",
     "clienteNumero",
     "clienteBairro",
