@@ -100,10 +100,52 @@ footer{text-align:center;color:#6c7a70;font-size:12px;padding:14px}
  }
  function titulo(s){return s.replace(/\b\w/g,c=>c.toUpperCase())}
  bairro.addEventListener('input',reconhecer);
- const origem=[-23.4045005504842,-46.4013448163488];\n const mapa=L.map('mapa').setView(origem,14);
+ const origem=[-23.4045005504842,-46.4013448163488];
+ const mapa=L.map('mapa').setView(origem,14);
  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap'}).addTo(mapa);
- let marcador=L.marker([-23.43,-46.43],{draggable:true}).addTo(mapa);
- marcador.on('dragend',()=>{const p=marcador.getLatLng();status.textContent='Ponto ajustado no mapa: '+p.lat.toFixed(5)+', '+p.lng.toFixed(5)+'. (Somente demonstração.)'});
+ L.marker(origem).addTo(mapa).bindPopup('Restaurante: Doce Panela Mágicaa (ID 11)');
+ let marcador=L.marker([-23.3998,-46.3950],{draggable:true}).addTo(mapa).bindPopup('Destino do cliente (teste)');
+ let circulo=L.circle(origem,{radius:5000,color:'#168a45',fillColor:'#168a45',fillOpacity:.08,weight:2}).addTo(mapa);
+ let linhaRota=null;
+ const raio=document.getElementById('raio');
+ const resultadoRota=document.getElementById('resultado-rota');
+ function distanciaDireta(a,b){
+  const R=6371,rad=x=>x*Math.PI/180,dLat=rad(b.lat-a.lat),dLon=rad(b.lng-a.lng);
+  const h=Math.sin(dLat/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLon/2)**2;
+  return 2*R*Math.asin(Math.sqrt(h));
+ }
+ function atualizarRaio(){circulo.setRadius(Number(raio.value)*1000)}
+ raio.addEventListener('change',atualizarRaio); atualizarRaio();
+ marcador.on('dragend',()=>{const p=marcador.getLatLng();status.textContent='Destino ajustado no mapa. Distância em linha reta: '+distanciaDireta(L.latLng(origem),p).toFixed(2)+' km. Calcule a rota para conferir o percurso.';resultadoRota.textContent='Ponto alterado. Calcule novamente a rota de motocicleta.'});
+ mapa.on('click',e=>{marcador.setLatLng(e.latlng);status.textContent='Destino escolhido tocando no mapa. Calcule a rota para conferir.';resultadoRota.textContent='Ponto alterado. Calcule novamente a rota de motocicleta.'});
+ function posicionarPonto(km){
+  const dLat=Number(km)/111.32;
+  marcador.setLatLng([origem[0]+dLat,origem[1]]);
+  mapa.fitBounds(L.latLngBounds([origem,marcador.getLatLng()]).pad(.25));
+  resultadoRota.textContent='Ponto de ensaio posicionado a aproximadamente '+km+' km em linha reta. A rota pelas ruas pode ser maior. Clique em Calcular rota de moto.';
+ }
+ document.getElementById('aplicar-ponto').addEventListener('click',()=>{
+  const km=document.getElementById('ponto-teste').value;
+  if(!km){resultadoRota.textContent='Escolha primeiro uma distância para o ponto de ensaio.';return}
+  posicionarPonto(km);
+ });
+ document.getElementById('calcular-rota').addEventListener('click',async()=>{
+  const destino=marcador.getLatLng(),reta=distanciaDireta(L.latLng(origem),destino),limite=Number(raio.value);
+  resultadoRota.textContent='Calculando percurso de motocicleta pelas ruas…';
+  try{
+   const payload={locations:[{lat:origem[0],lon:origem[1]},{lat:destino.lat,lon:destino.lng}],costing:'motorcycle',costing_options:{motorcycle:{top_speed:100,use_highways:0.35,use_trails:0}},units:'kilometers',language:'pt-BR'};
+   const response=await fetch('https://valhalla1.openstreetmap.de/route?json='+encodeURIComponent(JSON.stringify(payload)),{headers:{Accept:'application/json'}});
+   if(!response.ok)throw new Error('Serviço de rota indisponível neste momento.');
+   const data=await response.json(),leg=data.trip?.legs?.[0],km=Number(leg?.summary?.length);
+   if(!Number.isFinite(km)||km<=0)throw new Error('O serviço não retornou uma distância válida.');
+   if(linhaRota)mapa.removeLayer(linhaRota);
+   const coords=leg.shape?L.Polyline.fromEncoded(leg.shape).getLatLngs():[L.latLng(origem),destino];
+   linhaRota=L.polyline(coords,{color:'#ff9f1c',weight:5,opacity:.9}).addTo(mapa);
+   mapa.fitBounds(L.latLngBounds([origem,destino]).pad(.2));
+   const dentro=km<=limite;
+   resultadoRota.innerHTML='<strong>Resultado do ensaio</strong><br>Distância em linha reta: <b>'+reta.toFixed(2)+' km</b><br>Rota de motocicleta: <b>'+km.toFixed(2)+' km</b><br>Raio configurado: <b>'+limite+' km</b><br><b class="'+(dentro?'ok':'warn')+'">'+(dentro?'Dentro do limite experimental':'Fora do limite experimental')+'</b><br><span class="hint">Não é uma cotação nem uma autorização de entrega. Nenhuma tarifa ou pedido foi alterado.</span>';
+  }catch(err){resultadoRota.textContent=err.message||'Não foi possível calcular a rota. Tente novamente.'}
+ });
  async function localizar(){
   const rua=document.getElementById('rua').value.trim(),n=document.getElementById('numero').value.trim(),b=bairro.value.trim();
   if(!rua||!n||!b){status.textContent='Preencha rua, número e bairro antes de localizar.';return}
