@@ -13,7 +13,7 @@ async function locateRestaurant(admin: any, r: any) {
   const address = String(r.endereco || "").trim();
   if (address.length < 12) throw new Error("Endereço do restaurante incompleto. Complete rua, número, bairro, cidade e estado no Master.");
   const original = norm(address);
-  const numeros = [...address.matchAll(/\\b\\d+[a-z]?\\b/gi)].map((m:any)=>norm(m[0]));
+  const numeros = [...address.matchAll(/\b\d+[a-z]?\b/gi)].map((m:any)=>norm(m[0]));
   const numeroInformado = numeros.length ? numeros[numeros.length-1] : "";
   if (!numeroInformado) throw new Error("O endereço do restaurante precisa ter número. Complete rua, número, bairro, cidade e estado no Master.");
   const response = await fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=5&countrycodes=br&q=" + encodeURIComponent(address + ", Brasil"), {headers:{"Accept":"application/json","Accept-Language":"pt-BR","User-Agent":"LIGFOOD Marketplace"}});
@@ -25,7 +25,7 @@ async function locateRestaurant(admin: any, r: any) {
     const state=norm(a.state||"");
     const district=norm(a.suburb||a.neighbourhood||a.city_district||a.quarter||"");
     const numeroMapa=norm(a.house_number||"");
-    const estadoConfere = state.length>2 && (original.includes(state) || (state==="sao paulo" && /\\bsp\\b/i.test(address)));
+    const estadoConfere = state.length>2 && (original.includes(state) || (state==="sao paulo" && /\bsp\b/i.test(address)));
     return city.length>2 && original.includes(city) &&
       estadoConfere && district.length>0 && original.includes(district) &&
       numeroMapa===numeroInformado;
