@@ -162,15 +162,14 @@ async function validarEnderecoCheckoutLigfood(rua, numero, bairro, complemento) 
   const limparRuaMapa = valor => normalizarMapa(valor)
     .replace(/\b(rua|r|avenida|av|travessa|tv|estrada|rodovia|alameda)\b/g, " ")
     .replace(/\s+/g, " ").trim();
-  // Denominações alternativas dos bairros próximos para validação do checkout.
-  // Rua, número, município, UF e coordenadas continuam obrigatoriamente conferidos.
-  const grupoBairrosProximos = new Set([
-    "bonsucesso", "bom sucesso", "nova bonsucesso", "vila nova bonsucesso",
-    "ponte alta", "jardim ponte alta", "presidente dutra", "jardim presidente dutra"
+  // Remove apenas o prefixo "Jardim" e reconhece variações do setor de Bonsucesso.
+  // Ponte Alta e Presidente Dutra permanecem bairros distintos.
+  const familiaBonsucesso = new Set([
+    "bonsucesso", "bom sucesso", "nova bonsucesso", "vila nova bonsucesso"
   ]);
   const limparBairroMapa = valor => {
     const nome = normalizarMapa(valor).replace(/^(jardim|jd)\s+/, "").trim();
-    return grupoBairrosProximos.has(nome) ? "area bairros proximos guarulhos" : nome;
+    return familiaBonsucesso.has(nome) ? "bonsucesso" : nome;
   };
   const numeroMapa = valor => normalizarMapa(valor).replace(/[^a-z0-9]/g, "");
   const consulta = [rua, numero, bairro, "Guarulhos", "São Paulo", "Brasil"].join(", ");
