@@ -812,6 +812,11 @@ function mostrarCarrinhoLigfood() {
   campoEnderecoId.id = "clienteEnderecoId";
   formulario.appendChild(campoEnderecoId);
 
+  const campoCotacaoEntregaId = document.createElement("input");
+  campoCotacaoEntregaId.type = "hidden";
+  campoCotacaoEntregaId.id = "clienteCotacaoEntregaId";
+  formulario.appendChild(campoCotacaoEntregaId);
+
   formulario.appendChild(criarCampo("clienteRua", "Rua ou avenida"));
   formulario.appendChild(criarCampo("clienteNumero", "Número do imóvel"));
   formulario.appendChild(criarCampo("clienteBairro", "Bairro"));
@@ -1128,8 +1133,7 @@ function mostrarCarrinhoLigfood() {
     if (campoBairroSelect.value) window.ligfoodBairrosEntrega?.salvar(campoBairroSelect.value);
   });
 
-  function aplicarEnderecoValidadoLigfood(endereco) {
-    campoEnderecoId.value = String(endereco.id);
+  async function aplicarEnderecoValidadoLigfood(endereco) {
     document.getElementById("clienteRua").value = endereco.rua || "";
     document.getElementById("clienteNumero").value = endereco.numero || "";
     document.getElementById("clienteComplemento").value = endereco.complemento || "";
@@ -1143,7 +1147,15 @@ function mostrarCarrinhoLigfood() {
     campoBairroSelect.value = opcao.value;
     window.ligfoodBairrosEntrega?.salvar(opcao.value);
     campoBairroSelect.dispatchEvent(new Event("change", { bubbles: true }));
-    estadoValidacaoEndereco.textContent = "✓ Endereço validado: " + endereco.rua + ", " + endereco.numero + " — " + endereco.bairro;
+    campoEnderecoId.value = String(endereco.id);
+    campoCotacaoEntregaId.value = "";
+    estadoValidacaoEndereco.textContent = "Endereço localizado. Calculando rota de motocicleta...";
+    const restauranteId = window.carrinhoLigfood?.[0]?.restaurante_id;
+    const cotacao = await calcularTarifaEntregaKmLigfood(restauranteId, endereco.id);
+    campoCotacaoEntregaId.value = cotacao.cotacaoId;
+    estadoValidacaoEndereco.textContent = "✓ Dentro da cobertura: rota de " +
+      cotacao.distanciaKm.toFixed(2).replace(".", ",") + " km. Taxa do bairro: " +
+      dinheiroLigfood(cotacao.taxaCliente) + ".";
   }
 
   async function carregarEnderecosSalvosLigfood() {
@@ -1223,12 +1235,29 @@ function mostrarCarrinhoLigfood() {
   seletorEnderecoSalvo.addEventListener("change", () => {
     const op = seletorEnderecoSalvo.selectedOptions[0];
     if (!op?.value) { campoEnderecoId.value = ""; return; }
-    try { aplicarEnderecoValidadoLigfood(JSON.parse(op.dataset.endereco || "{}")); }
-    catch (erro) { campoEnderecoId.value = ""; estadoValidacaoEndereco.textContent = erro.message; }
+    try {
+      await aplicarEnderecoValidadoLigfood(JSON.parse(op.dataset.endereco || "{}"));
+    } catch (erro) {
+      campoEnderecoId.value = "";
+      campoCotacaoEntregaId.value = "";
+      estadoValidacaoEndereco.textContent = erro.message;
+    }
   });
 
-  botaoValidarEndereco.textContent = "CONFIRMAR ENDEREÇO";
-  estadoValidacaoEndereco.textContent = "Informe rua, número e bairro. Não é necessário localizar no mapa.";
+  botaoValidarEndereco.textContent = "VALIDAR E CALCULAR ENTREGA";
+  estadoValidacaoEndereco.textContent = "Informe rua, número e bairro para localizar o endereço e calcular a rota.";
+  ["clienteRua", "clienteNumero", "clienteComplemento"].forEach(id => {
+    const campo = document.getElementById(id);
+    campo?.addEventListener("input", () => {
+      campoEnderecoId.value = "";
+      campoCotacaoEntregaId.value = "";
+      estadoValidacaoEndereco.textContent = "Endereço alterado. Valide novamente para conferir a cobertura.";
+    });
+  });
+  campoBairroSelect.addEventListener("change", () => {
+    campoEnderecoId.value = "";
+    campoCotacaoEntregaId.value = "";
+  });
   botaoValidarEndereco.addEventListener("click", async () => {
     const nome = document.getElementById("clienteNome").value.trim();
     const telefone = document.getElementById("clienteTelefone").value.trim();
@@ -1243,8 +1272,29 @@ function mostrarCarrinhoLigfood() {
       if (typeof window.salvarCadastroClienteLigfood === "function") {
         await window.salvarCadastroClienteLigfood({ nome, telefone });
       }
-      campoEnderecoId.value = "";
-      estadoValidacaoEndereco.textContent = "✓ Endereço confirmado para este pedido. Sem geolocalização.";
+      const banco = window.bancoClientesLigfood || obterBancoLigfood();
+      if (!banco) throw new Error("Conexão com sua conta indisponível.");
+      estadoValidacaoEndereco.textContent = "Localizando o endereço no mapa...";
+      const { data, error } = await banco.functions.invoke("ligfood-validar-endereco", {
+        body: {
+          rua, numero, bairro,
+          complemento: document.getElementById("clienteComplemento").value.trim(),
+          cidade: "Guarulhos",
+          estado: "SP"
+        }
+      });
+      if (error) {
+        let mensagem = error.message || "Não foi possível localizar o endereço.";
+        try {
+          const detalhe = await error.context?.clone?.json?.();
+          if (detalhe?.error) mensagem = detalhe.error;
+        } catch (_) {}
+        throw new Error(mensagem);
+      }
+      if (!data?.success || !data?.endereco?.id) {
+        throw new Error(data?.error || "O mapa não confirmou este endereço.");
+      }
+      await aplicarEnderecoValidadoLigfood(data.endereco);
     } catch (erro) {
       estadoValidacaoEndereco.textContent = erro?.message || "Não foi possível confirmar os dados.";
     } finally {
@@ -2117,12 +2167,17 @@ async function finalizarPedidoLigfood() {
   const numero = campoNumero?.value.trim() || "";
   const bairro = campoBairro?.value.trim() || "";
   const enderecoIdValidado = campoEnderecoIdPedido?.value.trim() || "";
-  const cotacaoEntregaIdConfirmada = null;
-  // A tarifa por bairro é recalculada e validada no Supabase ao criar o pedido.
-  // Endereços digitados no checkout não dependem de geocodificação ou cotação externa.
+  const cotacaoEntregaIdConfirmada = document.getElementById("clienteCotacaoEntregaId")?.value.trim() || "";
+  // A cotação confirma a cobertura pela rota real; a taxa continua sendo a cadastrada para o bairro.
   const complemento = document.getElementById("clienteComplemento")?.value.trim() || "";
   const pagamento = campoPagamento?.value || "";
   const observacoesDigitadas = document.getElementById("clienteObservacoes")?.value.trim() || "";
+
+  if (!enderecoIdValidado || !cotacaoEntregaIdConfirmada) {
+    alert("Antes de finalizar, valide o endereço e aguarde a confirmação da cobertura e da taxa de entrega.");
+    document.getElementById("botao-validar-endereco-ligfood")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    return;
+  }
 
   const avisoPagamento = document.getElementById("avisoPagamentoLigfood");
   if (!pagamento) {
