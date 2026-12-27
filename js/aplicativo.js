@@ -152,116 +152,106 @@ async function validarEnderecoCheckoutLigfood(rua, numero, bairro, complemento) 
   const banco = window.bancoClientesLigfood || obterBancoLigfood();
   if (!banco) throw new Error("Conexão com o sistema indisponível.");
 
-  // A busca do mapa é feita pelo navegador porque os provedores bloqueiam
-  // consultas originadas no servidor. A Edge Function ainda salva o endereço
-  // vinculado à conta e a rota/taxa continuam sendo calculadas no servidor.
   const normalizarMapa = valor => String(valor || "")
-    .normalize("NFD").replace(/[\\u0300-\\u036f]/g, "")
-    .toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().replace(/\\s+/g, " ");
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim()
+    .replace(/\s+/g, " ");
   const limparRuaMapa = valor => normalizarMapa(valor)
-    .replace(/\\b(rua|r|avenida|av|travessa|tv|estrada|rodovia|alameda)\\b/g, " ")
-    .replace(/\\s+/g, " ").trim();
+    .replace(/\b(rua|r|avenida|av|travessa|tv|estrada|rodovia|alameda)\b/g, " ")
+    .replace(/\s+/g, " ").trim();
   const limparBairroMapa = valor => normalizarMapa(valor)
-    .replace(/^jardim\\s+/, "").replace(/^jd\\s+/, "").trim();
+    .replace(/^(jardim|jd)\s+/, "").trim();
   const numeroMapa = valor => normalizarMapa(valor).replace(/[^a-z0-9]/g, "");
-
   const consulta = [rua, numero, bairro, "Guarulhos", "São Paulo", "Brasil"].join(", ");
-  let respostaMapa = null;
   const falhasMapa = [];
-  // Provedor principal: Photon. Se estiver fora do ar/limitando requisições,
-  // tenta Nominatim diretamente no navegador antes de bloquear o checkout.
+  let features = [];
+
+  // Tenta Photon primeiro e Nominatim como alternativa no próprio navegador.
   try {
     const resposta = await fetch(
       "https://photon.komoot.io/api/?limit=10&lang=pt&q=" + encodeURIComponent(consulta),
       { headers: { Accept: "application/json", "Accept-Language": "pt-BR" } }
     );
-    if (!resposta.ok) {
-      falhasMapa.push("Photon HTTP " + resposta.status);
-    } else {
-      respostaMapa = await resposta.json();
+    if (!resposta.ok) falhasMapa.push("Photon HTTP " + resposta.status);
+    else {
+      const dados = await resposta.json();
+      features = Array.isArray(dados?.features) ? dados.features : [];
     }
   } catch (erro) {
     falhasMapa.push("Photon: " + (erro?.message || "falha de conexão"));
   }
 
-  if (!Array.isArray(respostaMapa?.features) || !respostaMapa.features.length) {
+  if (!features.length) {
     try {
-      const urlNominatim = "https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=10&countrycodes=br&q=" + encodeURIComponent(consulta);
-      const resposta = await fetch(urlNominatim, {
+      const url = "https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=10&countrycodes=br&q=" + encodeURIComponent(consulta);
+      const resposta = await fetch(url, {
         headers: { Accept: "application/json", "Accept-Language": "pt-BR" }
       });
-      if (!resposta.ok) {
-        falhasMapa.push("Nominatim HTTP " + resposta.status);
-      } else {
+      if (!resposta.ok) falhasMapa.push("Nominatim HTTP " + resposta.status);
+      else {
         const itens = await resposta.json();
-        respostaMapa = {
-          features: (Array.isArray(itens) ? itens : []).map(item => {
-            const a = item.address || {};
-            return {
-              geometry: { coordinates: [Number(item.lon), Number(item.lat)] },
-              properties: {
-                name: item.name || "",
-                street: a.road || a.pedestrian || a.residential || "",
-                housenumber: a.house_number || "",
-                district: a.suburb || a.city_district || a.district || "",
-                suburb: a.suburb || "",
-                neighbourhood: a.neighbourhood || a.quarter || "",
-                locality: a.hamlet || a.village || "",
-                city: a.city || a.town || a.village || a.municipality || "",
-                county: a.county || "",
-                state: a.state || "",
-                postcode: a.postcode || ""
-              }
-            };
-          })
-        };
+        features = (Array.isArray(itens) ? itens : []).map(item => {
+          const a = item.address || {};
+          return {
+            geometry: { coordinates: [Number(item.lon), Number(item.lat)] },
+            properties: {
+              name: item.name || "",
+              street: a.road || a.pedestrian || a.residential || "",
+              housenumber: a.house_number || "",
+              district: a.suburb || a.city_district || a.district || "",
+              suburb: a.suburb || "",
+              neighbourhood: a.neighbourhood || a.quarter || "",
+              locality: a.hamlet || a.village || "",
+              city: a.city || a.town || a.village || a.municipality || "",
+              county: a.county || "",
+              state: a.state || "",
+              postcode: a.postcode || ""
+            }
+          };
+        });
       }
     } catch (erro) {
       falhasMapa.push("Nominatim: " + (erro?.message || "falha de conexão"));
     }
   }
 
-  if (!Array.isArray(respostaMapa?.features)) {
+  if (!features.length && falhasMapa.length) {
     console.error("LIGFOOD: provedores de mapas indisponíveis:", falhasMapa);
-    throw new Error("Os dois serviços de mapas estão indisponíveis neste momento. Tente novamente em alguns minutos.");
+    throw new Error("Os serviços de mapas não responderam. Tente novamente em alguns minutos.");
   }
 
-  const candidatos = (respostaMapa?.features || []).map(feature => {
+  const escolhido = features.map(feature => {
     const p = feature.properties || {};
-    const ruaMapa = p.street || p.name || "";
+    const ruaMapa = p.street || p.road || p.name || "";
     const bairroMapa = p.district || p.suburb || p.neighbourhood || p.locality || "";
-    const cidadeMapa = p.city || p.county || "";
+    const cidadeMapa = p.city || p.town || p.county || "";
     const estadoMapa = p.state || "";
-    const coordenadas = feature.geometry?.coordinates || [];
+    const coords = feature.geometry?.coordinates || [];
+    const lat = Number(coords[1]), lon = Number(coords[0]);
+    const ruaOk = limparRuaMapa(ruaMapa) === limparRuaMapa(rua);
     const numeroOk = numeroMapa(p.housenumber) === numeroMapa(numero);
-    const ruaInformada = limparRuaMapa(rua);
-    const ruaEncontrada = limparRuaMapa(ruaMapa);
-    const ruaOk = !!ruaEncontrada && ruaEncontrada === ruaInformada;
-    const bairroOk = !!bairroMapa && limparBairroMapa(bairroMapa) === limparBairroMapa(bairro);
+    const bairroOk = limparBairroMapa(bairroMapa) === limparBairroMapa(bairro);
     const cidadeOk = normalizarMapa(cidadeMapa).includes("guarulhos");
     const estadoOk = !estadoMapa || normalizarMapa(estadoMapa).includes("sao paulo");
-    const lon = Number(coordenadas[0]), lat = Number(coordenadas[1]);
     const coordenadasOk = Number.isFinite(lat) && Number.isFinite(lon) &&
       lat >= -23.60 && lat <= -23.30 && lon >= -46.60 && lon <= -46.30;
     return {
-      completo: numeroOk && ruaOk && bairroOk && cidadeOk && estadoOk && coordenadasOk,
+      completo: ruaOk && numeroOk && bairroOk && cidadeOk && estadoOk && coordenadasOk,
       dados: {
-        latitude: lat,
-        longitude: lon,
-        rua: ruaMapa,
-        numero: String(p.housenumber || ""),
-        bairro: String(bairroMapa),
-        cidade: String(cidadeMapa),
-        estado: String(estadoMapa),
-        cep: String(p.postcode || ""),
+        latitude: lat, longitude: lon,
+        rua: ruaMapa, numero: String(p.housenumber || ""),
+        bairro: String(bairroMapa), cidade: String(cidadeMapa),
+        estado: String(estadoMapa), cep: String(p.postcode || ""),
         endereco_mapa: [p.name, ruaMapa, p.housenumber, bairroMapa, cidadeMapa, estadoMapa].filter(Boolean).join(", ")
       }
     };
-  });
+  }).find(item => item.completo);
 
-  const escolhido = candidatos.find(item => item.completo);
   if (!escolhido) {
-    throw new Error("Não localizamos esse endereço com segurança. Confira rua, número e bairro.");
+    throw new Error("O mapa respondeu, mas não confirmou exatamente rua, número, bairro e município. Confira os dados do endereço.");
   }
 
   const { data, error } = await banco.functions.invoke("ligfood-validar-endereco", {
