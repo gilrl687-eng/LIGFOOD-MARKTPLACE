@@ -1067,6 +1067,98 @@ function mostrarCarrinhoLigfood() {
   estadoValidacaoEndereco.setAttribute("role", "status");
   formulario.appendChild(estadoValidacaoEndereco);
 
+  // NOVO FLUXO GPS: o cliente autoriza a localização, confere o marcador
+  // e confirma o ponto. A área/taxa é decidida no banco pelos polígonos do Master.
+  const botaoGps = criarElementoLigfood("button","botao-gps-entrega-ligfood","📍 USAR MINHA LOCALIZAÇÃO NO MAPA");
+  botaoGps.type="button";
+  botaoGps.style.cssText="width:100%;min-height:48px;margin:4px 0 8px;padding:12px;border:1px solid #168a45;border-radius:10px;background:#eef8f0;color:#096b35;font-weight:800;";
+  formulario.appendChild(botaoGps);
+  const areaGps = criarElementoLigfood("div","area-mapa-gps-ligfood");
+  areaGps.style.cssText="display:none;margin:8px 0 14px;padding:10px;border:1px solid #dce8df;border-radius:12px;background:#f7fbf8;";
+  const mapaGps = criarElementoLigfood("div","mapa-gps-cliente-ligfood");
+  mapaGps.style.cssText="height:300px;border-radius:9px;overflow:hidden;background:#e9f0eb;";
+  const ajudaGps = criarElementoLigfood("p","","Autorize o GPS e confira o marcador. Você pode arrastá-lo ou tocar no mapa para ajustar o ponto exato da entrega.");
+  ajudaGps.style.cssText="font-size:13px;color:#52665a;line-height:1.4;";
+  const botaoConfirmarGps = criarElementoLigfood("button","","CONFIRMAR ESTE PONTO");
+  botaoConfirmarGps.type="button";
+  botaoConfirmarGps.disabled=true;
+  botaoConfirmarGps.style.cssText="width:100%;min-height:46px;margin-top:8px;padding:12px;border:0;border-radius:9px;background:#168a45;color:#fff;font-weight:800;";
+  areaGps.append(mapaGps,ajudaGps,botaoConfirmarGps);
+  formulario.appendChild(areaGps);
+  let mapaGpsLigfood=null, marcadorGpsLigfood=null, precisaoGpsLigfood=null, posicaoGpsLigfood=null;
+  let preparandoMapaGpsLigfood=false;
+  async function prepararMapaGpsLigfood(lat,lon,precisao){
+    const carregarScript=(src)=>new Promise((resolve,reject)=>{
+      const existente=Array.from(document.scripts).find(x=>x.src===src);
+      if(existente){if(window.L){resolve();return;}existente.addEventListener("load",resolve,{once:true});existente.addEventListener("error",reject,{once:true});return;}
+      const el=document.createElement("script");el.src=src;el.onload=resolve;el.onerror=reject;document.head.appendChild(el);
+    });
+    if(!document.querySelector('link[href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"]')){
+      const css=document.createElement("link");css.rel="stylesheet";css.href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";document.head.appendChild(css);
+    }
+    await carregarScript("https://unpkg.com/leaflet@1.9.4/dist/leaflet.js");
+    areaGps.style.display="block";
+    posicaoGpsLigfood={lat:Number(lat),lon:Number(lon)};
+    precisaoGpsLigfood=Number(precisao||0);
+    if(!mapaGpsLigfood){
+      mapaGpsLigfood=L.map(mapaGps).setView([lat,lon],17);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:20,attribution:"© OpenStreetMap"}).addTo(mapaGpsLigfood);
+      marcadorGpsLigfood=L.marker([lat,lon],{draggable:true}).addTo(mapaGpsLigfood);
+      marcadorGpsLigfood.on("dragend",()=>{const p=marcadorGpsLigfood.getLatLng();posicaoGpsLigfood={lat:p.lat,lon:p.lng};});
+      mapaGpsLigfood.on("click",e=>{marcadorGpsLigfood.setLatLng(e.latlng);posicaoGpsLigfood={lat:e.latlng.lat,lon:e.latlng.lng};});
+    }else{
+      mapaGpsLigfood.setView([lat,lon],17);marcadorGpsLigfood.setLatLng([lat,lon]);
+    }
+    botaoConfirmarGps.disabled=false;
+    setTimeout(()=>mapaGpsLigfood.invalidateSize(),200);
+  }
+  botaoGps.addEventListener("click",()=>{
+    if(!navigator.geolocation){estadoValidacaoEndereco.textContent="Este navegador não disponibiliza GPS. Você pode continuar pelo preenchimento do endereço.";return;}
+    botaoGps.disabled=true;estadoValidacaoEndereco.textContent="Solicitando autorização de localização...";
+    navigator.geolocation.getCurrentPosition(async p=>{
+      try{
+        await prepararMapaGpsLigfood(p.coords.latitude,p.coords.longitude,p.coords.accuracy);
+        estadoValidacaoEndereco.textContent="Confira o marcador no mapa. Arraste ou toque no ponto correto antes de confirmar.";
+      }catch(e){estadoValidacaoEndereco.textContent="Não foi possível abrir o mapa: "+(e.message||"erro");}
+      finally{botaoGps.disabled=false;}
+    },e=>{
+      estadoValidacaoEndereco.textContent=e.code===1?"A localização não foi autorizada. Permita o acesso ao GPS ou continue pelo endereço.":"Não conseguimos obter sua localização. Tente novamente ou continue pelo endereço.";
+      botaoGps.disabled=false;
+    },{enableHighAccuracy:true,timeout:20000,maximumAge:0});
+  });
+  botaoConfirmarGps.addEventListener("click",async()=>{
+    const nome=document.getElementById("clienteNome").value.trim();
+    const telefone=document.getElementById("clienteTelefone").value.trim();
+    const rua=document.getElementById("clienteRua").value.trim();
+    const numero=document.getElementById("clienteNumero").value.trim();
+    const restauranteId=Number(window.carrinhoLigfood?.[0]?.restaurante_id);
+    if(!nome||!telefone||!rua||!numero||!restauranteId){
+      estadoValidacaoEndereco.textContent="Preencha nome, telefone, rua e número antes de confirmar a localização.";
+      return;
+    }
+    if(!posicaoGpsLigfood){estadoValidacaoEndereco.textContent="Marque o ponto de entrega no mapa.";return;}
+    botaoConfirmarGps.disabled=true;botaoConfirmarGps.textContent="CONFIRMANDO LOCALIZAÇÃO...";
+    try{
+      if(typeof window.salvarCadastroClienteLigfood==="function") await window.salvarCadastroClienteLigfood({nome,telefone});
+      const db=window.bancoClientesLigfood||obterBancoLigfood();
+      const {data,error}=await db.functions.invoke("ligfood-validar-endereco",{body:{
+        rua,numero,bairro:"Localização pelo mapa",
+        complemento:document.getElementById("clienteComplemento")?.value.trim()||"",
+        cidade:"Guarulhos",estado:"SP",gps_confirmado:true,
+        latitude:posicaoGpsLigfood.lat,longitude:posicaoGpsLigfood.lon,
+        precisao_gps:precisaoGpsLigfood,restaurante_id:restauranteId
+      }});
+      if(error)throw error;
+      if(!data?.success||!data?.endereco?.id)throw new Error(data?.error||"Não foi possível validar esta localização.");
+      await aplicarEnderecoValidadoLigfood(data.endereco);
+      areaGps.style.display="none";
+    }catch(e){
+      estadoValidacaoEndereco.textContent=e.message||"Não foi possível confirmar a localização.";
+    }finally{
+      botaoConfirmarGps.disabled=false;botaoConfirmarGps.textContent="CONFIRMAR ESTE PONTO";
+    }
+  });
+
   // CUPOM OPCIONAL — O BANCO VALIDA O CÓDIGO E CALCULA O DESCONTO.
   const campoCupom = criarCampo(
     "clienteCupom",
