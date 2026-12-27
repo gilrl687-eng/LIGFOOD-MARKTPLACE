@@ -622,7 +622,7 @@ function mostrarCarrinhoLigfood() {
     conteudo.appendChild(criarElementoLigfood(
       "p",
       "preco-unitario-carrinho",
-      dinheiroLigfood(preco) + " cada"
+      dinheiroLigfood(Number(produto.preco_base ?? preco)) + " cada"
     ));
 
     // AGRUPAR AS ESCOLHAS: cada grupo aparece uma única vez,
