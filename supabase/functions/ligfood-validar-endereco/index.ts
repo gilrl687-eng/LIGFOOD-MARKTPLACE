@@ -24,7 +24,7 @@ function ruaCompativel(esperada: string, encontrada: string): boolean {
     .trim();
   const a = limpar(esperada);
   const b = limpar(encontrada);
-  return Boolean(a && b && (a === b || a.includes(b) || b.includes(a)));
+  return Boolean(a && b && a === b);
 }
 
 function bairroDoResultado(a: Record<string, string>): string {
@@ -72,34 +72,59 @@ async function geocodificar(rua: string, numero: string, bairro: string, cidade:
     console.error("Falha ao consultar Nominatim:", erro);
   }
 
-  if (!candidatos.length) {
-    const photonUrl = "https://photon.komoot.io/api/?limit=8&lang=pt&q=" + encodeURIComponent(consulta);
-    const respostaPhoton = await fetch(photonUrl, { headers: { "Accept": "application/json", "Accept-Language": "pt-BR", "User-Agent": "LIGFOOD Marketplace (https://gilrl687-eng.github.io/LIGFOOD-MARKTPLACE/)", "Referer": "https://gilrl687-eng.github.io/LIGFOOD-MARKTPLACE/" } });
-    if (!respostaPhoton.ok) {
-      console.error("Photon indisponível; HTTP", respostaPhoton.status);
-      throw new Error("Os serviços de mapa estão temporariamente indisponíveis. Tente novamente em instantes.");
+  const limparBairro = (valor: string) => normalizar(valor).replace(/^jardim\\s+/, "").replace(/^jd\\s+/, "").trim();
+  const corresponde = (item: {lat:number; lon:number; address:Record<string,string>}) => {
+    const a = item.address || {};
+    const via = String(a.road || a.pedestrian || a.residential || "");
+    const bairroMapa = String(a.suburb || a.neighbourhood || a.city_district || a.quarter || a.district || "");
+    const cidadeMapa = String(a.city || a.town || a.village || a.municipality || "");
+    const estadoMapa = String(a.state || "");
+    const cidadeOk = Boolean(cidadeMapa) && (
+      normalizar(cidade).includes(normalizar(cidadeMapa)) ||
+      normalizar(cidadeMapa).includes(normalizar(cidade))
+    );
+    const bairroOk = Boolean(bairroMapa) && limparBairro(bairro) === limparBairro(bairroMapa);
+    const estadoEsperado = normalizar(uf) === "sp" ? "sao paulo" : normalizar(uf);
+    const estadoOk = Boolean(estadoMapa) && normalizar(estadoMapa) === estadoEsperado;
+    const numeroOk = Boolean(a.house_number) && normalizar(String(a.house_number)) === normalizar(numero);
+    return ruaCompativel(rua, via) && bairroOk && cidadeOk && estadoOk && numeroOk &&
+      Number.isFinite(item.lat) && Number.isFinite(item.lon);
+  };
+
+  // Se o primeiro provedor responder, mas não localizar o endereço exato,
+  // tenta o segundo antes de concluir que o endereço não foi encontrado.
+  if (!candidatos.some(corresponde)) {
+    try {
+      const photonUrl = "https://photon.komoot.io/api/?limit=8&lang=pt&q=" + encodeURIComponent(consulta);
+      const respostaPhoton = await fetch(photonUrl, { headers: { "Accept": "application/json", "Accept-Language": "pt-BR", "User-Agent": "LIGFOOD Marketplace (https://gilrl687-eng.github.io/LIGFOOD-MARKTPLACE/)", "Referer": "https://gilrl687-eng.github.io/LIGFOOD-MARKTPLACE/" } });
+      if (respostaPhoton.ok) {
+        const dadosPhoton = await respostaPhoton.json();
+        const photon = (dadosPhoton.features || []).map((feature: any) => {
+          const p = feature.properties || {};
+          return {
+            lat: Number(feature.geometry?.coordinates?.[1]),
+            lon: Number(feature.geometry?.coordinates?.[0]),
+            address: {
+              road: p.street || p.name || "",
+              house_number: p.housenumber || "",
+              suburb: p.district || p.suburb || p.locality || "",
+              neighbourhood: p.neighbourhood || "",
+              city: p.city || p.town || p.county || "",
+              state: p.state || "",
+              postcode: p.postcode || ""
+            },
+            display_name: [p.name, p.street, p.housenumber, p.district, p.city, p.state].filter(Boolean).join(", ") || consulta
+          };
+        });
+        candidatos = candidatos.concat(photon);
+      } else {
+        console.error("Photon indisponível; HTTP", respostaPhoton.status);
+      }
+    } catch (erro) {
+      console.error("Falha ao consultar Photon:", erro);
     }
-    const dadosPhoton = await respostaPhoton.json();
-    candidatos = (dadosPhoton.features || []).map((feature: any) => {
-      const p = feature.properties || {};
-      return {
-        lat: Number(feature.geometry?.coordinates?.[1]),
-        lon: Number(feature.geometry?.coordinates?.[0]),
-        address: {
-          road: p.street || p.name || "",
-          house_number: p.housenumber || "",
-          suburb: p.district || p.suburb || p.locality || "",
-          neighbourhood: p.neighbourhood || "",
-          city: p.city || p.town || p.county || "",
-          state: p.state || "",
-          postcode: p.postcode || ""
-        },
-        display_name: [p.name, p.street, p.housenumber, p.district, p.city, p.state].filter(Boolean).join(", ") || consulta
-      };
-    });
   }
 
-  const limparBairro = (valor: string) => normalizar(valor).replace("jardim ", "").replace("jd ", "").trim();
   for (const item of candidatos) {
     const a = item.address || {};
     const via = String(a.road || a.pedestrian || a.residential || "");
