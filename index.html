@@ -218,9 +218,11 @@
       </h2>
 
       <div class="ligfood-seletor-entrega" style="margin:12px 0 16px;padding:13px;border:1px solid #d6e8da;border-radius:13px;background:#f6fbf7;">
-        <label for="ligfood-bairro-entrega" style="display:block;margin:0 0 6px;color:#075329;font-weight:800;">📍 Seu bairro</label>
-        <input id="ligfood-bairro-entrega" type="text" placeholder="Digite ou escolha seu bairro" autocomplete="address-level3" style="width:100%;min-height:46px;padding:11px 13px;border:1px solid #cbdccf;border-radius:9px;background:#fff;font:inherit;">
-        <small style="display:block;margin-top:6px;color:#53665a;">Escolha seu bairro para ver a taxa de entrega nos restaurantes.</small>
+        <label for="ligfood-bairro-entrega" style="display:block;margin:0 0 6px;color:#075329;font-weight:800;">📍 Seu endereço de entrega</label>
+        <button type="button" id="ligfood-usar-localizacao" onclick="window.ligfoodBairrosEntrega?.ativarLocalizacao()" style="width:100%;min-height:46px;margin:0 0 9px;padding:11px 13px;border:0;border-radius:9px;background:#168a45;color:#fff;font:inherit;font-weight:800;">📍 Usar minha localização</button>
+        <small id="ligfood-status-localizacao" role="status" style="display:block;margin:0 0 10px;color:#53665a;">O celular pedirá sua autorização. A localização será usada nesta página, sem rastreamento contínuo.</small>
+        <input id="ligfood-bairro-entrega" type="text" placeholder="Ou digite/escolha seu bairro" autocomplete="address-level3" style="width:100%;min-height:46px;padding:11px 13px;border:1px solid #cbdccf;border-radius:9px;background:#fff;font:inherit;">
+        <small style="display:block;margin-top:6px;color:#53665a;">Você pode usar o GPS ou informar outro bairro manualmente.</small>
       </div>
 
       <div class="grade-cartoes">
@@ -1191,10 +1193,10 @@
        APLICATIVO DO CLIENTE E PAINEL MASTER
        ============================================ -->
 
-  <script src="js/bairros-entrega.js?v=2"></script>
+  <script src="js/bairros-entrega.js?v=3"></script>
   <script src="js/clientes.js?v=19"></script>
   <script src="js/promocoes.js?v=2"></script>
-  <script src="js/aplicativo.js?v=174"></script>
+  <script src="js/aplicativo.js?v=175"></script>
 
 </body>
 </html>
