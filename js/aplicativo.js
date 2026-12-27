@@ -197,7 +197,7 @@ async function validarEnderecoCheckoutLigfood(rua, numero, bairro, complemento) 
   const photonTemEnderecoExato = features.some(feature => {
     const p = feature.properties || {};
     const ruaMapa = p.street || p.road || "";
-    const bairroMapa = p.district || p.suburb || p.neighbourhood || p.locality || "";
+    const bairroMapa = p.suburb || p.neighbourhood || p.locality || p.district || "";
     const cidadeMapa = p.city || p.town || p.county || "";
     const estadoMapa = p.state || "";
     const coords = feature.geometry?.coordinates || [];
@@ -252,7 +252,7 @@ async function validarEnderecoCheckoutLigfood(rua, numero, bairro, complemento) 
   const existeEnderecoExato = () => features.some(feature => {
     const p = feature.properties || {};
     const ruaMapa = p.street || p.road || "";
-    const bairroMapa = p.district || p.suburb || p.neighbourhood || p.locality || "";
+    const bairroMapa = p.suburb || p.neighbourhood || p.locality || p.district || "";
     const cidadeMapa = p.city || p.town || p.county || "";
     const estadoMapa = p.state || "";
     const coords = feature.geometry?.coordinates || [];
@@ -345,7 +345,7 @@ async function validarEnderecoCheckoutLigfood(rua, numero, bairro, complemento) 
   const escolhido = features.map(feature => {
     const p = feature.properties || {};
     const ruaMapa = p.street || p.road || "";
-    const bairroMapa = p.district || p.suburb || p.neighbourhood || p.locality || "";
+    const bairroMapa = p.suburb || p.neighbourhood || p.locality || p.district || "";
     const cidadeMapa = p.city || p.town || p.county || "";
     const estadoMapa = p.state || "";
     const coords = feature.geometry?.coordinates || [];
