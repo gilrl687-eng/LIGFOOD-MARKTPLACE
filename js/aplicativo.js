@@ -359,6 +359,15 @@ async function validarEnderecoCheckoutLigfood(rua, numero, bairro, complemento) 
       lat >= -23.60 && lat <= -23.30 && lon >= -46.60 && lon <= -46.30;
     return {
       completo: ruaOk && numeroOk && bairroOk && cidadeOk && estadoOk && coordenadasOk,
+      pontos: [ruaOk, numeroOk, bairroOk, cidadeOk, estadoOk, coordenadasOk].filter(Boolean).length,
+      pendencias: [
+        !ruaOk ? "rua" : "",
+        !numeroOk ? "número" : "",
+        !bairroOk ? "bairro" : "",
+        !cidadeOk ? "município" : "",
+        !estadoOk ? "estado" : "",
+        !coordenadasOk ? "localização" : ""
+      ].filter(Boolean),
       dados: {
         latitude: lat, longitude: lon,
         rua: ruaMapa, numero: String(p.housenumber || ""),
@@ -367,10 +376,22 @@ async function validarEnderecoCheckoutLigfood(rua, numero, bairro, complemento) 
         endereco_mapa: [p.name, ruaMapa, p.housenumber, bairroMapa, cidadeMapa, estadoMapa].filter(Boolean).join(", ")
       }
     };
-  }).find(item => item.completo);
+  });
+
+  const escolhido = avaliados.find(item => item.completo);
 
   if (!escolhido) {
-    throw new Error("O mapa respondeu, mas não confirmou exatamente rua, número, bairro e município. Confira os dados do endereço.");
+    const melhor = [...avaliados].sort((a, b) => b.pontos - a.pontos)[0];
+    if (!melhor) {
+      console.error("LIGFOOD: nenhum resultado de endereço retornado pelos mapas.", falhasMapa);
+      throw new Error("Os mapas não retornaram nenhum resultado para esse endereço. A busca precisa ser ajustada.");
+    }
+    console.error("LIGFOOD: endereço não confirmado; melhor candidato:", melhor.dados, "Pendências:", melhor.pendencias);
+    throw new Error(
+      "O mapa encontrou " + (melhor.dados.endereco_mapa || "um local próximo") +
+      ", mas não confirmou: " + melhor.pendencias.join(", ") +
+      ". Não salvamos o endereço. Confira os dados."
+    );
   }
 
   const { data, error } = await banco.functions.invoke("ligfood-validar-endereco", {
