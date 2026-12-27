@@ -166,16 +166,64 @@ async function validarEnderecoCheckoutLigfood(rua, numero, bairro, complemento) 
   const numeroMapa = valor => normalizarMapa(valor).replace(/[^a-z0-9]/g, "");
 
   const consulta = [rua, numero, bairro, "Guarulhos", "São Paulo", "Brasil"].join(", ");
-  let respostaMapa;
+  let respostaMapa = null;
+  const falhasMapa = [];
+  // Provedor principal: Photon. Se estiver fora do ar/limitando requisições,
+  // tenta Nominatim diretamente no navegador antes de bloquear o checkout.
   try {
     const resposta = await fetch(
       "https://photon.komoot.io/api/?limit=10&lang=pt&q=" + encodeURIComponent(consulta),
       { headers: { Accept: "application/json", "Accept-Language": "pt-BR" } }
     );
-    if (!resposta.ok) throw new Error("O serviço de mapas está temporariamente indisponível.");
-    respostaMapa = await resposta.json();
+    if (!resposta.ok) {
+      falhasMapa.push("Photon HTTP " + resposta.status);
+    } else {
+      respostaMapa = await resposta.json();
+    }
   } catch (erro) {
-    throw new Error(erro?.message || "Não foi possível consultar o mapa. Tente novamente.");
+    falhasMapa.push("Photon: " + (erro?.message || "falha de conexão"));
+  }
+
+  if (!Array.isArray(respostaMapa?.features) || !respostaMapa.features.length) {
+    try {
+      const urlNominatim = "https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=10&countrycodes=br&q=" + encodeURIComponent(consulta);
+      const resposta = await fetch(urlNominatim, {
+        headers: { Accept: "application/json", "Accept-Language": "pt-BR" }
+      });
+      if (!resposta.ok) {
+        falhasMapa.push("Nominatim HTTP " + resposta.status);
+      } else {
+        const itens = await resposta.json();
+        respostaMapa = {
+          features: (Array.isArray(itens) ? itens : []).map(item => {
+            const a = item.address || {};
+            return {
+              geometry: { coordinates: [Number(item.lon), Number(item.lat)] },
+              properties: {
+                name: item.name || "",
+                street: a.road || a.pedestrian || a.residential || "",
+                housenumber: a.house_number || "",
+                district: a.suburb || a.city_district || a.district || "",
+                suburb: a.suburb || "",
+                neighbourhood: a.neighbourhood || a.quarter || "",
+                locality: a.hamlet || a.village || "",
+                city: a.city || a.town || a.village || a.municipality || "",
+                county: a.county || "",
+                state: a.state || "",
+                postcode: a.postcode || ""
+              }
+            };
+          })
+        };
+      }
+    } catch (erro) {
+      falhasMapa.push("Nominatim: " + (erro?.message || "falha de conexão"));
+    }
+  }
+
+  if (!Array.isArray(respostaMapa?.features)) {
+    console.error("LIGFOOD: provedores de mapas indisponíveis:", falhasMapa);
+    throw new Error("Os dois serviços de mapas estão indisponíveis neste momento. Tente novamente em alguns minutos.");
   }
 
   const candidatos = (respostaMapa?.features || []).map(feature => {
