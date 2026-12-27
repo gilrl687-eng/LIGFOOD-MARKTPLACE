@@ -359,6 +359,7 @@ async function validarEnderecoCheckoutLigfood(rua, numero, bairro, complemento) 
       lat >= -23.60 && lat <= -23.30 && lon >= -46.60 && lon <= -46.30;
     return {
       completo: ruaOk && numeroOk && bairroOk && cidadeOk && estadoOk && coordenadasOk,
+      localizacaoConfiavel: ruaOk && bairroOk && cidadeOk && estadoOk && coordenadasOk,
       pontos: [ruaOk, numeroOk, bairroOk, cidadeOk, estadoOk, coordenadasOk].filter(Boolean).length,
       pendencias: [
         !ruaOk ? "rua" : "",
@@ -378,7 +379,14 @@ async function validarEnderecoCheckoutLigfood(rua, numero, bairro, complemento) 
     };
   });
 
-  const escolhido = avaliados.find(item => item.completo);
+  const escolhidoExato = avaliados.find(item => item.completo);
+  // Sem número cadastrado, aceita apenas rua/bairro/município/UF e coordenadas compatíveis.
+  // Se o mapa trouxer outro número, esse candidato não será usado.
+  const escolhidoAproximado = avaliados
+    .filter(item => item.localizacaoConfiavel &&
+      (!item.dados.numero || numeroMapa(item.dados.numero) === numeroMapa(numero)))
+    .sort((a, b) => b.pontos - a.pontos)[0];
+  const escolhido = escolhidoExato || escolhidoAproximado;
 
   if (!escolhido) {
     const melhor = [...avaliados].sort((a, b) => b.pontos - a.pontos)[0];
@@ -409,8 +417,9 @@ async function validarEnderecoCheckoutLigfood(rua, numero, bairro, complemento) 
     } catch (_) {}
     throw new Error(mensagem);
   }
-  if (!data?.success || !data?.endereco?.id || data.endereco.precisao !== "exata") {
-    throw new Error(data?.error || "O mapa não confirmou o número exato do imóvel.");
+  if (!data?.success || !data?.endereco?.id ||
+      !["exata", "aproximada"].includes(data.endereco.precisao)) {
+    throw new Error(data?.error || "Não foi possível salvar o endereço localizado.");
   }
   return data.endereco;
 }
@@ -1404,8 +1413,8 @@ function mostrarCarrinhoLigfood() {
   });
 
   async function aplicarEnderecoValidadoLigfood(endereco) {
-    if (endereco.precisao !== "exata") {
-      throw new Error("Este endereço ainda não tem o número confirmado no mapa. Informe rua e número novamente para validar.");
+    if (!["exata", "aproximada"].includes(endereco.precisao)) {
+      throw new Error("A localização deste endereço não foi validada. Confira os dados e tente novamente.");
     }
     document.getElementById("clienteRua").value = endereco.rua || "";
     document.getElementById("clienteNumero").value = endereco.numero || "";
@@ -1454,7 +1463,10 @@ function mostrarCarrinhoLigfood() {
       avisoTaxaBairro.textContent = "✓ Entrega confirmada para " + cotacao.bairro + ".";
       atualizarTrocoLigfood();
       estadoValidacaoEndereco.textContent =
-        "✓ Endereço confirmado. Rota de moto: " + cotacao.distanciaKm.toFixed(2) +
+        (endereco.precisao === "aproximada"
+          ? "✓ Endereço salvo. Número informado pelo cliente; localização aproximada do mapa. "
+          : "✓ Endereço confirmado pelo mapa. ") +
+        "Rota de moto: " + cotacao.distanciaKm.toFixed(2) +
         " km. Limite Master: " + cotacao.limiteRotaKm.toFixed(2) +
         " km. Entrega dentro da cobertura.";
     } catch (erroRota) {
