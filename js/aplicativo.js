@@ -14003,9 +14003,11 @@ function iniciarTaxasBairroMasterLigfood() {
   secaoMapa.style.cssText = "margin:18px 0;padding:18px;border:1px solid #dce8df;border-radius:16px;background:#fff;";
   secaoMapa.innerHTML = `
     <h3>🗺️ Áreas de entrega pelo mapa</h3>
-    <p style="color:#52665a;line-height:1.5">Selecione uma tarifa já cadastrada, desenhe o contorno da área e salve. O cliente será atendido pela posição confirmada no mapa, não pelo bairro que o geocodificador escrever.</p>
-    <label for="ligfood-area-taxa" style="display:block;margin:9px 0 4px;font-weight:700">Tarifa / bairro</label>
-    <select id="ligfood-area-taxa" style="width:100%;padding:12px;border:1px solid #ccd9cf;border-radius:9px"><option value="">Carregando tarifas...</option></select>
+    <p style="color:#52665a;line-height:1.5">Selecione um restaurante e depois um bairro dele. Desenhe e salve um polígono por bairro, separadamente. As áreas antigas continuam preservadas. Este mapa organiza os bairros; a disponibilidade do pedido continua sendo decidida pela rota real de motocicleta e pelo limite configurado pelo Master.</p>
+    <label for="ligfood-area-restaurante" style="display:block;margin:9px 0 4px;font-weight:700">Restaurante</label>
+    <select id="ligfood-area-restaurante" style="width:100%;padding:12px;border:1px solid #ccd9cf;border-radius:9px"><option value="">Carregando restaurantes...</option></select>
+    <label for="ligfood-area-taxa" style="display:block;margin:9px 0 4px;font-weight:700">Bairro / tarifa deste restaurante</label>
+    <select id="ligfood-area-taxa" style="width:100%;padding:12px;border:1px solid #ccd9cf;border-radius:9px"><option value="">Selecione primeiro o restaurante</option></select>
     <label for="ligfood-area-nome" style="display:block;margin:9px 0 4px;font-weight:700">Nome da área</label>
     <input id="ligfood-area-nome" type="text" maxlength="120" placeholder="Ex.: Área Inocoop" style="width:100%;padding:12px;border:1px solid #ccd9cf;border-radius:9px">
     <div id="ligfood-area-mapa" style="height:360px;margin-top:12px;border:1px solid #ccd9cf;border-radius:12px;overflow:hidden;background:#eef4ef"></div>
@@ -14018,6 +14020,7 @@ function iniciarTaxasBairroMasterLigfood() {
   (async function iniciarMapaAreasMaster() {
     const msg = document.getElementById("ligfood-area-msg");
     const select = document.getElementById("ligfood-area-taxa");
+    const selectRestaurante = document.getElementById("ligfood-area-restaurante");
     const carregarScript = (src) => new Promise((resolve,reject) => {
       const existente = Array.from(document.scripts).find(x => x.src === src);
       if (existente) { if (existente.dataset.loaded === "1") resolve(); else { existente.addEventListener("load",resolve,{once:true}); existente.addEventListener("error",reject,{once:true}); } return; }
@@ -14029,14 +14032,34 @@ function iniciarTaxasBairroMasterLigfood() {
     };
     try {
       const banco = obterBancoLigfood();
-      const {data:tarifas,error} = await banco.from("ligfood_taxas_entrega_bairro")
-        .select("id,restaurante_id,bairro,taxa").eq("ativo",true).order("restaurante_id").order("bairro");
+      const [{data:restaurantes,error:erroRestaurantes},{data:tarifas,error}] = await Promise.all([
+        banco.from("restaurantes").select("id,nome").eq("ativo",true).is("arquivado_em",null).order("nome"),
+        banco.from("ligfood_taxas_entrega_bairro").select("id,restaurante_id,bairro,taxa").eq("ativo",true).order("bairro")
+      ]);
+      if(erroRestaurantes) throw erroRestaurantes;
       if(error) throw error;
-      select.innerHTML='<option value="">Selecione a tarifa</option>';
-      (tarifas||[]).forEach(t=>{
-        const op=document.createElement("option");op.value=t.id;
-        op.textContent=t.bairro+" — restaurante #"+t.restaurante_id+" — "+dinheiroLigfood(t.taxa);
-        select.appendChild(op);
+      selectRestaurante.innerHTML='<option value="">Selecione o restaurante</option>';
+      (restaurantes||[]).forEach(r=>{
+        const op=document.createElement("option");op.value=r.id;op.textContent=r.nome+" (#"+r.id+")";
+        selectRestaurante.appendChild(op);
+      });
+      function atualizarTarifasDoRestaurante(){
+        const restauranteId=Number(selectRestaurante.value);
+        select.innerHTML='<option value="">Selecione o bairro</option>';
+        (tarifas||[]).filter(t=>t.restaurante_id===restauranteId).forEach(t=>{
+          const op=document.createElement("option");op.value=t.id;
+          op.textContent=t.bairro+" — "+dinheiroLigfood(t.taxa);
+          op.dataset.bairro=t.bairro;
+          select.appendChild(op);
+        });
+        document.getElementById("ligfood-area-nome").value="";
+        msg.style.color="#52665a";
+        msg.textContent=restauranteId?"Escolha um bairro e desenhe somente o contorno desse bairro. Cada salvamento cria uma área independente.":"Selecione o restaurante para carregar seus bairros.";
+      }
+      selectRestaurante.addEventListener("change",atualizarTarifasDoRestaurante);
+      select.addEventListener("change",()=>{
+        const opcao=select.options[select.selectedIndex];
+        if(opcao&&opcao.dataset.bairro) document.getElementById("ligfood-area-nome").value=opcao.dataset.bairro;
       });
       carregarCss("https://unpkg.com/leaflet@1.9.4/dist/leaflet.css");
       carregarCss("https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.css");
