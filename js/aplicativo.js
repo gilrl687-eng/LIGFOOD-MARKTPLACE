@@ -3074,8 +3074,10 @@ async function carregarRestaurantes() {
     });
     renderizarVitrineOfertasLigfood(ofertasDestaque);
 
-    // Consultas auxiliares de todas as lojas executadas em paralelo.
-    const dadosAuxiliaresRestaurantes = await Promise.all(
+    // Consultas auxiliares não podem bloquear a exibição da vitrine.
+    // Se avaliações/categorias demorarem ou falharem, os cartões aparecem
+    // normalmente com os dados básicos e sem avaliações/categorias extras.
+    const consultasAuxiliares = Promise.all(
       restaurantes.map(async restaurante => {
         const [respostaAvaliacoes, respostaCategorias] = await Promise.all([
           banco.rpc("ligfood_listar_avaliacoes_publicas", {
@@ -3098,7 +3100,18 @@ async function carregarRestaurantes() {
           erroCategorias: respostaCategorias.error
         };
       })
-    );
+    ).catch(erro => {
+      console.error("LIGFOOD: consultas auxiliares indisponíveis; exibindo vitrine sem esses dados:", erro);
+      return [];
+    });
+
+    const dadosAuxiliaresRestaurantes = await Promise.race([
+      consultasAuxiliares,
+      new Promise(resolve => setTimeout(() => {
+        console.warn("LIGFOOD: tempo limite das consultas auxiliares; exibindo vitrine sem avaliações/categorias.");
+        resolve([]);
+      }, 4000))
+    ]);
 
     const dadosAuxiliaresPorRestaurante = new Map(
       dadosAuxiliaresRestaurantes.map(dados => [dados.id, dados])
