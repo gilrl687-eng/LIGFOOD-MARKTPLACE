@@ -3049,9 +3049,12 @@ async function carregarRestaurantes() {
     // Uma única consulta de produtos atende todos os restaurantes ativos.
     // Isso evita repetir a mesma consulta individualmente para cada loja.
     const idsRestaurantesAtivos = restaurantes.map(restaurante => restaurante.id);
+    // A vitrine não deve esperar a consulta auxiliar de bairros/taxas.
+    // Os restaurantes e cardápios continuam carregando mesmo se essa consulta demorar.
     if (window.ligfoodBairrosEntrega) {
-      try { await window.ligfoodBairrosEntrega.carregar(true); }
-      catch (erro) { console.warn("LIGFOOD: taxas por bairro indisponíveis na vitrine:", erro); }
+      window.ligfoodBairrosEntrega.carregar(true)
+        .then(() => window.dispatchEvent(new Event("ligfood:bairro-alterado")))
+        .catch(erro => console.warn("LIGFOOD: taxas por bairro indisponíveis na vitrine:", erro));
     }
     const { data: todosProdutos, error: erroTodosProdutos } = await banco
       .from("produtos")
