@@ -162,8 +162,17 @@ async function validarEnderecoCheckoutLigfood(rua, numero, bairro, complemento) 
   const limparRuaMapa = valor => normalizarMapa(valor)
     .replace(/\b(rua|r|avenida|av|travessa|tv|estrada|rodovia|alameda)\b/g, " ")
     .replace(/\s+/g, " ").trim();
-  const limparBairroMapa = valor => normalizarMapa(valor)
-    .replace(/^(jardim|jd)\s+/, "").trim();
+  // Esses nomes são variações/denominações usadas na mesma área de atendimento.
+  // A equivalência vale somente para o bairro; rua, número, município e coordenadas
+  // continuam sendo conferidos individualmente.
+  const grupoBairrosProximos = new Set([
+    "bonsucesso", "bom sucesso", "nova bonsucesso", "vila nova bonsucesso",
+    "ponte alta", "jardim ponte alta", "presidente dutra", "jardim presidente dutra"
+  ]);
+  const limparBairroMapa = valor => {
+    const nome = normalizarMapa(valor).replace(/^(jardim|jd)\s+/, "").trim();
+    return grupoBairrosProximos.has(nome) ? "area bonsucesso ponte alta dutra" : nome;
+  };
   const numeroMapa = valor => normalizarMapa(valor).replace(/[^a-z0-9]/g, "");
   const consulta = [rua, numero, bairro, "Guarulhos", "São Paulo", "Brasil"].join(", ");
   const falhasMapa = [];
