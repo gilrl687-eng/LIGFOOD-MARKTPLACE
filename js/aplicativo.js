@@ -3024,12 +3024,21 @@ async function carregarRestaurantes() {
   lista.innerHTML = "<p>Carregando restaurantes...</p>";
 
   try {
-    const { data: restaurantes, error } = await banco
+    const consultaRestaurantes = banco
       .from("restaurantes")
       .select("id,nome,categoria,descricao,capa_url,imagem_url,logo_url,horario_abertura,horario_fechamento,dias_funcionamento,recebendo_pedidos,tempo_preparo_minimo_minutos,tempo_preparo_maximo_minutos,ordem_exibicao")
       .eq("ativo", true)
       .order("ordem_exibicao", { ascending: true })
       .order("nome", { ascending: true });
+
+    const resultadoRestaurantes = await Promise.race([
+      consultaRestaurantes,
+      new Promise((_, reject) => setTimeout(
+        () => reject(new Error("Tempo limite ao consultar restaurantes.")),
+        10000
+      ))
+    ]);
+    const { data: restaurantes, error } = resultadoRestaurantes;
 
     if (error) throw error;
 
@@ -3049,14 +3058,26 @@ async function carregarRestaurantes() {
     // Uma única consulta de produtos atende todos os restaurantes ativos.
     // Isso evita repetir a mesma consulta individualmente para cada loja.
     const idsRestaurantesAtivos = restaurantes.map(restaurante => restaurante.id);
-    const { data: todosProdutos, error: erroTodosProdutos } = await banco
+    const consultaTodosProdutos = banco
       .from("produtos")
       .select("id,restaurante_id,categoria,categoria_id,descricao,imagem_url,nome,preco_app")
       .in("restaurante_id", idsRestaurantesAtivos)
       .eq("ativo", true)
       .order("nome");
 
-    if (erroTodosProdutos) throw erroTodosProdutos;
+    // A vitrine não fica presa se a consulta do cardápio demorar.
+    const resultadoTodosProdutos = await Promise.race([
+      consultaTodosProdutos,
+      new Promise(resolve => setTimeout(() => {
+        console.warn("LIGFOOD: consulta de produtos excedeu 6 segundos; exibindo lojas sem produtos temporariamente.");
+        resolve({ data: [], error: null });
+      }, 6000))
+    ]);
+    const { data: todosProdutos, error: erroTodosProdutos } = resultadoTodosProdutos;
+
+    if (erroTodosProdutos) {
+      console.error("LIGFOOD: falha ao carregar produtos; exibindo os restaurantes:", erroTodosProdutos);
+    }
 
     const produtosPorRestaurante = new Map();
     (todosProdutos || []).forEach(produto => {
