@@ -107,7 +107,7 @@
           <input type="text" id="clientePerfilNumero" placeholder="Número da residência">
 
           <label for="clientePerfilBairro">Bairro</label>
-          <input type="text" id="clientePerfilBairro" placeholder="Seu bairro" autocomplete="address-level3">
+          <input type="text" id="clientePerfilBairro" placeholder="Digite ou escolha seu bairro" autocomplete="address-level3" list="ligfood-lista-bairros-oficiais">
 
           <label for="clientePerfilComplemento">Complemento (opcional)</label>
           <input type="text" id="clientePerfilComplemento" placeholder="Apartamento, bloco, referência">
@@ -216,6 +216,12 @@
       <h2 class="titulo-secao">
         Restaurantes parceiros
       </h2>
+
+      <div class="ligfood-seletor-entrega" style="margin:12px 0 16px;padding:13px;border:1px solid #d6e8da;border-radius:13px;background:#f6fbf7;">
+        <label for="ligfood-bairro-entrega" style="display:block;margin:0 0 6px;color:#075329;font-weight:800;">📍 Seu bairro</label>
+        <input id="ligfood-bairro-entrega" type="text" placeholder="Digite ou escolha seu bairro" autocomplete="address-level3" style="width:100%;min-height:46px;padding:11px 13px;border:1px solid #cbdccf;border-radius:9px;background:#fff;font:inherit;">
+        <small style="display:block;margin-top:6px;color:#53665a;">Escolha seu bairro para ver a taxa de entrega nos restaurantes.</small>
+      </div>
 
       <div class="grade-cartoes">
         <div id="listaRestaurantes">
@@ -1185,9 +1191,10 @@
        APLICATIVO DO CLIENTE E PAINEL MASTER
        ============================================ -->
 
-  <script src="js/clientes.js?v=18"></script>
+  <script src="js/bairros-entrega.js?v=1"></script>
+  <script src="js/clientes.js?v=19"></script>
   <script src="js/promocoes.js?v=2"></script>
-  <script src="js/aplicativo.js?v=140"></script>
+  <script src="js/aplicativo.js?v=141"></script>
 
 </body>
 </html>
