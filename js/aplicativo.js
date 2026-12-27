@@ -192,7 +192,26 @@ async function validarEnderecoCheckoutLigfood(rua, numero, bairro, complemento) 
     falhasMapa.push("Photon: " + (erro?.message || "falha de conexão"));
   }
 
-  if (!features.length) {
+  // Só considera o Photon suficiente quando ele já confirma todos os campos obrigatórios.
+  // Se retornar POI, rua sem número ou endereço incompleto, tenta o segundo provedor.
+  const photonTemEnderecoExato = features.some(feature => {
+    const p = feature.properties || {};
+    const ruaMapa = p.street || p.road || "";
+    const bairroMapa = p.district || p.suburb || p.neighbourhood || p.locality || "";
+    const cidadeMapa = p.city || p.town || p.county || "";
+    const estadoMapa = p.state || "";
+    const coords = feature.geometry?.coordinates || [];
+    const lat = Number(coords[1]), lon = Number(coords[0]);
+    return limparRuaMapa(ruaMapa) === limparRuaMapa(rua) &&
+      numeroMapa(p.housenumber) === numeroMapa(numero) &&
+      limparBairroMapa(bairroMapa) === limparBairroMapa(bairro) &&
+      normalizarMapa(cidadeMapa).includes("guarulhos") &&
+      (!estadoMapa || normalizarMapa(estadoMapa).includes("sao paulo")) &&
+      Number.isFinite(lat) && Number.isFinite(lon) &&
+      lat >= -23.60 && lat <= -23.30 && lon >= -46.60 && lon <= -46.30;
+  });
+
+  if (!photonTemEnderecoExato) {
     try {
       const url = "https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=10&countrycodes=br&q=" + encodeURIComponent(consulta);
       const resposta = await fetch(url, {
@@ -201,7 +220,7 @@ async function validarEnderecoCheckoutLigfood(rua, numero, bairro, complemento) 
       if (!resposta.ok) falhasMapa.push("Nominatim HTTP " + resposta.status);
       else {
         const itens = await resposta.json();
-        features = (Array.isArray(itens) ? itens : []).map(item => {
+        const resultadosNominatim = (Array.isArray(itens) ? itens : []).map(item => {
           const a = item.address || {};
           return {
             geometry: { coordinates: [Number(item.lon), Number(item.lat)] },
@@ -220,6 +239,8 @@ async function validarEnderecoCheckoutLigfood(rua, numero, bairro, complemento) 
             }
           };
         });
+        // Mantém resultados dos dois provedores para a mesma validação rigorosa.
+        features = features.concat(resultadosNominatim);
       }
     } catch (erro) {
       falhasMapa.push("Nominatim: " + (erro?.message || "falha de conexão"));
@@ -233,7 +254,7 @@ async function validarEnderecoCheckoutLigfood(rua, numero, bairro, complemento) 
 
   const escolhido = features.map(feature => {
     const p = feature.properties || {};
-    const ruaMapa = p.street || p.road || p.name || "";
+    const ruaMapa = p.street || p.road || "";
     const bairroMapa = p.district || p.suburb || p.neighbourhood || p.locality || "";
     const cidadeMapa = p.city || p.town || p.county || "";
     const estadoMapa = p.state || "";
