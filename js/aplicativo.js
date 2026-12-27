@@ -178,7 +178,7 @@ async function validarEnderecoCheckoutLigfood(rua, numero, bairro, complemento) 
   // Não confundir o distrito com o bairro nesse logradouro e faixa numérica.
   const bairroResultadoMapa = (p, ruaInformada, numeroInformado) => {
     const nome = p.neighbourhood || p.quarter || p.suburb || p.district || p.locality || "";
-    const ruaNormalizada = limparRuaMapa(ruaInformada).replace(/\b\\d+\b/g, "").trim();
+    const ruaNormalizada = limparRuaMapa(ruaInformada);
     const avenidaArmandoBei = ruaNormalizada.includes("armando bei");
     const numero = Number(String(numeroInformado || "").replace(/[^0-9]/g, ""));
     const nomeNormalizado = normalizarMapa(nome).replace(/^(jardim|jd)\s+/, "").trim();
