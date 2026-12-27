@@ -1130,10 +1130,11 @@ function mostrarCarrinhoLigfood() {
       if(!resposta.ok)throw new Error("O serviço de mapas está temporariamente indisponível. Tente novamente.");
       const resultados=await resposta.json();
       if(!Array.isArray(resultados)||!resultados.length)throw new Error("Não encontramos esse endereço no mapa. Confira rua, número e bairro.");
+      const normalizarTexto=(valor)=>String(valor||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
       const candidato=resultados.find(item=>{
         const a=item.address||{};
-        const via=normalizarTextoLigfood(a.road||a.pedestrian||a.residential||"");
-        const viaInformada=normalizarTextoLigfood(ruaDestino.replace(/^(rua|avenida|av\.?|travessa|estrada)\s+/i,""));
+        const via=normalizarTexto(a.road||a.pedestrian||a.residential||"");
+        const viaInformada=normalizarTexto(ruaDestino.replace(/^(rua|avenida|av\.?|travessa|estrada)\s+/i,""));
         return via&&viaInformada&&(via===viaInformada||via.includes(viaInformada)||viaInformada.includes(via));
       })||resultados[0];
       const lat=Number(candidato.lat),lon=Number(candidato.lon);
