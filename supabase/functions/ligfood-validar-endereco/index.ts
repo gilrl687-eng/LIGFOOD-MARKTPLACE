@@ -72,7 +72,7 @@ async function geocodificar(rua: string, numero: string, bairro: string, cidade:
     console.error("Falha ao consultar Nominatim:", erro);
   }
 
-  const limparBairro = (valor: string) => normalizar(valor).replace(/^jardim\\s+/, "").replace(/^jd\\s+/, "").trim();
+  const limparBairro = (valor: string) => normalizar(valor).replace(/^jardim\s+/, "").replace(/^jd\s+/, "").trim();
   const corresponde = (item: {lat:number; lon:number; address:Record<string,string>}) => {
     const a = item.address || {};
     const via = String(a.road || a.pedestrian || a.residential || "");
@@ -140,11 +140,11 @@ async function geocodificar(rua: string, numero: string, bairro: string, cidade:
     const estadoOk = Boolean(estadoMapa) && normalizar(estadoMapa) === estadoEsperado;
 
     if (corresponde(item)) {
-      const cepEncontrado = String(a.postcode || "").replace(/\\D/g, "");
+      const cepEncontrado = String(a.postcode || "").replace(/\D/g, "");
       return {
         latitude: item.lat,
         longitude: item.lon,
-        cep: /^\\d{8}$/.test(cepEncontrado) ? cepEncontrado : null,
+        cep: /^\d{8}$/.test(cepEncontrado) ? cepEncontrado : null,
         precisao: "exata",
         endereco_mapa: item.display_name || consulta
       };
