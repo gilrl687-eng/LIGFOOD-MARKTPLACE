@@ -1130,7 +1130,7 @@ function mostrarCarrinhoLigfood() {
       if(!resposta.ok)throw new Error("O serviço de mapas está temporariamente indisponível. Tente novamente.");
       const resultados=await resposta.json();
       if(!Array.isArray(resultados)||!resultados.length)throw new Error("Não encontramos esse endereço no mapa. Confira rua, número e bairro.");
-      const normalizarTexto=(valor)=>String(valor||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+      const normalizarTexto=(valor)=>String(valor||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim().replace(/\\s+/g," ");
       const limparVia=(valor)=>normalizarTexto(String(valor||"").replace(/^(rua|avenida|av\\.?|travessa|estrada|rodovia)\\s+/i,""));
       const limparBairro=(valor)=>normalizarTexto(valor).replace(/^(jardim|jd)\\s+/,"");
       const viaInformada=limparVia(ruaDestino);
@@ -1140,8 +1140,9 @@ function mostrarCarrinhoLigfood() {
         const via=limparVia(a.road||a.pedestrian||a.residential||"");
         const bairro=limparBairro(a.neighbourhood||a.quarter||a.suburb||"");
         const numeroMapa=String(a.house_number||"").trim();
-        const viaOk=via&&viaInformada&&(via===viaInformada||via.includes(viaInformada)||viaInformada.includes(via));
-        const bairroOk=bairro&&bairroInformado&&(bairro===bairroInformado||bairro.includes(bairroInformado)||bairroInformado.includes(bairro));
+        // Só aceita correspondência integral da rua e do bairro; nunca usa resultado parecido.
+        const viaOk=Boolean(via&&viaInformada&&via===viaInformada);
+        const bairroOk=Boolean(bairro&&bairroInformado&&bairro===bairroInformado);
         const numeroOk=!numeroMapa||normalizarTexto(numeroMapa)===normalizarTexto(numeroDestino);
         return viaOk&&bairroOk&&numeroOk;
       });
