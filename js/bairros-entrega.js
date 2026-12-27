@@ -109,11 +109,14 @@
     });
   }
 
-  function iniciar() {
+  async function iniciar() {
     const campoHome = document.getElementById("ligfood-bairro-entrega");
     const campoPerfil = document.getElementById("clientePerfilBairro");
     prepararCampo(campoHome);
     prepararCampo(campoPerfil);
+    try { await carregar(); } catch (erro) {
+      console.warn("LIGFOOD: bairros ainda não disponíveis para seleção:", erro);
+    }
     const bairroSalvo = atual();
     if (campoHome && bairroSalvo) campoHome.value = bairroSalvo;
     if (campoHome) {
