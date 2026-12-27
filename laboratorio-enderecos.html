@@ -35,14 +35,14 @@ footer{text-align:center;color:#6c7a70;font-size:12px;padding:14px}
 <main>
 <div class="aviso"><strong>Área de testes.</strong> Esta página é independente: não altera o cadastro oficial, não acessa o banco de dados e não salva endereço. Primeiro faça o teste de distância abaixo.</div>
 <section class="card" id="painel-distancia">
-<h2>1. Testar distância e cobertura</h2><p class="sub">Este teste usa a localização da Doce Panela Mágicaa e um ponto escolhido no mapa. Não altera taxas nem pedidos oficiais.</p>
+<h2>1. Testar distância e cobertura</h2><p class="sub">Este teste usa a localização da Doce Panela Mágicaa. O Master simula aqui o limite máximo de rota; o padrão inicial é 5 km. Não altera taxas nem pedidos oficiais.</p>
 <div class="grid">
-<div><label for="raio">Raio de cobertura (teste)</label><select id="raio"><option value="2">2 km</option><option value="3">3 km</option><option value="5" selected>5 km</option><option value="7">7 km</option><option value="10">10 km</option></select></div>
+<div><label for="raio">Limite máximo de rota (Master — simulação)</label><select id="raio"><option value="5" selected>5 km (padrão inicial)</option><option value="6">6 km</option><option value="7">7 km</option><option value="8">8 km</option><option value="9">9 km</option><option value="10">10 km</option><option value="12">12 km</option><option value="15">15 km</option></select></div>
 <div><label for="ponto-teste">Ponto de ensaio</label><select id="ponto-teste"><option value="">Escolher distância...</option><option value="1">Aproximadamente 1 km em linha reta</option><option value="2">Aproximadamente 2 km em linha reta</option><option value="3">Aproximadamente 3 km em linha reta</option><option value="5">Aproximadamente 5 km em linha reta</option><option value="7">Aproximadamente 7 km em linha reta</option><option value="10">Aproximadamente 10 km em linha reta</option></select></div>
 </div>
 <div class="actions"><button class="secondary" id="aplicar-ponto" type="button">Posicionar ponto de ensaio</button><button class="primary" id="calcular-rota" type="button">Calcular rota de moto</button></div>
 <div id="resultado-rota" class="resultado" aria-live="polite">Escolha um ponto de ensaio ou arraste o marcador do cliente e calcule a rota.</div>
-<p class="hint">O círculo mostra distância em linha reta. A decisão de cobertura do teste usa a distância real da rota de moto. O raio é apenas experimental, não representa uma regra oficial.</p>
+<p class="hint">O círculo é apenas uma referência visual em linha reta. A aprovação ou bloqueio usa a distância real da rota de moto e o limite escolhido pelo Master nesta simulação. Esta configuração ainda não está ligada ao sistema oficial.</p>
 </section>
 <section class="card">
 <h1>2. Conferir um endereço no mapa</h1>
@@ -149,7 +149,7 @@ footer{text-align:center;color:#6c7a70;font-size:12px;padding:14px}
    linhaRota=L.polyline(coords,{color:'#ff9f1c',weight:5,opacity:.9}).addTo(mapa);
    mapa.fitBounds(L.latLngBounds([origem,destino]).pad(.2));
    const dentro=km<=limite;
-   resultadoRota.innerHTML='<strong>Resultado do ensaio</strong><br>Distância em linha reta: <b>'+reta.toFixed(2)+' km</b><br>Rota de motocicleta: <b>'+km.toFixed(2)+' km</b><br>Raio configurado: <b>'+limite+' km</b><br><b class="'+(dentro?'ok':'warn')+'">'+(dentro?'Dentro do limite experimental':'Fora do limite experimental')+'</b><br><span class="hint">Não é uma cotação nem uma autorização de entrega. Nenhuma tarifa ou pedido foi alterado.</span>';
+   resultadoRota.innerHTML='<strong>Resultado do ensaio</strong><br>Distância em linha reta: <b>'+reta.toFixed(2)+' km</b><br>Rota real de motocicleta: <b>'+km.toFixed(2)+' km</b><br>Limite escolhido pelo Master: <b>'+limite+' km</b><br><b class="'+(dentro?'ok':'warn')+'">'+(dentro?'Dentro do limite — entrega pode seguir para as próximas validações.':'Entrega indisponível para este endereço')+'</b><br><span class="hint">Decisão baseada na rota de moto, não na distância em linha reta. Simulação isolada: não é cotação nem autorização de entrega; nenhuma tarifa ou pedido foi alterado.</span>';
   }catch(err){resultadoRota.textContent=err.message||'Não foi possível calcular a rota. Tente novamente.'}
  });
  async function localizar(){
