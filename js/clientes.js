@@ -215,6 +215,19 @@
       });
 
       preencherEnderecoSalvoLigfood(perfilCliente.endereco || "");
+      const bairroSalvo = String(perfilCliente.endereco || "").split("|").map(parte => parte.trim()).find(parte => /^bairro:/i.test(parte))?.split(":").slice(1).join(":").trim() || "";
+      if (window.ligfoodBairrosEntrega && bairroSalvo) {
+        window.ligfoodBairrosEntrega.carregar().then(() => {
+          const canonico = window.ligfoodBairrosEntrega.resolver(bairroSalvo);
+          if (canonico) {
+            window.ligfoodBairrosEntrega.salvar(canonico);
+            const home = document.getElementById("ligfood-bairro-entrega");
+            if (home) home.value = canonico;
+            const perfil = document.getElementById("clientePerfilBairro");
+            if (perfil) perfil.value = canonico;
+          }
+        }).catch(erro => console.warn("LIGFOOD: não foi possível reconhecer o bairro do perfil:", erro));
+      }
     }
 
     return perfilCliente;
@@ -366,8 +379,21 @@
     const telefone = document.getElementById("cliente-perfil-telefone")?.value.trim() || "";
     const rua = document.getElementById("clientePerfilRua")?.value.trim() || "";
     const numero = document.getElementById("clientePerfilNumero")?.value.trim() || "";
-    const bairro = document.getElementById("clientePerfilBairro")?.value.trim() || "";
+    let bairro = document.getElementById("clientePerfilBairro")?.value.trim() || "";
     const complemento = document.getElementById("clientePerfilComplemento")?.value.trim() || "";
+    if (window.ligfoodBairrosEntrega) {
+      const canonico = window.ligfoodBairrosEntrega.resolver(bairro);
+      if (!canonico) {
+        mostrarMensagemClienteLigfood("Escolha um bairro da lista de bairros atendidos para salvar seu endereço.", true);
+        return;
+      }
+      bairro = canonico;
+      const campoBairro = document.getElementById("clientePerfilBairro");
+      if (campoBairro) campoBairro.value = canonico;
+      window.ligfoodBairrosEntrega.salvar(canonico);
+      const campoHome = document.getElementById("ligfood-bairro-entrega");
+      if (campoHome) campoHome.value = canonico;
+    }
     const botao = document.getElementById("cliente-perfil-salvar");
 
     if (!nome || !telefone || !rua || !numero || !bairro) {
