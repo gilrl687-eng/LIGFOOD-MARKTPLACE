@@ -342,7 +342,7 @@ async function validarEnderecoCheckoutLigfood(rua, numero, bairro, complemento) 
     throw new Error("Os serviços de mapas não responderam. Tente novamente em alguns minutos.");
   }
 
-  const escolhido = features.map(feature => {
+  const avaliados = features.map(feature => {
     const p = feature.properties || {};
     const ruaMapa = p.street || p.road || "";
     const bairroMapa = p.suburb || p.neighbourhood || p.locality || p.district || "";
