@@ -283,13 +283,14 @@ Deno.serve(async (req: Request) => {
       const bairroMapa = bairroMapaOriginal;
       const cidadeMapa = String(resultadoMapa.cidade || "").trim().slice(0, 100);
       // Usa o bairro local informado pelo geocodificador, sem correções artificiais por rua.
-      bairroValidado = bairroMapa;
+      // Se o geocodificador não trouxer bairro local, preserva o bairro informado pelo cliente.
+      bairroValidado = bairroMapa || bairro;
       const estadoMapa = String(resultadoMapa.estado || "").trim().slice(0, 100);
       if (!Number.isFinite(latitude) || !Number.isFinite(longitude) ||
           latitude < -23.60 || latitude > -23.30 || longitude < -46.60 || longitude > -46.30 ||
           (numeroMapa && normalizar(numeroMapa) !== normalizar(numero)) ||
           !ruaCompativel(rua, ruaMapa) ||
-          !bairroCompativel(bairro, bairroMapa) ||
+          (bairroMapa && !bairroCompativel(bairro, bairroMapa)) ||
           !normalizar(cidadeMapa).includes("guarulhos") ||
           (estadoMapa && !normalizar(estadoMapa).includes("sao paulo"))) {
         throw new Error("O resultado do mapa não corresponde ao endereço informado. Confira rua, número e bairro.");
