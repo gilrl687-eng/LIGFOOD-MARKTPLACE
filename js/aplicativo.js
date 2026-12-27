@@ -151,14 +151,80 @@ async function calcularTarifaEntregaKmLigfood(restauranteId, enderecoId) {
 async function validarEnderecoCheckoutLigfood(rua, numero, bairro, complemento) {
   const banco = window.bancoClientesLigfood || obterBancoLigfood();
   if (!banco) throw new Error("Conexão com o sistema indisponível.");
+
+  // A busca do mapa é feita pelo navegador porque os provedores bloqueiam
+  // consultas originadas no servidor. A Edge Function ainda salva o endereço
+  // vinculado à conta e a rota/taxa continuam sendo calculadas no servidor.
+  const normalizarMapa = valor => String(valor || "")
+    .normalize("NFD").replace(/[\\u0300-\\u036f]/g, "")
+    .toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().replace(/\\s+/g, " ");
+  const limparRuaMapa = valor => normalizarMapa(valor)
+    .replace(/\\b(rua|r|avenida|av|travessa|tv|estrada|rodovia|alameda)\\b/g, " ")
+    .replace(/\\s+/g, " ").trim();
+  const limparBairroMapa = valor => normalizarMapa(valor)
+    .replace(/^jardim\\s+/, "").replace(/^jd\\s+/, "").trim();
+  const numeroMapa = valor => normalizarMapa(valor).replace(/[^a-z0-9]/g, "");
+
+  const consulta = [rua, numero, bairro, "Guarulhos", "São Paulo", "Brasil"].join(", ");
+  let respostaMapa;
+  try {
+    const resposta = await fetch(
+      "https://photon.komoot.io/api/?limit=10&lang=pt&q=" + encodeURIComponent(consulta),
+      { headers: { Accept: "application/json", "Accept-Language": "pt-BR" } }
+    );
+    if (!resposta.ok) throw new Error("O serviço de mapas está temporariamente indisponível.");
+    respostaMapa = await resposta.json();
+  } catch (erro) {
+    throw new Error(erro?.message || "Não foi possível consultar o mapa. Tente novamente.");
+  }
+
+  const candidatos = (respostaMapa?.features || []).map(feature => {
+    const p = feature.properties || {};
+    const ruaMapa = p.street || p.name || "";
+    const bairroMapa = p.district || p.suburb || p.neighbourhood || p.locality || "";
+    const cidadeMapa = p.city || p.county || "";
+    const estadoMapa = p.state || "";
+    const coordenadas = feature.geometry?.coordinates || [];
+    const numeroOk = numeroMapa(p.housenumber) === numeroMapa(numero);
+    const ruaInformada = limparRuaMapa(rua);
+    const ruaEncontrada = limparRuaMapa(ruaMapa);
+    const ruaOk = !!ruaEncontrada && ruaEncontrada === ruaInformada;
+    const bairroOk = !!bairroMapa && limparBairroMapa(bairroMapa) === limparBairroMapa(bairro);
+    const cidadeOk = normalizarMapa(cidadeMapa).includes("guarulhos");
+    const estadoOk = !estadoMapa || normalizarMapa(estadoMapa).includes("sao paulo");
+    const lon = Number(coordenadas[0]), lat = Number(coordenadas[1]);
+    const coordenadasOk = Number.isFinite(lat) && Number.isFinite(lon) &&
+      lat >= -23.60 && lat <= -23.30 && lon >= -46.60 && lon <= -46.30;
+    return {
+      completo: numeroOk && ruaOk && bairroOk && cidadeOk && estadoOk && coordenadasOk,
+      dados: {
+        latitude: lat,
+        longitude: lon,
+        rua: ruaMapa,
+        numero: String(p.housenumber || ""),
+        bairro: String(bairroMapa),
+        cidade: String(cidadeMapa),
+        estado: String(estadoMapa),
+        cep: String(p.postcode || ""),
+        endereco_mapa: [p.name, ruaMapa, p.housenumber, bairroMapa, cidadeMapa, estadoMapa].filter(Boolean).join(", ")
+      }
+    };
+  });
+
+  const escolhido = candidatos.find(item => item.completo);
+  if (!escolhido) {
+    throw new Error("Não localizamos esse endereço com segurança. Confira rua, número e bairro.");
+  }
+
   const { data, error } = await banco.functions.invoke("ligfood-validar-endereco", {
     body: {
       rua, numero, bairro, complemento: complemento || "",
-      cidade: "Guarulhos", estado: "SP"
+      cidade: "Guarulhos", estado: "SP",
+      resultado_mapa: escolhido.dados
     }
   });
   if (error) {
-    let mensagem = error.message || "Não foi possível validar o endereço.";
+    let mensagem = error.message || "Não foi possível salvar o endereço confirmado.";
     try {
       const detalhe = await error.context?.json?.();
       if (detalhe?.error) mensagem = detalhe.error;
