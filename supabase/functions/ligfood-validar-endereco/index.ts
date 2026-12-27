@@ -28,19 +28,29 @@ function ruaCompativel(esperada: string, encontrada: string): boolean {
 }
 
 function bairroDoResultado(a: Record<string, string>): string {
-  return String(a.suburb || a.neighbourhood || a.city_district || a.quarter || a.district || "");
+  // district/city_district são níveis administrativos, não bairros locais.
+  return String(a.neighbourhood || a.quarter || a.suburb || "");
 }
 
 // Compara "Ponte Alta" e "Jardim Ponte Alta", preservando a exigência
 // de correspondência do bairro quando o serviço de mapas o informa.
 function bairroCompativel(informado: string, encontrado: string): boolean {
+  // Só aceita variações de nome do mesmo bairro.
+  // Bairros vizinhos (Ponte Alta, Bonsucesso e Presidente Dutra) não são equivalentes.
   const limpar = (valor: string) => normalizar(valor)
     .replace(/^jardim\s+/, "")
     .replace(/^jd\s+/, "")
     .trim();
   const a = limpar(informado);
   const b = limpar(encontrado);
-  return Boolean(a && b && a === b);
+  if (!a || !b) return false;
+  if (a === b) return true;
+
+  // "Bonsucesso" é usado como forma curta para estes nomes do mesmo setor.
+  const familiaBonsucesso = new Set([
+    "bonsucesso", "bom sucesso", "nova bonsucesso", "vila nova bonsucesso"
+  ]);
+  return familiaBonsucesso.has(a) && familiaBonsucesso.has(b);
 }
 
 async function geocodificar(rua: string, numero: string, bairro: string, cidade: string, uf: string) {
@@ -76,7 +86,7 @@ async function geocodificar(rua: string, numero: string, bairro: string, cidade:
   const corresponde = (item: {lat:number; lon:number; address:Record<string,string>}) => {
     const a = item.address || {};
     const via = String(a.road || a.pedestrian || a.residential || "");
-    const bairroMapa = String(a.suburb || a.neighbourhood || a.city_district || a.quarter || a.district || "");
+    const bairroMapa = String(a.neighbourhood || a.quarter || a.suburb || "");
     const cidadeMapa = String(a.city || a.town || a.village || a.municipality || "");
     const estadoMapa = String(a.state || "");
     const cidadeOk = Boolean(cidadeMapa) && (
@@ -107,8 +117,8 @@ async function geocodificar(rua: string, numero: string, bairro: string, cidade:
             address: {
               road: p.street || p.name || "",
               house_number: p.housenumber || "",
-              suburb: p.district || p.suburb || p.locality || "",
-              neighbourhood: p.neighbourhood || "",
+              suburb: p.suburb || p.district || p.locality || "",
+              neighbourhood: p.neighbourhood || p.quarter || "",
               city: p.city || p.town || p.county || "",
               state: p.state || "",
               postcode: p.postcode || ""
@@ -128,7 +138,7 @@ async function geocodificar(rua: string, numero: string, bairro: string, cidade:
   for (const item of candidatos) {
     const a = item.address || {};
     const via = String(a.road || a.pedestrian || a.residential || "");
-    const bairroMapa = String(a.suburb || a.neighbourhood || a.city_district || a.quarter || a.district || "");
+    const bairroMapa = String(a.neighbourhood || a.quarter || a.suburb || "");
     const cidadeMapa = String(a.city || a.town || a.village || a.municipality || "");
     const estadoMapa = String(a.state || "");
     const cidadeOk = Boolean(cidadeMapa) && (
@@ -189,8 +199,44 @@ Deno.serve(async (req: Request) => {
       throw new Error("Informe rua, número, bairro e cidade para localizar o endereço.");
     }
 
-    const local = await geocodificar(rua, numero, bairro, cidade, estado);
-    if (local.precisao !== "exata") throw new Error("Não foi possível confirmar o número exato no mapa. Confira rua e número antes de continuar.");
+    let local;
+    let bairroValidado = bairro;
+    const resultadoMapa = body.resultado_mapa;
+    if (resultadoMapa && typeof resultadoMapa === "object") {
+      // Fallback de disponibilidade: Photon foi consultado pelo navegador.
+      // A função valida correspondência dos campos, área, autenticação e gravação.
+      const latitude = Number(resultadoMapa.latitude);
+      const longitude = Number(resultadoMapa.longitude);
+      const ruaMapa = String(resultadoMapa.rua || "").trim().slice(0, 160);
+      const numeroMapa = String(resultadoMapa.numero || "").trim().slice(0, 20);
+      const bairroMapaOriginal = String(resultadoMapa.bairro || "").trim().slice(0, 100);
+      const bairroMapa = bairroCorrigidoPorLogradouro(rua, numero, bairroMapaOriginal);
+      const cidadeMapa = String(resultadoMapa.cidade || "").trim().slice(0, 100);
+      // O bairro corrigido só é aplicado ao trecho específico da Avenida Armando Bei.
+      bairroValidado = bairroMapa;
+      const estadoMapa = String(resultadoMapa.estado || "").trim().slice(0, 100);
+      if (!Number.isFinite(latitude) || !Number.isFinite(longitude) ||
+          latitude < -23.60 || latitude > -23.30 || longitude < -46.60 || longitude > -46.30 ||
+          (numeroMapa && normalizar(numeroMapa) !== normalizar(numero)) ||
+          !ruaCompativel(rua, ruaMapa) ||
+          !bairroCompativel(bairro, bairroMapa) ||
+          !normalizar(cidadeMapa).includes("guarulhos") ||
+          (estadoMapa && !normalizar(estadoMapa).includes("sao paulo"))) {
+        throw new Error("O resultado do mapa não corresponde ao endereço informado. Confira rua, número e bairro.");
+      }
+      const cepEncontrado = String(resultadoMapa.cep || "").replace(/\\D/g, "");
+      local = {
+        latitude, longitude,
+        cep: /^\\d{8}$/.test(cepEncontrado) ? cepEncontrado : null,
+        // Sem número retornado pelo mapa: salva como localização aproximada.
+        // O número gravado continua sendo o informado pelo cliente.
+        precisao: numeroMapa ? "exata" : "aproximada",
+        endereco_mapa: String(resultadoMapa.endereco_mapa || "").slice(0, 500)
+      };
+    } else {
+      local = await geocodificar(rua, numero, bairro, cidade, estado);
+    }
+    if (!["exata", "aproximada"].includes(local.precisao)) throw new Error("Não foi possível validar a localização do endereço.");
     const admin = createClient(supabaseUrl, serviceKey, {
       auth: { persistSession: false, autoRefreshToken: false }
     });
@@ -212,7 +258,7 @@ Deno.serve(async (req: Request) => {
         cep: local.cep,
         rua,
         numero,
-        bairro,
+        bairro: bairroValidado,
         cidade,
         estado,
         complemento,
