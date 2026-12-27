@@ -32,6 +32,32 @@ function bairroDoResultado(a: Record<string, string>): string {
   return String(a.neighbourhood || a.quarter || a.suburb || "");
 }
 
+async function identificarBairroGps(latitude: number, longitude: number): Promise<string> {
+  const url = "https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=18&lat=" +
+    encodeURIComponent(String(latitude)) + "&lon=" + encodeURIComponent(String(longitude));
+  const resposta = await fetch(url, {
+    headers: {
+      "Accept": "application/json",
+      "Accept-Language": "pt-BR",
+      "User-Agent": "LIGFOOD Marketplace (https://gilrl687-eng.github.io/LIGFOOD-MARKTPLACE/)",
+      "Referer": "https://gilrl687-eng.github.io/LIGFOOD-MARKTPLACE/"
+    },
+    signal: AbortSignal.timeout(10000)
+  });
+  if (!resposta.ok) throw new Error("O mapa não conseguiu identificar o bairro deste ponto. Ajuste o marcador e tente novamente.");
+  const resultado = await resposta.json();
+  const endereco = resultado?.address || {};
+  const cidadeMapa = String(endereco.city || endereco.town || endereco.village || endereco.municipality || "");
+  const estadoMapa = String(endereco.state || "");
+  if (!normalizar(cidadeMapa).includes("guarulhos") ||
+      !normalizar(estadoMapa).includes("sao paulo")) {
+    throw new Error("O ponto selecionado não foi identificado em Guarulhos-SP. Confira a localização.");
+  }
+  const bairro = bairroDoResultado(endereco).trim();
+  if (!bairro) throw new Error("O mapa não identificou o bairro deste ponto. Ajuste o marcador para o endereço correto.");
+  return bairro;
+}
+
 // Compara "Ponte Alta" e "Jardim Ponte Alta", preservando a exigência
 // de correspondência do bairro quando o serviço de mapas o informa.
 function bairroCompativel(informado: string, encontrado: string): boolean {
@@ -199,6 +225,9 @@ Deno.serve(async (req: Request) => {
       throw new Error("Informe rua, número, bairro e cidade para localizar o endereço.");
     }
 
+    const admin = createClient(supabaseUrl, serviceKey, {
+      auth: { persistSession: false, autoRefreshToken: false }
+    });
     let local;
     let bairroValidado = bairro;
     const resultadoMapa = body.resultado_mapa;
@@ -219,16 +248,23 @@ Deno.serve(async (req: Request) => {
       if (Number.isFinite(precisaoGps) && precisaoGps > 100) {
         throw new Error("A localização do celular está imprecisa. Ative a localização precisa ou ajuste o marcador no mapa.");
       }
-      const { data: cobertura, error: erroCobertura } = await authClient.rpc(
-        "ligfood_consultar_area_entrega",
-        { p_restaurante_id: restauranteId, p_latitude: latitude, p_longitude: longitude }
+      // A cobertura não depende mais dos polígonos do mapa Master.
+      // O bairro é identificado pelo endereço reverso do ponto GPS e precisa
+      // existir na tabela de tarifas ativa do restaurante.
+      const bairroMapa = await identificarBairroGps(latitude, longitude);
+      const { data: tarifas, error: erroTarifas } = await admin
+        .from("ligfood_taxas_entrega_bairro")
+        .select("bairro")
+        .eq("restaurante_id", restauranteId)
+        .eq("ativo", true);
+      if (erroTarifas) throw erroTarifas;
+      const tarifa = (tarifas || []).find((item: any) =>
+        normalizar(item.bairro) === normalizar(bairroMapa)
       );
-      if (erroCobertura) throw erroCobertura;
-      const area = Array.isArray(cobertura) ? cobertura[0] : cobertura;
-      if (!area?.ok || !area?.bairro) {
-        throw new Error(area?.mensagem || "Entrega indisponível para este endereço.");
+      if (!tarifa) {
+        throw new Error("O bairro identificado pelo mapa ainda não possui tarifa ativa neste restaurante: " + bairroMapa + ".");
       }
-      bairroValidado = String(area.bairro);
+      bairroValidado = String(tarifa.bairro);
       local = {
         latitude,
         longitude,
@@ -271,9 +307,6 @@ Deno.serve(async (req: Request) => {
       local = await geocodificar(rua, numero, bairro, cidade, estado);
     }
     if (!["exata", "aproximada"].includes(local.precisao)) throw new Error("Não foi possível validar a localização do endereço.");
-    const admin = createClient(supabaseUrl, serviceKey, {
-      auth: { persistSession: false, autoRefreshToken: false }
-    });
     const { data: cliente, error: clienteError } = await admin
       .from("clientes")
       .select("id")
