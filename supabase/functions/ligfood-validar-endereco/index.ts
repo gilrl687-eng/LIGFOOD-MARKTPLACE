@@ -139,15 +139,13 @@ async function geocodificar(rua: string, numero: string, bairro: string, cidade:
     const estadoEsperado = normalizar(uf) === "sp" ? "sao paulo" : normalizar(uf);
     const estadoOk = Boolean(estadoMapa) && normalizar(estadoMapa) === estadoEsperado;
 
-    if (ruaCompativel(rua, via) && bairroOk && cidadeOk && estadoOk &&
-        Number.isFinite(item.lat) && Number.isFinite(item.lon)) {
-      const numMapa = String(a.house_number || "");
-      const cepEncontrado = String(a.postcode || "").replace(/\D/g, "");
+    if (corresponde(item)) {
+      const cepEncontrado = String(a.postcode || "").replace(/\\D/g, "");
       return {
         latitude: item.lat,
         longitude: item.lon,
-        cep: /^\d{8}$/.test(cepEncontrado) ? cepEncontrado : null,
-        precisao: numMapa && normalizar(numMapa) === normalizar(numero) ? "exata" : "aproximada",
+        cep: /^\\d{8}$/.test(cepEncontrado) ? cepEncontrado : null,
+        precisao: "exata",
         endereco_mapa: item.display_name || consulta
       };
     }
