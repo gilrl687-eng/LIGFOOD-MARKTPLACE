@@ -132,14 +132,14 @@ async function validarEnderecoCheckoutLigfood(rua, numero, bairro, complemento) 
   };
   const numeroMapa = valor => normalizarMapa(valor).replace(/[^a-z0-9]/g, "");
 
-  // O IBGE classifica o trecho 40–1.912 da Av. Armando Bei como bairro Bonsucesso,
-  // embora o distrito administrativo seja Jardim Presidente Dutra.
-  // Não confundir o distrito com o bairro nesse logradouro e faixa numérica.
-  // Só considera divisões locais retornadas pelo mapa como bairro.
-  // district/city_district são níveis administrativos e não substituem o bairro.
-  // Só usamos divisões locais explícitas. "suburb" pode representar distrito
-  // administrativo amplo e não deve substituir o bairro escolhido pelo cliente.
-  const bairroResultadoMapa = p => p.neighbourhood || p.quarter || "";
+  // Av. Armando Bei, números 40 a 1.912: classificação territorial Bonsucesso.
+  // Nesse trecho, não usar Jardim Presidente Dutra (distrito administrativo) como bairro.
+  const bairroResultadoMapa = (p, ruaInformada, numeroInformado) => {
+    const via = limparRuaMapa(ruaInformada || p.street || p.road || "");
+    const n = Number.parseInt(String(numeroInformado || p.housenumber || "").replace(/\\D/g, ""), 10);
+    if (via === "armando bei" && Number.isInteger(n) && n >= 40 && n <= 1912) return "Bonsucesso";
+    return p.neighbourhood || p.quarter || "";
+  };
   const consulta = [rua, numero, bairro, "Guarulhos", "São Paulo", "Brasil"].join(", ");
   const falhasMapa = [];
   let features = [];
@@ -164,7 +164,7 @@ async function validarEnderecoCheckoutLigfood(rua, numero, bairro, complemento) 
   const photonTemEnderecoExato = features.some(feature => {
     const p = feature.properties || {};
     const ruaMapa = p.street || p.road || "";
-    const bairroMapa = bairroResultadoMapa(p);
+    const bairroMapa = bairroResultadoMapa(p, rua, numero);
     const cidadeMapa = p.city || p.town || p.county || "";
     const estadoMapa = p.state || "";
     const coords = feature.geometry?.coordinates || [];
@@ -219,7 +219,7 @@ async function validarEnderecoCheckoutLigfood(rua, numero, bairro, complemento) 
   const existeEnderecoExato = () => features.some(feature => {
     const p = feature.properties || {};
     const ruaMapa = p.street || p.road || "";
-    const bairroMapa = bairroResultadoMapa(p);
+    const bairroMapa = bairroResultadoMapa(p, rua, numero);
     const cidadeMapa = p.city || p.town || p.county || "";
     const estadoMapa = p.state || "";
     const coords = feature.geometry?.coordinates || [];
@@ -312,7 +312,7 @@ async function validarEnderecoCheckoutLigfood(rua, numero, bairro, complemento) 
   const avaliados = features.map(feature => {
     const p = feature.properties || {};
     const ruaMapa = p.street || p.road || "";
-    const bairroMapa = bairroResultadoMapa(p);
+    const bairroMapa = bairroResultadoMapa(p, rua, numero);
     const cidadeMapa = p.city || p.town || p.county || "";
     const estadoMapa = p.state || "";
     const coords = feature.geometry?.coordinates || [];
