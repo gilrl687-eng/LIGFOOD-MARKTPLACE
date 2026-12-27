@@ -8,34 +8,15 @@ const corsHeaders = {
 };
 const norm = (v: unknown) => String(v ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().replace(/\s+/g, " ");
 
-async function locateRestaurant(admin: any, r: any) {
-  if (Number.isFinite(Number(r.latitude)) && Number.isFinite(Number(r.longitude)) && r.precisao_localizacao === "exata") return {lat:Number(r.latitude),lon:Number(r.longitude)};
-  const address = String(r.endereco || "").trim();
-  if (address.length < 12) throw new Error("Endereço do restaurante incompleto. Complete rua, número, bairro, cidade e estado no Master.");
-  const original = norm(address);
-  const numeros = [...address.matchAll(/\b\d+[a-z]?\b/gi)].map((m:any)=>norm(m[0]));
-  const numeroInformado = numeros.length ? numeros[numeros.length-1] : "";
-  if (!numeroInformado) throw new Error("O endereço do restaurante precisa ter número. Complete rua, número, bairro, cidade e estado no Master.");
-  const response = await fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=5&countrycodes=br&q=" + encodeURIComponent(address + ", Brasil"), {headers:{"Accept":"application/json","Accept-Language":"pt-BR","User-Agent":"LIGFOOD Marketplace"}});
-  if (!response.ok) throw new Error("Serviço de localização temporariamente indisponível.");
-  const results = await response.json();
-  const found = results.find((x:any) => {
-    const a=x.address||{};
-    const city=norm(a.city||a.town||a.municipality||a.village||"");
-    const state=norm(a.state||"");
-    const district=norm(a.suburb||a.neighbourhood||a.city_district||a.quarter||"");
-    const numeroMapa=norm(a.house_number||"");
-    const estadoConfere = state.length>2 && (original.includes(state) || (state==="sao paulo" && /\bsp\b/i.test(address)));
-    return city.length>2 && original.includes(city) &&
-      estadoConfere && district.length>0 && original.includes(district) &&
-      numeroMapa===numeroInformado;
-  });
-  if (!found) throw new Error("Não consegui confirmar o número, bairro, cidade e estado do restaurante no mapa. Confira o endereço completo no Master antes de receber pedidos.");
-  const coords={lat:Number(found.lat),lon:Number(found.lon)};
-  if (!Number.isFinite(coords.lat)||!Number.isFinite(coords.lon)) throw new Error("Coordenadas inválidas para o restaurante.");
-  const {error}=await admin.from("restaurantes").update({latitude:coords.lat,longitude:coords.lon,precisao_localizacao:"exata",localizacao_validada_em:new Date().toISOString()}).eq("id",r.id);
-  if(error) throw error;
-  return coords;
+function locateRestaurant(r: any) {
+  const lat = Number(r.latitude);
+  const lon = Number(r.longitude);
+  if (r.precisao_localizacao !== "exata" ||
+      !Number.isFinite(lat) || !Number.isFinite(lon) ||
+      lat < -90 || lat > 90 || lon < -180 || lon > 180) {
+    throw new Error("A localização exata do restaurante ainda não foi confirmada pelo Master. Confira e salve o marcador no painel antes de calcular a entrega.");
+  }
+  return { lat, lon };
 }
 
 Deno.serve(async (req:Request) => {
@@ -64,7 +45,7 @@ Deno.serve(async (req:Request) => {
     if(!addr||addr.ativo!==true||addr.cliente_id!==client.id||addr.auth_user_id!==u.user.id)throw new Error("Endereço não pertence à sua conta ou está inativo.");
     const lat=Number(addr.latitude),lon=Number(addr.longitude);
     if(!Number.isFinite(lat)||!Number.isFinite(lon)||!String(addr.bairro||"").trim())throw new Error("Valide o endereço do cliente novamente.");
-    const origin=await locateRestaurant(admin,r);
+    const origin=locateRestaurant(r);
     const payload={locations:[{lat:origin.lat,lon:origin.lon},{lat,lon}],costing:"motorcycle",costing_options:{motorcycle:{top_speed:100,use_highways:0.35,use_trails:0}},units:"kilometers",language:"pt-BR"};
     const routeRes=await fetch("https://valhalla1.openstreetmap.de/route?json="+encodeURIComponent(JSON.stringify(payload)),{headers:{"Accept":"application/json"}});
     if(!routeRes.ok)throw new Error("Cálculo da rota indisponível. Tente novamente.");
