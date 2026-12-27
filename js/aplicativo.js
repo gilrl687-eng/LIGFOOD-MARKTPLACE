@@ -1134,6 +1134,9 @@ function mostrarCarrinhoLigfood() {
   });
 
   async function aplicarEnderecoValidadoLigfood(endereco) {
+    if (endereco.precisao !== "exata") {
+      throw new Error("Este endereço ainda não tem o número confirmado no mapa. Informe rua e número novamente para validar.");
+    }
     document.getElementById("clienteRua").value = endereco.rua || "";
     document.getElementById("clienteNumero").value = endereco.numero || "";
     document.getElementById("clienteComplemento").value = endereco.complemento || "";
@@ -1234,7 +1237,7 @@ function mostrarCarrinhoLigfood() {
 
   seletorEnderecoSalvo.addEventListener("change", async () => {
     const op = seletorEnderecoSalvo.selectedOptions[0];
-    if (!op?.value) { campoEnderecoId.value = ""; return; }
+    if (!op?.value) { campoEnderecoId.value = ""; campoCotacaoEntregaId.value = ""; return; }
     try {
       await aplicarEnderecoValidadoLigfood(JSON.parse(op.dataset.endereco || "{}"));
     } catch (erro) {
@@ -1299,7 +1302,7 @@ function mostrarCarrinhoLigfood() {
       estadoValidacaoEndereco.textContent = erro?.message || "Não foi possível confirmar os dados.";
     } finally {
       botaoValidarEndereco.disabled = false;
-      botaoValidarEndereco.textContent = "CONFIRMAR ENDEREÇO";
+      botaoValidarEndereco.textContent = "VALIDAR E CALCULAR ENTREGA";
     }
   });
 
