@@ -3375,19 +3375,35 @@ async function carregarRestaurantes() {
       // TAXA DE ENTREGA — usa o mesmo cadastro de tarifas do checkout.
       const linhaTaxaEntrega = criarElementoLigfood("p", "taxa-entrega-cartao-ligfood");
       linhaTaxaEntrega.style.cssText = "margin:7px 0 10px;padding:8px 10px;border-radius:9px;background:#f0f8f2;color:#075329;font-size:13px;font-weight:800;";
-      const atualizarTaxaCartao = () => {
-        const bairroSelecionado = window.ligfoodBairrosEntrega?.atual() || "";
-        if (!bairroSelecionado) {
-          linhaTaxaEntrega.textContent = "📍 Informe seu bairro para ver a taxa de entrega";
+      const atualizarTaxaCartao = async () => {
+        const bairros = window.ligfoodBairrosEntrega;
+        if (bairros?.temLocalizacao?.()) {
+          linhaTaxaEntrega.textContent = "📍 Consultando entrega para sua localização...";
+          try {
+            const cobertura = await bairros.consultarArea(restaurante.id);
+            if (!bairros.temLocalizacao()) return;
+            linhaTaxaEntrega.textContent = cobertura?.ok
+              ? "🛵 Entrega: " + dinheiroLigfood(cobertura.taxa) + (cobertura.bairro ? " · " + cobertura.bairro : "")
+              : (cobertura?.mensagem || "Entrega não disponível para esta localização.");
+          } catch (erro) {
+            console.warn("LIGFOOD: não foi possível consultar a área deste restaurante:", erro);
+            linhaTaxaEntrega.textContent = "Não foi possível consultar a entrega. Tente novamente.";
+          }
           return;
         }
-        const taxa = window.ligfoodBairrosEntrega?.taxa(restaurante.id, bairroSelecionado);
+        const bairroSelecionado = bairros?.atual() || "";
+        if (!bairroSelecionado) {
+          linhaTaxaEntrega.textContent = "📍 Use sua localização ou informe seu bairro";
+          return;
+        }
+        const taxa = bairros?.taxa(restaurante.id, bairroSelecionado);
         linhaTaxaEntrega.textContent = taxa == null
           ? "Entrega não disponível para " + bairroSelecionado
           : "🛵 Entrega: " + dinheiroLigfood(taxa);
       };
       atualizarTaxaCartao();
       window.addEventListener("ligfood:bairro-alterado", atualizarTaxaCartao);
+      window.addEventListener("ligfood:localizacao-alterada", atualizarTaxaCartao);
       conteudo.appendChild(linhaTaxaEntrega);
 
       // INDICADOR DE ABERTO OU FECHADO
