@@ -382,6 +382,11 @@
     let bairro = document.getElementById("clientePerfilBairro")?.value.trim() || "";
     const complemento = document.getElementById("clientePerfilComplemento")?.value.trim() || "";
     if (window.ligfoodBairrosEntrega) {
+      try { await window.ligfoodBairrosEntrega.carregar(); }
+      catch (erro) {
+        mostrarMensagemClienteLigfood("Não foi possível carregar a lista de bairros. Confira sua conexão e tente novamente.", true);
+        return;
+      }
       const canonico = window.ligfoodBairrosEntrega.resolver(bairro);
       if (!canonico) {
         mostrarMensagemClienteLigfood("Escolha um bairro da lista de bairros atendidos para salvar seu endereço.", true);
