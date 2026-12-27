@@ -52,9 +52,31 @@ Deno.serve(async (req:Request) => {
        !Number.isFinite(lat)||!Number.isFinite(lon)||!String(addr.bairro||"").trim())throw new Error("Valide o endereço do cliente novamente.");
     const origin=locateRestaurant(r);
     const payload={locations:[{lat:origin.lat,lon:origin.lon},{lat,lon}],costing:"motorcycle",costing_options:{motorcycle:{top_speed:100,use_highways:0.35,use_trails:0}},units:"kilometers",language:"pt-BR"};
-    const routeRes=await fetch("https://valhalla1.openstreetmap.de/route?json="+encodeURIComponent(JSON.stringify(payload)),{headers:{"Accept":"application/json"}});
-    if(!routeRes.ok)throw new Error("Cálculo da rota indisponível. Tente novamente.");
-    const route=await routeRes.json();
+    const routeUrl="https://valhalla1.openstreetmap.de/route?json="+encodeURIComponent(JSON.stringify(payload));
+    let route:any=null;
+    let falhaRota:unknown=null;
+    // O servidor público do Valhalla pode perder conexões HTTP/2 temporariamente.
+    // Tenta novamente antes de informar indisponibilidade; nunca substitui por linha reta.
+    for(let tentativa=1;tentativa<=3;tentativa++){
+      try{
+        const routeRes=await fetch(routeUrl,{headers:{"Accept":"application/json"},signal:AbortSignal.timeout(15000)});
+        if(!routeRes.ok){
+          falhaRota=new Error("Valhalla HTTP "+routeRes.status);
+          if(routeRes.status<500&&routeRes.status!==429)break;
+        }else{
+          route=await routeRes.json();
+          falhaRota=null;
+          break;
+        }
+      }catch(erro){
+        falhaRota=erro;
+      }
+      if(tentativa<3) await new Promise(resolve=>setTimeout(resolve,500*tentativa));
+    }
+    if(!route) {
+      console.error("Valhalla indisponível após 3 tentativas:",falhaRota);
+      throw new Error("O serviço de rotas está temporariamente instável. Tente novamente em instantes.");
+    }
     const distance=Number(route.trip?.legs?.[0]?.summary?.length);
     if(!Number.isFinite(distance)||distance<=0)throw new Error("Não foi possível calcular a rota pelas ruas.");
     const {data:coverage,error:coverageError}=await admin.from("ligfood_configuracao_cobertura_entrega").select("limite_rota_km").eq("id",1).single();
