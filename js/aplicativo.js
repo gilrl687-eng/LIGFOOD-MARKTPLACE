@@ -1154,7 +1154,12 @@ function mostrarCarrinhoLigfood() {
       // Bairro sugerido pela pesquisa de endereço; o polígono Master confirma o bairro final.
       const enderecoCandidato=candidato.address||{};
       const bairroAutomatico=String(enderecoCandidato.neighbourhood||enderecoCandidato.suburb||enderecoCandidato.quarter||enderecoCandidato.city_district||enderecoCandidato.village||"").trim();
-      if(bairroAutomatico&&campoBairroTexto)campoBairroTexto.value=bairroAutomatico;
+      if(campoBairroTexto){
+        campoBairroTexto.value=bairroAutomatico;
+        campoBairroTexto.dispatchEvent(new Event("input",{bubbles:true}));
+        campoBairroTexto.dispatchEvent(new Event("change",{bubbles:true}));
+        if(bairroAutomatico)estadoValidacaoEndereco.textContent="Bairro preenchido automaticamente: "+bairroAutomatico+". Confira o endereço no mapa.";
+      }
       await prepararMapaGpsLigfood(lat,lon,0);
       if(candidatoExato){
         botaoGps.textContent="📍 ENDEREÇO LOCALIZADO — CONFIRA O PIN";
@@ -1534,6 +1539,11 @@ function mostrarCarrinhoLigfood() {
     document.getElementById("clienteNumero").value = endereco.numero || "";
     document.getElementById("clienteComplemento").value = endereco.complemento || "";
     const bairroReconhecido = window.ligfoodBairrosEntrega?.resolver(endereco.bairro) || endereco.bairro;
+    if (campoBairroTexto && bairroReconhecido) {
+      campoBairroTexto.value = bairroReconhecido;
+      campoBairroTexto.dispatchEvent(new Event("input", { bubbles: true }));
+      campoBairroTexto.dispatchEvent(new Event("change", { bubbles: true }));
+    }
     const opcao = Array.from(campoBairroSelect.options).find(o =>
       normalizarCategoriaLigfood(o.value) === normalizarCategoriaLigfood(bairroReconhecido));
     if (!opcao) {
