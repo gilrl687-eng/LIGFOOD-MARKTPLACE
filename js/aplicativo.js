@@ -1137,18 +1137,23 @@ function mostrarCarrinhoLigfood() {
       const limparVia=(valor)=>normalizarTexto(String(valor||"").replace(/^(rua|avenida|av\.?|travessa|estrada|rodovia)\s+/i,""));
       const limparBairro=(valor)=>normalizarTexto(valor).replace(/^(jardim|jd)\s+/,"");
       const viaInformada=limparVia(ruaDestino);
-      const bairroInformado=limparBairro(bairroDestino);
+      const numeroInformado=normalizarTexto(numeroDestino);
       const avaliarCandidato=item=>{
         const a=item.address||{};
         const via=limparVia(a.road||a.pedestrian||a.residential||"");
         const numeroMapa=normalizarTexto(a.house_number||"");
         const viaOk=Boolean(via&&viaInformada&&via===viaInformada);
-        const numeroOk=!numeroMapa || numeroMapa===normalizarTexto(numeroDestino);
+        // Só considerar número exato quando o mapa devolver a mesma numeração.
+        // Resultado sem número ou com outro número serve apenas como referência da rua.
+        const numeroExato=Boolean(numeroMapa&&numeroInformado&&numeroMapa===numeroInformado);
         // O bairro digitado é apenas uma referência. O mapa Master decide a área.
-        return {valido:viaOk&&numeroOk, ruaValida:viaOk};
+        return {numeroExato, ruaValida:viaOk};
       };
-      // O bairro informado não restringe a busca: a área será decidida pelo polígono Master.
-      const candidatoExato=resultados.find(item=>avaliarCandidato(item).valido);
+      // O bairro não restringe a busca. Primeiro tentamos o número; depois, apenas a rua.
+      const candidatoExato=resultados.find(item=>{
+        const a=avaliarCandidato(item);
+        return a.ruaValida&&a.numeroExato;
+      });
       const candidatoRua=resultados.find(item=>avaliarCandidato(item).ruaValida);
       const candidato=candidatoExato||candidatoRua;
       if(!candidato)throw new Error("O mapa não encontrou essa rua. Confira o nome e tente novamente.");
@@ -1157,11 +1162,11 @@ function mostrarCarrinhoLigfood() {
       // O geocodificador localiza a rua; não define o bairro. O polígono Master preencherá o campo após a confirmação do pino.
       await prepararMapaGpsLigfood(lat,lon,0);
       if(candidatoExato){
-        botaoGps.textContent="📍 ENDEREÇO LOCALIZADO — CONFIRA O PIN";
-      estadoValidacaoEndereco.textContent="Ponto encontrado. Confira no mapa e ajuste o marcador se necessário.";
+        botaoGps.textContent="📍 NÚMERO LOCALIZADO — CONFIRA O PIN";
+        estadoValidacaoEndereco.textContent="Encontramos a rua e o número "+numeroDestino+". Confira se o marcador está na entrada correta; você pode ajustá-lo.";
       }else{
         botaoGps.textContent="📍 RUA LOCALIZADA — AJUSTE O PIN";
-      estadoValidacaoEndereco.textContent="A rua foi localizada. Ajuste o marcador até a entrada do imóvel e confirme."
+        estadoValidacaoEndereco.textContent="O mapa não confirmou o número "+numeroDestino+". Marcamos a rua como referência; arraste o pino até a entrada exata do imóvel antes de confirmar.";
       }
     }catch(e){
       estadoValidacaoEndereco.textContent=e.message||"Não foi possível localizar o endereço de entrega.";
