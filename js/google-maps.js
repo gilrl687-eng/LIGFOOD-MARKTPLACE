@@ -116,7 +116,8 @@
     const address = [rua, numero, bairro, "Guarulhos", "São Paulo", "Brasil"].filter(Boolean).join(", ");
     const payload = await consultarGeocodificacao({ action: "forward", address });
     const raw = Array.isArray(payload?.results) ? payload.results : [];
-    const results = raw.map(converterResultado).filter(item =>
+    const convertidos = raw.map(converterResultado);
+    const results = convertidos.filter(item =>
       Number.isFinite(item.latitude) && Number.isFinite(item.longitude) &&
       item.latitude >= -23.60 && item.latitude <= -23.30 &&
       item.longitude >= -46.60 && item.longitude <= -46.30 &&
@@ -131,7 +132,28 @@
     const somenteRua = results.find(item =>
       limparRua(item.rua) === ruaInformada && !item.numero
     );
-    return { exato: exato || null, somenteRua: somenteRua || null, resultados: results };
+    return {
+      exato: exato || null,
+      somenteRua: somenteRua || null,
+      resultados: results,
+      diagnostico: {
+        consulta_enviada: address,
+        status_google: payload?.status || null,
+        total_resultados_google: raw.length,
+        total_apos_filtros: results.length,
+        resultados_originais: raw.slice(0, 5).map(item => ({
+          endereco_formatado: item?.formattedAddress || item?.formatted_address || "",
+          tipos: item?.types || [],
+          localizacao: item?.location || item?.geometry?.location || null,
+          componentes: (item?.addressComponents || item?.address_components || []).map(parte => ({
+            tipos: parte?.types || [],
+            nome: parte?.longText || parte?.long_name || parte?.shortText || parte?.short_name || ""
+          }))
+        })),
+        resultados_convertidos: convertidos.slice(0, 5),
+        resultados_aceitos_pelos_filtros: results.length
+      }
+    };
   }
 
   async function geocodificarPonto({ lat, lng, lon }) {
