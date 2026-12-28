@@ -1122,7 +1122,10 @@ function mostrarCarrinhoLigfood() {
       return;
     }
     botaoGps.disabled=true;
-    estadoValidacaoEndereco.textContent="Localizando o endereço de entrega informado...";
+    // Não usar "Bonsucesso" ou outra região ampla retornada pelo geocodificador.
+    // O campo será preenchido somente com o bairro confirmado pelo polígono do Master.
+    if(campoBairroTexto) campoBairroTexto.value="";
+    estadoValidacaoEndereco.textContent="Localizando o endereço. O bairro será preenchido após confirmar o ponto no mapa...";
     try{
       const consulta=[ruaDestino,numeroDestino,"Guarulhos","São Paulo","Brasil"].join(", ");
       const url="https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=5&countrycodes=br&q="+encodeURIComponent(consulta);
@@ -1151,15 +1154,7 @@ function mostrarCarrinhoLigfood() {
       if(!candidato)throw new Error("O mapa não encontrou essa rua. Confira o nome e tente novamente.");
       const lat=Number(candidato.lat),lon=Number(candidato.lon);
       if(!Number.isFinite(lat)||!Number.isFinite(lon))throw new Error("O mapa não retornou uma posição válida para esse endereço.");
-      // Bairro sugerido pela pesquisa de endereço; o polígono Master confirma o bairro final.
-      const enderecoCandidato=candidato.address||{};
-      const bairroAutomatico=String(enderecoCandidato.neighbourhood||enderecoCandidato.suburb||enderecoCandidato.quarter||enderecoCandidato.city_district||enderecoCandidato.village||"").trim();
-      if(campoBairroTexto){
-        campoBairroTexto.value=bairroAutomatico;
-        campoBairroTexto.dispatchEvent(new Event("input",{bubbles:true}));
-        campoBairroTexto.dispatchEvent(new Event("change",{bubbles:true}));
-        if(bairroAutomatico)estadoValidacaoEndereco.textContent="Bairro preenchido automaticamente: "+bairroAutomatico+". Confira o endereço no mapa.";
-      }
+      // O geocodificador localiza a rua; não define o bairro. O polígono Master preencherá o campo após a confirmação do pino.
       await prepararMapaGpsLigfood(lat,lon,0);
       if(candidatoExato){
         botaoGps.textContent="📍 ENDEREÇO LOCALIZADO — CONFIRA O PIN";
