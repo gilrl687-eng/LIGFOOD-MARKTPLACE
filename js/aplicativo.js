@@ -14290,6 +14290,7 @@ function iniciarTaxasBairroMasterLigfood() {
     </section>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
       <button type="button" id="ligfood-area-apagar-desenho" style="border:1px solid #b42318;border-radius:10px;padding:13px 16px;background:#fff;color:#b42318;font-weight:850">Apagar desenho</button>
+      <button type="button" id="ligfood-area-excluir-salva" style="border:1px solid #b42318;border-radius:10px;padding:13px 16px;background:#b42318;color:#fff;font-weight:850">Excluir área salva selecionada</button>
       <button type="button" id="ligfood-area-salvar" style="border:0;border-radius:10px;padding:13px 16px;background:#168a45;color:#fff;font-weight:850">Salvar área desenhada</button>
     </div>
     <p id="ligfood-area-msg" role="status" style="font-size:13px"></p>
@@ -14420,6 +14421,7 @@ function iniciarTaxasBairroMasterLigfood() {
       const areasSalvas=L.featureGroup().addTo(mapa);
       const desenhos=new L.FeatureGroup().addTo(mapa);
       const coresAreas=["#168a45","#ff9f1c","#2878c8","#8b5cf6","#d94848"];
+      let areaSalvaSelecionadaId=null;
       async function carregarAreasSalvas(ajustarMapa=true){
         msg.style.color="#52665a";msg.textContent="Carregando áreas já cadastradas...";
         const {data,error}=await banco.rpc("ligfood_master_listar_areas_entrega");
@@ -14433,7 +14435,12 @@ function iniciarTaxasBairroMasterLigfood() {
           });
           camada.eachLayer(layer=>{
             layer.bindTooltip(String(area.nome_area||area.bairro||"Área")+(area.ativo?"":" (inativa)"));
-            layer.bindPopup("<strong>"+String(area.nome_area||"Área").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))+"</strong><br>"+String(area.bairro||"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))+"<br>Restaurante #"+area.restaurante_id+"<br>Tarifa cliente: "+dinheiroLigfood(area.taxa)+"<br>Status: "+(area.ativo?"Ativa":"Inativa"));
+            layer.bindPopup("<strong>"+String(area.nome_area||"Área").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))+"</strong><br>"+String(area.bairro||"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))+"<br>Restaurante #"+area.restaurante_id+"<br>Tarifa cliente: "+dinheiroLigfood(area.taxa)+"<br>Status: "+(area.ativo?"Ativa":"Inativa")+"<br><small>Toque no contorno para selecionar esta área para exclusão.</small>");
+            layer.on("click",()=>{
+              areaSalvaSelecionadaId=Number(area.id);
+              msg.style.color="#b42318";
+              msg.textContent="Área selecionada: "+String(area.nome_area||area.bairro||"Área")+" (ID "+area.id+"). Para remover, use “Excluir área salva selecionada”.";
+            });
           });
           camada.addTo(areasSalvas);
         });
@@ -14456,6 +14463,31 @@ function iniciarTaxasBairroMasterLigfood() {
         desenhos.clearLayers();
         msg.style.color="#168a45";
         msg.textContent="Desenho apagado. As áreas já salvas foram preservadas.";
+      });
+      document.getElementById("ligfood-area-excluir-salva").addEventListener("click",async()=>{
+        if(!areaSalvaSelecionadaId){
+          msg.style.color="#b42318";
+          msg.textContent="Toque primeiro no contorno da área salva que deseja excluir.";
+          return;
+        }
+        const alvo=areaSalvaSelecionadaId;
+        if(!window.confirm("Confirma excluir somente a área selecionada (ID "+alvo+")? Esta ação não pode ser desfeita."))return;
+        const botao=document.getElementById("ligfood-area-excluir-salva");
+        botao.disabled=true;
+        msg.style.color="#52665a";
+        msg.textContent="Excluindo a área selecionada...";
+        try{
+          const {data,error}=await banco.rpc("ligfood_master_excluir_area_entrega",{p_id:alvo});
+          if(error)throw error;
+          if(!data||data.ok!==true)throw new Error("O banco não confirmou a exclusão.");
+          areaSalvaSelecionadaId=null;
+          await carregarAreasSalvas(false);
+          msg.style.color="#168a45";
+          msg.textContent="✓ Área ID "+alvo+" excluída. As demais áreas foram preservadas.";
+        }catch(e){
+          msg.style.color="#b42318";
+          msg.textContent="Não foi possível excluir a área: "+(e.message||"erro");
+        }finally{botao.disabled=false;}
       });
       mapa.on(L.Draw.Event.DELETED,()=>{
         msg.style.color="#168a45";
