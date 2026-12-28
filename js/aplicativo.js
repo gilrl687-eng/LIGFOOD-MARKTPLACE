@@ -14264,6 +14264,12 @@ function iniciarTaxasBairroMasterLigfood() {
     <input id="ligfood-area-nome" type="text" maxlength="120" placeholder="Ex.: Área Inocoop" style="width:100%;padding:12px;border:1px solid #ccd9cf;border-radius:9px">
     <div id="ligfood-area-mapa" style="height:360px;margin-top:12px;border:1px solid #ccd9cf;border-radius:12px;overflow:hidden;background:#eef4ef"></div>
     <p style="font-size:13px;color:#52665a">Use o botão de desenho do mapa para marcar os pontos e fechar o polígono. Não desenhe áreas sobrepostas.</p>
+    <section id="ligfood-area-ruas-bonsucesso" style="margin-top:14px;padding:14px;border:1px solid #dce8df;border-radius:12px;background:#f8fbf8">
+      <h4 style="margin:0 0 6px;color:#075329">Ruas cadastradas — Bonsucesso (área 19)</h4>
+      <p style="margin:0 0 10px;color:#52665a;font-size:13px">Consulta do cadastro do Master. Os nomes permanecem pendentes de conferência geográfica; esta lista não ativa a área para entregas.</p>
+      <p id="ligfood-area-ruas-msg" role="status" style="font-size:13px;color:#52665a">Carregando ruas...</p>
+      <div id="ligfood-area-ruas-lista"></div>
+    </section>
     <button type="button" id="ligfood-area-salvar" style="border:0;border-radius:10px;padding:13px 16px;background:#168a45;color:#fff;font-weight:850">Salvar área desenhada</button>
     <p id="ligfood-area-msg" role="status" style="font-size:13px"></p>
   `;
@@ -14317,6 +14323,31 @@ function iniciarTaxasBairroMasterLigfood() {
       carregarCss("https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.css");
       await carregarScript("https://unpkg.com/leaflet@1.9.4/dist/leaflet.js");
       await carregarScript("https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.js");
+      async function carregarRuasBonsucessoMaster(){
+        const lista=document.getElementById("ligfood-area-ruas-lista");
+        const aviso=document.getElementById("ligfood-area-ruas-msg");
+        try{
+          const {data,error}=await banco.rpc("ligfood_master_listar_ruas_area",{p_area_id:19});
+          if(error) throw error;
+          const ruas=Array.isArray(data)?data:[];
+          lista.replaceChildren();
+          if(!ruas.length){aviso.textContent="Nenhuma rua cadastrada para esta área.";return;}
+          const ul=document.createElement("ul");
+          ul.style.cssText="margin:0;padding-left:20px;columns:2;column-gap:24px";
+          ruas.forEach(rua=>{
+            const li=document.createElement("li");
+            li.style.cssText="break-inside:avoid;margin:0 0 6px;color:#294b35;font-size:13px";
+            li.textContent=rua.nome_original+" — "+String(rua.situacao||"PENDENTE_CONFERENCIA_GEOGRAFICA").replaceAll("_"," ").toLowerCase();
+            ul.appendChild(li);
+          });
+          lista.appendChild(ul);
+          aviso.textContent=ruas.length+" rua(s) cadastrada(s). Bonsucesso continua INATIVO.";
+        }catch(e){
+          aviso.style.color="#b42318";
+          aviso.textContent="Não foi possível carregar as ruas: "+(e.message||"erro de consulta");
+        }
+      }
+      carregarRuasBonsucessoMaster();
       const mapa=L.map("ligfood-area-mapa").setView([-23.405,-46.405],12);
       L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(mapa);
       const areasSalvas=L.featureGroup().addTo(mapa);
