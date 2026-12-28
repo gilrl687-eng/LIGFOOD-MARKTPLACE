@@ -286,11 +286,10 @@ Deno.serve(async (req: Request) => {
       if (Number.isFinite(precisaoGps) && precisaoGps > 100) {
         throw new Error("A localização do celular está imprecisa. Ative a localização precisa ou ajuste o marcador no mapa.");
       }
-      // Rua e número vêm do ponto confirmado; o polígono do Master continua
-      // sendo a única fonte para bairro, cobertura e tarifa.
-      const enderecoDoPonto = await identificarEnderecoGps(latitude, longitude);
-      rua = enderecoDoPonto.rua;
-      numero = enderecoDoPonto.numero;
+      // Rua e número já foram identificados pelo navegador no ponto confirmado.
+      // Não repetir a consulta externa no servidor: Nominatim/Photon podem bloquear
+      // chamadas da Edge Function. O polígono do Master continua sendo a única
+      // fonte para bairro, cobertura e tarifa, validada pelas coordenadas abaixo.
       const { data: areaData, error: areaError } = await admin.rpc("ligfood_consultar_area_entrega", {
         p_restaurante_id: restauranteId,
         p_latitude: latitude,
