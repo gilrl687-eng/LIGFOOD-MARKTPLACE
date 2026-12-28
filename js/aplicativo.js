@@ -1062,17 +1062,16 @@ function mostrarCarrinhoLigfood() {
   const botaoValidarEndereco = criarElementoLigfood("button", "botao-validar-endereco-ligfood", "VALIDAR E SALVAR ENDEREÇO");
   botaoValidarEndereco.type = "button";
   botaoValidarEndereco.style.cssText = "width:100%;min-height:48px;margin:8px 0;padding:12px;border:0;border-radius:10px;background:#168a45;color:#fff;font-weight:800;";
-  botaoValidarEndereco.style.display = "block";
-  const estadoValidacaoEndereco = criarElementoLigfood("p", "estado-validacao-endereco-ligfood", "Preencha rua, número e bairro. Depois confirme uma única vez para calcular a entrega.");
+  botaoValidarEndereco.style.display = "none";
+  const estadoValidacaoEndereco = criarElementoLigfood("p", "estado-validacao-endereco-ligfood", "Informe rua e número. O bairro é opcional: o mapa do Master identificará a área correta.");
   estadoValidacaoEndereco.setAttribute("role", "status");
   formulario.appendChild(estadoValidacaoEndereco);
 
   // NOVO FLUXO GPS: o cliente autoriza a localização, confere o marcador
   // e confirma o ponto. A área/taxa é decidida no banco pelos polígonos do Master.
-  const botaoGps = criarElementoLigfood("button","botao-gps-entrega-ligfood","📍 VER ENDEREÇO NO MAPA");
-  botaoGps.style.display = "none";
+  const botaoGps = criarElementoLigfood("button","botao-gps-entrega-ligfood","📍 LOCALIZAR ENDEREÇO NO MAPA");
   botaoGps.type="button";
-  botaoGps.style.cssText="width:100%;min-height:48px;margin:4px 0 8px;padding:12px;border:1px solid #168a45;border-radius:10px;background:#eef8f0;color:#096b35;font-weight:800;";
+  botaoGps.style.cssText="display:block;width:100%;min-height:48px;margin:4px 0 8px;padding:12px;border:1px solid #168a45;border-radius:10px;background:#eef8f0;color:#096b35;font-weight:800;";
   formulario.appendChild(botaoGps);
   const areaGps = criarElementoLigfood("div","area-mapa-gps-ligfood");
   areaGps.style.cssText="display:none;margin:8px 0 14px;padding:10px;border:1px solid #dce8df;border-radius:12px;background:#f7fbf8;";
@@ -1113,13 +1112,13 @@ function mostrarCarrinhoLigfood() {
     botaoConfirmarGps.disabled=false;
     setTimeout(()=>mapaGpsLigfood.invalidateSize(),200);
   }
-  botaoGps.textContent="📍 VER ENDEREÇO NO MAPA";
+  botaoGps.textContent="📍 LOCALIZAR ENDEREÇO NO MAPA";
   botaoGps.addEventListener("click",async()=>{
     const ruaDestino=document.getElementById("clienteRua").value.trim();
     const numeroDestino=document.getElementById("clienteNumero").value.trim();
     const bairroDestino=campoBairroSelect.value.trim();
-    if(!ruaDestino||!numeroDestino||!bairroDestino){
-      estadoValidacaoEndereco.textContent="Informe a rua, o número e o bairro de quem vai receber o pedido antes de abrir o mapa.";
+    if(!ruaDestino||!numeroDestino){
+      estadoValidacaoEndereco.textContent="Informe a rua e o número de quem vai receber o pedido. O bairro é opcional.";
       return;
     }
     botaoGps.disabled=true;
@@ -1154,9 +1153,11 @@ function mostrarCarrinhoLigfood() {
       if(!Number.isFinite(lat)||!Number.isFinite(lon))throw new Error("O mapa não retornou uma posição válida para esse endereço.");
       await prepararMapaGpsLigfood(lat,lon,0);
       if(candidatoExato){
-        estadoValidacaoEndereco.textContent="Ponto encontrado. Confira no mapa e ajuste o marcador se necessário.";
+        botaoGps.textContent="📍 ENDEREÇO LOCALIZADO — CONFIRA O PIN";
+      estadoValidacaoEndereco.textContent="Ponto encontrado. Confira no mapa e ajuste o marcador se necessário.";
       }else{
-        estadoValidacaoEndereco.textContent="A rua foi localizada. Ajuste o marcador até a entrada do imóvel e confirme."
+        botaoGps.textContent="📍 RUA LOCALIZADA — AJUSTE O PIN";
+      estadoValidacaoEndereco.textContent="A rua foi localizada. Ajuste o marcador até a entrada do imóvel e confirme."
       }
     }catch(e){
       estadoValidacaoEndereco.textContent=e.message||"Não foi possível localizar o endereço de entrega.";
