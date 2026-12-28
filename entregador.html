@@ -2736,9 +2736,17 @@
         }
         statusElemento.textContent = "Localizando restaurante e cliente no mapa...";
         const restaurante = await localizarEnderecoRota(dados.endereco_restaurante);
-        const latitudeCliente = Number(dados.latitude_cliente ?? pedido.latitude_entrega);
-        const longitudeCliente = Number(dados.longitude_cliente ?? pedido.longitude_entrega);
-        const cliente = Number.isFinite(latitudeCliente) && Number.isFinite(longitudeCliente)
+        const latitudeClienteBruta = dados.latitude_cliente ?? pedido.latitude_entrega;
+        const longitudeClienteBruta = dados.longitude_cliente ?? pedido.longitude_entrega;
+        const latitudeCliente = Number(latitudeClienteBruta);
+        const longitudeCliente = Number(longitudeClienteBruta);
+        const coordenadasClienteValidas = latitudeClienteBruta !== null && latitudeClienteBruta !== undefined &&
+          longitudeClienteBruta !== null && longitudeClienteBruta !== undefined &&
+          String(latitudeClienteBruta).trim() !== "" && String(longitudeClienteBruta).trim() !== "" &&
+          Number.isFinite(latitudeCliente) && Number.isFinite(longitudeCliente) &&
+          latitudeCliente >= -23.60 && latitudeCliente <= -23.30 &&
+          longitudeCliente >= -46.60 && longitudeCliente <= -46.30;
+        const cliente = coordenadasClienteValidas
           ? { lat: latitudeCliente, lon: longitudeCliente, precisao: "exata", descricao: "Ponto confirmado pelo cliente" }
           : await localizarEnderecoRota(dados.endereco_cliente);
         const payload = {
@@ -3647,9 +3655,17 @@
 
         statusRota.textContent = "Localizando rua e número do restaurante...";
         const restaurante = await localizarEnderecoRota(dados.endereco_restaurante);
-        const latitudeCliente = Number(dados.latitude_cliente ?? pedido.latitude_entrega);
-        const longitudeCliente = Number(dados.longitude_cliente ?? pedido.longitude_entrega);
-        const cliente = Number.isFinite(latitudeCliente) && Number.isFinite(longitudeCliente)
+        const latitudeClienteBruta = dados.latitude_cliente ?? pedido.latitude_entrega;
+        const longitudeClienteBruta = dados.longitude_cliente ?? pedido.longitude_entrega;
+        const latitudeCliente = Number(latitudeClienteBruta);
+        const longitudeCliente = Number(longitudeClienteBruta);
+        const coordenadasClienteValidas = latitudeClienteBruta !== null && latitudeClienteBruta !== undefined &&
+          longitudeClienteBruta !== null && longitudeClienteBruta !== undefined &&
+          String(latitudeClienteBruta).trim() !== "" && String(longitudeClienteBruta).trim() !== "" &&
+          Number.isFinite(latitudeCliente) && Number.isFinite(longitudeCliente) &&
+          latitudeCliente >= -23.60 && latitudeCliente <= -23.30 &&
+          longitudeCliente >= -46.60 && longitudeCliente <= -46.30;
+        const cliente = coordenadasClienteValidas
           ? { lat: latitudeCliente, lon: longitudeCliente, precisao: "exata", descricao: "Ponto confirmado pelo cliente" }
           : await localizarEnderecoRota(dados.endereco_cliente);
 
@@ -4328,7 +4344,12 @@
                 }
                 const latitudePedido = Number(pedido.latitude_entrega);
                 const longitudePedido = Number(pedido.longitude_entrega);
-                const destinoNavegacao = destinoCliente && Number.isFinite(latitudePedido) && Number.isFinite(longitudePedido)
+                const coordenadasPedidoValidas = pedido.latitude_entrega !== null && pedido.latitude_entrega !== undefined &&
+                  pedido.longitude_entrega !== null && pedido.longitude_entrega !== undefined &&
+                  Number.isFinite(latitudePedido) && Number.isFinite(longitudePedido) &&
+                  latitudePedido >= -23.60 && latitudePedido <= -23.30 &&
+                  longitudePedido >= -46.60 && longitudePedido <= -46.30;
+                const destinoNavegacao = destinoCliente && coordenadasPedidoValidas
                   ? latitudePedido + "," + longitudePedido : enderecoDestino;
                 const destino = encodeURIComponent(destinoNavegacao);
                 janelaMapa.location.href = "https://www.google.com/maps/dir/?api=1&destination=" + destino + "&travelmode=driving&dir_action=navigate";
