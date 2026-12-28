@@ -1090,6 +1090,7 @@ function mostrarCarrinhoLigfood() {
   let enderecoGpsConfirmadoLigfood=null;
   let enderecoPontoIdentificadoGps=null;
   let sequenciaBuscaEnderecoPontoGps=0;
+  let ultimaConsultaEnderecoPontoGps=0;
   let preparandoMapaGpsLigfood=false;
   async function identificarEnderecoPontoGps(lat,lon){
     const sequencia=++sequenciaBuscaEnderecoPontoGps;
@@ -1102,21 +1103,33 @@ function mostrarCarrinhoLigfood() {
     document.getElementById("clienteNumero").value="";
     botaoConfirmarGps.disabled=true;
     botaoConfirmarGps.textContent="IDENTIFICANDO RUA E NÚMERO...";
-    estadoValidacaoEndereco.textContent="Ponto alterado. Identificando automaticamente a nova rua e o número...";
+    estadoValidacaoEndereco.textContent="Ponto alterado. Aguarde a identificação do novo endereço...";
     try{
+      // Respeita o limite público do Nominatim: no máximo uma consulta por segundo.
+      const espera=Math.max(0,1100-(Date.now()-ultimaConsultaEnderecoPontoGps));
+      if(espera)await new Promise(resolve=>setTimeout(resolve,espera));
+      if(sequencia!==sequenciaBuscaEnderecoPontoGps)return;
       const url="https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=18&lat="+encodeURIComponent(ponto.lat)+"&lon="+encodeURIComponent(ponto.lon);
-      const resposta=await fetch(url,{headers:{"Accept":"application/json","Accept-Language":"pt-BR"}});
-      if(!resposta.ok)throw new Error("Não foi possível identificar este ponto agora. Tente novamente ou ajuste o marcador.");
+      ultimaConsultaEnderecoPontoGps=Date.now();
+      let resposta=await fetch(url,{headers:{"Accept":"application/json","Accept-Language":"pt-BR"}});
+      if(resposta.status===429){
+        await new Promise(resolve=>setTimeout(resolve,1600));
+        if(sequencia!==sequenciaBuscaEnderecoPontoGps)return;
+        ultimaConsultaEnderecoPontoGps=Date.now();
+        resposta=await fetch(url,{headers:{"Accept":"application/json","Accept-Language":"pt-BR"}});
+      }
+      if(!resposta.ok)throw new Error(resposta.status===429
+        ?"O serviço do mapa está recebendo muitas consultas. Aguarde alguns segundos e mova o marcador novamente."
+        :"O serviço do mapa não respondeu agora. Aguarde alguns segundos e tente novamente.");
       const resultado=await resposta.json();
       if(sequencia!==sequenciaBuscaEnderecoPontoGps||!posicaoGpsLigfood||Number(posicaoGpsLigfood.lat)!==ponto.lat||Number(posicaoGpsLigfood.lon)!==ponto.lon)return;
       const endereco=resultado?.address||{};
       const ruaNova=String(endereco.road||endereco.pedestrian||endereco.residential||endereco.footway||"").trim();
       const numeroNovo=String(endereco.house_number||"").trim();
-      if(!ruaNova||!numeroNovo)throw new Error(!ruaNova
-        ?"O mapa não identificou a rua deste ponto. Mova o marcador para a via correta."
-        :"A rua foi identificada, mas o mapa não encontrou o número deste ponto. Ajuste o marcador para a entrada do imóvel.");
-      document.getElementById("clienteRua").value=ruaNova;
-      document.getElementById("clienteNumero").value=numeroNovo;
+      if(ruaNova)document.getElementById("clienteRua").value=ruaNova;
+      if(numeroNovo)document.getElementById("clienteNumero").value=numeroNovo;
+      if(!ruaNova)throw new Error("O mapa não identificou a rua deste ponto. Mova o marcador para a via correta.");
+      if(!numeroNovo)throw new Error("Rua identificada: "+ruaNova+". O mapa não encontrou o número deste ponto; ajuste o marcador para a entrada do imóvel.");
       enderecoPontoIdentificadoGps={lat:ponto.lat,lon:ponto.lon,rua:ruaNova,numero:numeroNovo};
       estadoValidacaoEndereco.textContent="Novo endereço identificado: "+ruaNova+", número "+numeroNovo+". Confira e toque em CONFIRMAR ESTE PONTO.";
       botaoConfirmarGps.disabled=false;
