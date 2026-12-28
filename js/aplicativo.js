@@ -1437,7 +1437,6 @@ function mostrarCarrinhoLigfood() {
     campoBairroTexto.style.backgroundColor = "#f1f5f2";
     campoBairroTexto.style.cursor = "not-allowed";
   }
-  const valorBairroAnterior = campoBairroTexto?.value?.trim() || window.ligfoodBairrosEntrega?.atual() || "";
   const opcaoInicialBairro = document.createElement("option");
   opcaoInicialBairro.value = "";
   opcaoInicialBairro.textContent = "Selecione seu bairro";
@@ -1535,12 +1534,6 @@ function mostrarCarrinhoLigfood() {
       listaBairros.appendChild(itemBairro);
     });
 
-    if (valorBairroAnterior) {
-      const bairroReconhecido = window.ligfoodBairrosEntrega?.resolver(valorBairroAnterior) || valorBairroAnterior;
-      const chaveAnterior = normalizarCategoriaLigfood(bairroReconhecido);
-      const bairroCorrespondente = bairrosUnicos.get(chaveAnterior);
-      if (bairroCorrespondente) campoBairroSelect.value = bairroCorrespondente;
-    }
     atualizarSeletorVisualBairroLigfood();
   }
 
