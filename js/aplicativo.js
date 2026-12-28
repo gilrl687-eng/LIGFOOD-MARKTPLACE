@@ -1560,6 +1560,8 @@ function mostrarCarrinhoLigfood() {
     if (campoBairroSelect.value) window.ligfoodBairrosEntrega?.salvar(campoBairroSelect.value);
   });
 
+  let chaveUltimoEnderecoLigfood = "";
+
   async function aplicarEnderecoValidadoLigfood(endereco) {
     if (!["exata", "aproximada"].includes(endereco.precisao)) {
       throw new Error("A localização deste endereço não foi validada. Confira os dados e tente novamente.");
@@ -1613,6 +1615,10 @@ function mostrarCarrinhoLigfood() {
       throw new Error("Não foi possível confirmar a taxa cadastrada para este bairro.");
     }
 
+    try {
+      if (chaveUltimoEnderecoLigfood) localStorage.setItem(chaveUltimoEnderecoLigfood, String(endereco.id));
+    } catch (erroStorage) { console.warn("LIGFOOD: não foi possível guardar o último endereço escolhido.", erroStorage); }
+
     estadoValidacaoEndereco.textContent =
       (endereco.precisao === "aproximada"
         ? "✓ Endereço salvo. Número informado pelo cliente; localização aproximada do mapa. "
@@ -1630,6 +1636,7 @@ function mostrarCarrinhoLigfood() {
       seletorEnderecoSalvo.innerHTML = '<option value="">Entre na conta para ver endereços salvos</option>';
       return;
     }
+    chaveUltimoEnderecoLigfood = "ligfood_ultimo_endereco_checkout_" + String(usuario.id);
     const { data, error } = await db.from("cliente_enderecos")
       .select("id,apelido,cep,rua,numero,bairro,cidade,estado,complemento,latitude,longitude,precisao")
       .eq("auth_user_id", usuario.id).eq("ativo", true).order("criado_em", { ascending: false });
@@ -1692,11 +1699,36 @@ function mostrarCarrinhoLigfood() {
       op.dataset.endereco = JSON.stringify(endereco);
       seletorEnderecoSalvo.appendChild(op);
     });
+
+    // Recupera somente o último endereço escolhido nesta conta, sem selecionar o primeiro por conta própria.
+    let ultimoEnderecoId = "";
+    try { ultimoEnderecoId = localStorage.getItem(chaveUltimoEnderecoLigfood) || ""; }
+    catch (erroStorage) { console.warn("LIGFOOD: não foi possível recuperar o último endereço escolhido.", erroStorage); }
+    if (ultimoEnderecoId) {
+      const opcaoSalva = Array.from(seletorEnderecoSalvo.options).find(op => op.value === ultimoEnderecoId);
+      if (opcaoSalva) {
+        seletorEnderecoSalvo.value = ultimoEnderecoId;
+        try {
+          await aplicarEnderecoValidadoLigfood(JSON.parse(opcaoSalva.dataset.endereco || "{}"));
+        } catch (erro) {
+          campoEnderecoId.value = "";
+          estadoValidacaoEndereco.textContent = erro.message || "Não foi possível recuperar o endereço escolhido. Selecione-o novamente.";
+          try { localStorage.removeItem(chaveUltimoEnderecoLigfood); } catch (_) {}
+          seletorEnderecoSalvo.value = "";
+        }
+      } else {
+        try { localStorage.removeItem(chaveUltimoEnderecoLigfood); } catch (_) {}
+      }
+    }
   }
 
   seletorEnderecoSalvo.addEventListener("change", async () => {
     const op = seletorEnderecoSalvo.selectedOptions[0];
-    if (!op?.value) { campoEnderecoId.value = ""; return; }
+    if (!op?.value) {
+      campoEnderecoId.value = "";
+      try { if (chaveUltimoEnderecoLigfood) localStorage.removeItem(chaveUltimoEnderecoLigfood); } catch (_) {}
+      return;
+    }
     try {
       await aplicarEnderecoValidadoLigfood(JSON.parse(op.dataset.endereco || "{}"));
     } catch (erro) {
@@ -1711,6 +1743,8 @@ function mostrarCarrinhoLigfood() {
     const campo = document.getElementById(id);
     campo?.addEventListener("input", () => {
       campoEnderecoId.value = "";
+      seletorEnderecoSalvo.value = "";
+      try { if (chaveUltimoEnderecoLigfood) localStorage.removeItem(chaveUltimoEnderecoLigfood); } catch (_) {}
       enderecoGpsConfirmadoLigfood=null;
       botaoConfirmarGps.disabled=true;
       botaoConfirmarGps.textContent="CONFIRMAR ESTE PONTO";
@@ -1757,8 +1791,8 @@ function mostrarCarrinhoLigfood() {
         await window.preencherCheckoutClienteLigfood();
       }
       atualizarVisualizacaoDadosEntregaLigfood(formulario);
-      await carregarEnderecosSalvosLigfood();
       campoBairroSelect.dispatchEvent(new Event("change", { bubbles: true }));
+      await carregarEnderecosSalvosLigfood();
     } catch (erro) {
       console.error("LIGFOOD: erro ao preparar bairros e dados da entrega:", erro);
       opcaoInicialBairro.textContent = "Não foi possível carregar os bairros. Tente novamente.";
