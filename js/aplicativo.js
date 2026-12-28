@@ -1100,7 +1100,7 @@ function mostrarCarrinhoLigfood() {
     }
     await carregarScript("https://unpkg.com/leaflet@1.9.4/dist/leaflet.js");
     areaGps.style.display="block";
-    if(!mapaGpsLigfood) mapaGps.textContent="";
+    if(!mapaGpsLigfood){mapaGps.textContent="";mapaGps.style.display="block";mapaGps.style.padding="0";mapaGps.style.textAlign="left";}
     posicaoGpsLigfood={lat:Number(lat),lon:Number(lon)};
     precisaoGpsLigfood=Number(precisao||0);
     if(!mapaGpsLigfood){
@@ -1202,6 +1202,7 @@ function mostrarCarrinhoLigfood() {
     }
     if(!posicaoGpsLigfood){estadoValidacaoEndereco.textContent="Marque o ponto de entrega no mapa.";return;}
     botaoConfirmarGps.disabled=true;botaoConfirmarGps.textContent="CONFIRMANDO LOCALIZAÇÃO...";
+    let confirmacaoGpsConcluida=false;
     try{
       estadoValidacaoEndereco.textContent="Identificando o endereço exato do ponto escolhido...";
       const urlReverso="https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=18&lat="+encodeURIComponent(posicaoGpsLigfood.lat)+"&lon="+encodeURIComponent(posicaoGpsLigfood.lon);
@@ -1234,13 +1235,15 @@ function mostrarCarrinhoLigfood() {
       if(error)throw error;
       if(!data?.success||!data?.endereco?.id)throw new Error(data?.error||"Não foi possível validar esta localização.");
       await aplicarEnderecoValidadoLigfood(data.endereco);
+      confirmacaoGpsConcluida=true;
       areaGps.style.display="block";
       botaoConfirmarGps.disabled=true;
       botaoConfirmarGps.textContent="PONTO JÁ CONFIRMADO";
     }catch(e){
       estadoValidacaoEndereco.textContent=e.message||"Não foi possível confirmar a localização.";
     }finally{
-      botaoConfirmarGps.disabled=false;botaoConfirmarGps.textContent="CONFIRMAR ESTE PONTO";
+      botaoConfirmarGps.disabled=confirmacaoGpsConcluida;
+      botaoConfirmarGps.textContent=confirmacaoGpsConcluida?"PONTO JÁ CONFIRMADO":"CONFIRMAR ESTE PONTO";
     }
   });
 
