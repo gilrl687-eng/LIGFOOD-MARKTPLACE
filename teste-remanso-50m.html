@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#075329">
+<title>LIGFOOD — Teste Rua Remanso (50 m)</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f8f5;color:#24352a;font:15px/1.45 Arial,sans-serif}
+header{background:#075329;color:#fff;padding:17px}header strong{font-size:23px}header span{color:#ff9f1c}
+main{max-width:760px;margin:16px auto;padding:0 12px 28px}
+.card{background:white;border:1px solid #dce9df;border-radius:14px;padding:15px;margin-bottom:13px}
+h1{font-size:20px;color:#075329;margin:0 0 6px}p{margin:6px 0 12px}
+.notice{background:#fff7e8;border:1px solid #efd49f;border-radius:10px;padding:11px;font-size:13px}
+label{display:block;font-weight:700;font-size:13px;margin:12px 0 5px}
+input,select,button{width:100%;min-height:45px;border-radius:9px;font:inherit}
+input,select{border:1px solid #cbd9ce;padding:10px;background:#fff}
+button{border:0;background:#168a45;color:#fff;font-weight:700;padding:10px;margin-top:10px}
+#map{height:420px;border-radius:12px;border:1px solid #dce9df}
+#status{font-size:14px;padding:10px;background:#f1f7f2;border-radius:9px;margin-top:10px}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;margin:9px 0}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px}
+small{color:#627267}
+@media(max-width:480px){#map{height:58vh;min-height:340px}}
+</style>
+</head>
+<body>
+<header><strong>LIG<span>FOOD</span></strong><div>Teste isolado — Rua Remanso / tolerância de 50 metros</div></header>
+<main>
+<section class="card">
+<h1>Conferência dos números já coletados</h1>
+<p>Escolha um número cadastrado para ver o ponto informado e a área de 50 metros ao redor dele. Também é possível tocar no mapa ou arrastar o marcador para simular o ponto do cliente.</p>
+<div class="notice"><b>Importante:</b> este é um teste separado. Não altera o aplicativo oficial, não grava dados e não escolhe automaticamente outra casa. Os 50 metros servem para avaliar proximidade; o cliente ainda precisa confirmar o pino.</div>
+<label for="numero">Número da Rua Remanso</label>
+<select id="numero">
+<option value="">Selecione um número já conferido</option>
+<option value="79">79</option><option value="90">90</option><option value="100">100</option>
+<option value="120">120</option><option value="136">136</option><option value="144">144</option>
+<option value="155">155</option><option value="160">160</option><option value="166">166</option><option value="187">187</option>
+</select>
+<button id="mostrar" type="button">Mostrar ponto no mapa</button>
+<div id="status" role="status">Selecione um número para começar.</div>
+<div class="legend"><span><i class="dot" style="background:#168a45"></i>Ponto informado</span><span><i class="dot" style="background:#ff9f1c"></i>Área de 50 m</span><span><i class="dot" style="background:#2563eb"></i>Pino simulado do cliente</span></div>
+</section>
+<section class="card">
+<div id="map" aria-label="Mapa dos pontos da Rua Remanso"></div>
+<p><small>Coordenadas fornecidas pelo usuário. A referência “363–211” não foi tratada como número de casa porque é apenas uma indicação de proximidade.</small></p>
+</section>
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(function(){
+const pontos={
+"79":{lat:-23.407977,lon:-46.400567},
+"90":{lat:-23.4081541,lon:-46.4005459},
+"100":{lat:-23.4081415,lon:-46.400504},
+"120":{lat:-23.4080824,lon:-46.4003183},
+"136":{lat:-23.4080439,lon:-46.4001721},
+"144":{lat:-23.408043,lon:-46.4000598},
+"155":{lat:-23.407712,lon:-46.400417},
+"160":{lat:-23.4080147,lon:-46.3998422},
+"166":{lat:-23.4080036,lon:-46.3998563},
+"187":{lat:-23.4079892,lon:-46.3997171}
+};
+const mapa=L.map("map").setView([-23.40805,-46.40005],17);
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:20,attribution:"© OpenStreetMap"}).addTo(mapa);
+const grupo=L.featureGroup().addTo(mapa);
+Object.entries(pontos).forEach(([n,p])=>{
+ L.circleMarker([p.lat,p.lon],{radius:6,color:"#075329",fillColor:"#168a45",fillOpacity:.95,weight:2})
+ .bindPopup("Rua Remanso — nº "+n).addTo(grupo);
+});
+let circulo=null,marcador=null,pontoAtivo=null;
+function metros(a,b){
+ const R=6371000,rad=x=>x*Math.PI/180,dLat=rad(b.lat-a.lat),dLon=rad(b.lon-a.lon);
+ const h=Math.sin(dLat/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLon/2)**2;
+ return 2*R*Math.asin(Math.sqrt(h));
+}
+function atualizarDistancia(){
+ if(!marcador||!pontoAtivo)return;
+ const p=marcador.getLatLng(),d=metros(pontoAtivo,{lat:p.lat,lon:p.lng});
+ const dentro=d<=50;
+ document.getElementById("status").textContent="Pino simulado a "+d.toFixed(1).replace(".",",")+" metros do ponto nº "+document.getElementById("numero").value+". "+(dentro?"Está dentro da faixa de 50 metros.":"Está fora da faixa de 50 metros.")+" Confirme visualmente se é a residência correta.";
+}
+function mostrar(){
+ const n=document.getElementById("numero").value;
+ if(!n){document.getElementById("status").textContent="Escolha um número da lista.";return;}
+ pontoAtivo={lat:pontos[n].lat,lon:pontos[n].lon};
+ if(circulo)mapa.removeLayer(circulo);
+ if(marcador)mapa.removeLayer(marcador);
+ circulo=L.circle([pontoAtivo.lat,pontoAtivo.lon],{radius:50,color:"#ff9f1c",weight:2,fillColor:"#ff9f1c",fillOpacity:.14}).addTo(mapa);
+ marcador=L.marker([pontoAtivo.lat,pontoAtivo.lon],{draggable:true}).addTo(mapa).bindPopup("Pino simulado do cliente — arraste para testar").openPopup();
+ marcador.on("dragend",atualizarDistancia);
+ mapa.setView([pontoAtivo.lat,pontoAtivo.lon],19);
+ atualizarDistancia();
+}
+document.getElementById("mostrar").addEventListener("click",mostrar);
+mapa.on("click",e=>{
+ if(!pontoAtivo)return;
+ marcador.setLatLng(e.latlng);atualizarDistancia();
+});
+})();
+</script>
+</body>
+</html>
