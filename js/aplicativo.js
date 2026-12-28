@@ -1099,11 +1099,12 @@ function mostrarCarrinhoLigfood() {
     enderecoGpsConfirmadoLigfood=null;
     enderecoPontoIdentificadoGps=null;
     campoEnderecoId.value="";
+    const numeroInformadoPeloCliente=String(document.getElementById("clienteNumero").value||"").trim();
     document.getElementById("clienteRua").value="";
-    document.getElementById("clienteNumero").value="";
+    // O número digitado/cadastrado pertence ao cliente. Reverse geocoding nunca o substitui.
     botaoConfirmarGps.disabled=true;
-    botaoConfirmarGps.textContent="IDENTIFICANDO RUA E NÚMERO...";
-    estadoValidacaoEndereco.textContent="Ponto alterado. Aguarde a identificação do novo endereço...";
+    botaoConfirmarGps.textContent="IDENTIFICANDO A RUA...";
+    estadoValidacaoEndereco.textContent="Ponto alterado. Identificando a rua e preservando o número informado...";
     try{
       // Respeita o limite público do Nominatim: no máximo uma consulta por segundo.
       const espera=Math.max(0,1100-(Date.now()-ultimaConsultaEnderecoPontoGps));
@@ -1125,13 +1126,12 @@ function mostrarCarrinhoLigfood() {
       if(sequencia!==sequenciaBuscaEnderecoPontoGps||!posicaoGpsLigfood||Number(posicaoGpsLigfood.lat)!==ponto.lat||Number(posicaoGpsLigfood.lon)!==ponto.lon)return;
       const endereco=resultado?.address||{};
       const ruaNova=String(endereco.road||endereco.pedestrian||endereco.residential||endereco.footway||"").trim();
-      const numeroNovo=String(endereco.house_number||"").trim();
       if(ruaNova)document.getElementById("clienteRua").value=ruaNova;
-      if(numeroNovo)document.getElementById("clienteNumero").value=numeroNovo;
       if(!ruaNova)throw new Error("O mapa não identificou a rua deste ponto. Mova o marcador para a via correta.");
-      if(!numeroNovo)throw new Error("Rua identificada: "+ruaNova+". O mapa não encontrou o número deste ponto; ajuste o marcador para a entrada do imóvel.");
-      enderecoPontoIdentificadoGps={lat:ponto.lat,lon:ponto.lon,rua:ruaNova,numero:numeroNovo};
-      estadoValidacaoEndereco.textContent="Novo endereço identificado: "+ruaNova+", número "+numeroNovo+". Confira e toque em CONFIRMAR ESTE PONTO.";
+      if(!numeroInformadoPeloCliente)throw new Error("Informe o número do imóvel para concluir o endereço.");
+      document.getElementById("clienteNumero").value=numeroInformadoPeloCliente;
+      enderecoPontoIdentificadoGps={lat:ponto.lat,lon:ponto.lon,rua:ruaNova,numero:numeroInformadoPeloCliente};
+      estadoValidacaoEndereco.textContent="Rua identificada: "+ruaNova+". Número "+numeroInformadoPeloCliente+" mantido conforme informado por você. Confira o marcador e confirme o ponto.";
       botaoConfirmarGps.disabled=false;
       botaoConfirmarGps.textContent="CONFIRMAR ESTE PONTO";
     }catch(erro){
@@ -3055,6 +3055,25 @@ async function finalizarPedidoLigfood() {
     return;
   }
 
+  // COPIAR AS COORDENADAS DO ENDEREÇO VALIDADO PARA O PEDIDO.
+  // Isso cria um snapshot: alterações futuras no endereço salvo não mudam entregas já feitas.
+  const { data: localizacaoEntrega, error: erroLocalizacaoEntrega } = await bancoAutenticadoCliente
+    .from("cliente_enderecos")
+    .select("latitude,longitude")
+    .eq("id", Number(enderecoIdValidado))
+    .maybeSingle();
+  if (erroLocalizacaoEntrega || !localizacaoEntrega) {
+    console.error("LIGFOOD: não foi possível recuperar o ponto confirmado do endereço:", erroLocalizacaoEntrega);
+    alert("Não conseguimos confirmar o ponto de entrega salvo. Selecione novamente seu endereço antes de finalizar.");
+    return;
+  }
+  const latitudeEntrega = Number(localizacaoEntrega.latitude);
+  const longitudeEntrega = Number(localizacaoEntrega.longitude);
+  if (!Number.isFinite(latitudeEntrega) || !Number.isFinite(longitudeEntrega)) {
+    alert("Este endereço ainda não possui um ponto de entrega confirmado no mapa. Selecione ou confirme o endereço novamente.");
+    return;
+  }
+
   // MONTAR PEDIDO
   // OS VALORES FINANCEIROS SERÃO RECALCULADOS NO SUPABASE
   const pedido = {
@@ -3065,6 +3084,8 @@ async function finalizarPedidoLigfood() {
     telefone_cliente: telefone,
     endereco_entrega: endereco,
     endereco_id: enderecoIdValidado ? Number(enderecoIdValidado) : null,
+    latitude_entrega: latitudeEntrega,
+    longitude_entrega: longitudeEntrega,
     cotacao_entrega_id: window.ligfoodCotacaoEntregaAtual?.id || null,
     itens: itens,
     cupom_codigo: codigoCupomDigitado ? cupomValidadoCheckout.codigo : null,
