@@ -1151,6 +1151,10 @@ function mostrarCarrinhoLigfood() {
       if(!candidato)throw new Error("O mapa não encontrou essa rua. Confira o nome e tente novamente.");
       const lat=Number(candidato.lat),lon=Number(candidato.lon);
       if(!Number.isFinite(lat)||!Number.isFinite(lon))throw new Error("O mapa não retornou uma posição válida para esse endereço.");
+      // Bairro sugerido pela pesquisa de endereço; o polígono Master confirma o bairro final.
+      const enderecoCandidato=candidato.address||{};
+      const bairroAutomatico=String(enderecoCandidato.neighbourhood||enderecoCandidato.suburb||enderecoCandidato.quarter||enderecoCandidato.city_district||enderecoCandidato.village||"").trim();
+      if(bairroAutomatico&&campoBairroTexto)campoBairroTexto.value=bairroAutomatico;
       await prepararMapaGpsLigfood(lat,lon,0);
       if(candidatoExato){
         botaoGps.textContent="📍 ENDEREÇO LOCALIZADO — CONFIRA O PIN";
