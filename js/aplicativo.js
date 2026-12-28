@@ -1062,8 +1062,8 @@ function mostrarCarrinhoLigfood() {
   const botaoValidarEndereco = criarElementoLigfood("button", "botao-validar-endereco-ligfood", "VALIDAR E SALVAR ENDEREÇO");
   botaoValidarEndereco.type = "button";
   botaoValidarEndereco.style.cssText = "width:100%;min-height:48px;margin:8px 0;padding:12px;border:0;border-radius:10px;background:#168a45;color:#fff;font-weight:800;";
-  formulario.appendChild(botaoValidarEndereco);
-  const estadoValidacaoEndereco = criarElementoLigfood("p", "estado-validacao-endereco-ligfood", "Informe rua, número e bairro. O LIGFOOD localizará o endereço.");
+  botaoValidarEndereco.style.display = "none";
+  const estadoValidacaoEndereco = criarElementoLigfood("p", "estado-validacao-endereco-ligfood", "Informe rua, número e bairro. O mapa mostrará o ponto para você conferir.");
   estadoValidacaoEndereco.setAttribute("role", "status");
   formulario.appendChild(estadoValidacaoEndereco);
 
@@ -1112,7 +1112,7 @@ function mostrarCarrinhoLigfood() {
     botaoConfirmarGps.disabled=false;
     setTimeout(()=>mapaGpsLigfood.invalidateSize(),200);
   }
-  botaoGps.textContent="📍 LOCALIZAR ENDEREÇO DE ENTREGA NO MAPA";
+  botaoGps.textContent="📍 VER ENDEREÇO NO MAPA";
   botaoGps.addEventListener("click",async()=>{
     const ruaDestino=document.getElementById("clienteRua").value.trim();
     const numeroDestino=document.getElementById("clienteNumero").value.trim();
@@ -1124,7 +1124,7 @@ function mostrarCarrinhoLigfood() {
     botaoGps.disabled=true;
     estadoValidacaoEndereco.textContent="Localizando o endereço de entrega informado...";
     try{
-      const consulta=[ruaDestino,numeroDestino,bairroDestino,"Guarulhos","São Paulo","Brasil"].join(", ");
+      const consulta=[ruaDestino,numeroDestino,"Guarulhos","São Paulo","Brasil"].join(", ");
       const url="https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=5&countrycodes=br&q="+encodeURIComponent(consulta);
       const resposta=await fetch(url,{headers:{"Accept":"application/json","Accept-Language":"pt-BR"}});
       if(!resposta.ok)throw new Error("O serviço de mapas está temporariamente indisponível. Tente novamente.");
@@ -1138,26 +1138,24 @@ function mostrarCarrinhoLigfood() {
       const avaliarCandidato=item=>{
         const a=item.address||{};
         const via=limparVia(a.road||a.pedestrian||a.residential||"");
-        const bairro=limparBairro(a.neighbourhood||a.quarter||a.suburb||"");
+        const numeroMapa=normalizarTexto(a.house_number||"");
         const viaOk=Boolean(via&&viaInformada&&via===viaInformada);
-        const bairroOk=Boolean(bairro&&bairroInformado&&bairro===bairroInformado);
-        // O número é confirmado pelo usuário ao posicionar o pino; o geocodificador
-        // frequentemente retorna o centro da rua ou outro número da mesma via.
-        return {valido:viaOk&&bairroOk, ruaValida:viaOk, bairroOk};
+        const numeroOk=!numeroMapa || numeroMapa===normalizarTexto(numeroDestino);
+        // O bairro digitado é apenas uma referência. O mapa Master decide a área.
+        return {valido:viaOk&&numeroOk, ruaValida:viaOk};
       };
-      // Prioridade: rua + bairro + número. Se o provedor não identificar o bairro,
-      // ainda permite abrir o mapa pela rua exata para o cliente posicionar o pino.
+      // O bairro informado não restringe a busca: a área será decidida pelo polígono Master.
       const candidatoExato=resultados.find(item=>avaliarCandidato(item).valido);
       const candidatoRua=resultados.find(item=>avaliarCandidato(item).ruaValida);
       const candidato=candidatoExato||candidatoRua;
-      if(!candidato)throw new Error("O mapa não encontrou a rua e o número informados. Confira os dados antes de tentar novamente.");
+      if(!candidato)throw new Error("O mapa não encontrou essa rua. Confira o nome e tente novamente.");
       const lat=Number(candidato.lat),lon=Number(candidato.lon);
       if(!Number.isFinite(lat)||!Number.isFinite(lon))throw new Error("O mapa não retornou uma posição válida para esse endereço.");
       await prepararMapaGpsLigfood(lat,lon,0);
       if(candidatoExato){
-        estadoValidacaoEndereco.textContent="Endereço localizado. O mapa mostra o destino informado. Confira e mova o pino, se necessário.";
+        estadoValidacaoEndereco.textContent="Ponto encontrado. Confira no mapa e ajuste o marcador se necessário.";
       }else{
-        estadoValidacaoEndereco.textContent="A rua foi localizada, mas o mapa não confirmou o bairro. O pino abriu como ponto inicial: confira o bairro e mova-o até o endereço exato antes de confirmar.";
+        estadoValidacaoEndereco.textContent="A rua foi localizada. Ajuste o marcador até a entrada do imóvel e confirme."
       }
     }catch(e){
       estadoValidacaoEndereco.textContent=e.message||"Não foi possível localizar o endereço de entrega.";
