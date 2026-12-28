@@ -1098,8 +1098,9 @@ function mostrarCarrinhoLigfood() {
   let sequenciaBuscaEnderecoPontoGps=0;
   let ultimaConsultaEnderecoPontoGps=0;
   let preparandoMapaGpsLigfood=false;
-  function solicitarRevisaoNumeroRuaMudouLigfood(ruaAnterior,ruaNova){
+  function solicitarRevisaoNumeroRuaMudouLigfood(ruaAnterior,ruaNova,ruaAlternativa=""){
     return new Promise(resolve=>{
+      const normalizarRua=valor=>String(valor||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim().replace(/^(rua|r|avenida|av|travessa|tv|estrada|rodovia|alameda)\\s+/,"").replace(/\\s+/g," ");
       const camada=document.createElement("div");
       camada.style.cssText="position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(0,0,0,.58);";
       const caixa=document.createElement("section");
@@ -1112,24 +1113,18 @@ function mostrarCarrinhoLigfood() {
       titulo.textContent="Confira a rua do marcador";
       titulo.style.cssText="margin:0 0 10px;color:#9a5700;font-size:19px;";
       const explicacao=document.createElement("p");
-      explicacao.textContent="O mapa identificou outra via. Como existem ruas muito próximas, ele pode ter reconhecido uma rua vizinha. Confira visualmente onde o marcador está antes de continuar.";
+      explicacao.textContent=ruaAlternativa
+        ?"As duas consultas do mapa podem identificar ruas diferentes, especialmente quando existem vias próximas. Confira visualmente onde o marcador está antes de continuar."
+        :"O mapa identificou outra via. Como existem ruas muito próximas, ele pode ter reconhecido uma rua vizinha. Confira visualmente onde o marcador está antes de continuar.";
       explicacao.style.cssText="margin:0 0 12px;color:#34443a;line-height:1.45;";
       const ruas=document.createElement("p");
-      ruas.textContent="Rua informada: "+ruaAnterior+"\nRua identificada pelo mapa: "+ruaNova;
+      ruas.textContent="Rua informada: "+ruaAnterior+"\\nPrimeira consulta do mapa: "+ruaNova+(ruaAlternativa?"\\nSegunda consulta do mapa: "+ruaAlternativa:"");
       ruas.style.cssText="margin:0 0 14px;padding:10px;border-radius:9px;background:#f2f7f3;color:#102b19;font-size:14px;font-weight:800;white-space:pre-line;";
       const pergunta=document.createElement("p");
       pergunta.textContent="Em qual rua o marcador está localizado?";
       pergunta.style.cssText="margin:0 0 10px;color:#263b2d;font-weight:700;";
       const acoes=document.createElement("div");
       acoes.style.cssText="display:flex;flex-direction:column;gap:9px;";
-      const manter=document.createElement("button");
-      manter.type="button";
-      manter.textContent="Está na rua informada: "+ruaAnterior;
-      manter.style.cssText="width:100%;min-height:46px;padding:10px;border:1px solid #168a45;border-radius:9px;background:#f2f7f3;color:#075329;font-weight:800;";
-      const trocar=document.createElement("button");
-      trocar.type="button";
-      trocar.textContent="Está na rua identificada: "+ruaNova;
-      trocar.style.cssText="width:100%;min-height:46px;padding:10px;border:0;border-radius:9px;background:#168a45;color:#fff;font-weight:800;";
       const voltar=document.createElement("button");
       voltar.type="button";
       voltar.textContent="Voltar ao mapa";
@@ -1137,14 +1132,14 @@ function mostrarCarrinhoLigfood() {
       const campoArea=document.createElement("div");
       campoArea.style.cssText="display:none;margin-top:8px;";
       const rotulo=document.createElement("label");
-      rotulo.textContent="Digite novamente o número do imóvel na nova rua:";
+      rotulo.textContent="Digite novamente o número do imóvel na rua escolhida:";
       rotulo.style.cssText="display:block;margin-bottom:6px;color:#263b2d;font-weight:700;";
       const campo=document.createElement("input");
       campo.type="text";
       campo.inputMode="text";
       campo.autocomplete="off";
       campo.placeholder="Número do imóvel";
-      campo.setAttribute("aria-label","Digite novamente o número do imóvel na nova rua");
+      campo.setAttribute("aria-label","Digite novamente o número do imóvel na rua escolhida");
       campo.style.cssText="box-sizing:border-box;width:100%;min-height:46px;padding:11px;border:1px solid #aebdb2;border-radius:9px;font-size:16px;";
       const erro=document.createElement("p");
       erro.setAttribute("role","alert");
@@ -1154,7 +1149,26 @@ function mostrarCarrinhoLigfood() {
       confirmar.textContent="Confirmar novo número";
       confirmar.style.cssText="width:100%;min-height:44px;padding:9px;border:0;border-radius:9px;background:#168a45;color:#fff;font-weight:800;";
       campoArea.append(rotulo,campo,erro,confirmar);
-      acoes.append(manter,trocar,voltar,campoArea);
+      const opcoes=[{rua:ruaAnterior,anterior:true,texto:"Está na rua informada: "+ruaAnterior}];
+      if(normalizarRua(ruaNova)!==normalizarRua(ruaAnterior))opcoes.push({rua:ruaNova,texto:"Está na primeira rua identificada: "+ruaNova});
+      if(ruaAlternativa&&![ruaAnterior,ruaNova].some(nome=>normalizarRua(nome)===normalizarRua(ruaAlternativa)))opcoes.push({rua:ruaAlternativa,texto:"Está na segunda rua identificada: "+ruaAlternativa});
+      let ruaEscolhida="";
+      opcoes.forEach((opcao,i)=>{
+        const botao=document.createElement("button");
+        botao.type="button";
+        botao.textContent=opcao.texto;
+        botao.style.cssText="width:100%;min-height:46px;padding:10px;border:1px solid "+(i===0?"#168a45":"#cbd5ce")+";border-radius:9px;background:"+(i===0?"#f2f7f3":"#fff")+";color:"+(i===0?"#075329":"#263b2d")+";font-weight:800;";
+        botao.dataset.opcao="1";
+        botao.addEventListener("click",()=>{
+          if(opcao.anterior){concluir({rua:"anterior"});return;}
+          ruaEscolhida=opcao.rua;
+          campoArea.style.display="block";
+          acoes.querySelectorAll("button[data-opcao]").forEach(x=>x.disabled=true);
+          campo.focus();
+        });
+        acoes.appendChild(botao);
+      });
+      acoes.append(campoArea,voltar);
       caixa.append(titulo,explicacao,ruas,pergunta,acoes);
       camada.appendChild(caixa);
       document.body.appendChild(camada);
@@ -1167,17 +1181,10 @@ function mostrarCarrinhoLigfood() {
         resolve(valor);
       };
       const teclaEsc=evento=>{if(evento.key==="Escape")concluir(null);};
-      manter.addEventListener("click",()=>concluir({rua:"anterior"}));
-      trocar.addEventListener("click",()=>{
-        manter.disabled=true;
-        trocar.disabled=true;
-        campoArea.style.display="block";
-        campo.focus();
-      });
       confirmar.addEventListener("click",()=>{
         const numero=campo.value.trim();
         if(!numero){erro.textContent="Digite novamente o número do imóvel para continuar.";campo.focus();return;}
-        concluir({rua:"nova",numero});
+        concluir({rua:ruaEscolhida,numero});
       });
       campo.addEventListener("keydown",evento=>{if(evento.key==="Enter"){evento.preventDefault();confirmar.click();}});
       voltar.addEventListener("click",()=>concluir(null));
@@ -1256,21 +1263,40 @@ function mostrarCarrinhoLigfood() {
       if(!ruaNova)throw new Error("O mapa não identificou a rua deste ponto. Mova o marcador para a via correta.");
       const normalizarNomeRua=(valor)=>String(valor||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim().replace(/^(rua|r|avenida|av|travessa|tv|estrada|rodovia|alameda)\s+/,"").replace(/\s+/g," ");
       const ruaMudou=!!ruaInformadaAntesConsulta&&normalizarNomeRua(ruaInformadaAntesConsulta)!==normalizarNomeRua(ruaNova);
+      let ruaAlternativa="";
+      if(ruaMudou){
+        // Segunda consulta independente somente quando a primeira diverge da rua digitada.
+        // Se o serviço alternativo falhar, mantém-se o fluxo atual sem bloquear o cliente.
+        try{
+          const photonUrlRevisao="https://photon.komoot.io/reverse?lon="+encodeURIComponent(ponto.lon)+"&lat="+encodeURIComponent(ponto.lat)+"&lang=pt";
+          const respostaPhotonRevisao=await fetch(photonUrlRevisao,{headers:{"Accept":"application/json","Accept-Language":"pt-BR"}});
+          if(respostaPhotonRevisao.ok){
+            const dadosPhotonRevisao=await respostaPhotonRevisao.json();
+            const propriedadesPhotonRevisao=dadosPhotonRevisao?.features?.[0]?.properties||{};
+            const localidadesPhotonRevisao=[propriedadesPhotonRevisao.city,propriedadesPhotonRevisao.municipality,propriedadesPhotonRevisao.county,propriedadesPhotonRevisao.state];
+            if(guarulhosValido(localidadesPhotonRevisao))ruaAlternativa=String(propriedadesPhotonRevisao.street||propriedadesPhotonRevisao.name||"").trim();
+          }
+        }catch(_erroPhotonRevisao){}
+        if(sequencia!==sequenciaBuscaEnderecoPontoGps)return;
+      }
       let ruaFinal=ruaNova;
       let numeroMapaDaRuaFinal=numeroMapa;
       if(ruaMudou){
         botaoConfirmarGps.disabled=true;
-        estadoValidacaoEndereco.textContent="O mapa identificou uma via diferente. Confira visualmente em qual rua o marcador está.";
-        const escolha=await solicitarRevisaoNumeroRuaMudouLigfood(ruaInformadaAntesConsulta,ruaNova);
+        estadoValidacaoEndereco.textContent=ruaAlternativa
+          ?"As consultas do mapa identificaram vias para comparar. Confira visualmente onde está o marcador."
+          :"O mapa identificou uma via diferente. Confira visualmente em qual rua o marcador está.";
+        const escolha=await solicitarRevisaoNumeroRuaMudouLigfood(ruaInformadaAntesConsulta,ruaNova,ruaAlternativa);
         if(sequencia!==sequenciaBuscaEnderecoPontoGps)return;
         if(!escolha)throw new Error("A conferência da rua foi cancelada. Volte ao mapa e confira a posição do marcador.");
         if(escolha.rua==="anterior"){
           ruaFinal=ruaInformadaAntesConsulta;
           numeroMapaDaRuaFinal="";
         }else{
-          ruaFinal=ruaNova;
+          ruaFinal=String(escolha.rua||"").trim();
           numeroInformadoPeloCliente=String(escolha.numero||"").trim();
           document.getElementById("clienteNumero").value=numeroInformadoPeloCliente;
+          if(normalizarNomeRua(ruaFinal)!==normalizarNomeRua(ruaNova))numeroMapaDaRuaFinal="";
         }
       }
       if(!validarNumeroDoMapa(numeroMapaDaRuaFinal))throw new Error("O mapa encontrou o número "+numeroMapaDaRuaFinal+", diferente do número "+numeroInformadoPeloCliente+" informado por você. Confira e corrija o número antes de confirmar.");
