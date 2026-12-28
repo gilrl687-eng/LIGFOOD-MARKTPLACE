@@ -1149,7 +1149,7 @@ function mostrarCarrinhoLigfood() {
       if(!ruaNova||!localidadeConfirmada){
         const photonUrl="https://photon.komoot.io/reverse?lon="+encodeURIComponent(ponto.lon)+"&lat="+encodeURIComponent(ponto.lat)+"&lang=pt";
         const resposta=await fetch(photonUrl,{headers:{"Accept":"application/json","Accept-Language":"pt-BR"}});
-        if(!resposta.ok)throw new Error("Não foi possível consultar os mapas agora. Tente novamente.");
+        if(!resposta.ok)throw new Error("A consulta alternativa de endereço respondeu com erro (HTTP "+resposta.status+"). Tente novamente.");
         const dados=await resposta.json();
         const p=dados?.features?.[0]?.properties||{};
         const localidades=[p.city,p.municipality,p.county,p.state];
