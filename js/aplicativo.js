@@ -1226,7 +1226,7 @@ function mostrarCarrinhoLigfood() {
       const espera=Math.max(0,1100-(Date.now()-ultimaConsultaEnderecoPontoGps));
       if(espera)await new Promise(resolve=>setTimeout(resolve,espera));
       if(sequencia!==sequenciaBuscaEnderecoPontoGps)return;
-      let ruaNova="",numeroMapa="",localidadeConfirmada=false,erroNominatim=null;
+      let ruaNova="",numeroMapa="",localidadeConfirmada=false,erroNominatim=null,fonteRuaNova="";
       const url="https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=18&lat="+encodeURIComponent(ponto.lat)+"&lon="+encodeURIComponent(ponto.lon);
       ultimaConsultaEnderecoPontoGps=Date.now();
       try{
@@ -1243,6 +1243,7 @@ function mostrarCarrinhoLigfood() {
         const localidades=[a.city,a.town,a.village,a.municipality,a.county,a.state];
         if(!guarulhosValido(localidades))throw new Error("O ponto não foi identificado em Guarulhos-SP.");
         ruaNova=ruaValida(a);
+        if(ruaNova)fonteRuaNova="nominatim";
         numeroMapa=String(a.house_number||"").trim();
         localidadeConfirmada=true;
       }catch(e){erroNominatim=e;}
@@ -1256,6 +1257,7 @@ function mostrarCarrinhoLigfood() {
         const localidades=[p.city,p.municipality,p.county,p.state];
         if(!guarulhosValido(localidades))throw new Error("O ponto precisa estar identificado em Guarulhos-SP. Ajuste o marcador para o endereço correto.");
         ruaNova=String(p.street||p.name||"").trim();
+        if(ruaNova)fonteRuaNova="photon";
         numeroMapa=String(p.housenumber||"").trim();
         localidadeConfirmada=true;
       }
@@ -1264,8 +1266,8 @@ function mostrarCarrinhoLigfood() {
       const normalizarNomeRua=(valor)=>String(valor||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim().replace(/^(rua|r|avenida|av|travessa|tv|estrada|rodovia|alameda)\s+/,"").replace(/\s+/g," ");
       const ruaMudou=!!ruaInformadaAntesConsulta&&normalizarNomeRua(ruaInformadaAntesConsulta)!==normalizarNomeRua(ruaNova);
       let ruaAlternativa="";
-      if(ruaMudou){
-        // Segunda consulta independente somente quando a primeira diverge da rua digitada.
+      if(ruaMudou&&fonteRuaNova==="nominatim"){
+        // Segunda consulta independente: Nominatim primeiro, Photon como verificação.
         // Se o serviço alternativo falhar, mantém-se o fluxo atual sem bloquear o cliente.
         try{
           const photonUrlRevisao="https://photon.komoot.io/reverse?lon="+encodeURIComponent(ponto.lon)+"&lat="+encodeURIComponent(ponto.lat)+"&lang=pt";
