@@ -1254,75 +1254,17 @@ function mostrarCarrinhoLigfood() {
           }
         }catch(_erro){}
       }
-      // 3) Sem número confirmado, tenta localizar a rua apenas como referência.
-      if(!Number.isFinite(lat)){
-        try{
-          const itens=await consultarNominatim({street:ruaDestino,city:"Guarulhos",state:"São Paulo",country:"Brasil"});
-          const referencia=aceitarNominatim(itens,false);
-          if(referencia){lat=Number(referencia.lat);lon=Number(referencia.lon);}
-        }catch(_erro){}
-      }
-      // 3) Busca textual complementar no Nominatim.
-      if(!Number.isFinite(lat)){
-        const consultas=[
-          [numeroDestino,ruaDestino,bairroDestino,"Guarulhos","São Paulo","Brasil"].filter(Boolean).join(", "),
-          [ruaDestino,bairroDestino,"Guarulhos","São Paulo","Brasil"].filter(Boolean).join(", "),
-          [ruaDestino,"Guarulhos","São Paulo","Brasil"].join(", ")
-        ];
-        for(const consulta of consultas){
-          try{
-            const itens=await consultarNominatim({q:consulta});
-            const resultado=aceitarNominatim(itens,false);
-            if(resultado){lat=Number(resultado.lat);lon=Number(resultado.lon);break;}
-          }catch(_erro){}
-        }
-      }
-      // 4) Photon como provedor alternativo, conferindo rua e número quando disponíveis.
-      if(!numeroEncontradoExato){
-        try{
-          const consulta=[numeroDestino,ruaDestino,bairroDestino,"Guarulhos","São Paulo","Brasil"].filter(Boolean).join(", ");
-          const url="https://photon.komoot.io/api/?limit=30&lang=pt&q="+encodeURIComponent(consulta);
-          const resposta=await fetch(url,{headers:{"Accept":"application/json","Accept-Language":"pt-BR"}});
-          if(resposta.ok){
-            const dados=await resposta.json();
-            const features=Array.isArray(dados?.features)?dados.features:[];
-            const exato=features.find(feature=>{
-              const p=feature.properties||{},coords=feature.geometry?.coordinates||[];
-              return limparVia(p.street||p.name||"")===viaInformada&&normalizarNumero(p.housenumber||"")===numeroNormalizado&&dentroDeGuarulhos(Number(coords[1]),Number(coords[0]));
-            });
-            if(exato){const c=exato.geometry.coordinates;lon=Number(c[0]);lat=Number(c[1]);numeroEncontradoExato=true;}
-          }
-        }catch(_erro){}
-      }
-      // 5) Segunda busca no Photon somente pela rua informada.
-      // Nunca usar um resultado aleatório do bairro como destino.
-      if(!Number.isFinite(lat)){
-        try{
-          const consulta=[ruaDestino,bairroDestino,"Guarulhos","São Paulo","Brasil"].filter(Boolean).join(", ");
-          const url="https://photon.komoot.io/api/?limit=30&lang=pt&q="+encodeURIComponent(consulta);
-          const resposta=await fetch(url,{headers:{"Accept":"application/json","Accept-Language":"pt-BR"}});
-          if(resposta.ok){
-            const dados=await resposta.json();
-            const features=Array.isArray(dados?.features)?dados.features:[];
-            const ruaExata=features.find(feature=>{
-              const p=feature.properties||{},coords=feature.geometry?.coordinates||[];
-              return limparVia(p.street||p.name||"")===viaInformada&&dentroDeGuarulhos(Number(coords[1]),Number(coords[0]));
-            });
-            if(ruaExata){const c=ruaExata.geometry.coordinates;lon=Number(c[0]);lat=Number(c[1]);}
-          }
-        }catch(_erro){}
-      }
+      // Não aceitar centro da rua como se fosse o endereço do imóvel.
+      // Sem correspondência EXATA de rua + número, não posicionar o pin automaticamente.
       if(!Number.isFinite(lat)||!Number.isFinite(lon)){
-        estadoValidacaoEndereco.textContent="Não encontramos essa rua no mapa. Confira o nome da rua e tente novamente. Nenhum ponto genérico foi colocado.";
+        estadoValidacaoEndereco.textContent="Os mapas não têm uma coordenada cadastrada para o número "+numeroDestino+" desta rua. Para não colocar você no meio da Rua Remanso ou em outro ponto errado, não posicionamos o marcador automaticamente. Tente localizar pelo GPS e ajuste o pin na entrada do imóvel.";
         return;
       }
       await prepararMapaGpsLigfood(lat,lon,0);
       botaoConfirmarGps.disabled=true;
       botaoConfirmarGps.textContent="AJUSTE O PIN PARA CONFIRMAR";
       botaoGps.textContent="📍 MAPA ABERTO — AJUSTE O PIN";
-      estadoValidacaoEndereco.textContent=numeroEncontradoExato
-        ?"Encontramos o número "+numeroDestino+" na "+ruaDestino+". Confira se o marcador está na entrada correta."
-        :"A rua foi localizada, mas o número "+numeroDestino+" não foi confirmado pelos mapas. Ajuste o marcador até a entrada correta.";
+      estadoValidacaoEndereco.textContent="Encontramos o número "+numeroDestino+" na "+ruaDestino+". Confira o marcador na entrada do imóvel; o mapa não usou o centro da rua.";
     }catch(e){
       estadoValidacaoEndereco.textContent="Não foi possível carregar a busca do endereço. Tente novamente em instantes.";
     }finally{botaoGps.disabled=false;}
