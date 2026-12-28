@@ -1347,7 +1347,7 @@ function mostrarCarrinhoLigfood() {
       botaoConfirmarGps.textContent="CONFIRMAR ESTE PONTO";
       return;
     }
-    if(!posicaoGpsLigfood){estadoValidacaoEndereco.textContent="Marque o ponto de entrega no mapa.";return;}
+    if(!posicaoGpsLigfood){estadoValidacaoEndereco.textContent="Marque o ponto de entrega no mapa.";botaoConfirmarGps.disabled=false;botaoConfirmarGps.textContent="CONFIRMAR ESTE PONTO";return;}
     const pontoConsultadoGps={lat:Number(posicaoGpsLigfood.lat),lon:Number(posicaoGpsLigfood.lon)};
     if(!enderecoPontoIdentificadoGps||
        enderecoPontoIdentificadoGps.lat!==pontoConsultadoGps.lat||
@@ -1355,6 +1355,8 @@ function mostrarCarrinhoLigfood() {
        enderecoPontoIdentificadoGps.rua!==rua||
        enderecoPontoIdentificadoGps.numero!==numero){
       estadoValidacaoEndereco.textContent="Aguarde a identificação da rua e do número do ponto atual no mapa.";
+      botaoConfirmarGps.disabled=false;
+      botaoConfirmarGps.textContent="CONFIRMAR ESTE PONTO";
       return;
     }
     rua=enderecoPontoIdentificadoGps.rua;
