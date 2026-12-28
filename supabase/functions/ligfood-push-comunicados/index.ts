@@ -77,7 +77,7 @@ Deno.serve(async(req:Request)=>{
   }
   const {error:historyError}=await db.from("ligfood_push_historico").insert({publico,destinatario_id:recipientId,destinatario_nome:recipientName,tipo:tipo==="app_update"?"app_update":"normal",titulo:title,mensagem:message,teste,dispositivos_encontrados:devices.length,enviados:sent,removidos:removed,falhas:failed,enviado_por:userData.user.id});
   if(historyError)console.error("Não foi possível gravar histórico de push:",historyError.message);
-  return Response.json({ok:true,dispositivos:devices.length,enviados:sent,removidos,falhas:failed,historico:!historyError},{headers:corsHeaders});
+  return Response.json({ok:true,dispositivos:devices.length,enviados:sent,removidos:removed,falhas:failed,historico:!historyError},{headers:corsHeaders});
  }catch(error:any){
   console.error("Erro no comunicado Master:",error?.message||error);
   return Response.json({ok:false,erro:"Não foi possível enviar o comunicado."},{status:500,headers:corsHeaders});
