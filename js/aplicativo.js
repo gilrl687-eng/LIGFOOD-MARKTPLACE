@@ -1224,7 +1224,37 @@ function mostrarCarrinhoLigfood() {
         const exato=aceitarNominatim(itens,true);
         if(exato){lat=Number(exato.lat);lon=Number(exato.lon);numeroEncontradoExato=true;}
       }catch(_erro){}
-      // 2) Segunda tentativa estruturada, sem número, para localizar a rua.
+      // 2) Photon estruturado: procura o número exato dentro da rua informada.
+      // Só aceita coordenadas quando rua E número conferem.
+      if(!numeroEncontradoExato){
+        try{
+          const parametros=new URLSearchParams({
+            street:ruaDestino,
+            housenumber:numeroDestino,
+            district:bairroDestino,
+            city:"Guarulhos",
+            state:"São Paulo",
+            countrycode:"br",
+            limit:"30",
+            lang:"pt"
+          });
+          const resposta=await fetch("https://photon.komoot.io/structured?"+parametros.toString(),{
+            headers:{"Accept":"application/json","Accept-Language":"pt-BR"}
+          });
+          if(resposta.ok){
+            const dados=await resposta.json();
+            const features=Array.isArray(dados?.features)?dados.features:[];
+            const exato=features.find(feature=>{
+              const p=feature.properties||{},coords=feature.geometry?.coordinates||[];
+              return limparVia(p.street||p.road||"")===viaInformada&&
+                normalizarNumero(p.housenumber||"")===numeroNormalizado&&
+                dentroDeGuarulhos(Number(coords[1]),Number(coords[0]));
+            });
+            if(exato){const c=exato.geometry.coordinates;lon=Number(c[0]);lat=Number(c[1]);numeroEncontradoExato=true;}
+          }
+        }catch(_erro){}
+      }
+      // 3) Sem número confirmado, tenta localizar a rua apenas como referência.
       if(!Number.isFinite(lat)){
         try{
           const itens=await consultarNominatim({street:ruaDestino,city:"Guarulhos",state:"São Paulo",country:"Brasil"});
