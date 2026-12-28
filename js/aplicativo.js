@@ -14269,6 +14269,11 @@ function iniciarTaxasBairroMasterLigfood() {
       <p style="margin:0 0 10px;color:#52665a;font-size:13px">Consulta do cadastro do Master. Os nomes permanecem pendentes de conferência geográfica; esta lista não ativa a área para entregas.</p>
       <p id="ligfood-area-ruas-msg" role="status" style="font-size:13px;color:#52665a">Carregando ruas...</p>
       <div id="ligfood-area-ruas-lista"></div>
+      <label style="display:flex;align-items:center;gap:8px;margin:12px 0 6px;font-size:14px;font-weight:700;color:#075329">
+        <input id="ligfood-area-enderecos-visiveis" type="checkbox">
+        Mostrar os endereços numerados de Bonsucesso no mapa
+      </label>
+      <p id="ligfood-area-enderecos-msg" role="status" style="font-size:13px;color:#52665a;margin:4px 0">232 endereços cadastrados. Marque acima para exibir os pontos. A área continua INATIVA.</p>
     </section>
     <button type="button" id="ligfood-area-salvar" style="border:0;border-radius:10px;padding:13px 16px;background:#168a45;color:#fff;font-weight:850">Salvar área desenhada</button>
     <p id="ligfood-area-msg" role="status" style="font-size:13px"></p>
@@ -14350,6 +14355,52 @@ function iniciarTaxasBairroMasterLigfood() {
       carregarRuasBonsucessoMaster();
       const mapa=L.map("ligfood-area-mapa").setView([-23.405,-46.405],12);
       L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(mapa);
+      // Endereços numerados de Bonsucesso: camada opcional e somente visual.
+      // Não altera a camada de áreas ativas nem habilita a área 19.
+      const camadaEnderecosBonsucesso=L.layerGroup();
+      const controleEnderecos=document.getElementById("ligfood-area-enderecos-visiveis");
+      const avisoEnderecos=document.getElementById("ligfood-area-enderecos-msg");
+      let enderecosBonsucessoCarregados=false;
+      let carregandoEnderecosBonsucesso=false;
+      function textoSeguroEndereco(valor){
+        return String(valor||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+      }
+      async function carregarEnderecosBonsucessoMaster(){
+        if(enderecosBonsucessoCarregados||carregandoEnderecosBonsucesso)return;
+        carregandoEnderecosBonsucesso=true;
+        avisoEnderecos.textContent="Carregando endereços cadastrados...";
+        try{
+          const {data,error}=await banco.rpc("ligfood_master_listar_enderecos_area",{p_area_id:19});
+          if(error)throw error;
+          const enderecos=Array.isArray(data)?data:[];
+          enderecos.forEach(endereco=>{
+            const lat=Number(endereco.latitude),lon=Number(endereco.longitude);
+            if(!Number.isFinite(lat)||!Number.isFinite(lon))return;
+            const marcador=L.circleMarker([lat,lon],{
+              radius:5,color:"#075329",weight:1.5,fillColor:"#ff9f1c",fillOpacity:0.95
+            });
+            const enderecoTexto=[endereco.rua,endereco.numero].filter(Boolean).join(", ");
+            const detalhes=[endereco.complemento,endereco.cep,endereco.cidade].filter(Boolean).join(" • ");
+            marcador.bindPopup("<strong>"+textoSeguroEndereco(enderecoTexto)+"</strong>"+(detalhes?"<br>"+textoSeguroEndereco(detalhes):""));
+            marcador.addTo(camadaEnderecosBonsucesso);
+          });
+          enderecosBonsucessoCarregados=true;
+          avisoEnderecos.textContent=enderecos.length+" endereços carregados para visualização. Bonsucesso continua INATIVO; os pontos não liberam entregas.";
+          if(controleEnderecos.checked)camadaEnderecosBonsucesso.addTo(mapa);
+        }catch(e){
+          avisoEnderecos.style.color="#b42318";
+          avisoEnderecos.textContent="Não foi possível carregar os endereços: "+(e.message||"erro de consulta");
+          controleEnderecos.checked=false;
+        }finally{carregandoEnderecosBonsucesso=false;}
+      }
+      controleEnderecos.addEventListener("change",()=>{
+        if(controleEnderecos.checked){
+          carregarEnderecosBonsucessoMaster();
+          if(enderecosBonsucessoCarregados)camadaEnderecosBonsucesso.addTo(mapa);
+        }else{
+          mapa.removeLayer(camadaEnderecosBonsucesso);
+        }
+      });
       const areasSalvas=L.featureGroup().addTo(mapa);
       const desenhos=new L.FeatureGroup().addTo(mapa);
       const coresAreas=["#168a45","#ff9f1c","#2878c8","#8b5cf6","#d94848"];
