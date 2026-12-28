@@ -1202,57 +1202,63 @@ function mostrarCarrinhoLigfood() {
       // O número não participa da geocodificação: ele não pode deslocar o pin para um ponto genérico.
       // Fazemos tentativas progressivas e aceitamos o nome da via tanto no campo road
       // quanto no nome completo retornado pelo provedor.
-      const normalizarTexto=(valor)=>String(valor||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim().replace(/\\s+/g," ");
-      const limparVia=(valor)=>normalizarTexto(String(valor||"").replace(/^(rua|avenida|av\\.?|travessa|estrada|rodovia)\\s+/i,""));
+      const normalizarTexto=(valor)=>String(valor||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim().replace(/\s+/g," ");
+      const limparVia=(valor)=>normalizarTexto(String(valor||"").replace(/^(rua|avenida|av\.?|travessa|estrada|rodovia)\s+/i,""));
       const viaInformada=limparVia(ruaDestino);
-      let resultados=[];
-      const consultas=[
+      const dentroDeGuarulhos=(lat,lon)=>Number.isFinite(lat)&&Number.isFinite(lon)&&lat>=-23.60&&lat<=-23.30&&lon>=-46.60&&lon<=-46.30;
+      let candidatoNominatim=null;
+      // Busca primeiro a rua no município. Se a resposta não trouxer uma via válida,
+      // faz uma segunda consulta respeitando o intervalo mínimo do Nominatim.
+      const consultasNominatim=[
         [ruaDestino,"Guarulhos","São Paulo","Brasil"].join(", "),
-        [ruaDestino,"Guarulhos","Brasil"].join(", "),
-        [ruaDestino,"Guarulhos"].join(", ")
+        [ruaDestino,"Guarulhos","Brasil"].join(", ")
       ];
-      for(const consulta of consultas){
-        const url="https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=10&countrycodes=br&q="+encodeURIComponent(consulta);
-        const resposta=await fetch(url,{headers:{"Accept":"application/json","Accept-Language":"pt-BR"}});
-        if(!resposta.ok)throw new Error("O serviço de mapas está temporariamente indisponível. Tente novamente.");
-        const itens=await resposta.json();
-        if(Array.isArray(itens))resultados=resultados.concat(itens);
-        if(resultados.length)break;
+      for(let indice=0;indice<consultasNominatim.length&&!candidatoNominatim;indice++){
+        if(indice>0)await new Promise(resolve=>setTimeout(resolve,1100));
+        const url="https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=20&countrycodes=br&q="+encodeURIComponent(consultasNominatim[indice]);
+        try{
+          const resposta=await fetch(url,{headers:{"Accept":"application/json","Accept-Language":"pt-BR"}});
+          if(!resposta.ok)continue;
+          const itens=await resposta.json();
+          candidatoNominatim=(Array.isArray(itens)?itens:[]).find(item=>{
+            const a=item.address||{};
+            const via=limparVia(a.road||a.pedestrian||a.residential||a.street||a.footway||"");
+            const nomeCompleto=normalizarTexto(item.display_name||"");
+            const lat=Number(item.lat),lon=Number(item.lon);
+            const viaConfere=via===viaInformada||nomeCompleto.includes(viaInformada);
+            // A caixa geográfica valida a região; não dependemos do provedor preencher
+            // cidade/município em um campo específico.
+            return viaConfere&&dentroDeGuarulhos(lat,lon);
+          })||null;
+        }catch(_erro){/* tenta a consulta seguinte e depois o Photon */}
       }
-      const candidatoNominatim=resultados.find(item=>{
-        const a=item.address||{};
-        const via=limparVia(a.road||a.pedestrian||a.residential||a.street||"");
-        const nomeCompleto=normalizarTexto(item.display_name||"");
-        const cidade=normalizarTexto([a.city,a.town,a.municipality,a.county].filter(Boolean).join(" "));
-        const coordenadasGuarulhos=Number(item.lat)>=-23.60&&Number(item.lat)<=-23.30&&Number(item.lon)>=-46.60&&Number(item.lon)<=-46.30;
-        const viaConfere=via===viaInformada||nomeCompleto.includes(viaInformada);
-        const cidadeConfere=cidade.includes("guarulhos")||nomeCompleto.includes("guarulhos");
-        return viaConfere&&cidadeConfere&&coordenadasGuarulhos;
-      });
       let lat=candidatoNominatim?Number(candidatoNominatim.lat):NaN;
       let lon=candidatoNominatim?Number(candidatoNominatim.lon):NaN;
-      // Segunda fonte: Photon. Usamos a via como referência, nunca o número do imóvel.
+      // Segunda fonte: Photon. A rua é apenas referência para abrir o mapa;
+      // o cliente continua escolhendo o ponto exato do imóvel.
       if(!Number.isFinite(lat)||!Number.isFinite(lon)){
-        const consultaPhoton=[ruaDestino,"Guarulhos","São Paulo","Brasil"].join(", ");
-        const urlPhoton="https://photon.komoot.io/api/?limit=10&lang=pt&q="+encodeURIComponent(consultaPhoton);
-        const respostaPhoton=await fetch(urlPhoton,{headers:{"Accept":"application/json","Accept-Language":"pt-BR"}});
-        if(!respostaPhoton.ok)throw new Error("Os serviços de mapas estão temporariamente indisponíveis. Tente novamente.");
-        const dadosPhoton=await respostaPhoton.json();
-        const features=Array.isArray(dadosPhoton?.features)?dadosPhoton.features:[];
-        const candidatoPhoton=features.find(feature=>{
-          const p=feature.properties||{};
-          const via=limparVia(p.street||p.name||p.locality||"");
-          const cidade=normalizarTexto([p.city,p.county,p.state].filter(Boolean).join(" "));
-          const coords=feature.geometry?.coordinates||[];
-          const longitude=Number(coords[0]),latitude=Number(coords[1]);
-          const cidadeConfere=cidade.includes("guarulhos")||normalizarTexto(p.name||"").includes("guarulhos");
-          return (via===viaInformada||normalizarTexto(p.name||"").includes(viaInformada))&&cidadeConfere&&
-            Number.isFinite(latitude)&&Number.isFinite(longitude)&&latitude>=-23.60&&latitude<=-23.30&&longitude>=-46.60&&longitude<=-46.30;
-        });
-        if(candidatoPhoton){
-          const coords=candidatoPhoton.geometry.coordinates;
-          lon=Number(coords[0]);lat=Number(coords[1]);
-        }
+        try{
+          const consultaPhoton=[ruaDestino,"Guarulhos","São Paulo","Brasil"].join(", ");
+          const urlPhoton="https://photon.komoot.io/api/?limit=20&lang=pt&q="+encodeURIComponent(consultaPhoton);
+          const respostaPhoton=await fetch(urlPhoton,{headers:{"Accept":"application/json","Accept-Language":"pt-BR"}});
+          if(respostaPhoton.ok){
+            const dadosPhoton=await respostaPhoton.json();
+            const features=Array.isArray(dadosPhoton?.features)?dadosPhoton.features:[];
+            const candidatoPhoton=features.find(feature=>{
+              const p=feature.properties||{};
+              const via=limparVia(p.street||p.name||p.locality||"");
+              const nomeCompleto=normalizarTexto([p.name,p.street,p.city,p.county].filter(Boolean).join(" "));
+              const coords=feature.geometry?.coordinates||[];
+              const longitude=Number(coords[0]),latitude=Number(coords[1]);
+              const viaConfere=via===viaInformada||nomeCompleto.includes(viaInformada);
+              return viaConfere&&dentroDeGuarulhos(latitude,longitude);
+            });
+            if(candidatoPhoton){
+              const coords=candidatoPhoton.geometry.coordinates;
+              lon=Number(coords[0]);lat=Number(coords[1]);
+            }
+          }
+        }catch(_erro){/* a mensagem final será exibida abaixo */}
       }
       if(!Number.isFinite(lat)||!Number.isFinite(lon)){
         throw new Error("Não conseguimos localizar essa rua nos mapas agora. Você pode conferir o nome da via, mas não vamos colocar um pin em um endereço diferente.");
