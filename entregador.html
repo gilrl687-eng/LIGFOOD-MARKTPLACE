@@ -2736,8 +2736,11 @@
         }
         statusElemento.textContent = "Localizando restaurante e cliente no mapa...";
         const restaurante = await localizarEnderecoRota(dados.endereco_restaurante);
-        await new Promise(resolve => setTimeout(resolve, 1100));
-        const cliente = await localizarEnderecoRota(dados.endereco_cliente);
+        const latitudeCliente = Number(dados.latitude_cliente ?? pedido.latitude_entrega);
+        const longitudeCliente = Number(dados.longitude_cliente ?? pedido.longitude_entrega);
+        const cliente = Number.isFinite(latitudeCliente) && Number.isFinite(longitudeCliente)
+          ? { lat: latitudeCliente, lon: longitudeCliente, precisao: "exata", descricao: "Ponto confirmado pelo cliente" }
+          : await localizarEnderecoRota(dados.endereco_cliente);
         const payload = {
           locations: [{ lat: restaurante.lat, lon: restaurante.lon }, { lat: cliente.lat, lon: cliente.lon }],
           costing: "motorcycle",
@@ -3298,7 +3301,11 @@
         botaoGoogleCliente.textContent = "↗ MAPA OPCIONAL — GOOGLE MAPS";
         botaoGoogleCliente.style.cssText = "display:block!important;width:100%!important;min-height:38px!important;border:1px solid #cbd5ce!important;border-radius:9px!important;background:#f3f6f4!important;color:#53645a!important;font-size:11px!important;font-weight:750!important;margin-top:7px!important;opacity:.9!important;";
         botaoGoogleCliente.addEventListener("click", function() {
-          const destino = String(dadosOferta && dadosOferta.enderecoCliente || "").trim();
+          const latitude = Number(dadosOferta && dadosOferta.latitudeCliente);
+          const longitude = Number(dadosOferta && dadosOferta.longitudeCliente);
+          const destinoTexto = String(dadosOferta && dadosOferta.enderecoCliente || "").trim();
+          const destino = Number.isFinite(latitude) && Number.isFinite(longitude)
+            ? latitude + "," + longitude : destinoTexto;
           if (!destino) {
             mostrarAvisoLigfood("O endereço do cliente não está disponível para abrir a navegação.", "aviso");
             return;
@@ -3311,7 +3318,11 @@
         botaoIndoCliente.textContent = "🛵 ESTOU INDO PARA O CLIENTE";
         botaoIndoCliente.style.cssText = "display:block!important;width:100%!important;min-height:64px!important;border:0!important;border-radius:13px!important;background:#168a45!important;color:#fff!important;font-size:16px!important;font-weight:1000!important;letter-spacing:.2px!important;box-shadow:0 4px 0 #096b35!important;margin:0 0 5px!important;";
         botaoIndoCliente.addEventListener("click", async function() {
-          const destinoParaModal = String(dadosOferta && dadosOferta.enderecoCliente || "").trim();
+          const latitudeDestino = Number(dadosOferta && dadosOferta.latitudeCliente);
+          const longitudeDestino = Number(dadosOferta && dadosOferta.longitudeCliente);
+          const enderecoDestinoTexto = String(dadosOferta && dadosOferta.enderecoCliente || "").trim();
+          const destinoParaModal = Number.isFinite(latitudeDestino) && Number.isFinite(longitudeDestino)
+            ? latitudeDestino + "," + longitudeDestino : enderecoDestinoTexto;
           const urlMapaParaModal = destinoParaModal
             ? "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(destinoParaModal) + "&travelmode=driving&dir_action=navigate"
             : "";
@@ -3636,9 +3647,11 @@
 
         statusRota.textContent = "Localizando rua e número do restaurante...";
         const restaurante = await localizarEnderecoRota(dados.endereco_restaurante);
-        await new Promise(resolve => setTimeout(resolve, 1100));
-        statusRota.textContent = "Localizando rua e número do cliente, sem bairro...";
-        const cliente = await localizarEnderecoRota(dados.endereco_cliente);
+        const latitudeCliente = Number(dados.latitude_cliente ?? pedido.latitude_entrega);
+        const longitudeCliente = Number(dados.longitude_cliente ?? pedido.longitude_entrega);
+        const cliente = Number.isFinite(latitudeCliente) && Number.isFinite(longitudeCliente)
+          ? { lat: latitudeCliente, lon: longitudeCliente, precisao: "exata", descricao: "Ponto confirmado pelo cliente" }
+          : await localizarEnderecoRota(dados.endereco_cliente);
 
         // Mostra os dois pontos assim que os endereços forem localizados.
         // Os marcadores não dependem do serviço externo que calcula a rota.
@@ -3813,6 +3826,8 @@
           enderecoRestaurante: dados.endereco_restaurante,
           nomeCliente: (pedido.nome_cliente || pedido.cliente_nome || dados.nome_cliente || "Nome do cliente não disponível"),
           enderecoCliente: dados.endereco_cliente,
+          latitudeCliente: cliente.lat,
+          longitudeCliente: cliente.lon,
           codigoRetirada: dados.codigo_retirada || "",
           distancia: kmTotal.toFixed(1).replace(".", ",") + " km",
           tempo: formatarTempoRota(minTotal),
@@ -4311,7 +4326,11 @@
                   }
                   enderecoDestino = dadosRestaurante.restaurante_endereco;
                 }
-                const destino = encodeURIComponent(enderecoDestino);
+                const latitudePedido = Number(pedido.latitude_entrega);
+                const longitudePedido = Number(pedido.longitude_entrega);
+                const destinoNavegacao = destinoCliente && Number.isFinite(latitudePedido) && Number.isFinite(longitudePedido)
+                  ? latitudePedido + "," + longitudePedido : enderecoDestino;
+                const destino = encodeURIComponent(destinoNavegacao);
                 janelaMapa.location.href = "https://www.google.com/maps/dir/?api=1&destination=" + destino + "&travelmode=driving&dir_action=navigate";
               } catch (erro) {
                 janelaMapa.close();
