@@ -1074,9 +1074,10 @@ function mostrarCarrinhoLigfood() {
   botaoGps.style.cssText="display:block;width:100%;min-height:48px;margin:4px 0 8px;padding:12px;border:1px solid #168a45;border-radius:10px;background:#eef8f0;color:#096b35;font-weight:800;";
   formulario.appendChild(botaoGps);
   const areaGps = criarElementoLigfood("div","area-mapa-gps-ligfood");
-  areaGps.style.cssText="display:none;margin:8px 0 14px;padding:10px;border:1px solid #dce8df;border-radius:12px;background:#f7fbf8;";
+  areaGps.style.cssText="display:block;margin:8px 0 14px;padding:10px;border:1px solid #dce8df;border-radius:12px;background:#f7fbf8;";
   const mapaGps = criarElementoLigfood("div","mapa-gps-cliente-ligfood");
-  mapaGps.style.cssText="height:300px;border-radius:9px;overflow:hidden;background:#e9f0eb;";
+  mapaGps.style.cssText="height:300px;border-radius:9px;overflow:hidden;background:#e9f0eb;display:flex;align-items:center;justify-content:center;color:#52665a;text-align:center;padding:12px;box-sizing:border-box;";
+  mapaGps.textContent="O mapa mostrará aqui o endereço escolhido. Se ainda não houver um ponto salvo, toque em LOCALIZAR ENDEREÇO NO MAPA.";
   const ajudaGps = criarElementoLigfood("p","","Confira se o marcador está no endereço de quem vai receber. Você pode arrastá-lo ou tocar no mapa para ajustar o ponto exato da entrega. O GPS do comprador não define o destino.");
   ajudaGps.style.cssText="font-size:13px;color:#52665a;line-height:1.4;";
   const botaoConfirmarGps = criarElementoLigfood("button","","CONFIRMAR ESTE PONTO");
@@ -1099,14 +1100,15 @@ function mostrarCarrinhoLigfood() {
     }
     await carregarScript("https://unpkg.com/leaflet@1.9.4/dist/leaflet.js");
     areaGps.style.display="block";
+    if(!mapaGpsLigfood) mapaGps.textContent="";
     posicaoGpsLigfood={lat:Number(lat),lon:Number(lon)};
     precisaoGpsLigfood=Number(precisao||0);
     if(!mapaGpsLigfood){
       mapaGpsLigfood=L.map(mapaGps).setView([lat,lon],17);
       L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:20,attribution:"© OpenStreetMap"}).addTo(mapaGpsLigfood);
       marcadorGpsLigfood=L.marker([lat,lon],{draggable:true}).addTo(mapaGpsLigfood);
-      marcadorGpsLigfood.on("dragend",()=>{const p=marcadorGpsLigfood.getLatLng();posicaoGpsLigfood={lat:p.lat,lon:p.lng};});
-      mapaGpsLigfood.on("click",e=>{marcadorGpsLigfood.setLatLng(e.latlng);posicaoGpsLigfood={lat:e.latlng.lat,lon:e.latlng.lng};});
+      marcadorGpsLigfood.on("dragend",()=>{const p=marcadorGpsLigfood.getLatLng();posicaoGpsLigfood={lat:p.lat,lon:p.lng};botaoConfirmarGps.disabled=false;botaoConfirmarGps.textContent="CONFIRMAR ESTE PONTO";});
+      mapaGpsLigfood.on("click",e=>{marcadorGpsLigfood.setLatLng(e.latlng);posicaoGpsLigfood={lat:e.latlng.lat,lon:e.latlng.lng};botaoConfirmarGps.disabled=false;botaoConfirmarGps.textContent="CONFIRMAR ESTE PONTO";});
     }else{
       mapaGpsLigfood.setView([lat,lon],17);marcadorGpsLigfood.setLatLng([lat,lon]);
     }
@@ -1232,7 +1234,9 @@ function mostrarCarrinhoLigfood() {
       if(error)throw error;
       if(!data?.success||!data?.endereco?.id)throw new Error(data?.error||"Não foi possível validar esta localização.");
       await aplicarEnderecoValidadoLigfood(data.endereco);
-      areaGps.style.display="none";
+      areaGps.style.display="block";
+      botaoConfirmarGps.disabled=true;
+      botaoConfirmarGps.textContent="PONTO JÁ CONFIRMADO";
     }catch(e){
       estadoValidacaoEndereco.textContent=e.message||"Não foi possível confirmar a localização.";
     }finally{
@@ -1565,6 +1569,17 @@ function mostrarCarrinhoLigfood() {
       ? {id:String(endereco.id),rua:String(endereco.rua||""),numero:String(endereco.numero||""),
          complemento:String(endereco.complemento||""),latitude:latitudeSalva,longitude:longitudeSalva}
       : null;
+    if(enderecoGpsConfirmadoLigfood){
+      try{
+        await prepararMapaGpsLigfood(latitudeSalva,longitudeSalva,0);
+        botaoConfirmarGps.disabled=true;
+        botaoConfirmarGps.textContent="PONTO JÁ CONFIRMADO";
+      }catch(erroMapa){console.warn("LIGFOOD: não foi possível exibir o ponto salvo no mapa.",erroMapa);}
+    }else{
+      mapaGps.textContent="Este endereço ainda não tem um ponto salvo. Toque em LOCALIZAR ENDEREÇO NO MAPA para posicionar o marcador.";
+      botaoConfirmarGps.disabled=true;
+      botaoConfirmarGps.textContent="CONFIRMAR ESTE PONTO";
+    }
     const bairroReconhecido = window.ligfoodBairrosEntrega?.resolver(endereco.bairro) || endereco.bairro;
     if (campoBairroTexto && bairroReconhecido) {
       campoBairroTexto.value = bairroReconhecido;
@@ -1694,7 +1709,9 @@ function mostrarCarrinhoLigfood() {
     campo?.addEventListener("input", () => {
       campoEnderecoId.value = "";
       enderecoGpsConfirmadoLigfood=null;
-      estadoValidacaoEndereco.textContent = "Endereço alterado. Confirme os dados para este pedido.";
+      botaoConfirmarGps.disabled=true;
+      botaoConfirmarGps.textContent="CONFIRMAR ESTE PONTO";
+      estadoValidacaoEndereco.textContent = "Endereço alterado. Localize o novo endereço no mapa e confirme o ponto.";
     });
   });
   campoBairroSelect.addEventListener("change", () => {
