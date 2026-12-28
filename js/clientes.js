@@ -165,7 +165,6 @@
     const campos = {
       clienteRua: valores["rua"],
       clienteNumero: numeroTexto,
-      clienteBairro: valores["bairro"],
       clienteComplemento: complemento || "",
       clientePerfilRua: valores["rua"],
       clientePerfilNumero: numeroTexto,
