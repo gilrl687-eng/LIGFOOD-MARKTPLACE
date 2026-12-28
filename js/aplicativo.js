@@ -1980,20 +1980,8 @@ async function atualizarVisualizacaoDadosEntregaLigfood(formulario) {
   if (campoNome) campoNome.style.display = dadosPessoaisSalvos ? "none" : "";
   if (campoTelefone) campoTelefone.style.display = dadosPessoaisSalvos ? "none" : "";
 
-  let aviso = formulario.querySelector(".aviso-dados-entrega-salvos");
-  if (!aviso) {
-    aviso = criarElementoLigfood("div", "aviso-dados-entrega-salvos");
-    aviso.style.cssText = "padding:13px;margin:10px 0 14px;border-radius:12px;background:#edf8f0;color:#176b36;font-size:14px;line-height:1.5;";
-    const seletor = formulario.querySelector("#clienteEnderecoSalvo");
-    formulario.insertBefore(aviso, seletor || null);
-  }
-
-  if (dadosPessoaisSalvos) {
-    aviso.textContent = "✓ Seus dados pessoais estão salvos: " + nome + " • " + telefone + ". Agora escolha ou informe o endereço onde deseja receber este pedido.";
-    aviso.style.display = "block";
-  } else {
-    aviso.style.display = "none";
-  }
+  const avisoAntigo = formulario.querySelector(".aviso-dados-entrega-salvos");
+  if (avisoAntigo) avisoAntigo.remove();
 
   const titulo = formulario.querySelector("h3");
   if (titulo) titulo.textContent = "Endereço de entrega";
