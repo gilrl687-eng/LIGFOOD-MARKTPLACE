@@ -1658,18 +1658,31 @@ function mostrarCarrinhoLigfood() {
     document.getElementById("clienteNumero").value = endereco.numero || "";
     document.getElementById("clienteComplemento").value = endereco.complemento || "";
     const latitudeSalva=Number(endereco.latitude), longitudeSalva=Number(endereco.longitude);
-    enderecoGpsConfirmadoLigfood=Number.isFinite(latitudeSalva)&&Number.isFinite(longitudeSalva)
+    const possuiPontoSalvo=Number.isFinite(latitudeSalva)&&Number.isFinite(longitudeSalva);
+    enderecoGpsConfirmadoLigfood=endereco.precisao==="exata"&&possuiPontoSalvo
       ? {id:String(endereco.id),rua:String(endereco.rua||""),numero:String(endereco.numero||""),
          complemento:String(endereco.complemento||""),latitude:latitudeSalva,longitude:longitudeSalva}
       : null;
-    enderecoGpsEnderecoOriginalId=enderecoGpsConfirmadoLigfood?.id||null;
-    if(enderecoGpsConfirmadoLigfood){
+    enderecoGpsEnderecoOriginalId=endereco.id?String(endereco.id):null;
+    if(possuiPontoSalvo){
       try{
         await prepararMapaGpsLigfood(latitudeSalva,longitudeSalva,0);
+        if(endereco.precisao==="aproximada"){
+          botaoConfirmarGps.disabled=true;
+          botaoConfirmarGps.textContent="IDENTIFICANDO O PONTO...";
+          await identificarEnderecoPontoGps(latitudeSalva,longitudeSalva);
+        }else{
+          botaoConfirmarGps.disabled=true;
+          botaoConfirmarGps.textContent="PONTO JÁ CONFIRMADO";
+        }
+      }catch(erroMapa){
+        console.warn("LIGFOOD: não foi possível preparar a confirmação do ponto salvo.",erroMapa);
+        enderecoGpsConfirmadoLigfood=null;
         botaoConfirmarGps.disabled=true;
-        botaoConfirmarGps.textContent="PONTO JÁ CONFIRMADO";
-      }catch(erroMapa){console.warn("LIGFOOD: não foi possível exibir o ponto salvo no mapa.",erroMapa);}
+        botaoConfirmarGps.textContent="CONFIRMAR ESTE PONTO";
+      }
     }else{
+      enderecoGpsConfirmadoLigfood=null;
       mapaGps.textContent="Este endereço ainda não tem um ponto salvo. Toque em LOCALIZAR ENDEREÇO NO MAPA para posicionar o marcador.";
       botaoConfirmarGps.disabled=true;
       botaoConfirmarGps.textContent="CONFIRMAR ESTE PONTO";
@@ -1692,8 +1705,9 @@ function mostrarCarrinhoLigfood() {
     window.ligfoodBairrosEntrega?.salvar(opcao.value);
     atualizarSeletorVisualBairroLigfood();
 
-    // O endereço continua validado e salvo; a taxa vem do cadastro do bairro.
-    campoEnderecoId.value = String(endereco.id);
+    // Endereço aproximado permanece salvo, mas não libera cotação nem pedido.
+    // Só um ponto exato (geocodificação completa ou pin confirmado pelo cliente) pode avançar.
+    campoEnderecoId.value = endereco.precisao==="exata" ? String(endereco.id) : "";
     await atualizarTaxaBairroLigfood();
 
     const restauranteId = String(window.carrinhoLigfood[0]?.restaurante_id || "");
@@ -1710,7 +1724,7 @@ function mostrarCarrinhoLigfood() {
 
     estadoValidacaoEndereco.textContent =
       (endereco.precisao === "aproximada"
-        ? "✓ Endereço salvo. Número informado pelo cliente; localização aproximada do mapa. "
+        ? "Endereço salvo, mas a localização ainda é aproximada. Confira o marcador e confirme o ponto no mapa antes de continuar. "
         : "✓ Endereço confirmado pelo mapa. ") +
       "Taxa de entrega confirmada para " + tarifa.bairro + ".";
   }
@@ -3119,6 +3133,10 @@ async function finalizarPedidoLigfood() {
 
   // MONTAR PEDIDO
   // OS VALORES FINANCEIROS SERÃO RECALCULADOS NO SUPABASE
+  if (!window.ligfoodCotacaoEntregaAtual?.id) {
+    alert("A rota de entrega ainda não foi confirmada. Confira o endereço e calcule novamente.");
+    return;
+  }
   const pedido = {
     codigo_acompanhamento: codigoAcompanhamento,
     cliente_id: clienteId,
