@@ -1056,6 +1056,9 @@ function mostrarCarrinhoLigfood() {
 
   formulario.appendChild(criarCampo("clienteRua", "Rua ou avenida"));
   formulario.appendChild(criarCampo("clienteNumero", "Número do imóvel"));
+  const ajudaNumeroMapa = criarElementoLigfood("p", "ajuda-numero-mapa-ligfood", "Informe o número do imóvel. O mapa pode confirmar esse número quando ele estiver cadastrado; se não estiver, o número informado por você será mantido.");
+  ajudaNumeroMapa.style.cssText = "margin:-4px 0 10px;font-size:12px;line-height:1.4;color:#52665a;";
+  formulario.appendChild(ajudaNumeroMapa);
   formulario.appendChild(criarCampo("clienteBairro", "Bairro"));
   formulario.appendChild(criarCampo("clienteComplemento", "Complemento (opcional)", "text", false));
 
