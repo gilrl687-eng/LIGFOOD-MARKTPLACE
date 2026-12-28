@@ -1102,7 +1102,8 @@ function mostrarCarrinhoLigfood() {
     enderecoPontoIdentificadoGps=null;
     campoEnderecoId.value="";
     const numeroInformadoPeloCliente=String(document.getElementById("clienteNumero").value||"").trim();
-    document.getElementById("clienteRua").value="";
+    // Preserva a rua exibida enquanto o novo ponto é consultado.
+    // A confirmação permanece bloqueada até identificar as novas coordenadas.
     botaoConfirmarGps.disabled=true;
     botaoConfirmarGps.textContent="IDENTIFICANDO O ENDEREÇO...";
     estadoValidacaoEndereco.textContent="Ponto alterado. Conferindo rua, município e estado...";
