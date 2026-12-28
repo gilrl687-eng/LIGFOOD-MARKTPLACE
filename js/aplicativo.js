@@ -1425,9 +1425,16 @@ function mostrarCarrinhoLigfood() {
   campoBairroSelect.setAttribute("aria-label", "Bairro de entrega selecionado");
   campoBairroSelect.style.cssText = "position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;";
   if (campoBairroTexto) {
+    // O bairro é definido exclusivamente pela validação do ponto no polígono do Master.
+    // readonly mantém o valor disponível para o pedido, mas impede edição pelo cliente.
     campoBairroTexto.required = false;
-    campoBairroTexto.placeholder = "Bairro (opcional — o mapa confirma)";
-    campoBairroTexto.setAttribute("aria-label", "Bairro de referência, opcional");
+    campoBairroTexto.readOnly = true;
+    campoBairroTexto.placeholder = "Preenchido automaticamente pelo mapa";
+    campoBairroTexto.setAttribute("aria-label", "Bairro identificado automaticamente pelo mapa");
+    campoBairroTexto.setAttribute("aria-readonly", "true");
+    campoBairroTexto.title = "O LIGFOOD identifica o bairro após a confirmação do ponto no mapa.";
+    campoBairroTexto.style.backgroundColor = "#f1f5f2";
+    campoBairroTexto.style.cursor = "not-allowed";
   }
   const valorBairroAnterior = campoBairroTexto?.value?.trim() || window.ligfoodBairrosEntrega?.atual() || "";
   const opcaoInicialBairro = document.createElement("option");
