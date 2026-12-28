@@ -1264,13 +1264,22 @@ function mostrarCarrinhoLigfood() {
           }
         }catch(_erro){}
       }
-      // 5) Se a rua não foi localizada, tenta localizar o bairro para abrir o mapa
-      // numa referência aproximada. Nunca apresenta esse ponto como endereço exato.
-      if(!Number.isFinite(lat)&&bairroDestino){
+      // 5) Segunda busca no Photon somente pela rua informada.
+      // Nunca usar um resultado aleatório do bairro como destino.
+      if(!Number.isFinite(lat)){
         try{
-          const itens=await consultarNominatim({city:"Guarulhos",state:"São Paulo",country:"Brasil",q:bairroDestino});
-          const bairro=Array.isArray(itens)?itens.find(item=>dentroDeGuarulhos(Number(item.lat),Number(item.lon))):null;
-          if(bairro){lat=Number(bairro.lat);lon=Number(bairro.lon);referenciaGeral=true;}
+          const consulta=[ruaDestino,bairroDestino,"Guarulhos","São Paulo","Brasil"].filter(Boolean).join(", ");
+          const url="https://photon.komoot.io/api/?limit=30&lang=pt&q="+encodeURIComponent(consulta);
+          const resposta=await fetch(url,{headers:{"Accept":"application/json","Accept-Language":"pt-BR"}});
+          if(resposta.ok){
+            const dados=await resposta.json();
+            const features=Array.isArray(dados?.features)?dados.features:[];
+            const ruaExata=features.find(feature=>{
+              const p=feature.properties||{},coords=feature.geometry?.coordinates||[];
+              return limparVia(p.street||p.name||"")===viaInformada&&dentroDeGuarulhos(Number(coords[1]),Number(coords[0]));
+            });
+            if(ruaExata){const c=ruaExata.geometry.coordinates;lon=Number(c[0]);lat=Number(c[1]);}
+          }
         }catch(_erro){}
       }
       if(!Number.isFinite(lat)||!Number.isFinite(lon)){
