@@ -1410,6 +1410,11 @@ function mostrarCarrinhoLigfood() {
   campoBairroSelect.required = false;
   campoBairroSelect.setAttribute("aria-label", "Bairro de entrega selecionado");
   campoBairroSelect.style.cssText = "position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;";
+  if (campoBairroTexto) {
+    campoBairroTexto.required = false;
+    campoBairroTexto.placeholder = "Bairro (opcional — o mapa confirma)";
+    campoBairroTexto.setAttribute("aria-label", "Bairro de referência, opcional");
+  }
   const valorBairroAnterior = campoBairroTexto?.value?.trim() || window.ligfoodBairrosEntrega?.atual() || "";
   const opcaoInicialBairro = document.createElement("option");
   opcaoInicialBairro.value = "";
@@ -1449,8 +1454,12 @@ function mostrarCarrinhoLigfood() {
     atualizarSeletorVisualBairroLigfood();
   });
 
+  // O cliente digita o bairro livremente; a seleção real fica interna e vem do polígono Master.
   seletorBairro.append(campoBairroSelect, botaoBairro, listaBairros);
-  campoBairroTexto?.replaceWith(seletorBairro);
+  seletorBairro.style.display = "none";
+  if (campoBairroTexto?.parentNode) {
+    campoBairroTexto.parentNode.insertBefore(campoBairroSelect, campoBairroTexto.nextSibling);
+  }
 
   async function carregarBairrosCheckoutLigfood() {
     const restauranteId = window.carrinhoLigfood?.[0]?.restaurante_id;
@@ -1529,6 +1538,7 @@ function mostrarCarrinhoLigfood() {
     }
 
     campoBairroSelect.value = opcao.value;
+    if (campoBairroTexto) campoBairroTexto.value = opcao.value;
     window.ligfoodBairrosEntrega?.salvar(opcao.value);
     atualizarSeletorVisualBairroLigfood();
 
