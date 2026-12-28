@@ -1261,10 +1261,15 @@ function mostrarCarrinhoLigfood() {
         return;
       }
       await prepararMapaGpsLigfood(lat,lon,0);
-      botaoConfirmarGps.disabled=true;
-      botaoConfirmarGps.textContent="AJUSTE O PIN PARA CONFIRMAR";
-      botaoGps.textContent="📍 MAPA ABERTO — AJUSTE O PIN";
-      estadoValidacaoEndereco.textContent="Encontramos o número "+numeroDestino+" na "+ruaDestino+". Confira o marcador na entrada do imóvel; o mapa não usou o centro da rua.";
+      // A busca já confirmou rua + número exatos. Não exigir arrastar o pin
+      // nem nova consulta reversa para liberar a confirmação do ponto encontrado.
+      enderecoPontoIdentificadoGps={
+        lat:Number(lat),lon:Number(lon),rua:ruaDestino,numero:numeroDestino
+      };
+      botaoConfirmarGps.disabled=false;
+      botaoConfirmarGps.textContent="CONFIRMAR ESTE PONTO";
+      botaoGps.textContent="📍 MAPA ABERTO — CONFIRA O PIN";
+      estadoValidacaoEndereco.textContent="Encontramos o número "+numeroDestino+" na "+ruaDestino+". Se o marcador estiver na entrada do imóvel, toque em CONFIRMAR ESTE PONTO. Se estiver deslocado, ajuste o pin primeiro.";
     }catch(e){
       estadoValidacaoEndereco.textContent="Não foi possível carregar a busca do endereço. Tente novamente em instantes.";
     }finally{botaoGps.disabled=false;}
