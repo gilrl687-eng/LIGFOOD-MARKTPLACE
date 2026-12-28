@@ -1088,7 +1088,46 @@ function mostrarCarrinhoLigfood() {
   formulario.appendChild(areaGps);
   let mapaGpsLigfood=null, marcadorGpsLigfood=null, precisaoGpsLigfood=null, posicaoGpsLigfood=null;
   let enderecoGpsConfirmadoLigfood=null;
+  let enderecoPontoIdentificadoGps=null;
+  let sequenciaBuscaEnderecoPontoGps=0;
   let preparandoMapaGpsLigfood=false;
+  async function identificarEnderecoPontoGps(lat,lon){
+    const sequencia=++sequenciaBuscaEnderecoPontoGps;
+    const ponto={lat:Number(lat),lon:Number(lon)};
+    posicaoGpsLigfood=ponto;
+    enderecoGpsConfirmadoLigfood=null;
+    enderecoPontoIdentificadoGps=null;
+    campoEnderecoId.value="";
+    document.getElementById("clienteRua").value="";
+    document.getElementById("clienteNumero").value="";
+    botaoConfirmarGps.disabled=true;
+    botaoConfirmarGps.textContent="IDENTIFICANDO RUA E NÚMERO...";
+    estadoValidacaoEndereco.textContent="Ponto alterado. Identificando automaticamente a nova rua e o número...";
+    try{
+      const url="https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=18&lat="+encodeURIComponent(ponto.lat)+"&lon="+encodeURIComponent(ponto.lon);
+      const resposta=await fetch(url,{headers:{"Accept":"application/json","Accept-Language":"pt-BR"}});
+      if(!resposta.ok)throw new Error("Não foi possível identificar este ponto agora. Tente novamente ou ajuste o marcador.");
+      const resultado=await resposta.json();
+      if(sequencia!==sequenciaBuscaEnderecoPontoGps||!posicaoGpsLigfood||Number(posicaoGpsLigfood.lat)!==ponto.lat||Number(posicaoGpsLigfood.lon)!==ponto.lon)return;
+      const endereco=resultado?.address||{};
+      const ruaNova=String(endereco.road||endereco.pedestrian||endereco.residential||endereco.footway||"").trim();
+      const numeroNovo=String(endereco.house_number||"").trim();
+      if(!ruaNova||!numeroNovo)throw new Error(!ruaNova
+        ?"O mapa não identificou a rua deste ponto. Mova o marcador para a via correta."
+        :"A rua foi identificada, mas o mapa não encontrou o número deste ponto. Ajuste o marcador para a entrada do imóvel.");
+      document.getElementById("clienteRua").value=ruaNova;
+      document.getElementById("clienteNumero").value=numeroNovo;
+      enderecoPontoIdentificadoGps={lat:ponto.lat,lon:ponto.lon,rua:ruaNova,numero:numeroNovo};
+      estadoValidacaoEndereco.textContent="Novo endereço identificado: "+ruaNova+", número "+numeroNovo+". Confira e toque em CONFIRMAR ESTE PONTO.";
+      botaoConfirmarGps.disabled=false;
+      botaoConfirmarGps.textContent="CONFIRMAR ESTE PONTO";
+    }catch(erro){
+      if(sequencia!==sequenciaBuscaEnderecoPontoGps)return;
+      estadoValidacaoEndereco.textContent=erro.message||"Não foi possível identificar o endereço deste ponto.";
+      botaoConfirmarGps.disabled=true;
+      botaoConfirmarGps.textContent="AGUARDANDO ENDEREÇO DO PONTO";
+    }
+  }
   async function prepararMapaGpsLigfood(lat,lon,precisao){
     const carregarScript=(src)=>new Promise((resolve,reject)=>{
       const existente=Array.from(document.scripts).find(x=>x.src===src);
@@ -1107,18 +1146,8 @@ function mostrarCarrinhoLigfood() {
       mapaGpsLigfood=L.map(mapaGps).setView([lat,lon],17);
       L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:20,attribution:"© OpenStreetMap"}).addTo(mapaGpsLigfood);
       marcadorGpsLigfood=L.marker([lat,lon],{draggable:true}).addTo(mapaGpsLigfood);
-      const invalidarPontoGpsLigfood=(lat,lon)=>{
-        posicaoGpsLigfood={lat:Number(lat),lon:Number(lon)};
-        enderecoGpsConfirmadoLigfood=null;
-        campoEnderecoId.value="";
-        document.getElementById("clienteRua").value="";
-        document.getElementById("clienteNumero").value="";
-        botaoConfirmarGps.disabled=false;
-        botaoConfirmarGps.textContent="CONFIRMAR ESTE PONTO";
-        estadoValidacaoEndereco.textContent="Ponto alterado. Ao confirmar, o mapa identificará novamente a rua e o número deste novo local.";
-      };
-      marcadorGpsLigfood.on("dragend",()=>{const p=marcadorGpsLigfood.getLatLng();invalidarPontoGpsLigfood(p.lat,p.lng);});
-      mapaGpsLigfood.on("click",e=>{marcadorGpsLigfood.setLatLng(e.latlng);invalidarPontoGpsLigfood(e.latlng.lat,e.latlng.lng);});
+      marcadorGpsLigfood.on("dragend",()=>{const p=marcadorGpsLigfood.getLatLng();identificarEnderecoPontoGps(p.lat,p.lng);});
+      mapaGpsLigfood.on("click",e=>{marcadorGpsLigfood.setLatLng(e.latlng);identificarEnderecoPontoGps(e.latlng.lat,e.latlng.lng);});
     }else{
       mapaGpsLigfood.setView([lat,lon],17);marcadorGpsLigfood.setLatLng([lat,lon]);
     }
@@ -1212,26 +1241,19 @@ function mostrarCarrinhoLigfood() {
     }
     if(!posicaoGpsLigfood){estadoValidacaoEndereco.textContent="Marque o ponto de entrega no mapa.";return;}
     const pontoConsultadoGps={lat:Number(posicaoGpsLigfood.lat),lon:Number(posicaoGpsLigfood.lon)};
-    botaoConfirmarGps.disabled=true;botaoConfirmarGps.textContent="IDENTIFICANDO NOVO PONTO...";
+    if(!enderecoPontoIdentificadoGps||
+       enderecoPontoIdentificadoGps.lat!==pontoConsultadoGps.lat||
+       enderecoPontoIdentificadoGps.lon!==pontoConsultadoGps.lon||
+       enderecoPontoIdentificadoGps.rua!==rua||
+       enderecoPontoIdentificadoGps.numero!==numero){
+      estadoValidacaoEndereco.textContent="Aguarde a identificação da rua e do número do ponto atual no mapa.";
+      return;
+    }
+    rua=enderecoPontoIdentificadoGps.rua;
+    numero=enderecoPontoIdentificadoGps.numero;
+    botaoConfirmarGps.disabled=true;botaoConfirmarGps.textContent="CONFIRMANDO LOCALIZAÇÃO...";
     let confirmacaoGpsConcluida=false;
     try{
-      estadoValidacaoEndereco.textContent="Identificando o endereço exato do ponto escolhido...";
-      const urlReverso="https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=18&lat="+encodeURIComponent(pontoConsultadoGps.lat)+"&lon="+encodeURIComponent(pontoConsultadoGps.lon);
-      const respostaReversa=await fetch(urlReverso,{headers:{"Accept":"application/json","Accept-Language":"pt-BR"}});
-      if(!respostaReversa.ok)throw new Error("Não foi possível identificar o endereço deste ponto no mapa. Tente ajustar o marcador.");
-      const mapaReverso=await respostaReversa.json();
-      if(!posicaoGpsLigfood||Number(posicaoGpsLigfood.lat)!==pontoConsultadoGps.lat||Number(posicaoGpsLigfood.lon)!==pontoConsultadoGps.lon){
-        throw new Error("O marcador foi alterado durante a identificação. Confirme novamente o ponto que aparece no mapa.");
-      }
-      const partesEndereco=mapaReverso?.address||{};
-      const ruaMapa=String(partesEndereco.road||partesEndereco.pedestrian||partesEndereco.residential||partesEndereco.footway||"").trim();
-      if(!ruaMapa)throw new Error("O mapa não identificou o nome da rua neste ponto. Mova o marcador para a via correta e tente novamente.");
-      const numeroMapa=String(partesEndereco.house_number||"").trim();
-      if(!numeroMapa) throw new Error("O mapa identificou a rua, mas não encontrou o número deste ponto. Ajuste o marcador para a entrada do imóvel e tente novamente.");
-      rua=ruaMapa;
-      numero=numeroMapa;
-      document.getElementById("clienteRua").value=rua;
-      document.getElementById("clienteNumero").value=numero;
       estadoValidacaoEndereco.textContent="Endereço atualizado pelo ponto escolhido: "+rua+", número "+numero+". Confirmando a localização e a taxa...";
       if(typeof window.salvarCadastroClienteLigfood==="function") await window.salvarCadastroClienteLigfood({nome,telefone});
       const db=window.bancoClientesLigfood||obterBancoLigfood();
