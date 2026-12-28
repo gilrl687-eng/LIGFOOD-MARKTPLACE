@@ -1083,7 +1083,7 @@ function mostrarCarrinhoLigfood() {
   const botaoConfirmarGps = criarElementoLigfood("button","","CONFIRMAR ESTE PONTO");
   botaoConfirmarGps.type="button";
   botaoConfirmarGps.disabled=true;
-  botaoConfirmarGps.style.cssText="width:100%;min-height:46px;margin-top:8px;padding:12px;border:0;border-radius:9px;background:#168a45;color:#fff;font-weight:800;";
+  botaoConfirmarGps.style.cssText="display:block!important;position:relative;z-index:10000;pointer-events:auto;width:100%;min-height:54px;margin-top:8px;padding:14px;border:2px solid #075329;border-radius:9px;background:#168a45;color:#fff;font-size:15px;font-weight:900;touch-action:manipulation;";
   areaGps.append(mapaGps,ajudaGps,botaoConfirmarGps);
   formulario.appendChild(areaGps);
   let mapaGpsLigfood=null, marcadorGpsLigfood=null, precisaoGpsLigfood=null, posicaoGpsLigfood=null;
@@ -1327,7 +1327,10 @@ function mostrarCarrinhoLigfood() {
       estadoValidacaoEndereco.textContent="Não foi possível carregar a busca do endereço. Tente novamente em instantes.";
     }finally{botaoGps.disabled=false;}
   });
-  botaoConfirmarGps.addEventListener("click",async()=>{
+  botaoConfirmarGps.onclick=async()=>{
+    botaoConfirmarGps.disabled=true;
+    botaoConfirmarGps.textContent="TOQUE RECEBIDO — CONFERINDO...";
+    botaoConfirmarGps.style.cssText="display:block!important;position:relative;z-index:10000;pointer-events:auto;width:100%;min-height:54px;margin-top:8px;padding:14px;border:2px solid #075329;border-radius:9px;background:#168a45;color:#fff;font-size:15px;font-weight:900;touch-action:manipulation;";
     estadoValidacaoEndereco.textContent="Toque recebido. Conferindo seus dados e a localização...";
     estadoValidacaoEndereco.setAttribute("aria-live","assertive");
     estadoValidacaoEndereco.style.cssText="display:block!important;min-height:42px;margin:10px 0;padding:10px;border:1px solid #168a45;border-radius:8px;background:#fff;color:#075329;font-size:14px;font-weight:700;line-height:1.4;";
@@ -1386,7 +1389,7 @@ function mostrarCarrinhoLigfood() {
       botaoConfirmarGps.disabled=confirmacaoGpsConcluida;
       botaoConfirmarGps.textContent=confirmacaoGpsConcluida?"PONTO JÁ CONFIRMADO":"CONFIRMAR ESTE PONTO";
     }
-  });
+  };
 
   // CUPOM OPCIONAL — O BANCO VALIDA O CÓDIGO E CALCULA O DESCONTO.
   const secaoCupom = criarElementoLigfood("section", "secao-cupom-checkout-ligfood");
