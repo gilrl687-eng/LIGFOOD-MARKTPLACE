@@ -1227,6 +1227,8 @@ function mostrarCarrinhoLigfood() {
       if(!Number.isFinite(lat)||!Number.isFinite(lon))throw new Error("O mapa não retornou uma posição válida para essa rua.");
       // A coordenada da rua é somente ponto inicial de referência, nunca o imóvel.
       await prepararMapaGpsLigfood(lat,lon,0);
+      botaoConfirmarGps.disabled=true;
+      botaoConfirmarGps.textContent="AJUSTE O PIN PARA CONFIRMAR";
       botaoGps.textContent="📍 RUA LOCALIZADA — CONFIRME O PIN";
       estadoValidacaoEndereco.textContent="Localizamos a Rua "+ruaDestino+". O número "+numeroDestino+" foi mantido como informado. O pino inicial é apenas uma referência: coloque-o na entrada correta do imóvel. Depois de confirmar, esse ponto ficará salvo para os próximos pedidos.";
     }catch(e){
