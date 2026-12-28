@@ -361,28 +361,56 @@ Deno.serve(async (req: Request) => {
     if (clienteError) throw clienteError;
     if (!cliente) throw new Error("Seu cadastro de cliente não foi encontrado. Atualize sua conta e tente novamente.");
 
-    const { data: endereco, error: insertError } = await admin
-      .from("cliente_enderecos")
-      .insert({
-        cliente_id: cliente.id,
-        auth_user_id: authData.user.id,
-        apelido,
-        cep: local.cep,
-        rua,
-        numero,
-        bairro: bairroValidado,
-        cidade,
-        estado,
-        complemento,
-        latitude: local.latitude,
-        longitude: local.longitude,
-        precisao: local.precisao,
-        ativo: true
-      })
-      .select("id,apelido,cep,rua,numero,bairro,cidade,estado,complemento,latitude,longitude,precisao")
-      .single();
-
-    if (insertError) throw insertError;
+    const enderecoIdExistente = Number(body.endereco_id || 0);
+    let endereco;
+    if (Number.isSafeInteger(enderecoIdExistente) && enderecoIdExistente > 0) {
+      const { data, error } = await admin
+        .from("cliente_enderecos")
+        .update({
+          cep: local.cep,
+          rua,
+          numero,
+          bairro: bairroValidado,
+          cidade,
+          estado,
+          complemento,
+          latitude: local.latitude,
+          longitude: local.longitude,
+          precisao: local.precisao,
+          validado_em: new Date().toISOString(),
+          ativo: true
+        })
+        .eq("id", enderecoIdExistente)
+        .eq("auth_user_id", authData.user.id)
+        .select("id,apelido,cep,rua,numero,bairro,cidade,estado,complemento,latitude,longitude,precisao")
+        .maybeSingle();
+      if (error) throw error;
+      if (!data) throw new Error("O endereço selecionado não pertence à sua conta ou não está mais disponível. Selecione-o novamente.");
+      endereco = data;
+    } else {
+      const { data, error } = await admin
+        .from("cliente_enderecos")
+        .insert({
+          cliente_id: cliente.id,
+          auth_user_id: authData.user.id,
+          apelido,
+          cep: local.cep,
+          rua,
+          numero,
+          bairro: bairroValidado,
+          cidade,
+          estado,
+          complemento,
+          latitude: local.latitude,
+          longitude: local.longitude,
+          precisao: local.precisao,
+          ativo: true
+        })
+        .select("id,apelido,cep,rua,numero,bairro,cidade,estado,complemento,latitude,longitude,precisao")
+        .single();
+      if (error) throw error;
+      endereco = data;
+    }
 
     return new Response(JSON.stringify({ success: true, endereco, endereco_mapa: local.endereco_mapa }), { status: 200, headers: corsHeaders });
   } catch (error) {
