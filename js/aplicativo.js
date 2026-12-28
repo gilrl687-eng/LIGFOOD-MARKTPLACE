@@ -1213,16 +1213,12 @@ function mostrarCarrinhoLigfood() {
       const ruaMapa=String(partesEndereco.road||partesEndereco.pedestrian||partesEndereco.residential||partesEndereco.footway||"").trim();
       if(!ruaMapa)throw new Error("O mapa não identificou o nome da rua neste ponto. Mova o marcador para a via correta e tente novamente.");
       const numeroMapa=String(partesEndereco.house_number||"").trim();
-      const numeroDigitado=numero;
+      if(!numeroMapa) throw new Error("O mapa identificou a rua, mas não encontrou o número deste ponto. Ajuste o marcador para a entrada do imóvel e tente novamente.");
       rua=ruaMapa;
-      // Não substituir o número digitado por uma numeração reversa diferente.
-      // A posição do pino e a validação do polígono continuam sendo a referência de entrega.
+      numero=numeroMapa;
       document.getElementById("clienteRua").value=rua;
-      document.getElementById("clienteNumero").value=numeroDigitado;
-      const numeroAviso=numeroMapa&&numeroMapa!==numeroDigitado
-        ? " O mapa indicou o número "+numeroMapa+", diferente do informado; mantivemos "+numeroDigitado+". Confira a entrada pelo marcador."
-        : "";
-      estadoValidacaoEndereco.textContent="Ponto confirmado na rua "+rua+(numeroDigitado?", número "+numeroDigitado:"")+". Calculando a taxa..."+numeroAviso;
+      document.getElementById("clienteNumero").value=numero;
+      estadoValidacaoEndereco.textContent="Endereço atualizado pelo ponto escolhido: "+rua+", número "+numero+". Confirmando a localização e a taxa...";
       if(typeof window.salvarCadastroClienteLigfood==="function") await window.salvarCadastroClienteLigfood({nome,telefone});
       const db=window.bancoClientesLigfood||obterBancoLigfood();
       const {data,error}=await db.functions.invoke("ligfood-validar-endereco",{body:{
