@@ -1202,7 +1202,7 @@ function mostrarCarrinhoLigfood() {
       const normalizarNumero=(valor)=>normalizarTexto(valor).replace(/[^a-z0-9]/g,"");
       const viaInformada=limparVia(ruaDestino),numeroNormalizado=normalizarNumero(numeroDestino);
       const dentroDeGuarulhos=(la,lo)=>Number.isFinite(la)&&Number.isFinite(lo)&&la>=-23.60&&la<=-23.30&&lo>=-46.60&&lo<=-46.30;
-      let lat=NaN,lon=NaN,numeroEncontradoExato=false,referenciaGeral=false;
+      let lat=NaN,lon=NaN,numeroEncontradoExato=false;
       const aceitarNominatim=(itens,exigirNumero)=>{
         if(!Array.isArray(itens))return null;
         return itens.find(item=>{
@@ -1313,8 +1313,8 @@ function mostrarCarrinhoLigfood() {
         }catch(_erro){}
       }
       if(!Number.isFinite(lat)||!Number.isFinite(lon)){
-        // Centro de Guarulhos é apenas um ponto inicial para o cliente mover o pin.
-        lat=-23.4628;lon=-46.5333;referenciaGeral=true;
+        estadoValidacaoEndereco.textContent="Não encontramos essa rua no mapa. Confira o nome da rua e tente novamente. Nenhum ponto genérico foi colocado.";
+        return;
       }
       await prepararMapaGpsLigfood(lat,lon,0);
       botaoConfirmarGps.disabled=true;
@@ -1322,9 +1322,7 @@ function mostrarCarrinhoLigfood() {
       botaoGps.textContent="📍 MAPA ABERTO — AJUSTE O PIN";
       estadoValidacaoEndereco.textContent=numeroEncontradoExato
         ?"Encontramos o número "+numeroDestino+" na Rua "+ruaDestino+". Confira se o marcador está na entrada correta."
-        :referenciaGeral
-          ?"Não localizamos a rua automaticamente. O mapa foi aberto numa referência geral; mova o marcador até o endereço de quem vai receber."
-          :"A rua foi localizada, mas o número "+numeroDestino+" não foi confirmado pelos mapas. Ajuste o marcador até a entrada correta.";
+        :"A rua foi localizada, mas o número "+numeroDestino+" não foi confirmado pelos mapas. Ajuste o marcador até a entrada correta.";
     }catch(e){
       estadoValidacaoEndereco.textContent="Não foi possível carregar a busca do endereço. Tente novamente em instantes.";
     }finally{botaoGps.disabled=false;}
