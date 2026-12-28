@@ -1429,7 +1429,8 @@ function mostrarCarrinhoLigfood() {
     // readonly mantém o valor disponível para o pedido, mas impede edição pelo cliente.
     campoBairroTexto.required = false;
     campoBairroTexto.readOnly = true;
-    campoBairroTexto.placeholder = "Preenchido automaticamente pelo mapa";
+    campoBairroTexto.value = "";
+    campoBairroTexto.placeholder = "Bairro identificado automaticamente pelo mapa";
     campoBairroTexto.setAttribute("aria-label", "Bairro identificado automaticamente pelo mapa");
     campoBairroTexto.setAttribute("aria-readonly", "true");
     campoBairroTexto.title = "O LIGFOOD identifica o bairro após a confirmação do ponto no mapa.";
