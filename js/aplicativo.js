@@ -1106,7 +1106,7 @@ function mostrarCarrinhoLigfood() {
     botaoConfirmarGps.disabled=true;
     botaoConfirmarGps.textContent="IDENTIFICANDO O ENDEREÇO...";
     estadoValidacaoEndereco.textContent="Ponto alterado. Conferindo rua, município e estado...";
-    const normalizarLocalidade=(valor)=>String(valor||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+    const normalizarLocalidade=(valor)=>String(valor||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
     const guarulhosValido=(valores)=>{
       const locais=valores.map(normalizarLocalidade).filter(Boolean);
       const estado=locais.some(v=>v==="sao paulo"||v==="sp"||v==="estado de sao paulo");
@@ -1115,8 +1115,8 @@ function mostrarCarrinhoLigfood() {
     };
     const ruaValida=(endereco)=>String(endereco?.road||endereco?.pedestrian||endereco?.residential||endereco?.footway||endereco?.street||"").trim();
     const validarNumeroDoMapa=(numeroMapa)=>{
-      const informado=String(numeroInformadoPeloCliente||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
-      const encontrado=String(numeroMapa||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
+      const informado=String(numeroInformadoPeloCliente||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
+      const encontrado=String(numeroMapa||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
       return !encontrado||!informado||encontrado===informado;
     };
     try{
