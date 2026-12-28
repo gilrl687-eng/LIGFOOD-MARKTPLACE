@@ -1199,47 +1199,36 @@ function mostrarCarrinhoLigfood() {
     if(campoBairroTexto) campoBairroTexto.value="";
     estadoValidacaoEndereco.textContent="Localizando o endereço. O bairro será preenchido após confirmar o ponto no mapa...";
     try{
-      const consulta=[ruaDestino,numeroDestino,"Guarulhos","São Paulo","Brasil"].join(", ");
-      const url="https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=5&countrycodes=br&q="+encodeURIComponent(consulta);
+      // IMPORTANTE: não geocodificar pelo número. Em ruas sem cadastro confiável
+      // de cada imóvel, o provedor pode devolver a mesma coordenada para números diferentes.
+      // Primeiro localizamos somente a via; o pin escolhido pelo cliente define o destino.
+      const consulta=[ruaDestino,"Guarulhos","São Paulo","Brasil"].join(", ");
+      const url="https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=10&countrycodes=br&q="+encodeURIComponent(consulta);
       const resposta=await fetch(url,{headers:{"Accept":"application/json","Accept-Language":"pt-BR"}});
       if(!resposta.ok)throw new Error("O serviço de mapas está temporariamente indisponível. Tente novamente.");
       const resultados=await resposta.json();
-      if(!Array.isArray(resultados)||!resultados.length)throw new Error("Não encontramos esse endereço no mapa. Confira rua, número e bairro.");
-      const normalizarTexto=(valor)=>String(valor||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim().replace(/\s+/g," ");
-      const limparVia=(valor)=>normalizarTexto(String(valor||"").replace(/^(rua|avenida|av\.?|travessa|estrada|rodovia)\s+/i,""));
-      const limparBairro=(valor)=>normalizarTexto(valor).replace(/^(jardim|jd)\s+/,"");
+      if(!Array.isArray(resultados)||!resultados.length)throw new Error("Não encontramos essa rua no mapa. Confira o nome e tente novamente.");
+      const normalizarTexto=(valor)=>String(valor||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim().replace(/\\s+/g," ");
+      const limparVia=(valor)=>normalizarTexto(String(valor||"").replace(/^(rua|avenida|av\\.?|travessa|estrada|rodovia)\\s+/i,""));
       const viaInformada=limparVia(ruaDestino);
-      const numeroInformado=normalizarTexto(numeroDestino);
-      const avaliarCandidato=item=>{
+      const candidatosRua=resultados.filter(item=>{
         const a=item.address||{};
-        const via=limparVia(a.road||a.pedestrian||a.residential||"");
-        const numeroMapa=normalizarTexto(a.house_number||"");
-        const viaOk=Boolean(via&&viaInformada&&via===viaInformada);
-        // Só considerar número exato quando o mapa devolver a mesma numeração.
-        // Resultado sem número ou com outro número serve apenas como referência da rua.
-        const numeroExato=Boolean(numeroMapa&&numeroInformado&&numeroMapa===numeroInformado);
-        // O bairro digitado é apenas uma referência. O mapa Master decide a área.
-        return {numeroExato, ruaValida:viaOk};
-      };
-      // O bairro não restringe a busca. Primeiro tentamos o número; depois, apenas a rua.
-      const candidatoExato=resultados.find(item=>{
-        const a=avaliarCandidato(item);
-        return a.ruaValida&&a.numeroExato;
+        const via=limparVia(a.road||a.pedestrian||a.residential||a.street||"");
+        const tipoVia=item.addresstype==="road"||item.type==="road"||Boolean(a.road||a.pedestrian||a.residential);
+        return via===viaInformada&&tipoVia;
       });
-      const candidatoRua=resultados.find(item=>avaliarCandidato(item).ruaValida);
-      const candidato=candidatoExato||candidatoRua;
+      const candidato=candidatosRua[0]||resultados.find(item=>{
+        const a=item.address||{};
+        const via=limparVia(a.road||a.pedestrian||a.residential||a.street||"");
+        return via===viaInformada;
+      });
       if(!candidato)throw new Error("O mapa não encontrou essa rua. Confira o nome e tente novamente.");
       const lat=Number(candidato.lat),lon=Number(candidato.lon);
-      if(!Number.isFinite(lat)||!Number.isFinite(lon))throw new Error("O mapa não retornou uma posição válida para esse endereço.");
-      // O geocodificador localiza a rua; não define o bairro. O polígono Master preencherá o campo após a confirmação do pino.
+      if(!Number.isFinite(lat)||!Number.isFinite(lon))throw new Error("O mapa não retornou uma posição válida para essa rua.");
+      // A coordenada da rua é somente ponto inicial de referência, nunca o imóvel.
       await prepararMapaGpsLigfood(lat,lon,0);
-      if(candidatoExato){
-        botaoGps.textContent="📍 NÚMERO LOCALIZADO — CONFIRA O PIN";
-        estadoValidacaoEndereco.textContent="Encontramos a rua e o número "+numeroDestino+". Confira se o marcador está na entrada correta; você pode ajustá-lo.";
-      }else{
-        botaoGps.textContent="📍 RUA LOCALIZADA — AJUSTE O PIN";
-        estadoValidacaoEndereco.textContent="O mapa não confirmou o número "+numeroDestino+". Marcamos a rua como referência; arraste o pino até a entrada exata do imóvel antes de confirmar.";
-      }
+      botaoGps.textContent="📍 RUA LOCALIZADA — CONFIRME O PIN";
+      estadoValidacaoEndereco.textContent="Localizamos a Rua "+ruaDestino+". O número "+numeroDestino+" foi mantido como informado. O pino inicial é apenas uma referência: coloque-o na entrada correta do imóvel. Depois de confirmar, esse ponto ficará salvo para os próximos pedidos.";
     }catch(e){
       estadoValidacaoEndereco.textContent=e.message||"Não foi possível localizar o endereço de entrega.";
     }finally{botaoGps.disabled=false;}
