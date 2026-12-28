@@ -14327,7 +14327,8 @@ function iniciarTaxasBairroMasterLigfood() {
         const {data,error}=await banco.rpc("ligfood_master_listar_areas_entrega");
         if(error) throw error;
         areasSalvas.clearLayers();
-        (data||[]).forEach((area,indice)=>{
+        const areasAtivas=(data||[]).filter(area=>area.ativo===true);
+        areasAtivas.forEach((area,indice)=>{
           if(!area.geojson) return;
           const camada=L.geoJSON(area.geojson,{
             style:{color:coresAreas[indice%coresAreas.length],weight:3,opacity:0.95,fillOpacity:area.ativo?0.18:0.06,dashArray:area.ativo?null:"6 5"}
@@ -14338,7 +14339,7 @@ function iniciarTaxasBairroMasterLigfood() {
           });
           camada.addTo(areasSalvas);
         });
-        const total=(data||[]).length;
+        const total=areasAtivas.length;
         msg.style.color="#168a45";
         msg.textContent=total?total+" área(s) salva(s) exibida(s) no mapa.":"Nenhuma área salva encontrada.";
         if(ajustarMapa&&areasSalvas.getLayers().length){
