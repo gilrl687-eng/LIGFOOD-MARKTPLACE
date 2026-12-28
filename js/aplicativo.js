@@ -1199,38 +1199,70 @@ function mostrarCarrinhoLigfood() {
     if(campoBairroTexto) campoBairroTexto.value="";
     estadoValidacaoEndereco.textContent="Localizando o endereço. O bairro será preenchido após confirmar o ponto no mapa...";
     try{
-      // IMPORTANTE: não geocodificar pelo número. Em ruas sem cadastro confiável
-      // de cada imóvel, o provedor pode devolver a mesma coordenada para números diferentes.
-      // Primeiro localizamos somente a via; o pin escolhido pelo cliente define o destino.
-      const consulta=[ruaDestino,"Guarulhos","São Paulo","Brasil"].join(", ");
-      const url="https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=10&countrycodes=br&q="+encodeURIComponent(consulta);
-      const resposta=await fetch(url,{headers:{"Accept":"application/json","Accept-Language":"pt-BR"}});
-      if(!resposta.ok)throw new Error("O serviço de mapas está temporariamente indisponível. Tente novamente.");
-      const resultados=await resposta.json();
-      if(!Array.isArray(resultados)||!resultados.length)throw new Error("Não encontramos essa rua no mapa. Confira o nome e tente novamente.");
+      // O número não participa da geocodificação: ele não pode deslocar o pin para um ponto genérico.
+      // Fazemos tentativas progressivas e aceitamos o nome da via tanto no campo road
+      // quanto no nome completo retornado pelo provedor.
       const normalizarTexto=(valor)=>String(valor||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim().replace(/\\s+/g," ");
       const limparVia=(valor)=>normalizarTexto(String(valor||"").replace(/^(rua|avenida|av\\.?|travessa|estrada|rodovia)\\s+/i,""));
       const viaInformada=limparVia(ruaDestino);
-      const candidatosRua=resultados.filter(item=>{
+      let resultados=[];
+      const consultas=[
+        [ruaDestino,"Guarulhos","São Paulo","Brasil"].join(", "),
+        [ruaDestino,"Guarulhos","Brasil"].join(", "),
+        [ruaDestino,"Guarulhos"].join(", ")
+      ];
+      for(const consulta of consultas){
+        const url="https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=10&countrycodes=br&q="+encodeURIComponent(consulta);
+        const resposta=await fetch(url,{headers:{"Accept":"application/json","Accept-Language":"pt-BR"}});
+        if(!resposta.ok)throw new Error("O serviço de mapas está temporariamente indisponível. Tente novamente.");
+        const itens=await resposta.json();
+        if(Array.isArray(itens))resultados=resultados.concat(itens);
+        if(resultados.length)break;
+      }
+      const candidatoNominatim=resultados.find(item=>{
         const a=item.address||{};
         const via=limparVia(a.road||a.pedestrian||a.residential||a.street||"");
-        const tipoVia=item.addresstype==="road"||item.type==="road"||Boolean(a.road||a.pedestrian||a.residential);
-        return via===viaInformada&&tipoVia;
+        const nomeCompleto=normalizarTexto(item.display_name||"");
+        const cidade=normalizarTexto([a.city,a.town,a.municipality,a.county].filter(Boolean).join(" "));
+        const coordenadasGuarulhos=Number(item.lat)>=-23.60&&Number(item.lat)<=-23.30&&Number(item.lon)>=-46.60&&Number(item.lon)<=-46.30;
+        const viaConfere=via===viaInformada||nomeCompleto.includes(viaInformada);
+        const cidadeConfere=cidade.includes("guarulhos")||nomeCompleto.includes("guarulhos");
+        return viaConfere&&cidadeConfere&&coordenadasGuarulhos;
       });
-      const candidato=candidatosRua[0]||resultados.find(item=>{
-        const a=item.address||{};
-        const via=limparVia(a.road||a.pedestrian||a.residential||a.street||"");
-        return via===viaInformada;
-      });
-      if(!candidato)throw new Error("O mapa não encontrou essa rua. Confira o nome e tente novamente.");
-      const lat=Number(candidato.lat),lon=Number(candidato.lon);
-      if(!Number.isFinite(lat)||!Number.isFinite(lon))throw new Error("O mapa não retornou uma posição válida para essa rua.");
-      // A coordenada da rua é somente ponto inicial de referência, nunca o imóvel.
+      let lat=candidatoNominatim?Number(candidatoNominatim.lat):NaN;
+      let lon=candidatoNominatim?Number(candidatoNominatim.lon):NaN;
+      // Segunda fonte: Photon. Usamos a via como referência, nunca o número do imóvel.
+      if(!Number.isFinite(lat)||!Number.isFinite(lon)){
+        const consultaPhoton=[ruaDestino,"Guarulhos","São Paulo","Brasil"].join(", ");
+        const urlPhoton="https://photon.komoot.io/api/?limit=10&lang=pt&q="+encodeURIComponent(consultaPhoton);
+        const respostaPhoton=await fetch(urlPhoton,{headers:{"Accept":"application/json","Accept-Language":"pt-BR"}});
+        if(!respostaPhoton.ok)throw new Error("Os serviços de mapas estão temporariamente indisponíveis. Tente novamente.");
+        const dadosPhoton=await respostaPhoton.json();
+        const features=Array.isArray(dadosPhoton?.features)?dadosPhoton.features:[];
+        const candidatoPhoton=features.find(feature=>{
+          const p=feature.properties||{};
+          const via=limparVia(p.street||p.name||p.locality||"");
+          const cidade=normalizarTexto([p.city,p.county,p.state].filter(Boolean).join(" "));
+          const coords=feature.geometry?.coordinates||[];
+          const longitude=Number(coords[0]),latitude=Number(coords[1]);
+          const cidadeConfere=cidade.includes("guarulhos")||normalizarTexto(p.name||"").includes("guarulhos");
+          return (via===viaInformada||normalizarTexto(p.name||"").includes(viaInformada))&&cidadeConfere&&
+            Number.isFinite(latitude)&&Number.isFinite(longitude)&&latitude>=-23.60&&latitude<=-23.30&&longitude>=-46.60&&longitude<=-46.30;
+        });
+        if(candidatoPhoton){
+          const coords=candidatoPhoton.geometry.coordinates;
+          lon=Number(coords[0]);lat=Number(coords[1]);
+        }
+      }
+      if(!Number.isFinite(lat)||!Number.isFinite(lon)){
+        throw new Error("Não conseguimos localizar essa rua nos mapas agora. Você pode conferir o nome da via, mas não vamos colocar um pin em um endereço diferente.");
+      }
+      // A coordenada retornada é apenas referência para abrir o mapa. O cliente define a entrada.
       await prepararMapaGpsLigfood(lat,lon,0);
       botaoConfirmarGps.disabled=true;
       botaoConfirmarGps.textContent="AJUSTE O PIN PARA CONFIRMAR";
       botaoGps.textContent="📍 RUA LOCALIZADA — CONFIRME O PIN";
-      estadoValidacaoEndereco.textContent="Localizamos a Rua "+ruaDestino+". O número "+numeroDestino+" foi mantido como informado. O pino inicial é apenas uma referência: coloque-o na entrada correta do imóvel. Depois de confirmar, esse ponto ficará salvo para os próximos pedidos.";
+      estadoValidacaoEndereco.textContent="Encontramos uma referência para a Rua "+ruaDestino+". O número "+numeroDestino+" foi preservado. O pin inicial não é o imóvel: ajuste-o até a entrada correta e confirme o ponto.";
     }catch(e){
       estadoValidacaoEndereco.textContent=e.message||"Não foi possível localizar o endereço de entrega.";
     }finally{botaoGps.disabled=false;}
