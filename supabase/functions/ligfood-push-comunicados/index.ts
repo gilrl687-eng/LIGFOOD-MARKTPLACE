@@ -12,7 +12,7 @@ Deno.serve(async(req:Request)=>{
  if(req.method!=="POST")return new Response("Método não permitido",{status:405,headers:corsHeaders});
  try{
   const auth=req.headers.get("Authorization")||"";
-  const token=auth.replace(/^Bearer\\s+/i,"");
+  const token=auth.replace(/^Bearer\s+/i,"");
   if(!token)return new Response("Não autorizado",{status:401,headers:corsHeaders});
   const {data:userData,error:userError}=await db.auth.getUser(token);
   if(userError||!userData?.user)return new Response("Não autorizado",{status:401,headers:corsHeaders});
@@ -65,7 +65,7 @@ Deno.serve(async(req:Request)=>{
    if(query){const {data:found,error}=await query;if(error)throw error;devices=found||[];}
   }
   let sent=0,removed=0,failed=0;
-  const payload=JSON.stringify({title,body:message,type:tipo,isUpdate:tipo==="app_update",tag:"ligfood-master-"+crypto.randomUUID(),url:publico==="entregadores"?"https://gilrl687-eng.github.io/LIGFOOD-MARKTPLACE/entregador-teste.html":"https://gilrl687-eng.github.io/LIGFOOD-MARKTPLACE/restaurantes/"});
+  const payload=JSON.stringify({title,body:message,type:tipo,isUpdate:tipo==="app_update",tag:"ligfood-master-"+crypto.randomUUID(),url:publico==="entregadores"?"https://gilrl687-eng.github.io/LIGFOOD-MARKTPLACE/entregador.html?app=1":"https://gilrl687-eng.github.io/LIGFOOD-MARKTPLACE/restaurantes/"});
   for(const device of devices){
    try{await webpush.sendNotification(device.subscription,payload,{TTL:86400,urgency:"normal"});sent++;}
    catch(error:any){
