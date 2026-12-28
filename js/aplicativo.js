@@ -14288,7 +14288,10 @@ function iniciarTaxasBairroMasterLigfood() {
       </label>
       <p id="ligfood-area-enderecos-msg" role="status" style="font-size:13px;color:#52665a;margin:4px 0">232 endereços cadastrados. Marque acima para exibir os pontos. A área continua INATIVA.</p>
     </section>
-    <button type="button" id="ligfood-area-salvar" style="border:0;border-radius:10px;padding:13px 16px;background:#168a45;color:#fff;font-weight:850">Salvar área desenhada</button>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+      <button type="button" id="ligfood-area-apagar-desenho" style="border:1px solid #b42318;border-radius:10px;padding:13px 16px;background:#fff;color:#b42318;font-weight:850">Apagar desenho</button>
+      <button type="button" id="ligfood-area-salvar" style="border:0;border-radius:10px;padding:13px 16px;background:#168a45;color:#fff;font-weight:850">Salvar área desenhada</button>
+    </div>
     <p id="ligfood-area-msg" role="status" style="font-size:13px"></p>
   `;
   painel.appendChild(secaoMapa);
@@ -14443,7 +14446,21 @@ function iniciarTaxasBairroMasterLigfood() {
         }
       }
       mapa.addControl(new L.Control.Draw({draw:{polygon:{allowIntersection:false,showArea:true},rectangle:false,polyline:false,circle:false,circlemarker:false,marker:false},edit:{featureGroup:desenhos,remove:true}}));
-      mapa.on(L.Draw.Event.CREATED,e=>{desenhos.clearLayers();desenhos.addLayer(e.layer);});
+      mapa.on(L.Draw.Event.CREATED,e=>{
+        desenhos.clearLayers();
+        desenhos.addLayer(e.layer);
+        msg.style.color="#52665a";
+        msg.textContent="Desenho criado. Você pode apagar o desenho ou salvar a área.";
+      });
+      document.getElementById("ligfood-area-apagar-desenho").addEventListener("click",()=>{
+        desenhos.clearLayers();
+        msg.style.color="#168a45";
+        msg.textContent="Desenho apagado. As áreas já salvas foram preservadas.";
+      });
+      mapa.on(L.Draw.Event.DELETED,()=>{
+        msg.style.color="#168a45";
+        msg.textContent="Desenho removido. As áreas já salvas foram preservadas.";
+      });
       try{await carregarAreasSalvas(true);}catch(e){msg.style.color="#b42318";msg.textContent="Não foi possível carregar as áreas salvas: "+(e.message||"erro");}
       document.getElementById("ligfood-area-salvar").addEventListener("click",async()=>{
         const taxaId=Number(select.value),nome=document.getElementById("ligfood-area-nome").value.trim();
