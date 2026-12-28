@@ -1321,7 +1321,7 @@ function mostrarCarrinhoLigfood() {
       botaoConfirmarGps.textContent="AJUSTE O PIN PARA CONFIRMAR";
       botaoGps.textContent="📍 MAPA ABERTO — AJUSTE O PIN";
       estadoValidacaoEndereco.textContent=numeroEncontradoExato
-        ?"Encontramos o número "+numeroDestino+" na Rua "+ruaDestino+". Confira se o marcador está na entrada correta."
+        ?"Encontramos o número "+numeroDestino+" na "+ruaDestino+". Confira se o marcador está na entrada correta."
         :"A rua foi localizada, mas o número "+numeroDestino+" não foi confirmado pelos mapas. Ajuste o marcador até a entrada correta.";
     }catch(e){
       estadoValidacaoEndereco.textContent="Não foi possível carregar a busca do endereço. Tente novamente em instantes.";
