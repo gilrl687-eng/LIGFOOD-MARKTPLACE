@@ -1375,9 +1375,33 @@ function mostrarCarrinhoLigfood() {
         }catch(_erro){}
       }
       // Não aceitar centro da rua como se fosse o endereço do imóvel.
-      // Sem correspondência EXATA de rua + número, não posicionar o pin automaticamente.
+      // Sem correspondência EXATA de rua + número, usar o GPS do aparelho
+      // apenas como posição inicial do mapa; o cliente ajusta o pin no destino.
       if(!Number.isFinite(lat)||!Number.isFinite(lon)){
-        estadoValidacaoEndereco.textContent="Os mapas não têm uma coordenada cadastrada para o número "+numeroDestino+" desta rua. Para não colocar você no meio da Rua Remanso ou em outro ponto errado, não posicionamos o marcador automaticamente. Tente localizar pelo GPS e ajuste o pin na entrada do imóvel.";
+        estadoValidacaoEndereco.textContent="O número não foi localizado pelos mapas. Obtendo a localização atual do celular para abrir o mapa...";
+        if(!navigator.geolocation){
+          throw new Error("Este aparelho/navegador não disponibiliza localização GPS. Verifique a permissão de localização e tente novamente.");
+        }
+        const posicaoAtual=await new Promise((resolve,reject)=>{
+          navigator.geolocation.getCurrentPosition(resolve,error=>{
+            const mensagens={
+              1:"Permita o acesso à localização do celular no navegador para abrir o mapa.",
+              2:"Não foi possível obter a localização do celular. Verifique se o GPS está ligado e tente novamente.",
+              3:"A localização do celular demorou demais. Tente novamente."
+            };
+            reject(new Error(mensagens[error.code]||"Não foi possível obter a localização do celular."));
+          },{enableHighAccuracy:true,timeout:20000,maximumAge:0});
+        });
+        const latitudeAtual=Number(posicaoAtual.coords.latitude);
+        const longitudeAtual=Number(posicaoAtual.coords.longitude);
+        if(!Number.isFinite(latitudeAtual)||!Number.isFinite(longitudeAtual)){
+          throw new Error("O GPS do celular não retornou uma posição válida. Tente novamente.");
+        }
+        await prepararMapaGpsLigfood(latitudeAtual,longitudeAtual,posicaoAtual.coords.accuracy);
+        botaoConfirmarGps.disabled=true;
+        botaoConfirmarGps.textContent="AJUSTE O MARCADOR";
+        botaoGps.textContent="📍 MAPA ABERTO — AJUSTE O PIN";
+        estadoValidacaoEndereco.textContent="Mapa aberto usando a localização atual do celular apenas como ponto inicial. Arraste o marcador até a entrada do imóvel ou toque no local correto. Depois o mapa identificará a rua; o GPS não altera a taxa nem salva o endereço.";
         return;
       }
       await prepararMapaGpsLigfood(lat,lon,0);
@@ -1392,7 +1416,7 @@ function mostrarCarrinhoLigfood() {
       botaoGps.textContent="📍 MAPA ABERTO — CONFIRA O PIN";
       estadoValidacaoEndereco.textContent="Encontramos o número "+numeroDestino+" na "+ruaDestino+". Se o marcador estiver na entrada do imóvel, toque em CONFIRMAR ESTE PONTO. Se estiver deslocado, ajuste o pin primeiro.";
     }catch(e){
-      estadoValidacaoEndereco.textContent="Não foi possível carregar a busca do endereço. Tente novamente em instantes.";
+      estadoValidacaoEndereco.textContent=e.message||"Não foi possível carregar a busca do endereço. Tente novamente em instantes.";
     }finally{botaoGps.disabled=false;}
   });
   botaoConfirmarGps.addEventListener("click",async()=>{
