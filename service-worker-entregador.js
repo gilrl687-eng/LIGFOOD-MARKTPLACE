@@ -1,6 +1,6 @@
 /* LIGFOOD ENTREGADOR — Service Worker exclusivo do aplicativo */
-const CACHE_ENTREGADOR = "ligfood-entregador-shell-v3";
-const URL_ENTREGADOR = new URL("./entregador-teste.html", self.registration.scope).href;
+const CACHE_ENTREGADOR = "ligfood-entregador-shell-v4";
+const URL_ENTREGADOR = new URL("./entregador.html", self.registration.scope).href;
 
 self.addEventListener("install", evento => {
   evento.waitUntil(
@@ -56,7 +56,7 @@ self.addEventListener("push", evento => {
     icon: "./icons/ligfood-entregador.svg",
     badge: "./icons/ligfood-entregador.svg",
     ...(dados.isUpdate ? { actions: [{ action: "update", title: "ATUALIZAR AGORA" }] } : {}),
-    data: { url: dados.url || (new URL("./entregador-teste.html" + (pedidoId ? "?pedido=" + encodeURIComponent(pedidoId) : ""), self.registration.scope)).href, isUpdate: !!dados.isUpdate }
+    data: { url: dados.url || (new URL("./entregador.html" + (pedidoId ? "?pedido=" + encodeURIComponent(pedidoId) : ""), self.registration.scope)).href, isUpdate: !!dados.isUpdate }
   };
 
   evento.waitUntil((async () => {
@@ -78,7 +78,7 @@ self.addEventListener("push", evento => {
 self.addEventListener("notificationclick", evento => {
   evento.notification.close();
   const dados = evento.notification.data || {};
-  const urlBase = dados.url || new URL("./entregador-teste.html", self.registration.scope).href;
+  const urlBase = dados.url || new URL("./entregador.html", self.registration.scope).href;
   evento.waitUntil((async () => {
     if (dados.isUpdate && (evento.action === "update" || !evento.action)) {
       try { await self.registration.update(); } catch (erro) { console.warn("Falha ao verificar atualização:", erro); }
