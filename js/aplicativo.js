@@ -1086,6 +1086,7 @@ function mostrarCarrinhoLigfood() {
   areaGps.append(mapaGps,ajudaGps,botaoConfirmarGps);
   formulario.appendChild(areaGps);
   let mapaGpsLigfood=null, marcadorGpsLigfood=null, precisaoGpsLigfood=null, posicaoGpsLigfood=null;
+  let enderecoGpsConfirmadoLigfood=null;
   let preparandoMapaGpsLigfood=false;
   async function prepararMapaGpsLigfood(lat,lon,precisao){
     const carregarScript=(src)=>new Promise((resolve,reject)=>{
@@ -1119,6 +1120,21 @@ function mostrarCarrinhoLigfood() {
     const bairroDestino=campoBairroSelect.value.trim();
     if(!ruaDestino||!numeroDestino){
       estadoValidacaoEndereco.textContent="Informe a rua e o número de quem vai receber o pedido. O bairro é opcional.";
+      return;
+    }
+    const complementoAtual=document.getElementById("clienteComplemento")?.value.trim()||"";
+    const pontoConfirmado=enderecoGpsConfirmadoLigfood;
+    if(pontoConfirmado && pontoConfirmado.id===String(campoEnderecoId.value) &&
+       pontoConfirmado.rua===ruaDestino && pontoConfirmado.numero===numeroDestino &&
+       pontoConfirmado.complemento===complementoAtual &&
+       Number.isFinite(pontoConfirmado.latitude) && Number.isFinite(pontoConfirmado.longitude)){
+      botaoGps.disabled=true;
+      try{
+        await prepararMapaGpsLigfood(pontoConfirmado.latitude,pontoConfirmado.longitude,0);
+        estadoValidacaoEndereco.textContent="Este é o ponto que você já confirmou. Ele foi mantido no mapa; arraste o marcador somente se quiser alterar a entrega.";
+      }catch(e){
+        estadoValidacaoEndereco.textContent=e.message||"Não foi possível abrir o ponto confirmado.";
+      }finally{botaoGps.disabled=false;}
       return;
     }
     botaoGps.disabled=true;
@@ -1544,6 +1560,11 @@ function mostrarCarrinhoLigfood() {
     document.getElementById("clienteRua").value = endereco.rua || "";
     document.getElementById("clienteNumero").value = endereco.numero || "";
     document.getElementById("clienteComplemento").value = endereco.complemento || "";
+    const latitudeSalva=Number(endereco.latitude), longitudeSalva=Number(endereco.longitude);
+    enderecoGpsConfirmadoLigfood=Number.isFinite(latitudeSalva)&&Number.isFinite(longitudeSalva)
+      ? {id:String(endereco.id),rua:String(endereco.rua||""),numero:String(endereco.numero||""),
+         complemento:String(endereco.complemento||""),latitude:latitudeSalva,longitude:longitudeSalva}
+      : null;
     const bairroReconhecido = window.ligfoodBairrosEntrega?.resolver(endereco.bairro) || endereco.bairro;
     if (campoBairroTexto && bairroReconhecido) {
       campoBairroTexto.value = bairroReconhecido;
@@ -1672,6 +1693,7 @@ function mostrarCarrinhoLigfood() {
     const campo = document.getElementById(id);
     campo?.addEventListener("input", () => {
       campoEnderecoId.value = "";
+      enderecoGpsConfirmadoLigfood=null;
       estadoValidacaoEndereco.textContent = "Endereço alterado. Confirme os dados para este pedido.";
     });
   });
