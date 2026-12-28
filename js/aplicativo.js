@@ -1328,13 +1328,23 @@ function mostrarCarrinhoLigfood() {
     }finally{botaoGps.disabled=false;}
   });
   botaoConfirmarGps.addEventListener("click",async()=>{
-    const nome=document.getElementById("clienteNome").value.trim();
-    const telefone=document.getElementById("clienteTelefone").value.trim();
-    let rua=document.getElementById("clienteRua").value.trim();
-    let numero=document.getElementById("clienteNumero").value.trim();
+    estadoValidacaoEndereco.textContent="Toque recebido. Conferindo seus dados e a localização...";
+    estadoValidacaoEndereco.setAttribute("aria-live","assertive");
+    estadoValidacaoEndereco.style.cssText="display:block!important;min-height:42px;margin:10px 0;padding:10px;border:1px solid #168a45;border-radius:8px;background:#fff;color:#075329;font-size:14px;font-weight:700;line-height:1.4;";
+    estadoValidacaoEndereco.scrollIntoView({behavior:"smooth",block:"nearest"});
+    botaoConfirmarGps.textContent="CONFERINDO...";
+    const nome=document.getElementById("clienteNome")?.value.trim()||"";
+    const telefone=document.getElementById("clienteTelefone")?.value.trim()||"";
+    let rua=document.getElementById("clienteRua")?.value.trim()||"";
+    let numero=document.getElementById("clienteNumero")?.value.trim()||"";
     const restauranteId=Number(window.carrinhoLigfood?.[0]?.restaurante_id);
     if(!nome||!telefone||!restauranteId){
-      estadoValidacaoEndereco.textContent="Preencha nome e telefone antes de confirmar a localização.";
+      const faltam=[];
+      if(!nome)faltam.push("seu nome");
+      if(!telefone)faltam.push("seu telefone");
+      if(!restauranteId)faltam.push("restaurante no carrinho");
+      estadoValidacaoEndereco.textContent="Não foi possível confirmar. Falta: "+faltam.join(", ")+".";
+      botaoConfirmarGps.textContent="CONFIRMAR ESTE PONTO";
       return;
     }
     if(!posicaoGpsLigfood){estadoValidacaoEndereco.textContent="Marque o ponto de entrega no mapa.";return;}
