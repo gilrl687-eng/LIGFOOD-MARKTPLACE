@@ -991,7 +991,10 @@ function mostrarCarrinhoLigfood() {
     try{
       const resultado=await window.LIGFOODGoogleMaps.geocodificarEndereco({rua:ruaDestino,numero:numeroDestino,bairro:bairroDestino});
       const exato=resultado.exato,somenteRua=!exato&&Boolean(resultado.somenteRua),encontrado=exato||resultado.somenteRua;
-      if(!encontrado)throw new Error("O Google não encontrou essa rua em Guarulhos-SP. Confira a escrita do endereço e tente novamente. A localização atual do celular não será usada como substituta.");
+      if(!encontrado){
+        const diagnostico=resultado.diagnostico||{aviso:"O serviço não retornou detalhes de diagnóstico."};
+        throw new Error("O Google não encontrou essa rua em Guarulhos-SP. Confira a escrita do endereço e tente novamente. A localização atual do celular não será usada como substituta.\n\nDIAGNÓSTICO TEMPORÁRIO — RESPOSTA ORIGINAL DO GOOGLE:\n"+JSON.stringify(diagnostico,null,2));
+      }
       await prepararMapaGpsLigfood(encontrado.latitude,encontrado.longitude,0);
       botaoGps.textContent=somenteRua?"📍 RUA LOCALIZADA — AJUSTE O PIN":"📍 MAPA ABERTO — CONFIRA O PIN";
       if(somenteRua){botaoConfirmarGps.disabled=true;botaoConfirmarGps.textContent="AJUSTE O MARCADOR";estadoValidacaoEndereco.textContent="O Google encontrou a rua, mas não confirmou o número "+numeroDestino+". Ajuste o marcador para a entrada do imóvel.";await identificarEnderecoPontoGps(encontrado.latitude,encontrado.longitude);}
