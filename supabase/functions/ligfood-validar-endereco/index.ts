@@ -35,26 +35,62 @@ function bairroDoResultado(a: Record<string, string>): string {
 async function identificarEnderecoGps(latitude: number, longitude: number): Promise<{ rua: string; numero: string }> {
   const url = "https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=18&lat=" +
     encodeURIComponent(String(latitude)) + "&lon=" + encodeURIComponent(String(longitude));
-  const resposta = await fetch(url, {
-    headers: {
-      "Accept": "application/json",
-      "Accept-Language": "pt-BR",
-      "User-Agent": "LIGFOOD Marketplace (https://gilrl687-eng.github.io/LIGFOOD-MARKTPLACE/)",
-      "Referer": "https://gilrl687-eng.github.io/LIGFOOD-MARKTPLACE/"
-    },
-    signal: AbortSignal.timeout(10000)
-  });
-  if (!resposta.ok) throw new Error("O mapa não conseguiu identificar o endereço deste ponto. Ajuste o marcador e tente novamente.");
-  const resultado = await resposta.json();
-  const endereco = resultado?.address || {};
+  const headers = {
+    "Accept": "application/json",
+    "Accept-Language": "pt-BR",
+    "User-Agent": "LIGFOOD Marketplace (https://gilrl687-eng.github.io/LIGFOOD-MARKTPLACE/)",
+    "Referer": "https://gilrl687-eng.github.io/LIGFOOD-MARKTPLACE/"
+  };
+
+  // Primeiro tenta Nominatim. Se falhar ou não retornar rua e número,
+  // tenta Photon como alternativa, sem inventar dados do endereço.
+  let endereco: Record<string, unknown> = {};
+  try {
+    const resposta = await fetch(url, { headers, signal: AbortSignal.timeout(10000) });
+    if (resposta.ok) {
+      const resultado = await resposta.json();
+      endereco = resultado?.address || {};
+    } else {
+      console.error("Nominatim reverse indisponível; HTTP", resposta.status);
+    }
+  } catch (erro) {
+    console.error("Falha ao consultar Nominatim reverse:", erro);
+  }
+
+  let rua = String(endereco.road || endereco.pedestrian || endereco.residential || endereco.footway || "").trim();
+  let numero = String(endereco.house_number || "").trim();
+
+  if (!rua || !numero) {
+    try {
+      const photonUrl = "https://photon.komoot.io/reverse?lat=" +
+        encodeURIComponent(String(latitude)) + "&lon=" + encodeURIComponent(String(longitude)) + "&lang=pt";
+      const respostaPhoton = await fetch(photonUrl, {
+        headers: { "Accept": "application/json", "Accept-Language": "pt-BR" },
+        signal: AbortSignal.timeout(10000)
+      });
+      if (respostaPhoton.ok) {
+        const dados = await respostaPhoton.json();
+        const propriedades = dados?.features?.[0]?.properties || {};
+        rua = rua || String(propriedades.street || propriedades.name || "").trim();
+        numero = numero || String(propriedades.housenumber || "").trim();
+        if (!endereco.city && !endereco.town && !endereco.village) {
+          endereco.city = propriedades.city || propriedades.town || propriedades.county || "";
+        }
+        if (!endereco.state) endereco.state = propriedades.state || "";
+      } else {
+        console.error("Photon reverse indisponível; HTTP", respostaPhoton.status);
+      }
+    } catch (erro) {
+      console.error("Falha ao consultar Photon reverse:", erro);
+    }
+  }
+
   const cidadeMapa = String(endereco.city || endereco.town || endereco.village || endereco.municipality || "");
   const estadoMapa = String(endereco.state || "");
   if (!normalizar(cidadeMapa).includes("guarulhos") ||
       !normalizar(estadoMapa).includes("sao paulo")) {
     throw new Error("O ponto selecionado não foi identificado em Guarulhos-SP. Confira a localização.");
   }
-  const rua = String(endereco.road || endereco.pedestrian || endereco.residential || endereco.footway || "").trim();
-  const numero = String(endereco.house_number || "").trim();
   if (!rua) throw new Error("O mapa não identificou a rua deste ponto. Ajuste o marcador para a via correta.");
   if (!numero) throw new Error("O mapa identificou a rua, mas não encontrou o número deste ponto. Ajuste o marcador para a entrada do imóvel e tente novamente.");
   return { rua, numero };
