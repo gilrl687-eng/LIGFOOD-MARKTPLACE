@@ -1260,7 +1260,7 @@ function mostrarCarrinhoLigfood() {
   campoCupom.autocomplete = "off";
   campoCupom.autocapitalize = "characters";
   campoCupom.spellcheck = false;
-  campoCupom.style.textTransform = "uppercase";
+  campoCupom.style.cssText = "display:block;width:100%;box-sizing:border-box;min-height:46px;padding:12px;border:1px solid #dce7de;border-radius:10px;background:#fff;color:#26332b;font-size:14px;text-transform:uppercase;";
   secaoCupom.appendChild(campoCupom);
 
   const botaoAplicarCupom = criarElementoLigfood("button", "botao-aplicar-cupom-ligfood", "APLICAR CUPOM");
