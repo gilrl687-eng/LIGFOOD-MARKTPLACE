@@ -1079,7 +1079,7 @@ function mostrarCarrinhoLigfood() {
   const areaGps = criarElementoLigfood("div","area-mapa-gps-ligfood");
   areaGps.style.cssText="display:block;margin:8px 0 14px;padding:10px;border:1px solid #dce8df;border-radius:12px;background:#f7fbf8;";
   const mapaGps = criarElementoLigfood("div","mapa-gps-cliente-ligfood");
-  mapaGps.style.cssText="height:300px;border-radius:9px;overflow:hidden;background:#e9f0eb;display:flex;align-items:center;justify-content:center;color:#52665a;text-align:center;padding:12px;box-sizing:border-box;";
+  mapaGps.style.cssText="height:320px;border-radius:10px;overflow:hidden;background:#e9f0eb;display:flex;align-items:center;justify-content:center;color:#52665a;text-align:center;padding:12px;box-sizing:border-box;";
   mapaGps.textContent="O mapa mostrará aqui o endereço escolhido. Se ainda não houver um ponto salvo, toque em LOCALIZAR ENDEREÇO NO MAPA.";
   const ajudaGps = criarElementoLigfood("p","","Confira se o marcador está no endereço de quem vai receber. Você pode arrastá-lo ou tocar no mapa para ajustar o ponto exato da entrega. O GPS do comprador não define o destino.");
   ajudaGps.style.cssText="font-size:13px;color:#52665a;line-height:1.4;";
@@ -1194,13 +1194,14 @@ function mostrarCarrinhoLigfood() {
     posicaoGpsLigfood={lat:Number(lat),lon:Number(lon)};
     precisaoGpsLigfood=Number(precisao||0);
     if(!mapaGpsLigfood){
-      mapaGpsLigfood=L.map(mapaGps).setView([lat,lon],17);
+      mapaGpsLigfood=L.map(mapaGps,{zoomControl:false}).setView([lat,lon],18);
       L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:20,attribution:"© OpenStreetMap"}).addTo(mapaGpsLigfood);
-      marcadorGpsLigfood=L.marker([lat,lon],{draggable:true}).addTo(mapaGpsLigfood);
+      L.control.zoom({position:"bottomright"}).addTo(mapaGpsLigfood);
+      marcadorGpsLigfood=L.marker([lat,lon],{draggable:true,riseOnHover:true,keyboard:true}).addTo(mapaGpsLigfood);
       marcadorGpsLigfood.on("dragend",()=>{const p=marcadorGpsLigfood.getLatLng();identificarEnderecoPontoGps(p.lat,p.lng);});
       mapaGpsLigfood.on("click",e=>{marcadorGpsLigfood.setLatLng(e.latlng);identificarEnderecoPontoGps(e.latlng.lat,e.latlng.lng);});
     }else{
-      mapaGpsLigfood.setView([lat,lon],17);marcadorGpsLigfood.setLatLng([lat,lon]);
+      mapaGpsLigfood.setView([lat,lon],18);marcadorGpsLigfood.setLatLng([lat,lon]);
     }
     botaoConfirmarGps.disabled=false;
     setTimeout(()=>mapaGpsLigfood.invalidateSize(),200);
