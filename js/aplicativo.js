@@ -1778,6 +1778,7 @@ function mostrarCarrinhoLigfood() {
   let chaveUltimoEnderecoLigfood = "";
 
   async function aplicarEnderecoValidadoLigfood(endereco) {
+    numeroIdentificadoMapaPontoGps=endereco.numero_identificado_mapa===true;
     if (!["exata", "aproximada"].includes(endereco.precisao)) {
       throw new Error("A localização deste endereço não foi validada. Confira os dados e tente novamente.");
     }
@@ -1868,7 +1869,7 @@ function mostrarCarrinhoLigfood() {
     }
     chaveUltimoEnderecoLigfood = "ligfood_ultimo_endereco_checkout_" + String(usuario.id);
     const { data, error } = await db.from("cliente_enderecos")
-      .select("id,apelido,cep,rua,numero,bairro,cidade,estado,complemento,latitude,longitude,precisao")
+      .select("id,apelido,cep,rua,numero,bairro,cidade,estado,complemento,latitude,longitude,precisao,numero_identificado_mapa")
       .eq("auth_user_id", usuario.id).eq("ativo", true).order("criado_em", { ascending: false });
     if (error) throw error;
 
@@ -1958,6 +1959,8 @@ function mostrarCarrinhoLigfood() {
       campoEnderecoId.value = "";
       enderecoGpsEnderecoOriginalId=null;
       enderecoGpsConfirmadoLigfood=null;
+      enderecoPontoIdentificadoGps=null;
+      numeroIdentificadoMapaPontoGps=false;
       try { if (chaveUltimoEnderecoLigfood) localStorage.removeItem(chaveUltimoEnderecoLigfood); } catch (_) {}
       return;
     }
@@ -1978,6 +1981,8 @@ function mostrarCarrinhoLigfood() {
       seletorEnderecoSalvo.value = "";
       try { if (chaveUltimoEnderecoLigfood) localStorage.removeItem(chaveUltimoEnderecoLigfood); } catch (_) {}
       enderecoGpsConfirmadoLigfood=null;
+      enderecoPontoIdentificadoGps=null;
+      numeroIdentificadoMapaPontoGps=false;
       botaoConfirmarGps.disabled=true;
       botaoConfirmarGps.textContent="CONFIRMAR ESTE PONTO";
       estadoValidacaoEndereco.textContent = "Endereço alterado. Localize o novo endereço no mapa e confirme o ponto.";
