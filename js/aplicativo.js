@@ -14327,7 +14327,7 @@ function iniciarTaxasBairroMasterLigfood() {
         const {data,error}=await banco.rpc("ligfood_master_listar_areas_entrega");
         if(error) throw error;
         areasSalvas.clearLayers();
-        const areasAtivas=(data||[]).filter(area=>area.ativo===true);
+        const areasAtivas=(data||[]).filter(area=>area.ativo===true && Number(area.id)!==19);
         areasAtivas.forEach((area,indice)=>{
           if(!area.geojson) return;
           const camada=L.geoJSON(area.geojson,{
