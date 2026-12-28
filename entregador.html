@@ -1157,9 +1157,25 @@
 
     function prepararPushEntregador() {
       const botao = el("entregador-ativar-notificacoes");
-      if (botao) botao.style.display = "none";
       const estado = el("estado-push-entregador");
-      if (estado) estado.textContent = "As notificações push serão ativadas após a configuração do domínio próprio do LIGFOOD.";
+      if (botao) {
+        botao.style.display = "";
+        botao.disabled = false;
+        botao.textContent = "🔔 ATIVAR AVISOS DE NOVAS ENTREGAS";
+        if (!botao.dataset.ligfoodPushClick) {
+          botao.addEventListener("click", ativarPushEntregador);
+          botao.dataset.ligfoodPushClick = "1";
+        }
+      }
+      if (estado) {
+        if (!("Notification" in window)) {
+          estado.textContent = "Este navegador não oferece suporte a notificações push. Use o Chrome atualizado.";
+        } else if (Notification.permission === "denied") {
+          estado.textContent = "As notificações estão bloqueadas no Android/Chrome. Libere a permissão nas configurações do site.";
+        } else {
+          estado.textContent = "Ative uma vez neste aparelho para receber ofertas mesmo com o PWA em segundo plano. Ao tocar no aviso, você abre a oferta e decide aceitar ou recusar.";
+        }
+      }
     }
 
     let entregadorAtual = null;
