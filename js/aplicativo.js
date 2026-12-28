@@ -1905,7 +1905,9 @@ function mostrarCarrinhoLigfood() {
     estadoValidacaoEndereco.textContent =
       (endereco.precisao === "aproximada"
         ? "Endereço salvo, mas a localização ainda é aproximada. Confira o marcador e confirme o ponto no mapa antes de continuar. "
-        : "✓ Endereço confirmado pelo mapa. ") +
+        : endereco.numero_identificado_mapa === true
+          ? "✓ Número " + (endereco.numero || "") + " identificado pelo mapa. Ponto de entrega confirmado. "
+          : "✓ Ponto de entrega confirmado. O número " + (endereco.numero || "") + " foi informado por você e não foi identificado pelo mapa. ") +
       "Taxa de entrega confirmada para " + tarifa.bairro + ".";
   }
 
