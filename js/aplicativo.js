@@ -1100,7 +1100,7 @@ function mostrarCarrinhoLigfood() {
     }
     await carregarScript("https://unpkg.com/leaflet@1.9.4/dist/leaflet.js");
     areaGps.style.display="block";
-    if(!mapaGpsLigfood){mapaGps.textContent="";mapaGps.style.display="block";mapaGps.style.padding="0";mapaGps.style.textAlign="left";}
+    if(!mapaGpsLigfood){mapaGps.textContent="";mapaGps.style.display="block";mapaGps.style.padding="0";mapaGps.style.textAlign="left";mapaGps.style.alignItems="initial";mapaGps.style.justifyContent="initial";}
     posicaoGpsLigfood={lat:Number(lat),lon:Number(lon)};
     precisaoGpsLigfood=Number(precisao||0);
     if(!mapaGpsLigfood){
