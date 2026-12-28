@@ -1480,6 +1480,11 @@ function mostrarCarrinhoLigfood() {
   seletorBairro.style.display = "none";
   if (campoBairroTexto?.parentNode) {
     campoBairroTexto.parentNode.insertBefore(campoBairroSelect, campoBairroTexto.nextSibling);
+    const avisoBairroAutomatico = document.createElement("small");
+    avisoBairroAutomatico.id = "aviso-bairro-automatico-ligfood";
+    avisoBairroAutomatico.textContent = "Bairro identificado automaticamente pelo mapa";
+    avisoBairroAutomatico.style.cssText = "display:block;margin:6px 0 14px;color:#315440;font-size:13px;line-height:1.4;";
+    campoBairroSelect.parentNode.insertBefore(avisoBairroAutomatico, campoBairroSelect.nextSibling);
   }
 
   async function carregarBairrosCheckoutLigfood() {
