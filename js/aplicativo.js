@@ -1115,7 +1115,7 @@ function mostrarCarrinhoLigfood() {
       explicacao.style.cssText="margin:0 0 12px;color:#34443a;line-height:1.45;";
       const ruas=document.createElement("p");
       ruas.textContent="Rua anterior: "+ruaAnterior+"\nNova rua: "+ruaNova;
-      ruas.style.cssText="margin:0 0 14px;padding:10px;border-radius:9px;background:#f2f7f3;color:#263b2d;font-size:14px;white-space:pre-line;";
+      ruas.style.cssText="margin:0 0 14px;padding:10px;border-radius:9px;background:#f2f7f3;color:#102b19;font-size:14px;font-weight:800;white-space:pre-line;";
       const rotulo=document.createElement("label");
       rotulo.textContent="Digite novamente o número do imóvel:";
       rotulo.style.cssText="display:block;margin-bottom:6px;color:#263b2d;font-weight:700;";
