@@ -1094,6 +1094,7 @@ function mostrarCarrinhoLigfood() {
   let enderecoGpsConfirmadoLigfood=null;
   let enderecoGpsEnderecoOriginalId=null;
   let enderecoPontoIdentificadoGps=null;
+  let numeroIdentificadoMapaPontoGps=false;
   let sequenciaBuscaEnderecoPontoGps=0;
   let ultimaConsultaEnderecoPontoGps=0;
   let preparandoMapaGpsLigfood=false;
@@ -1171,6 +1172,7 @@ function mostrarCarrinhoLigfood() {
     if(enderecoGpsConfirmadoLigfood?.id)enderecoGpsEnderecoOriginalId=String(enderecoGpsConfirmadoLigfood.id);
     enderecoGpsConfirmadoLigfood=null;
     enderecoPontoIdentificadoGps=null;
+    numeroIdentificadoMapaPontoGps=false;
     campoEnderecoId.value="";
     const ruaInformadaAntesConsulta=String(document.getElementById("clienteRua").value||"").trim();
     let numeroInformadoPeloCliente=String(document.getElementById("clienteNumero").value||"").trim();
@@ -1244,9 +1246,10 @@ function mostrarCarrinhoLigfood() {
         document.getElementById("clienteNumero").value=numeroReinformado;
       }
       if(!validarNumeroDoMapa(numeroMapa))throw new Error("O mapa encontrou o número "+numeroMapa+", diferente do número "+numeroInformadoPeloCliente+" informado por você. Confira e corrija o número antes de confirmar.");
+      numeroIdentificadoMapaPontoGps=Boolean(numeroMapa)&&validarNumeroDoMapa(numeroMapa);
       document.getElementById("clienteRua").value=ruaNova;
       document.getElementById("clienteNumero").value=numeroInformadoPeloCliente;
-      enderecoPontoIdentificadoGps={lat:ponto.lat,lon:ponto.lon,rua:ruaNova,numero:numeroInformadoPeloCliente};
+      enderecoPontoIdentificadoGps={lat:ponto.lat,lon:ponto.lon,rua:ruaNova,numero:numeroInformadoPeloCliente,numeroIdentificadoMapa:numeroIdentificadoMapaPontoGps};
       estadoValidacaoEndereco.textContent=numeroMapa
         ?"Rua e número identificados pelo mapa: "+ruaNova+", "+numeroMapa+". Confira o marcador e confirme o ponto."
         :"Rua identificada: "+ruaNova+". O mapa não confirmou o número "+numeroInformadoPeloCliente+"; ele foi mantido conforme informado por você. Confira o marcador e confirme o ponto.";
@@ -1380,8 +1383,9 @@ function mostrarCarrinhoLigfood() {
       await prepararMapaGpsLigfood(lat,lon,0);
       // A busca já confirmou rua + número exatos. Não exigir arrastar o pin
       // nem nova consulta reversa para liberar a confirmação do ponto encontrado.
+      numeroIdentificadoMapaPontoGps=numeroEncontradoExato;
       enderecoPontoIdentificadoGps={
-        lat:Number(lat),lon:Number(lon),rua:ruaDestino,numero:numeroDestino
+        lat:Number(lat),lon:Number(lon),rua:ruaDestino,numero:numeroDestino,numeroIdentificadoMapa:numeroIdentificadoMapaPontoGps
       };
       botaoConfirmarGps.disabled=false;
       botaoConfirmarGps.textContent="CONFIRMAR ESTE PONTO";
@@ -1436,6 +1440,7 @@ function mostrarCarrinhoLigfood() {
         complemento:document.getElementById("clienteComplemento")?.value.trim()||"",
         cidade:"Guarulhos",estado:"SP",gps_confirmado:true,
         latitude:pontoConsultadoGps.lat,longitude:pontoConsultadoGps.lon,
+        numero_identificado_mapa:enderecoPontoIdentificadoGps.numeroIdentificadoMapa===true,
         precisao_gps:precisaoGpsLigfood,restaurante_id:restauranteId,
         endereco_id:enderecoGpsEnderecoOriginalId?Number(enderecoGpsEnderecoOriginalId):null
       }});
