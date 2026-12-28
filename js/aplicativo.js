@@ -1068,6 +1068,7 @@ function mostrarCarrinhoLigfood() {
   botaoValidarEndereco.style.display = "none";
   const estadoValidacaoEndereco = criarElementoLigfood("p", "estado-validacao-endereco-ligfood", "Informe rua e número. O bairro é opcional: o mapa do Master identificará a área correta.");
   estadoValidacaoEndereco.setAttribute("role", "status");
+  estadoValidacaoEndereco.style.cssText = "margin:8px 0;padding:10px 12px;border:1px solid #dce8df;border-left:4px solid #168a45;border-radius:9px;background:#fff;color:#31533d;font-size:13px;line-height:1.45;";
   formulario.appendChild(estadoValidacaoEndereco);
 
   // NOVO FLUXO GPS: o cliente autoriza a localização, confere o marcador
