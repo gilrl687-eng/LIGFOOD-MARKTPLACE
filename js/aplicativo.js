@@ -1062,14 +1062,15 @@ function mostrarCarrinhoLigfood() {
   const botaoValidarEndereco = criarElementoLigfood("button", "botao-validar-endereco-ligfood", "VALIDAR E SALVAR ENDEREÇO");
   botaoValidarEndereco.type = "button";
   botaoValidarEndereco.style.cssText = "width:100%;min-height:48px;margin:8px 0;padding:12px;border:0;border-radius:10px;background:#168a45;color:#fff;font-weight:800;";
-  botaoValidarEndereco.style.display = "none";
-  const estadoValidacaoEndereco = criarElementoLigfood("p", "estado-validacao-endereco-ligfood", "Informe rua, número e bairro. O mapa mostrará o ponto para você conferir.");
+  botaoValidarEndereco.style.display = "block";
+  const estadoValidacaoEndereco = criarElementoLigfood("p", "estado-validacao-endereco-ligfood", "Preencha rua, número e bairro. Depois confirme uma única vez para calcular a entrega.");
   estadoValidacaoEndereco.setAttribute("role", "status");
   formulario.appendChild(estadoValidacaoEndereco);
 
   // NOVO FLUXO GPS: o cliente autoriza a localização, confere o marcador
   // e confirma o ponto. A área/taxa é decidida no banco pelos polígonos do Master.
-  const botaoGps = criarElementoLigfood("button","botao-gps-entrega-ligfood","📍 LOCALIZAR ENDEREÇO DE ENTREGA NO MAPA");
+  const botaoGps = criarElementoLigfood("button","botao-gps-entrega-ligfood","📍 VER ENDEREÇO NO MAPA");
+  botaoGps.style.display = "none";
   botaoGps.type="button";
   botaoGps.style.cssText="width:100%;min-height:48px;margin:4px 0 8px;padding:12px;border:1px solid #168a45;border-radius:10px;background:#eef8f0;color:#096b35;font-weight:800;";
   formulario.appendChild(botaoGps);
@@ -1634,8 +1635,8 @@ function mostrarCarrinhoLigfood() {
     }
   });
 
-  botaoValidarEndereco.textContent = "CONFIRMAR ENDEREÇO";
-  estadoValidacaoEndereco.textContent = "Informe rua, número e bairro. A taxa será calculada pelo bairro selecionado.";
+  botaoValidarEndereco.textContent = "CONFIRMAR ENDEREÇO E TAXA";
+  estadoValidacaoEndereco.textContent = "Informe rua, número e bairro. Toque uma vez em CONFIRMAR ENDEREÇO E TAXA.";
   ["clienteRua", "clienteNumero", "clienteComplemento"].forEach(id => {
     const campo = document.getElementById(id);
     campo?.addEventListener("input", () => {
@@ -1671,7 +1672,7 @@ function mostrarCarrinhoLigfood() {
       estadoValidacaoEndereco.textContent = erro?.message || "Não foi possível confirmar os dados.";
     } finally {
       botaoValidarEndereco.disabled = false;
-      botaoValidarEndereco.textContent = "CONFIRMAR ENDEREÇO";
+      botaoValidarEndereco.textContent = "CONFIRMAR ENDEREÇO E TAXA";
     }
   });
 
