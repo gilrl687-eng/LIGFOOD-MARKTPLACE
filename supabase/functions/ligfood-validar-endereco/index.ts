@@ -32,7 +32,7 @@ function bairroDoResultado(a: Record<string, string>): string {
   return String(a.neighbourhood || a.quarter || a.suburb || "");
 }
 
-async function identificarBairroGps(latitude: number, longitude: number): Promise<string> {
+async function identificarEnderecoGps(latitude: number, longitude: number): Promise<{ rua: string; numero: string }> {
   const url = "https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=18&lat=" +
     encodeURIComponent(String(latitude)) + "&lon=" + encodeURIComponent(String(longitude));
   const resposta = await fetch(url, {
@@ -44,7 +44,7 @@ async function identificarBairroGps(latitude: number, longitude: number): Promis
     },
     signal: AbortSignal.timeout(10000)
   });
-  if (!resposta.ok) throw new Error("O mapa não conseguiu identificar o bairro deste ponto. Ajuste o marcador e tente novamente.");
+  if (!resposta.ok) throw new Error("O mapa não conseguiu identificar o endereço deste ponto. Ajuste o marcador e tente novamente.");
   const resultado = await resposta.json();
   const endereco = resultado?.address || {};
   const cidadeMapa = String(endereco.city || endereco.town || endereco.village || endereco.municipality || "");
@@ -53,9 +53,11 @@ async function identificarBairroGps(latitude: number, longitude: number): Promis
       !normalizar(estadoMapa).includes("sao paulo")) {
     throw new Error("O ponto selecionado não foi identificado em Guarulhos-SP. Confira a localização.");
   }
-  const bairro = bairroDoResultado(endereco).trim();
-  if (!bairro) throw new Error("O mapa não identificou o bairro deste ponto. Ajuste o marcador para o endereço correto.");
-  return bairro;
+  const rua = String(endereco.road || endereco.pedestrian || endereco.residential || endereco.footway || "").trim();
+  const numero = String(endereco.house_number || "").trim();
+  if (!rua) throw new Error("O mapa não identificou a rua deste ponto. Ajuste o marcador para a via correta.");
+  if (!numero) throw new Error("O mapa identificou a rua, mas não encontrou o número deste ponto. Ajuste o marcador para a entrada do imóvel e tente novamente.");
+  return { rua, numero };
 }
 
 // Compara "Ponte Alta" e "Jardim Ponte Alta", preservando a exigência
@@ -213,8 +215,8 @@ Deno.serve(async (req: Request) => {
     }
 
     const body = await req.json();
-    const rua = String(body.rua || "").trim().slice(0, 160);
-    const numero = String(body.numero || "").trim().slice(0, 20);
+    let rua = String(body.rua || "").trim().slice(0, 160);
+    let numero = String(body.numero || "").trim().slice(0, 20);
     const bairro = String(body.bairro || "").trim().slice(0, 100);
     const cidade = String(body.cidade || "Guarulhos").trim().slice(0, 100);
     const estado = String(body.estado || "SP").trim().toUpperCase();
@@ -248,23 +250,30 @@ Deno.serve(async (req: Request) => {
       if (Number.isFinite(precisaoGps) && precisaoGps > 100) {
         throw new Error("A localização do celular está imprecisa. Ative a localização precisa ou ajuste o marcador no mapa.");
       }
-      // A cobertura não depende mais dos polígonos do mapa Master.
-      // O bairro é identificado pelo endereço reverso do ponto GPS e precisa
-      // existir na tabela de tarifas ativa do restaurante.
-      const bairroMapa = await identificarBairroGps(latitude, longitude);
-      const { data: tarifas, error: erroTarifas } = await admin
-        .from("ligfood_taxas_entrega_bairro")
-        .select("bairro")
-        .eq("restaurante_id", restauranteId)
-        .eq("ativo", true);
-      if (erroTarifas) throw erroTarifas;
-      const tarifa = (tarifas || []).find((item: any) =>
-        normalizar(item.bairro) === normalizar(bairroMapa)
-      );
-      if (!tarifa) {
-        throw new Error("O bairro identificado pelo mapa ainda não possui tarifa ativa neste restaurante: " + bairroMapa + ".");
+      // Rua e número vêm do ponto confirmado; o polígono do Master continua
+      // sendo a única fonte para bairro, cobertura e tarifa.
+      const enderecoDoPonto = await identificarEnderecoGps(latitude, longitude);
+      rua = enderecoDoPonto.rua;
+      numero = enderecoDoPonto.numero;
+      const { data: areaData, error: areaError } = await admin.rpc("ligfood_consultar_area_entrega", {
+        p_restaurante_id: restauranteId,
+        p_latitude: latitude,
+        p_longitude: longitude
+      });
+      if (areaError) throw areaError;
+      const area = Array.isArray(areaData) ? areaData[0] : areaData;
+      // Fora da cobertura é um resultado normal da consulta, não uma falha HTTP.
+      // Assim o checkout consegue mostrar a mensagem de área não atendida ao cliente.
+      if (!area?.ok) {
+        return new Response(JSON.stringify({
+          success: false,
+          error: area?.mensagem || "Entrega indisponível para este endereço."
+        }), { status: 200, headers: corsHeaders });
       }
-      bairroValidado = String(tarifa.bairro);
+      if (!area.bairro || area.taxa == null || area.valor_entregador == null) {
+        throw new Error("A entrega desta área ainda está sendo configurada.");
+      }
+      bairroValidado = String(area.bairro);
       local = {
         latitude,
         longitude,
