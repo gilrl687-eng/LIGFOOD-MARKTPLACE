@@ -1248,6 +1248,8 @@ function mostrarCarrinhoLigfood() {
   });
 
   // CUPOM OPCIONAL — O BANCO VALIDA O CÓDIGO E CALCULA O DESCONTO.
+  const secaoCupom = criarElementoLigfood("section", "secao-cupom-checkout-ligfood");
+  secaoCupom.style.cssText = "margin:12px 0;padding:12px;border:1px solid #dce8df;border-radius:12px;background:#f7fbf8;";
   const campoCupom = criarCampo(
     "clienteCupom",
     "Cupom de desconto (opcional)",
@@ -1259,12 +1261,12 @@ function mostrarCarrinhoLigfood() {
   campoCupom.autocapitalize = "characters";
   campoCupom.spellcheck = false;
   campoCupom.style.textTransform = "uppercase";
-  formulario.appendChild(campoCupom);
+  secaoCupom.appendChild(campoCupom);
 
   const botaoAplicarCupom = criarElementoLigfood("button", "botao-aplicar-cupom-ligfood", "APLICAR CUPOM");
   botaoAplicarCupom.type = "button";
   botaoAplicarCupom.style.cssText = "width:100%;min-height:46px;margin:0 0 8px;padding:12px;border:0;border-radius:10px;background:#168a45;color:#fff;font-weight:800;cursor:pointer;";
-  formulario.appendChild(botaoAplicarCupom);
+  secaoCupom.appendChild(botaoAplicarCupom);
 
   const avisoCupom = criarElementoLigfood(
     "p",
@@ -1273,7 +1275,7 @@ function mostrarCarrinhoLigfood() {
   );
   avisoCupom.setAttribute("role", "status");
   avisoCupom.style.cssText = "margin:4px 0 12px;color:#52665a;font-size:12px;line-height:1.45;";
-  formulario.appendChild(avisoCupom);
+  secaoCupom.appendChild(avisoCupom);
 
   const linhaDesconto = criarElementoLigfood("p", "linha-desconto-cupom-carrinho", "Desconto: R$ 0,00");
   linhaDesconto.style.cssText = "display:none;margin:6px 0;color:#168a45;font-weight:700;";
@@ -1438,6 +1440,7 @@ function mostrarCarrinhoLigfood() {
 
   formulario.appendChild(observacoes);
   painel.appendChild(formulario);
+  painel.appendChild(secaoCupom);
 
   // BAIRRO: seleção obrigatória entre os bairros ativos cadastrados pelo Master
   // para o restaurante que está no carrinho. Não aceitar texto livre.
