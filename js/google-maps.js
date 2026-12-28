@@ -1,28 +1,31 @@
-/* LIGFOOD — integração isolada com Google Maps para localização do cliente. */
+/* LIGFOOD — Google Maps + Geocoding API v4 via Edge Function protegida. */
 (function () {
   "use strict";
 
   let carregamento = null;
-  let geocoder = null;
   let classesMapa = null;
+  let mapaCliente = null;
+  let marcadorCliente = null;
+  let callbackMovimento = null;
 
-  function chaveConfigurada() {
-    return String(window.LIGFOOD_GOOGLE_MAPS_API_KEY || "").trim();
+  function configuracao() {
+    const key = String(window.LIGFOOD_GOOGLE_MAPS_API_KEY || "").trim();
+    const supabaseUrl = String(window.LIGFOOD_GEOCODING_SUPABASE_URL || "").trim().replace(/\/$/, "");
+    const anonKey = String(window.LIGFOOD_GEOCODING_SUPABASE_ANON_KEY || "").trim();
+    if (!key) throw new Error("A chave do Google Maps ainda não foi configurada para o mapa de testes.");
+    if (!supabaseUrl || !anonKey) throw new Error("A conexão de geocodificação do ambiente de testes não foi configurada.");
+    return { key, supabaseUrl, anonKey };
   }
 
   async function carregar() {
     if (carregamento) return carregamento;
     carregamento = (async () => {
-      const key = chaveConfigurada();
-      if (!key) {
-        throw new Error("A chave do Google Maps ainda não foi configurada no ambiente de testes.");
-      }
-
+      const cfg = configuracao();
       if (!window.google?.maps?.importLibrary) {
         await new Promise((resolve, reject) => {
           const script = document.createElement("script");
           script.src = "https://maps.googleapis.com/maps/api/js?key=" +
-            encodeURIComponent(key) + "&v=weekly&language=pt-BR&region=BR&loading=async";
+            encodeURIComponent(cfg.key) + "&v=weekly&language=pt-BR&region=BR&loading=async";
           script.async = true;
           script.defer = true;
           script.onload = resolve;
@@ -30,13 +33,8 @@
           document.head.appendChild(script);
         });
       }
-
-      const [maps, geocoding] = await Promise.all([
-        google.maps.importLibrary("maps"),
-        google.maps.importLibrary("geocoding")
-      ]);
+      const maps = await google.maps.importLibrary("maps");
       classesMapa = maps;
-      geocoder = new geocoding.Geocoder();
       return true;
     })().catch(error => {
       carregamento = null;
@@ -45,70 +43,90 @@
     return carregamento;
   }
 
-  function componentes(result) {
-    const parts = result?.address_components || [];
-    const get = (...types) => {
-      const item = parts.find(part => types.some(type => part.types.includes(type)));
-      return item?.long_name || "";
-    };
-    const location = result?.geometry?.location;
+  async function consultarGeocodificacao(body) {
+    const cfg = configuracao();
+    const response = await fetch(cfg.supabaseUrl + "/functions/v1/ligfood-google-geocoding-test", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "apikey": cfg.anonKey,
+        "Authorization": "Bearer " + cfg.anonKey
+      },
+      body: JSON.stringify(body)
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const detalhe = payload?.error?.message || payload?.error || payload?.message;
+      throw new Error(typeof detalhe === "string" ? detalhe : "O serviço Google não conseguiu localizar esse endereço (HTTP " + response.status + ").");
+    }
+    return payload;
+  }
+
+  function tipos(component) {
+    return Array.isArray(component?.types) ? component.types : [];
+  }
+
+  function lerComponente(parts, ...wanted) {
+    const item = (parts || []).find(part => wanted.some(type => tipos(part).includes(type)));
+    return item?.longText || item?.long_name || item?.shortText || item?.short_name || "";
+  }
+
+  function converterResultado(result) {
+    const parts = result?.addressComponents || result?.address_components || [];
+    const location = result?.location || {};
     return {
-      rua: get("route"),
-      numero: get("street_number"),
-      bairro: get("neighborhood", "sublocality_level_1", "sublocality"),
-      cidade: get("locality", "postal_town", "administrative_area_level_2"),
-      estado: get("administrative_area_level_1"),
-      cep: get("postal_code"),
-      pais: get("country"),
-      latitude: location ? location.lat() : null,
-      longitude: location ? location.lng() : null,
-      endereco_formatado: result?.formatted_address || "",
+      rua: lerComponente(parts, "route"),
+      numero: lerComponente(parts, "street_number"),
+      bairro: lerComponente(parts, "neighborhood", "sublocality_level_1", "sublocality"),
+      cidade: lerComponente(parts, "locality", "postal_town", "administrative_area_level_2"),
+      estado: lerComponente(parts, "administrative_area_level_1"),
+      cep: lerComponente(parts, "postal_code"),
+      pais: lerComponente(parts, "country"),
+      latitude: Number(location.latitude ?? result?.geometry?.location?.lat),
+      longitude: Number(location.longitude ?? result?.geometry?.location?.lng),
+      endereco_formatado: result?.formattedAddress || result?.formatted_address || "",
       tipos: result?.types || [],
-      place_id: result?.place_id || ""
+      place_id: result?.placeId || result?.place_id || ""
     };
   }
 
   function guarulhosSP(item) {
-    const cidade = String(item?.cidade || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-    const estado = String(item?.estado || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    const normalizar = value => String(value || "").normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    const cidade = normalizar(item?.cidade);
+    const estado = normalizar(item?.estado);
     return cidade.includes("guarulhos") && (estado === "sao paulo" || estado === "sp");
+  }
+
+  function normalizarTexto(value) {
+    return String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().replace(/\s+/g, " ");
+  }
+
+  function limparRua(value) {
+    return normalizarTexto(value).replace(/^(rua|r|avenida|av|travessa|tv|estrada|rodovia|alameda)\s+/, "");
+  }
+
+  function normalizarNumero(value) {
+    return normalizarTexto(value).replace(/[^a-z0-9]/g, "");
   }
 
   async function geocodificarEndereco({ rua, numero, bairro }) {
     await carregar();
-    const address = [rua, numero, bairro, "Guarulhos", "São Paulo", "Brasil"]
-      .filter(Boolean).join(", ");
-    const bounds = new google.maps.LatLngBounds(
-      { lat: -23.60, lng: -46.60 },
-      { lat: -23.30, lng: -46.30 }
-    );
-    const response = await geocoder.geocode({
-      address,
-      componentRestrictions: { country: "BR" },
-      region: "BR",
-      bounds
-    });
-    const results = (response.results || []).map(result => ({
-      original: result,
-      ...componentes(result)
-    })).filter(item =>
-      Number.isFinite(item.latitude) &&
-      Number.isFinite(item.longitude) &&
+    const address = [rua, numero, bairro, "Guarulhos", "São Paulo", "Brasil"].filter(Boolean).join(", ");
+    const payload = await consultarGeocodificacao({ action: "forward", address });
+    const raw = Array.isArray(payload?.results) ? payload.results : [];
+    const results = raw.map(converterResultado).filter(item =>
+      Number.isFinite(item.latitude) && Number.isFinite(item.longitude) &&
       item.latitude >= -23.60 && item.latitude <= -23.30 &&
       item.longitude >= -46.60 && item.longitude <= -46.30 &&
       guarulhosSP(item)
     );
-
-    const normalizar = value => String(value || "").normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "").toLowerCase()
-      .replace(/[^a-z0-9]+/g, " ").trim().replace(/\s+/g, " ");
-    const limparRua = value => normalizar(value)
-      .replace(/^(rua|r|avenida|av|travessa|tv|estrada|rodovia|alameda)\s+/, "");
     const ruaInformada = limparRua(rua);
-    const numeroInformado = normalizar(numero).replace(/[^a-z0-9]/g, "");
+    const numeroInformado = normalizarNumero(numero);
     const exato = results.find(item =>
       limparRua(item.rua) === ruaInformada &&
-      normalizar(item.numero).replace(/[^a-z0-9]/g, "") === numeroInformado
+      normalizarNumero(item.numero) === numeroInformado && Boolean(item.numero)
     );
     const somenteRua = results.find(item =>
       limparRua(item.rua) === ruaInformada && !item.numero
@@ -116,47 +134,34 @@
     return { exato: exato || null, somenteRua: somenteRua || null, resultados: results };
   }
 
-  async function geocodificarPonto({ lat, lng }) {
+  async function geocodificarPonto({ lat, lng, lon }) {
     await carregar();
-    const response = await geocoder.geocode({
-      location: { lat: Number(lat), lng: Number(lng) },
-      region: "BR",
-      language: "pt-BR"
-    });
-    const results = (response.results || []).map(result => ({
-      original: result,
-      ...componentes(result)
-    })).filter(guarulhosSP);
+    const latitude = Number(lat);
+    const longitude = Number(lng ?? lon);
+    const payload = await consultarGeocodificacao({ action: "reverse", latitude, longitude });
+    const raw = Array.isArray(payload?.results) ? payload.results : [];
+    const results = raw.map(converterResultado).filter(item =>
+      Number.isFinite(item.latitude) && Number.isFinite(item.longitude) && guarulhosSP(item)
+    );
     return results.find(item => item.rua) || results[0] || null;
   }
-
-  let mapaCliente = null;
-  let marcadorCliente = null;
-  let callbackMovimento = null;
 
   async function criarMapa(elemento, { lat, lng, onMove }) {
     await carregar();
     callbackMovimento = onMove;
+    const point = { lat: Number(lat), lng: Number(lng) };
     if (!mapaCliente) {
       mapaCliente = new classesMapa.Map(elemento, {
-        center: { lat: Number(lat), lng: Number(lng) },
-        zoom: 18,
-        mapTypeControl: false,
-        streetViewControl: false,
-        fullscreenControl: false,
-        zoomControl: true,
-        clickableIcons: false,
-        gestureHandling: "greedy"
+        center: point, zoom: 18, mapTypeControl: false,
+        streetViewControl: false, fullscreenControl: false,
+        zoomControl: true, clickableIcons: false, gestureHandling: "greedy"
       });
       marcadorCliente = new google.maps.Marker({
-        map: mapaCliente,
-        position: { lat: Number(lat), lng: Number(lng) },
-        draggable: true,
-        title: "Ponto de entrega"
+        map: mapaCliente, position: point, draggable: true, title: "Ponto de entrega"
       });
       marcadorCliente.addListener("dragend", () => {
-        const point = marcadorCliente.getPosition();
-        if (point && callbackMovimento) callbackMovimento(point.lat(), point.lng());
+        const position = marcadorCliente.getPosition();
+        if (position && callbackMovimento) callbackMovimento(position.lat(), position.lng());
       });
       mapaCliente.addListener("click", event => {
         if (!event.latLng) return;
@@ -164,7 +169,6 @@
         if (callbackMovimento) callbackMovimento(event.latLng.lat(), event.latLng.lng());
       });
     } else {
-      const point = { lat: Number(lat), lng: Number(lng) };
       mapaCliente.setCenter(point);
       marcadorCliente.setPosition(point);
     }
@@ -172,9 +176,9 @@
       map: mapaCliente,
       marker: marcadorCliente,
       setPosition(nextLat, nextLng) {
-        const point = { lat: Number(nextLat), lng: Number(nextLng) };
-        mapaCliente.setCenter(point);
-        marcadorCliente.setPosition(point);
+        const next = { lat: Number(nextLat), lng: Number(nextLng) };
+        mapaCliente.setCenter(next);
+        marcadorCliente.setPosition(next);
       },
       refresh() {
         google.maps.event.trigger(mapaCliente, "resize");
@@ -183,10 +187,5 @@
     };
   }
 
-  window.LIGFOODGoogleMaps = {
-    carregar,
-    geocodificarEndereco,
-    geocodificarPonto,
-    criarMapa
-  };
+  window.LIGFOODGoogleMaps = { carregar, geocodificarEndereco, geocodificarPonto, criarMapa };
 })();
