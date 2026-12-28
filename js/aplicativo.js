@@ -1088,6 +1088,7 @@ function mostrarCarrinhoLigfood() {
   formulario.appendChild(areaGps);
   let mapaGpsLigfood=null, marcadorGpsLigfood=null, precisaoGpsLigfood=null, posicaoGpsLigfood=null;
   let enderecoGpsConfirmadoLigfood=null;
+  let enderecoGpsEnderecoOriginalId=null;
   let enderecoPontoIdentificadoGps=null;
   let sequenciaBuscaEnderecoPontoGps=0;
   let ultimaConsultaEnderecoPontoGps=0;
@@ -1096,6 +1097,7 @@ function mostrarCarrinhoLigfood() {
     const sequencia=++sequenciaBuscaEnderecoPontoGps;
     const ponto={lat:Number(lat),lon:Number(lon)};
     posicaoGpsLigfood=ponto;
+    if(enderecoGpsConfirmadoLigfood?.id)enderecoGpsEnderecoOriginalId=String(enderecoGpsConfirmadoLigfood.id);
     enderecoGpsConfirmadoLigfood=null;
     enderecoPontoIdentificadoGps=null;
     campoEnderecoId.value="";
@@ -1275,7 +1277,8 @@ function mostrarCarrinhoLigfood() {
         complemento:document.getElementById("clienteComplemento")?.value.trim()||"",
         cidade:"Guarulhos",estado:"SP",gps_confirmado:true,
         latitude:pontoConsultadoGps.lat,longitude:pontoConsultadoGps.lon,
-        precisao_gps:precisaoGpsLigfood,restaurante_id:restauranteId
+        precisao_gps:precisaoGpsLigfood,restaurante_id:restauranteId,
+        endereco_id:enderecoGpsEnderecoOriginalId?Number(enderecoGpsEnderecoOriginalId):null
       }});
       if(error)throw error;
       if(!data?.success||!data?.endereco?.id)throw new Error(data?.error||"Não foi possível validar esta localização.");
@@ -1622,6 +1625,7 @@ function mostrarCarrinhoLigfood() {
       ? {id:String(endereco.id),rua:String(endereco.rua||""),numero:String(endereco.numero||""),
          complemento:String(endereco.complemento||""),latitude:latitudeSalva,longitude:longitudeSalva}
       : null;
+    enderecoGpsEnderecoOriginalId=enderecoGpsConfirmadoLigfood?.id||null;
     if(enderecoGpsConfirmadoLigfood){
       try{
         await prepararMapaGpsLigfood(latitudeSalva,longitudeSalva,0);
