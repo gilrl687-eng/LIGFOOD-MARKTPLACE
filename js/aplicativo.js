@@ -1103,37 +1103,69 @@ function mostrarCarrinhoLigfood() {
     campoEnderecoId.value="";
     const numeroInformadoPeloCliente=String(document.getElementById("clienteNumero").value||"").trim();
     document.getElementById("clienteRua").value="";
-    // O número digitado/cadastrado pertence ao cliente. Reverse geocoding nunca o substitui.
     botaoConfirmarGps.disabled=true;
-    botaoConfirmarGps.textContent="IDENTIFICANDO A RUA...";
-    estadoValidacaoEndereco.textContent="Ponto alterado. Identificando a rua e preservando o número informado...";
+    botaoConfirmarGps.textContent="IDENTIFICANDO O ENDEREÇO...";
+    estadoValidacaoEndereco.textContent="Ponto alterado. Conferindo rua, município e estado...";
+    const normalizarLocalidade=(valor)=>String(valor||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+    const guarulhosValido=(valores)=>{
+      const locais=valores.map(normalizarLocalidade).filter(Boolean);
+      const estado=locais.some(v=>v==="sao paulo"||v==="sp"||v==="estado de sao paulo");
+      const municipio=locais.some(v=>v==="guarulhos");
+      return municipio&&estado;
+    };
+    const ruaValida=(endereco)=>String(endereco?.road||endereco?.pedestrian||endereco?.residential||endereco?.footway||endereco?.street||"").trim();
+    const validarNumeroDoMapa=(numeroMapa)=>{
+      const informado=String(numeroInformadoPeloCliente||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
+      const encontrado=String(numeroMapa||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
+      return !encontrado||!informado||encontrado===informado;
+    };
     try{
-      // Respeita o limite público do Nominatim: no máximo uma consulta por segundo.
+      if(!numeroInformadoPeloCliente)throw new Error("Informe o número do imóvel para concluir o endereço.");
       const espera=Math.max(0,1100-(Date.now()-ultimaConsultaEnderecoPontoGps));
       if(espera)await new Promise(resolve=>setTimeout(resolve,espera));
       if(sequencia!==sequenciaBuscaEnderecoPontoGps)return;
+      let ruaNova="",numeroMapa="",localidadeConfirmada=false,erroNominatim=null;
       const url="https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=18&lat="+encodeURIComponent(ponto.lat)+"&lon="+encodeURIComponent(ponto.lon);
       ultimaConsultaEnderecoPontoGps=Date.now();
-      let resposta=await fetch(url,{headers:{"Accept":"application/json","Accept-Language":"pt-BR"}});
-      if(resposta.status===429){
-        await new Promise(resolve=>setTimeout(resolve,1600));
-        if(sequencia!==sequenciaBuscaEnderecoPontoGps)return;
-        ultimaConsultaEnderecoPontoGps=Date.now();
-        resposta=await fetch(url,{headers:{"Accept":"application/json","Accept-Language":"pt-BR"}});
+      try{
+        let resposta=await fetch(url,{headers:{"Accept":"application/json","Accept-Language":"pt-BR"}});
+        if(resposta.status===429){
+          await new Promise(resolve=>setTimeout(resolve,1600));
+          if(sequencia!==sequenciaBuscaEnderecoPontoGps)return;
+          ultimaConsultaEnderecoPontoGps=Date.now();
+          resposta=await fetch(url,{headers:{"Accept":"application/json","Accept-Language":"pt-BR"}});
+        }
+        if(!resposta.ok)throw new Error("Nominatim: "+resposta.status);
+        const resultado=await resposta.json();
+        const a=resultado?.address||{};
+        const localidades=[a.city,a.town,a.village,a.municipality,a.county,a.state];
+        if(!guarulhosValido(localidades))throw new Error("O ponto não foi identificado em Guarulhos-SP.");
+        ruaNova=ruaValida(a);
+        numeroMapa=String(a.house_number||"").trim();
+        localidadeConfirmada=true;
+      }catch(e){erroNominatim=e;}
+      // Alternativa: Photon reverse. Só aceita o resultado se município e estado forem Guarulhos-SP.
+      if(!ruaNova||!localidadeConfirmada){
+        const photonUrl="https://photon.komoot.io/reverse?lon="+encodeURIComponent(ponto.lon)+"&lat="+encodeURIComponent(ponto.lat)+"&lang=pt";
+        const resposta=await fetch(photonUrl,{headers:{"Accept":"application/json","Accept-Language":"pt-BR"}});
+        if(!resposta.ok)throw new Error("Não foi possível consultar os mapas agora. Tente novamente.");
+        const dados=await resposta.json();
+        const p=dados?.features?.[0]?.properties||{};
+        const localidades=[p.city,p.municipality,p.county,p.state];
+        if(!guarulhosValido(localidades))throw new Error("O ponto precisa estar identificado em Guarulhos-SP. Ajuste o marcador para o endereço correto.");
+        ruaNova=String(p.street||p.name||"").trim();
+        numeroMapa=String(p.housenumber||"").trim();
+        localidadeConfirmada=true;
       }
-      if(!resposta.ok)throw new Error(resposta.status===429
-        ?"O serviço do mapa está recebendo muitas consultas. Aguarde alguns segundos e mova o marcador novamente."
-        :"O serviço do mapa não respondeu agora. Aguarde alguns segundos e tente novamente.");
-      const resultado=await resposta.json();
       if(sequencia!==sequenciaBuscaEnderecoPontoGps||!posicaoGpsLigfood||Number(posicaoGpsLigfood.lat)!==ponto.lat||Number(posicaoGpsLigfood.lon)!==ponto.lon)return;
-      const endereco=resultado?.address||{};
-      const ruaNova=String(endereco.road||endereco.pedestrian||endereco.residential||endereco.footway||"").trim();
-      if(ruaNova)document.getElementById("clienteRua").value=ruaNova;
       if(!ruaNova)throw new Error("O mapa não identificou a rua deste ponto. Mova o marcador para a via correta.");
-      if(!numeroInformadoPeloCliente)throw new Error("Informe o número do imóvel para concluir o endereço.");
+      if(!validarNumeroDoMapa(numeroMapa))throw new Error("O mapa encontrou o número "+numeroMapa+", diferente do número "+numeroInformadoPeloCliente+" informado por você. Confira e corrija o número antes de confirmar.");
+      document.getElementById("clienteRua").value=ruaNova;
       document.getElementById("clienteNumero").value=numeroInformadoPeloCliente;
       enderecoPontoIdentificadoGps={lat:ponto.lat,lon:ponto.lon,rua:ruaNova,numero:numeroInformadoPeloCliente};
-      estadoValidacaoEndereco.textContent="Rua identificada: "+ruaNova+". Número "+numeroInformadoPeloCliente+" mantido conforme informado por você. Confira o marcador e confirme o ponto.";
+      estadoValidacaoEndereco.textContent=numeroMapa
+        ?"Rua e número identificados pelo mapa: "+ruaNova+", "+numeroMapa+". Confira o marcador e confirme o ponto."
+        :"Rua identificada: "+ruaNova+". O mapa não confirmou o número "+numeroInformadoPeloCliente+"; ele foi mantido conforme informado por você. Confira o marcador e confirme o ponto.";
       botaoConfirmarGps.disabled=false;
       botaoConfirmarGps.textContent="CONFIRMAR ESTE PONTO";
     }catch(erro){
