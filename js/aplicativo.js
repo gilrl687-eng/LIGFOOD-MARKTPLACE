@@ -1778,6 +1778,8 @@ function mostrarCarrinhoLigfood() {
     const op = seletorEnderecoSalvo.selectedOptions[0];
     if (!op?.value) {
       campoEnderecoId.value = "";
+      enderecoGpsEnderecoOriginalId=null;
+      enderecoGpsConfirmadoLigfood=null;
       try { if (chaveUltimoEnderecoLigfood) localStorage.removeItem(chaveUltimoEnderecoLigfood); } catch (_) {}
       return;
     }
