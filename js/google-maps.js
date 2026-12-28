@@ -120,53 +120,65 @@
     await carregar();
     const response = await geocoder.geocode({
       location: { lat: Number(lat), lng: Number(lng) },
-      region: "BR"
+      region: "BR",
+      language: "pt-BR"
     });
     const results = (response.results || []).map(result => ({
       original: result,
       ...componentes(result)
-    }));
-    return results.find(guarulhosSP) || null;
+    })).filter(guarulhosSP);
+    return results.find(item => item.rua) || results[0] || null;
   }
+
+  let mapaCliente = null;
+  let marcadorCliente = null;
+  let callbackMovimento = null;
 
   async function criarMapa(elemento, { lat, lng, onMove }) {
     await carregar();
-    const map = new classesMapa.Map(elemento, {
-      center: { lat: Number(lat), lng: Number(lng) },
-      zoom: 18,
-      mapTypeControl: false,
-      streetViewControl: false,
-      fullscreenControl: false,
-      zoomControl: true,
-      clickableIcons: false,
-      gestureHandling: "greedy"
-    });
-    const marker = new google.maps.Marker({
-      map,
-      position: { lat: Number(lat), lng: Number(lng) },
-      draggable: true,
-      title: "Ponto de entrega"
-    });
-    marker.addListener("dragend", () => {
-      const point = marker.getPosition();
-      if (point) onMove(point.lat(), point.lng());
-    });
-    map.addListener("click", event => {
-      if (!event.latLng) return;
-      marker.setPosition(event.latLng);
-      onMove(event.latLng.lat(), event.latLng.lng());
-    });
+    callbackMovimento = onMove;
+    if (!mapaCliente) {
+      mapaCliente = new classesMapa.Map(elemento, {
+        center: { lat: Number(lat), lng: Number(lng) },
+        zoom: 18,
+        mapTypeControl: false,
+        streetViewControl: false,
+        fullscreenControl: false,
+        zoomControl: true,
+        clickableIcons: false,
+        gestureHandling: "greedy"
+      });
+      marcadorCliente = new google.maps.Marker({
+        map: mapaCliente,
+        position: { lat: Number(lat), lng: Number(lng) },
+        draggable: true,
+        title: "Ponto de entrega"
+      });
+      marcadorCliente.addListener("dragend", () => {
+        const point = marcadorCliente.getPosition();
+        if (point && callbackMovimento) callbackMovimento(point.lat(), point.lng());
+      });
+      mapaCliente.addListener("click", event => {
+        if (!event.latLng) return;
+        marcadorCliente.setPosition(event.latLng);
+        if (callbackMovimento) callbackMovimento(event.latLng.lat(), event.latLng.lng());
+      });
+    } else {
+      const point = { lat: Number(lat), lng: Number(lng) };
+      mapaCliente.setCenter(point);
+      marcadorCliente.setPosition(point);
+    }
     return {
-      map,
-      marker,
+      map: mapaCliente,
+      marker: marcadorCliente,
       setPosition(nextLat, nextLng) {
         const point = { lat: Number(nextLat), lng: Number(nextLng) };
-        map.setCenter(point);
-        marker.setPosition(point);
+        mapaCliente.setCenter(point);
+        marcadorCliente.setPosition(point);
       },
       refresh() {
-        google.maps.event.trigger(map, "resize");
-        map.setCenter(marker.getPosition());
+        google.maps.event.trigger(mapaCliente, "resize");
+        mapaCliente.setCenter(marcadorCliente.getPosition());
       }
     };
   }
