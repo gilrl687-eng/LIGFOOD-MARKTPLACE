@@ -19,13 +19,15 @@
   async function carregar() {
     if (carregamento) return carregamento;
     carregamento = (async () => {
-      const cfg = configuracao();
-      if (!cfg.key) throw new Error("A chave do Google Maps não foi configurada para a exibição do mapa.");
+      // A tela pública de endereço usa somente o Maps JavaScript API.
+      // A geocodificação antiga via Edge Function continua com sua própria configuração.
+      const key = String(window.LIGFOOD_GOOGLE_MAPS_API_KEY || "").trim();
+      if (!key) throw new Error("A chave do Google Maps não foi configurada para a exibição do mapa.");
       if (!window.google?.maps?.importLibrary) {
         await new Promise((resolve, reject) => {
           const script = document.createElement("script");
           script.src = "https://maps.googleapis.com/maps/api/js?key=" +
-            encodeURIComponent(cfg.key) + "&v=weekly&language=pt-BR&region=BR&loading=async";
+            encodeURIComponent(key) + "&v=weekly&language=pt-BR&region=BR&loading=async";
           script.async = true;
           script.defer = true;
           script.onload = resolve;
