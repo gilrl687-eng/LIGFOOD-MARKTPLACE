@@ -201,6 +201,50 @@
       #lista-historico .detalhes-pedido summary{line-height:1.4}
     }
 
+
+    /* LIGFOOD — MAPA DE ACOMPANHAMENTO: REFINO VISUAL V1 */
+    #painel-mapa-entregador{
+      border-color:#cfe3d3;
+      background:linear-gradient(155deg,#f7fcf8 0,#fff 48%);
+    }
+    #painel-mapa-entregador h2{display:flex;align-items:center;gap:8px;margin-bottom:9px}
+    #painel-mapa-entregador>p:not(.pequeno){
+      margin:8px 0 15px;padding:11px 13px;border:1px solid #e0ece2;
+      border-radius:11px;background:#f5faf6;color:#52665a;font-size:14px;line-height:1.5
+    }
+    #lista-entregadores-mapa{gap:10px;margin:14px 0}
+    .entregador-mapa-item{
+      min-height:62px;padding:12px 14px;border:1px solid #d8e8dc;
+      border-left:4px solid #168a45;border-radius:13px;background:#fff;
+      box-shadow:0 3px 11px rgba(20,70,35,.045)
+    }
+    .entregador-mapa-item strong{font-size:14px;line-height:1.35}
+    .entregador-mapa-item small{font-size:12px;line-height:1.4}
+    .entregador-mapa-item button{border-radius:9px}
+    #mapa-entregador-cliente{
+      min-height:280px;border:1px solid #d5e4d8;border-radius:15px;
+      box-shadow:inset 0 0 0 1px rgba(255,255,255,.5)
+    }
+    #centralizar-mapa-entregador{
+      min-height:48px;margin-top:12px;border-radius:11px;
+      background:linear-gradient(135deg,#eaf7ed,#f4fbf5);
+      font-weight:800;letter-spacing:.1px
+    }
+    #status-mapa-entregador{
+      margin:12px 0 0;padding:11px 13px;border:1px solid #dcebe0;
+      border-radius:11px;background:#f3faf5;color:#315d3d;
+      font-weight:600;line-height:1.5
+    }
+    #painel-mapa-entregador>.pequeno{
+      margin:10px 2px 0;color:#78847b;font-size:12px;line-height:1.5
+    }
+    @media(max-width:560px){
+      #painel-mapa-entregador{padding:14px}
+      #mapa-entregador-cliente{min-height:260px;height:320px;border-radius:12px}
+      .entregador-mapa-item{gap:9px;padding:11px 12px}
+      #centralizar-mapa-entregador{font-size:13px}
+    }
+
   </style>
 </head>
 <body>
