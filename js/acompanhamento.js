@@ -24,7 +24,8 @@
   }
   function mensagem(texto, erro = false) {
     const area = el("mensagem");
-    area.textContent = texto;
+    area.textContent = texto || "";
+    area.hidden = !area.textContent;
     area.style.color = erro ? "#b42318" : "#365c40";
   }
 
@@ -699,7 +700,7 @@
     return cartao;
   }
 
-  async function carregarPedidos() {
+  async function carregarPedidos(silencioso = false) {
     // Não reconstruir a lista enquanto o cliente estiver interagindo com a avaliação.
     // Isso evita que a atualização automática a cada 15 segundos apague o comentário ou mova a página.
     if (document.activeElement?.closest?.(".avaliacao-pedido")) return;
@@ -712,7 +713,7 @@
       return;
     }
 
-    mensagem("Buscando seus pedidos...");
+    if (!silencioso) mensagem("Buscando seus pedidos...");
     el("atualizar").disabled = true;
     try {
       await carregarNomeCliente(usuario);
@@ -775,9 +776,7 @@
       }
       el("painel-historico").hidden = pedidosHistorico.length === 0;
       iniciarAcompanhamentoMapaCliente(pedidos);
-      mensagem(pedidos.length
-        ? pedidos.length + " pedido(s) encontrado(s). Atualização automática a cada 15 segundos."
-        : "Consulta concluída. Nenhum pedido encontrado nesta conta.");
+      mensagem("");
     } catch (erro) {
       console.error("LIGFOOD acompanhamento:", erro);
       mensagem(erro.message || "Não foi possível consultar seus pedidos.", true);
@@ -797,7 +796,7 @@
       mostrarSessao(data.user);
       await carregarPedidos();
       if (intervalo) clearInterval(intervalo);
-      intervalo = setInterval(carregarPedidos, 15000);
+      intervalo = setInterval(() => carregarPedidos(true), 15000);
     } catch (erro) {
       mensagem("Não foi possível entrar: " + (erro.message || "confira seus dados."), true);
     } finally {
@@ -810,7 +809,7 @@
       const client = iniciarBanco();
       el("entrar").addEventListener("click", entrar);
       el("senha").addEventListener("keydown", e => { if(e.key === "Enter") entrar(); });
-      el("atualizar").addEventListener("click", carregarPedidos);
+      el("atualizar").addEventListener("click", () => carregarPedidos());
       // Suspender a atualização automática desde o primeiro toque na avaliação.
       el("area-pedidos").addEventListener("focusin", evento => {
         if (!evento.target.closest?.(".avaliacao-pedido")) return;
