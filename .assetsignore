@@ -1,13 +1,32 @@
-# Arquivos de apoio e configuração que não devem ser publicados como conteúdo do site
-.git/
-.github/
-.wrangler/
-backups/
-*backup*
+# Arquivos internos e de apoio que não devem ser publicados
+/.git/
+/.github/
+/.wrangler/
+/backups/
+/**/backups/
+/*backup*
+/**/*backup*
 *.sql
 *.dump
 *.bak
 .env*
-README.md
-wrangler.jsonc
-.assetsignore
+/README.md
+/wrangler.jsonc
+/.assetsignore
+
+# Páginas de teste, laboratório e prévias antigas
+/teste-*
+/preview-*
+/entregador-*-preview.html
+/entregador-previa.html
+/entregador-teste.html
+/gps-mapa-teste.html
+/laboratorio-enderecos.html
+
+# Áreas administrativas que não fazem parte da prévia do cliente
+/master.html
+/restaurantes/master-solicitacoes.html
+
+# Código-fonte e scripts internos de banco
+/sql/
+/supabase/
