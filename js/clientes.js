@@ -278,6 +278,9 @@
       } else {
         mostrarMensagemClienteLigfood("Sua sessão está ativa, mas não encontramos seu cadastro de cliente. Preencha seus dados abaixo para cadastrá-los novamente.");
       }
+      if (typeof window.ligfoodPrepararEntradaParaSessao === "function") {
+        await window.ligfoodPrepararEntradaParaSessao(perfil, usuarioCliente);
+      }
       await continuarCheckoutPendenteClienteLigfood();
     }
   }
@@ -578,6 +581,9 @@
             mostrarMensagemClienteLigfood("Conta conectada e cadastro recuperado. Seus dados foram carregados do banco.");
           } else {
             mostrarMensagemClienteLigfood("Sua sessão está ativa, mas seu perfil não foi encontrado. Preencha seus dados para cadastrá-los novamente.");
+          }
+          if (typeof window.ligfoodPrepararEntradaParaSessao === "function") {
+            await window.ligfoodPrepararEntradaParaSessao(perfil, usuarioAtual);
           }
           if (evento === "SIGNED_IN") {
             return continuarCheckoutPendenteClienteLigfood();
