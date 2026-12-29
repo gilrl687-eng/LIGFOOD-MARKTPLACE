@@ -7905,3 +7905,124 @@ body.ligfood-cardapio-aberto:not(.master-aberto) #listaRestaurantes .cartao-rest
 body.ligfood-cardapio-aberto:not(.master-aberto) #listaRestaurantes .cartao-restaurante .cardapio > .avaliacoes-publicas-restaurante {
   display: none !important;
 }
+
+
+/* LIGFOOD — ENDEREÇO DE ENTREGA EM DESTAQUE */
+body:not(.master-aberto) .ligfood-seletor-entrega {
+  display: block;
+  width: 100%;
+  margin: 22px 0 24px;
+  padding: 20px;
+  border: 1px solid #c9e2d0;
+  border-left: 5px solid var(--verde);
+  border-radius: 18px;
+  background: linear-gradient(135deg, #f0faf3, #ffffff 78%);
+  box-shadow: 0 7px 22px rgba(20, 70, 35, 0.09);
+}
+
+body:not(.master-aberto) .ligfood-endereco-cabecalho {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 15px;
+}
+
+body:not(.master-aberto) .ligfood-endereco-icone {
+  display: flex;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 13px;
+  background: #e0f3e5;
+  font-size: 23px;
+}
+
+body:not(.master-aberto) .ligfood-endereco-cabecalho h2 {
+  margin: 0;
+  color: var(--verde-profundo);
+  font-size: 21px;
+  line-height: 1.25;
+}
+
+body:not(.master-aberto) .ligfood-endereco-cabecalho p {
+  margin: 4px 0 0;
+  color: #53665a;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+body:not(.master-aberto) .ligfood-botao-localizacao {
+  display: block;
+  width: 100%;
+  min-height: 46px;
+  margin: 0 0 12px;
+  padding: 11px 14px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--verde);
+  color: #fff;
+  font-weight: 800;
+}
+
+body:not(.master-aberto) .ligfood-botao-localizacao:disabled {
+  cursor: wait;
+  opacity: .75;
+}
+
+body:not(.master-aberto) .ligfood-status-localizacao,
+body:not(.master-aberto) .ligfood-ajuda-bairro {
+  display: block;
+  color: #53665a;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+body:not(.master-aberto) .ligfood-status-localizacao {
+  margin: 0 0 13px;
+}
+
+body:not(.master-aberto) .ligfood-label-bairro {
+  display: block;
+  margin: 0 0 6px;
+  color: var(--verde-profundo);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+body:not(.master-aberto) .ligfood-campo-bairro {
+  display: block;
+  width: 100%;
+  min-height: 49px;
+  padding: 12px 14px;
+  border: 1px solid #b9d5c1;
+  border-radius: 10px;
+  background: #fff;
+  color: #173d25;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+body:not(.master-aberto) .ligfood-campo-bairro:focus {
+  border-color: var(--verde);
+  box-shadow: 0 0 0 4px rgba(22, 138, 69, .12);
+  outline: none;
+}
+
+body:not(.master-aberto) .ligfood-ajuda-bairro {
+  margin-top: 7px;
+}
+
+@media (max-width: 600px) {
+  body:not(.master-aberto) .ligfood-seletor-entrega {
+    margin: 18px 0 21px;
+    padding: 16px 14px;
+    border-radius: 15px;
+  }
+
+  body:not(.master-aberto) .ligfood-endereco-cabecalho h2 {
+    font-size: 19px;
+  }
+}
+/* FIM — ENDEREÇO DE ENTREGA EM DESTAQUE */
