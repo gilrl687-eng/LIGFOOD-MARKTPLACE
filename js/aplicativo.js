@@ -1956,7 +1956,7 @@ function mostrarCarrinhoLigfood() {
     let ultimoEnderecoId = "";
     try { ultimoEnderecoId = localStorage.getItem(chaveUltimoEnderecoLigfood) || ""; }
     catch (erroStorage) { console.warn("LIGFOOD: não foi possível recuperar o último endereço escolhido.", erroStorage); }
-    if (ultimoEnderecoId) {
+    if (ultimoEnderecoId && !window.ligfoodObterEnderecoEntradaPendente?.()) {
       const opcaoSalva = Array.from(seletorEnderecoSalvo.options).find(op => op.value === ultimoEnderecoId);
       if (opcaoSalva) {
         seletorEnderecoSalvo.value = ultimoEnderecoId;
@@ -1972,6 +1972,109 @@ function mostrarCarrinhoLigfood() {
         try { localStorage.removeItem(chaveUltimoEnderecoLigfood); } catch (_) {}
       }
     }
+  }
+
+  async function aplicarEnderecoEntradaPendenteCheckoutLigfood() {
+    const pendente = window.ligfoodObterEnderecoEntradaPendente?.();
+    if (!pendente) return false;
+    const db = window.bancoClientesLigfood;
+    if (!db) throw new Error("Entre na sua conta para confirmar o endereço escolhido.");
+    const latitude = Number(pendente.latitude);
+    const longitude = Number(pendente.longitude);
+    const precisaoGps = Number(pendente.precisaoGps || 0);
+    if (!pendente.rua || !pendente.numero || !pendente.bairro ||
+        !Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+      throw new Error("O endereço escolhido na entrada está incompleto. Escolha-o novamente.");
+    }
+    if (pendente.origem === "gps" && precisaoGps > 100) {
+      throw new Error("A localização do GPS está imprecisa. Ative a localização precisa ou ajuste o ponto no mapa.");
+    }
+    const { data: sessao, error: erroSessao } = await db.auth.getSession();
+    if (erroSessao) throw erroSessao;
+    const usuario = sessao?.session?.user;
+    if (!usuario) throw new Error("Entre na sua conta para continuar com este endereço.");
+
+    const normalizarEndereco = valor => normalizarCategoriaLigfood(valor)
+      .replace(/\b(rua|r|avenida|av|travessa|tv|estrada|rodovia|alameda)\b/g, " ")
+      .replace(/\s+/g, " ").trim();
+    const chaveEndereco = valor => [
+      normalizarEndereco(valor.rua),
+      normalizarCategoriaLigfood(valor.numero).replace(/[^a-z0-9]/g, ""),
+      normalizarCategoriaLigfood(valor.bairro),
+      normalizarCategoriaLigfood(valor.complemento)
+    ].join("|");
+    const { data: salvos, error: erroSalvos } = await db.from("cliente_enderecos")
+      .select("id,rua,numero,bairro,cidade,estado,complemento,latitude,longitude")
+      .eq("auth_user_id", usuario.id).eq("ativo", true);
+    if (erroSalvos) throw erroSalvos;
+
+    const chaveEscolhida = chaveEndereco(pendente);
+    const correspondentes = (salvos || []).filter(item =>
+      chaveEndereco(item) === chaveEscolhida &&
+      normalizarCategoriaLigfood(item.cidade) === normalizarCategoriaLigfood(pendente.cidade || "Guarulhos") &&
+      normalizarCategoriaLigfood(item.estado) === normalizarCategoriaLigfood(pendente.estado || "São Paulo")
+    );
+    const distanciaAoPonto = item => {
+      const lat = Number(item.latitude), lon = Number(item.longitude);
+      if (!Number.isFinite(lat) || !Number.isFinite(lon)) return Number.POSITIVE_INFINITY;
+      const dLat = (lat - latitude) * Math.PI / 180;
+      const dLon = (lon - longitude) * Math.PI / 180;
+      const a = Math.sin(dLat / 2) ** 2 +
+        Math.cos(latitude * Math.PI / 180) * Math.cos(lat * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
+      return 6371000 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    };
+    correspondentes.sort((a, b) => distanciaAoPonto(a) - distanciaAoPonto(b));
+    const enderecoExistente = correspondentes[0] || null;
+
+    estadoValidacaoEndereco.textContent = enderecoExistente
+      ? "Encontramos este endereço na sua conta. Recuperando a confirmação..."
+      : "Confirmando o endereço escolhido na entrada. Aguarde...";
+    const { data, error } = await db.functions.invoke("ligfood-validar-endereco", {
+      body: {
+        rua: pendente.rua,
+        numero: pendente.numero,
+        bairro: pendente.bairro,
+        complemento: pendente.complemento || "",
+        cidade: pendente.cidade || "Guarulhos",
+        estado: "SP",
+        endereco_id: enderecoExistente ? Number(enderecoExistente.id) : null,
+        resultado_mapa: {
+          latitude, longitude,
+          rua: pendente.rua,
+          numero: pendente.numero,
+          bairro: pendente.bairro,
+          cidade: pendente.cidade || "Guarulhos",
+          estado: pendente.estado || "São Paulo",
+          cep: pendente.cep || null,
+          endereco_mapa: pendente.formatado || ""
+        }
+      }
+    });
+    if (error) {
+      let detalhe = error.message || "Não foi possível validar o endereço escolhido.";
+      try {
+        const resposta = await error.context?.clone?.().json?.();
+        if (resposta?.error) detalhe = resposta.error;
+      } catch (_) {}
+      throw new Error(detalhe);
+    }
+    if (!data?.success || !data?.endereco?.id) {
+      throw new Error(data?.error || "Não foi possível validar o endereço escolhido.");
+    }
+    await aplicarEnderecoValidadoLigfood(data.endereco);
+    if (enderecoExistente) seletorEnderecoSalvo.value = String(enderecoExistente.id);
+    else {
+      const opcao = document.createElement("option");
+      opcao.value = String(data.endereco.id);
+      opcao.textContent = "Endereço desta compra — " + data.endereco.rua + ", " +
+        data.endereco.numero + " — " + data.endereco.bairro;
+      opcao.dataset.endereco = JSON.stringify(data.endereco);
+      seletorEnderecoSalvo.appendChild(opcao);
+      seletorEnderecoSalvo.value = String(data.endereco.id);
+    }
+    estadoValidacaoEndereco.textContent =
+      "✓ Endereço escolhido na entrada recuperado. Você não precisa digitá-lo novamente.";
+    return true;
   }
 
   seletorEnderecoSalvo.addEventListener("change", async () => {
@@ -2051,6 +2154,9 @@ function mostrarCarrinhoLigfood() {
       atualizarVisualizacaoDadosEntregaLigfood(formulario);
       campoBairroSelect.dispatchEvent(new Event("change", { bubbles: true }));
       await carregarEnderecosSalvosLigfood();
+      if (window.ligfoodObterEnderecoEntradaPendente?.()) {
+        await aplicarEnderecoEntradaPendenteCheckoutLigfood();
+      }
     } catch (erro) {
       console.error("LIGFOOD: erro ao preparar bairros e dados da entrega:", erro);
       opcaoInicialBairro.textContent = "Não foi possível carregar os bairros. Tente novamente.";
