@@ -3638,7 +3638,7 @@ async function carregarRestaurantes() {
         10000
       ))
     ]);
-    const { data: restaurantes, error } = resultadoRestaurantes;
+    let { data: restaurantes, error } = resultadoRestaurantes;
 
     if (error) throw error;
 
@@ -4704,7 +4704,7 @@ function iniciarAcompanhamentoPedidosLigfood() {
    INÍCIO
    ========================================================= */
 
-function iniciarAplicativoLigfood() {
+window.ligfoodCarregarRestaurantes = carregarRestaurantes;\n\nfunction iniciarAplicativoLigfood() {
   if (window.ligfoodAplicativoIniciado) return;
 
   window.ligfoodAplicativoIniciado = true;
