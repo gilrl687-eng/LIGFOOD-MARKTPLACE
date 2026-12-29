@@ -278,6 +278,9 @@
       } else {
         mostrarMensagemClienteLigfood("Sua sessão está ativa, mas não encontramos seu cadastro de cliente. Preencha seus dados abaixo para cadastrá-los novamente.");
       }
+      if (typeof window.ligfoodPrepararEntradaParaSessao === "function") {
+        await window.ligfoodPrepararEntradaParaSessao(perfil, usuarioCliente);
+      }
       await continuarCheckoutPendenteClienteLigfood();
     }
   }
@@ -314,6 +317,9 @@
         mostrarMensagemClienteLigfood("Login realizado, mas seu cadastro de cliente não foi encontrado. Preencha seus dados para criar seu perfil novamente.");
       }
       ocultarAcessoClienteLigfood();
+      if (typeof window.ligfoodPrepararEntradaParaSessao === "function") {
+        await window.ligfoodPrepararEntradaParaSessao(perfil, usuarioCliente);
+      }
       try { localStorage.removeItem("ligfood-checkout-pendente"); } catch (_) {}
       if (typeof window.continuarCheckoutLigfood === "function") {
         await window.continuarCheckoutLigfood();
@@ -363,7 +369,11 @@
       if (data.session && data.user) {
         usuarioCliente = data.user;
         mostrarEstadoContaClienteLigfood(usuarioCliente);
+        const perfil = await carregarPerfilClienteLigfood(usuarioCliente);
         ocultarAcessoClienteLigfood();
+        if (typeof window.ligfoodPrepararEntradaParaSessao === "function") {
+          await window.ligfoodPrepararEntradaParaSessao(perfil, usuarioCliente);
+        }
         try { localStorage.removeItem("ligfood-checkout-pendente"); } catch (_) {}
         if (typeof window.continuarCheckoutLigfood === "function") {
           await window.continuarCheckoutLigfood();
@@ -571,13 +581,16 @@
       const usuarioAtual = usuarioCliente;
       Promise.resolve()
         .then(() => carregarPerfilClienteLigfood(usuarioAtual))
-        .then(perfil => {
+        .then(async perfil => {
           // Ignorar respostas atrasadas de uma sessão que já foi encerrada/trocada.
           if (!usuarioCliente || usuarioCliente.id !== usuarioAtual.id) return;
           if (perfil) {
             mostrarMensagemClienteLigfood("Conta conectada e cadastro recuperado. Seus dados foram carregados do banco.");
           } else {
             mostrarMensagemClienteLigfood("Sua sessão está ativa, mas seu perfil não foi encontrado. Preencha seus dados para cadastrá-los novamente.");
+          }
+          if (typeof window.ligfoodPrepararEntradaParaSessao === "function") {
+            await window.ligfoodPrepararEntradaParaSessao(perfil, usuarioAtual);
           }
           if (evento === "SIGNED_IN") {
             return continuarCheckoutPendenteClienteLigfood();
