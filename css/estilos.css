@@ -8603,3 +8603,149 @@ body:not(.master-aberto) .cardapio .descricao-restaurante-cardapio {
   }
 }
 /* FIM — CARDÁPIO: CATEGORIAS E DESCRIÇÃO DO RESTAURANTE V3 */
+
+
+/* LIGFOOD — JANELA DE PERSONALIZAÇÃO: ACABAMENTO VISUAL V1 */
+.ligfood-personalizacao-overlay {
+  z-index: 2200 !important;
+  padding: 10px !important;
+  background: rgba(12, 30, 18, .72) !important;
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  align-items: center !important;
+}
+.ligfood-personalizacao-overlay > section[role="dialog"] {
+  width: min(100%, 540px) !important;
+  max-width: 540px !important;
+  max-height: min(92vh, 900px) !important;
+  max-height: min(92dvh, 900px) !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+  padding: 22px !important;
+  border: 1px solid #dcebe0 !important;
+  border-radius: 20px !important;
+  background: #fff !important;
+  box-shadow: 0 18px 55px rgba(0, 25, 10, .28) !important;
+  color: #263b2c !important;
+}
+.ligfood-personalizacao-overlay > section[role="dialog"] h2 {
+  margin: 0 0 8px !important;
+  color: #075329 !important;
+  font-size: 22px !important;
+  font-weight: 850 !important;
+  line-height: 1.25 !important;
+}
+.ligfood-personalizacao-overlay > section[role="dialog"] > p {
+  color: #52665a !important;
+  line-height: 1.5 !important;
+}
+.ligfood-personalizacao-overlay fieldset {
+  min-width: 0 !important;
+  margin: 16px 0 !important;
+  padding: 12px 13px !important;
+  border: 1px solid #dcebe0 !important;
+  border-radius: 14px !important;
+  background: #fbfefc !important;
+}
+.ligfood-personalizacao-overlay legend {
+  max-width: 100% !important;
+  padding: 4px 9px !important;
+  border-radius: 8px !important;
+  background: #eaf7ee !important;
+  color: #075329 !important;
+  font-size: 14px !important;
+  font-weight: 800 !important;
+  line-height: 1.4 !important;
+}
+.ligfood-personalizacao-overlay fieldset > div {
+  gap: 10px !important;
+  padding: 10px 4px !important;
+  border-bottom: 1px solid #edf2ee;
+}
+.ligfood-personalizacao-overlay fieldset > div:last-child {
+  border-bottom: 0;
+}
+.ligfood-personalizacao-overlay fieldset img {
+  width: 58px !important;
+  height: 58px !important;
+  flex: 0 0 58px !important;
+  object-fit: cover !important;
+  border-radius: 10px !important;
+}
+.ligfood-personalizacao-overlay fieldset input {
+  accent-color: #168a45;
+}
+.ligfood-personalizacao-overlay fieldset span {
+  line-height: 1.4 !important;
+}
+.ligfood-personalizacao-overlay fieldset button {
+  min-width: 36px !important;
+  min-height: 36px !important;
+  border: 1px solid #cfe2d4 !important;
+  border-radius: 10px !important;
+  background: #eff8f1 !important;
+  color: #075329 !important;
+  font-weight: 800 !important;
+  touch-action: manipulation;
+}
+.ligfood-personalizacao-overlay [aria-live="polite"] {
+  color: #9a4d08 !important;
+  font-weight: 700 !important;
+  line-height: 1.45 !important;
+}
+.ligfood-personalizacao-overlay > section[role="dialog"] > p:last-of-type {
+  padding: 12px 14px !important;
+  border: 1px solid #cfe8d7 !important;
+  border-radius: 12px !important;
+  background: #eff8f1 !important;
+  color: #075329 !important;
+  font-size: 20px !important;
+  font-weight: 900 !important;
+}
+.ligfood-personalizacao-overlay > section[role="dialog"] button {
+  min-height: 46px !important;
+  border-radius: 11px !important;
+  font-weight: 800 !important;
+  touch-action: manipulation;
+}
+.ligfood-personalizacao-overlay > section[role="dialog"] button:focus-visible,
+.ligfood-personalizacao-overlay fieldset input:focus-visible {
+  outline: 3px solid rgba(255, 159, 28, .65) !important;
+  outline-offset: 3px !important;
+}
+@media (max-width: 600px) {
+  .ligfood-personalizacao-overlay {
+    align-items: flex-end !important;
+    padding: 8px !important;
+  }
+  .ligfood-personalizacao-overlay > section[role="dialog"] {
+    width: 100% !important;
+    max-width: none !important;
+    max-height: calc(100vh - 16px) !important;
+    max-height: calc(100dvh - 16px) !important;
+    padding: 17px 14px max(17px, env(safe-area-inset-bottom)) !important;
+    border-radius: 18px !important;
+  }
+  .ligfood-personalizacao-overlay > section[role="dialog"] h2 {
+    font-size: 20px !important;
+  }
+  .ligfood-personalizacao-overlay fieldset {
+    padding: 10px 9px !important;
+    margin: 13px 0 !important;
+  }
+  .ligfood-personalizacao-overlay fieldset img {
+    width: 52px !important;
+    height: 52px !important;
+    flex-basis: 52px !important;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ligfood-personalizacao-overlay > section[role="dialog"] {
+    animation: ligfood-personalizacao-entrada .18s ease-out both;
+  }
+  @keyframes ligfood-personalizacao-entrada {
+    from { opacity: .7; transform: translateY(8px) scale(.99); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+}
+/* FIM — JANELA DE PERSONALIZAÇÃO: ACABAMENTO VISUAL V1 */
