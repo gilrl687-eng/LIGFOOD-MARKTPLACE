@@ -12,8 +12,7 @@
     const key = String(window.LIGFOOD_GOOGLE_MAPS_API_KEY || "").trim();
     const supabaseUrl = String(window.LIGFOOD_GEOCODING_SUPABASE_URL || "").trim().replace(/\/$/, "");
     const anonKey = String(window.LIGFOOD_GEOCODING_SUPABASE_ANON_KEY || "").trim();
-    if (!key) throw new Error("A chave do Google Maps ainda não foi configurada para o mapa de testes.");
-    if (!supabaseUrl || !anonKey) throw new Error("A conexão de geocodificação do ambiente de testes não foi configurada.");
+    if (!supabaseUrl || !anonKey) throw new Error("A conexão de geocodificação não foi configurada.");
     return { key, supabaseUrl, anonKey };
   }
 
@@ -21,6 +20,7 @@
     if (carregamento) return carregamento;
     carregamento = (async () => {
       const cfg = configuracao();
+      if (!cfg.key) throw new Error("A chave do Google Maps não foi configurada para a exibição do mapa.");
       if (!window.google?.maps?.importLibrary) {
         await new Promise((resolve, reject) => {
           const script = document.createElement("script");
@@ -112,7 +112,6 @@
   }
 
   async function geocodificarEndereco({ rua, numero, bairro }) {
-    await carregar();
     const address = [rua, numero, bairro, "Guarulhos", "São Paulo", "Brasil"].filter(Boolean).join(", ");
     const payload = await consultarGeocodificacao({ action: "forward", address });
     const raw = Array.isArray(payload?.results) ? payload.results : [];
@@ -157,7 +156,6 @@
   }
 
   async function geocodificarPonto({ lat, lng, lon }) {
-    await carregar();
     const latitude = Number(lat);
     const longitude = Number(lng ?? lon);
     const payload = await consultarGeocodificacao({ action: "reverse", latitude, longitude });
