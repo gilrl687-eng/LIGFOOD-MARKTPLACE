@@ -1994,6 +1994,16 @@ function mostrarCarrinhoLigfood() {
     const usuario = sessao?.session?.user;
     if (!usuario) throw new Error("Entre na sua conta para continuar com este endereço.");
 
+    const perfilAtual = window.obterPerfilClienteLigfood?.();
+    if (!perfilAtual?.id && typeof window.salvarCadastroClienteLigfood === "function") {
+      const nome = document.getElementById("clienteNome")?.value.trim() || "";
+      const telefone = document.getElementById("clienteTelefone")?.value.trim() || "";
+      if (!nome || !telefone) {
+        throw new Error("Informe seu nome e telefone para concluir seu cadastro. O endereço já está preenchido.");
+      }
+      await window.salvarCadastroClienteLigfood({ nome, telefone });
+    }
+
     const normalizarEndereco = valor => normalizarCategoriaLigfood(valor)
       .replace(/\b(rua|r|avenida|av|travessa|tv|estrada|rodovia|alameda)\b/g, " ")
       .replace(/\s+/g, " ").trim();
