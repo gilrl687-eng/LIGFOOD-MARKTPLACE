@@ -9197,3 +9197,78 @@ body:not(.master-aberto) #carrinhoLigfood .botao-finalizar-pedido:focus-visible 
   }
 }
 /* FIM — FINALIZAÇÃO E OBSERVAÇÕES: REFINO VISUAL V1 */
+
+
+/* LIGFOOD — entrada do cliente por endereço, antes da vitrine */
+.ligfood-entrada-endereco {
+  width: min(100%, 760px);
+  margin: 20px auto 28px;
+  overflow: hidden;
+  border: 1px solid #dcebe0;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 8px 28px rgba(7,83,41,.09);
+}
+.ligfood-entrada-marca {
+  padding: 26px 20px 23px;
+  text-align: center;
+  color: #fff;
+  background: linear-gradient(125deg,#075329,#168a45);
+}
+.ligfood-entrada-logo { font-size: 34px; font-weight: 900; letter-spacing: -1.8px; }
+.ligfood-entrada-logo span { color: #fff; }
+.ligfood-entrada-logo strong { color: #ff9f1c; }
+.ligfood-entrada-marca p { margin: 3px 0 0; font-size: 13px; color: #e8f5eb; }
+.ligfood-entrada-conteudo { padding: 25px 22px 20px; }
+.ligfood-entrada-conteudo h1 { margin: 0 0 8px; color: #173d25; font-size: clamp(21px,4vw,27px); line-height: 1.2; }
+.ligfood-entrada-subtitulo { margin: 0 0 20px; color: #66756b; font-size: 14px; }
+.ligfood-entrada-busca { display: flex; gap: 9px; }
+.ligfood-entrada-campo {
+  display: flex; align-items: center; gap: 9px; flex: 1; min-width: 0;
+  min-height: 52px; padding: 0 13px; border: 1px solid #cbd9ce;
+  border-radius: 11px; background: #fff; color: #168a45;
+}
+.ligfood-entrada-campo span { font-size: 27px; line-height: 1; }
+.ligfood-entrada-campo input { width: 100%; min-width: 0; border: 0; outline: 0; color: #203629; font: inherit; font-size: 15px; }
+.ligfood-entrada-botao-principal, .ligfood-entrada-botao-secundario {
+  min-height: 48px; padding: 12px 16px; border: 0; border-radius: 10px;
+  font: inherit; font-weight: 800; cursor: pointer;
+}
+.ligfood-entrada-botao-principal { color: #fff; background: #168a45; }
+.ligfood-entrada-botao-principal:disabled { opacity: .6; cursor: wait; }
+.ligfood-entrada-botao-gps {
+  display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 13px;
+  padding: 13px; border: 1px solid #cfe4d5; border-radius: 11px;
+  background: #f4faf5; color: #176b39; text-align: left; cursor: pointer;
+}
+.ligfood-entrada-botao-gps > span:first-child { font-size: 26px; }
+.ligfood-entrada-botao-gps strong, .ligfood-entrada-botao-gps small { display: block; }
+.ligfood-entrada-botao-gps small { margin-top: 3px; color: #68786d; font-size: 12px; }
+.ligfood-entrada-resultados { display: grid; gap: 7px; margin-top: 10px; }
+.ligfood-entrada-resultado { padding: 13px; border: 1px solid #e0e9e2; border-radius: 9px; background: #fff; color: #244b32; text-align: left; font: inherit; cursor: pointer; }
+.ligfood-entrada-resultado:focus, .ligfood-entrada-resultado:hover { border-color: #168a45; background: #f5faf6; }
+.ligfood-entrada-etapa-bairro { margin-top: 18px; padding: 16px; border: 1px solid #dcebe0; border-radius: 12px; background: #f8fbf8; }
+.ligfood-entrada-endereco-escolhido { margin: 0 0 13px; color: #314d3a; font-size: 13px; line-height: 1.45; }
+.ligfood-entrada-etapa-bairro label { display: block; margin-bottom: 7px; color: #234b30; font-weight: 800; }
+.ligfood-entrada-etapa-bairro input { box-sizing: border-box; width: 100%; min-height: 46px; padding: 10px 12px; border: 1px solid #cbd9ce; border-radius: 9px; background: #fff; font: inherit; }
+.ligfood-entrada-ajuda { margin: 7px 0 12px; color: #68786d; font-size: 12px; }
+.ligfood-entrada-acoes { display: flex; gap: 8px; flex-wrap: wrap; }
+.ligfood-entrada-botao-secundario { color: #176b39; border: 1px solid #cbded0; background: #fff; }
+.ligfood-entrada-mensagem { min-height: 20px; margin: 14px 0 0; color: #52675a; font-size: 13px; line-height: 1.4; }
+.ligfood-entrada-mensagem[data-tipo="erro"] { color: #a12b2b; }
+.ligfood-entrada-rodape { display: flex; justify-content: center; align-items: center; gap: 8px; padding: 15px; border-top: 1px solid #edf2ee; color: #65736a; font-size: 13px; }
+.ligfood-entrada-rodape button, .ligfood-vitrine-cabecalho button { padding: 5px 7px; border: 0; background: transparent; color: #168a45; font: inherit; font-weight: 800; cursor: pointer; }
+.ligfood-vitrine-cabecalho { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; padding: 10px 13px; border-radius: 10px; background: #f3faf4; color: #31583c; font-size: 13px; }
+.ligfood-vitrine-cabecalho p { margin: 0; }
+body:not(.ligfood-endereco-confirmado) .conteudo > :not(#ligfood-entrada-endereco),
+body:not(.ligfood-endereco-confirmado) .rodape { display: none !important; }
+body.ligfood-endereco-confirmado #ligfood-entrada-endereco { display: none !important; }
+body.ligfood-login-aberto #ligfood-entrada-endereco { display: none !important; }
+@media (max-width: 600px) {
+  .ligfood-entrada-endereco { margin: 10px auto 20px; border-radius: 15px; }
+  .ligfood-entrada-marca { padding: 22px 16px 19px; }
+  .ligfood-entrada-conteudo { padding: 21px 15px 17px; }
+  .ligfood-entrada-busca { flex-direction: column; }
+  .ligfood-entrada-botao-principal { width: 100%; }
+  .ligfood-entrada-acoes > button { flex: 1; }
+}
