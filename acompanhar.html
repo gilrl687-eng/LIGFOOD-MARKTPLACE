@@ -617,6 +617,80 @@
       #lista-historico>.pedido{transition:none}
     }
 
+
+    /* LIGFOOD — ACESSO E CONTA DO CLIENTE: REFINO VISUAL V2 */
+    main>section.painel:first-child{
+      border-top:4px solid #168a45;
+      box-shadow:0 10px 26px rgba(20,70,35,.075);
+    }
+    main>section.painel:first-child h1{
+      display:flex;
+      align-items:center;
+      gap:9px;
+    }
+    #acesso{
+      border-color:#d5e7d9;
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 4px 13px rgba(20,70,35,.035);
+    }
+    #acesso label{
+      letter-spacing:.1px;
+    }
+    #acesso input{
+      box-shadow:0 1px 3px rgba(20,70,35,.035);
+    }
+    #acesso input:focus-visible{
+      outline:3px solid rgba(22,138,69,.12);
+      outline-offset:1px;
+    }
+    #acesso button{
+      box-shadow:0 5px 13px rgba(9,107,53,.18);
+    }
+    #conta{
+      border-left:4px solid #168a45;
+      box-shadow:0 5px 15px rgba(22,138,69,.055);
+    }
+    #conta>p:first-child{
+      color:#145f32!important;
+      overflow-wrap:anywhere;
+    }
+    #conta #email-atual{
+      color:#315b3c;
+      font-weight:700;
+    }
+    #conta .acoes-pedidos button{
+      flex:1 1 190px;
+      margin:0;
+    }
+    #conta .acoes-pedidos .botao-voltar{
+      flex:1 1 190px;
+      margin:0;
+      background:#fff;
+    }
+    #mensagem{
+      min-height:0;
+    }
+    @media(max-width:560px){
+      main>section.painel:first-child h1{
+        align-items:flex-start;
+      }
+      #acesso{
+        margin-top:15px;
+      }
+      #conta .acoes-pedidos{
+        display:grid;
+        grid-template-columns:1fr;
+        gap:9px;
+      }
+      #conta .acoes-pedidos button,
+      #conta .acoes-pedidos .botao-voltar{
+        width:100%;
+        min-height:49px;
+      }
+    }
+    @media(prefers-reduced-motion:reduce){
+      #acesso input,#acesso button{transition:none}
+    }
+
   </style>
 </head>
 <body>
