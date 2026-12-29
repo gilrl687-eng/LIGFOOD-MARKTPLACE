@@ -1373,109 +1373,24 @@ function mostrarCarrinhoLigfood() {
     if(campoBairroTexto)campoBairroTexto.value="";
     estadoValidacaoEndereco.textContent="Localizando o endereço. Aguarde...";
     try{
-      const normalizarTexto=(valor)=>String(valor||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim().replace(/\s+/g," ");
-      const limparVia=(valor)=>normalizarTexto(String(valor||"").replace(/^(rua|avenida|av\.?|travessa|estrada|rodovia)\s+/i,""));
-      const normalizarNumero=(valor)=>normalizarTexto(valor).replace(/[^a-z0-9]/g,"");
-      const viaInformada=limparVia(ruaDestino),numeroNormalizado=normalizarNumero(numeroDestino);
-      const dentroDeGuarulhos=(la,lo)=>Number.isFinite(la)&&Number.isFinite(lo)&&la>=-23.60&&la<=-23.30&&lo>=-46.60&&lo<=-46.30;
-      let lat=NaN,lon=NaN,numeroEncontradoExato=false,enderecoEncontradoSomenteRua=false;
-      const aceitarNominatim=(itens,exigirNumero)=>{
-        if(!Array.isArray(itens))return null;
-        return itens.find(item=>{
-          const ad=item.address||{};
-          const via=limparVia(ad.road||ad.pedestrian||ad.residential||ad.street||"");
-          const numero=normalizarNumero(ad.house_number||"");
-          return via===viaInformada&&(!exigirNumero||numero===numeroNormalizado)&&dentroDeGuarulhos(Number(item.lat),Number(item.lon));
-        })||null;
-      };
-      const consultarNominatim=async(params)=>{
-        const url="https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=30&countrycodes=br&"+new URLSearchParams(params).toString();
-        const resposta=await fetch(url,{headers:{"Accept":"application/json","Accept-Language":"pt-BR"}});
-        if(!resposta.ok)throw new Error("Busca Nominatim indisponível: "+resposta.status);
-        return await resposta.json();
-      };
-      // 1) Pesquisa estruturada: número e rua vão juntos no campo street.
-      try{
-        const itens=await consultarNominatim({street:numeroDestino+" "+ruaDestino,city:"Guarulhos",state:"São Paulo",country:"Brasil"});
-        const exato=aceitarNominatim(itens,true);
-        if(exato){lat=Number(exato.lat);lon=Number(exato.lon);numeroEncontradoExato=true;}
-      }catch(_erro){}
-      // 2) Photon estruturado: procura o número exato dentro da rua informada.
-      // Só aceita coordenadas quando rua E número conferem.
-      if(!numeroEncontradoExato){
-        try{
-          const parametros=new URLSearchParams({
-            street:ruaDestino,
-            housenumber:numeroDestino,
-            district:bairroDestino,
-            city:"Guarulhos",
-            state:"São Paulo",
-            countrycode:"br",
-            limit:"30",
-            lang:"pt"
-          });
-          const resposta=await fetch("https://photon.komoot.io/structured?"+parametros.toString(),{
-            headers:{"Accept":"application/json","Accept-Language":"pt-BR"}
-          });
-          if(resposta.ok){
-            const dados=await resposta.json();
-            const features=Array.isArray(dados?.features)?dados.features:[];
-            const exato=features.find(feature=>{
-              const p=feature.properties||{},coords=feature.geometry?.coordinates||[];
-              return limparVia(p.street||p.road||"")===viaInformada&&
-                normalizarNumero(p.housenumber||"")===numeroNormalizado&&
-                dentroDeGuarulhos(Number(coords[1]),Number(coords[0]));
-            });
-            if(exato){const c=exato.geometry.coordinates;lon=Number(c[0]);lat=Number(c[1]);numeroEncontradoExato=true;}
-          }
-        }catch(_erro){}
+      if(!window.LIGFOODGoogleMaps)throw new Error("O serviço de busca Google não foi carregado. Atualize a página e tente novamente.");
+      const resultadoGoogle=await window.LIGFOODGoogleMaps.geocodificarEndereco({
+        rua:ruaDestino,
+        numero:numeroDestino,
+        bairro:bairroDestino
+      });
+      const enderecoExatoGoogle=resultadoGoogle?.exato||null;
+      const enderecoSomenteRuaGoogle=resultadoGoogle?.somenteRua||null;
+      const enderecoGoogle=enderecoExatoGoogle||enderecoSomenteRuaGoogle;
+      if(!enderecoGoogle){
+        const diagnostico=resultadoGoogle?.diagnostico||{aviso:"O serviço não retornou detalhes adicionais."};
+        throw new Error("O Google não confirmou esse endereço em Guarulhos-SP. Confira a rua e o número.\n\nDIAGNÓSTICO DA CONSULTA:\n"+JSON.stringify(diagnostico,null,2));
       }
-      // Se o número exato não existir nos mapas, procurar a RUA informada
-      // para abrir o mapa perto dela. Não usar a localização atual do celular
-      // como substituta do endereço digitado.
-      if(!Number.isFinite(lat)||!Number.isFinite(lon)){
-        try{
-          const itensRua=await consultarNominatim({street:ruaDestino,city:"Guarulhos",state:"São Paulo",country:"Brasil"});
-          const resultadoRua=aceitarNominatim(itensRua,false);
-          if(resultadoRua){
-            lat=Number(resultadoRua.lat);lon=Number(resultadoRua.lon);
-            enderecoEncontradoSomenteRua=dentroDeGuarulhos(lat,lon);
-          }
-        }catch(_erro){}
-      }
-      if(!Number.isFinite(lat)||!Number.isFinite(lon)){
-        try{
-          const parametrosRua=new URLSearchParams({
-            street:ruaDestino,district:bairroDestino,city:"Guarulhos",
-            state:"São Paulo",countrycode:"br",limit:"30",lang:"pt"
-          });
-          const respostaRua=await fetch("https://photon.komoot.io/structured?"+parametrosRua.toString(),{
-            headers:{"Accept":"application/json","Accept-Language":"pt-BR"}
-          });
-          if(respostaRua.ok){
-            const dadosRua=await respostaRua.json();
-            const featuresRua=Array.isArray(dadosRua?.features)?dadosRua.features:[];
-            const resultadoRua=featuresRua.find(feature=>{
-              const p=feature.properties||{},coords=feature.geometry?.coordinates||[];
-              return limparVia(p.street||p.road||p.name||"")===viaInformada&&
-                dentroDeGuarulhos(Number(coords[1]),Number(coords[0]));
-            });
-            if(resultadoRua){
-              const coords=resultadoRua.geometry.coordinates;
-              lon=Number(coords[0]);lat=Number(coords[1]);
-              enderecoEncontradoSomenteRua=true;
-            }
-          }
-        }catch(_erro){}
-      }
-      if(Number.isFinite(lat)&&Number.isFinite(lon)&&!numeroEncontradoExato){
-        enderecoEncontradoSomenteRua=true;
-      }
-      // Não aceitar o centro da rua como se fosse o endereço do imóvel.
-      // Sem número exato, abrir próximo à rua e exigir que o cliente ajuste o pin.
-      if(!Number.isFinite(lat)||!Number.isFinite(lon)){
-        throw new Error("Não encontramos a Rua "+ruaDestino+" em Guarulhos para abrir o mapa. Confira a escrita do endereço e tente novamente. A localização atual do celular não será usada como substituta.");
-      }
+      lat=Number(enderecoGoogle.latitude);
+      lon=Number(enderecoGoogle.longitude);
+      numeroEncontradoExato=Boolean(enderecoExatoGoogle);
+      enderecoEncontradoSomenteRua=!numeroEncontradoExato;
+      if(!Number.isFinite(lat)||!Number.isFinite(lon))throw new Error("O Google retornou uma localização inválida para esse endereço.");
       if(enderecoEncontradoSomenteRua){
         await prepararMapaGpsLigfood(lat,lon,0);
         botaoConfirmarGps.disabled=true;
