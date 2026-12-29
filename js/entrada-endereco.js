@@ -9,7 +9,11 @@
     .replace(/[^a-z0-9]+/g, " ").trim().replace(/\s+/g, " ");
 
   const CHAVE_ENDERECO_PENDENTE = "ligfood_endereco_pedido_atual_v1";
+  const CHAVE_ULTIMO_ENDERECO = "ligfood_ultimo_endereco_confirmado_v1";
   const VALIDADE_ENDERECO_PENDENTE_MS = 4 * 60 * 60 * 1000;
+  const VALIDADE_ULTIMO_ENDERECO_MS = 30 * 24 * 60 * 60 * 1000;
+  let usuarioSessaoPreparado = "";
+  let preparandoEnderecoSessao = false;
 
   function lerEnderecoPendente() {
     try {
@@ -25,6 +29,23 @@
         localStorage.removeItem(CHAVE_ENDERECO_PENDENTE);
         return null;
       }
+      return salvo;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function lerUltimoEnderecoConfirmado() {
+    try {
+      const salvo = JSON.parse(localStorage.getItem(CHAVE_ULTIMO_ENDERECO) || "null");
+      if (!salvo || !salvo.salvoEm || Date.now() - Number(salvo.salvoEm) > VALIDADE_ULTIMO_ENDERECO_MS) {
+        localStorage.removeItem(CHAVE_ULTIMO_ENDERECO);
+        return null;
+      }
+      const latitude = Number(salvo.latitude);
+      const longitude = Number(salvo.longitude);
+      if (!salvo.rua || !salvo.numero || !salvo.bairro ||
+          !Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
       return salvo;
     } catch (_) {
       return null;
@@ -267,11 +288,13 @@
       };
 
       try {
-        localStorage.setItem(CHAVE_ENDERECO_PENDENTE, JSON.stringify({
+        const enderecoPersistido = {
           ...window.ligfoodEnderecoEntregaAtual,
           salvoEm: Date.now(),
           restaurantes: disponiveis
-        }));
+        };
+        localStorage.setItem(CHAVE_ENDERECO_PENDENTE, JSON.stringify(enderecoPersistido));
+        localStorage.setItem(CHAVE_ULTIMO_ENDERECO, JSON.stringify(enderecoPersistido));
       } catch (erroStorage) {
         console.warn("LIGFOOD: não foi possível manter temporariamente o endereço escolhido.", erroStorage);
       }
@@ -317,6 +340,82 @@
       conta.scrollIntoView({ behavior: "smooth", block: "start" });
     }
   }
+
+  function extrairEnderecoPerfil(perfil) {
+    const texto = String(perfil?.endereco || "");
+    if (!texto) return null;
+    const partes = texto.split("|").map(parte => parte.trim());
+    const valores = {};
+    partes.forEach(parte => {
+      const posicao = parte.indexOf(":");
+      if (posicao > 0) valores[normalizar(parte.slice(0, posicao))] = parte.slice(posicao + 1).trim();
+    });
+    const numeroParte = partes.find(parte => /^n[ºo]\s*/i.test(parte));
+    const numero = numeroParte ? numeroParte.replace(/^n[ºo]\s*/i, "").trim() : valores.numero || "";
+    const rua = valores.rua || valores.logradouro || "";
+    const bairro = valores.bairro || "";
+    return rua && numero && bairro ? { rua, numero, bairro } : null;
+  }
+
+  async function prepararEntradaParaSessao(perfil, usuario) {
+    const idUsuario = String(usuario?.id || "");
+    if (!idUsuario || usuarioSessaoPreparado === idUsuario || preparandoEnderecoSessao) return;
+    preparandoEnderecoSessao = true;
+    try {
+      const salvo = lerEnderecoPendente() || lerUltimoEnderecoConfirmado();
+      if (salvo) {
+        enderecoSelecionado = {
+          rua: salvo.rua, numero: salvo.numero, bairroMapa: salvo.bairro,
+          cidade: salvo.cidade || "Guarulhos", estado: salvo.estado || "São Paulo",
+          latitude: Number(salvo.latitude), longitude: Number(salvo.longitude),
+          formatado: salvo.formatado || "", origem: salvo.origem || "perfil",
+          precisaoGps: Number(salvo.precisaoGps || 0)
+        };
+        const campoBairro = $("ligfood-entrada-bairro");
+        if (campoBairro) campoBairro.value = salvo.bairro;
+        await confirmarEndereco();
+        usuarioSessaoPreparado = idUsuario;
+        return;
+      }
+
+      const enderecoPerfil = extrairEnderecoPerfil(perfil);
+      if (!enderecoPerfil) {
+        mensagem("Sua conta está conectada. Informe ou confirme o endereço para encontrar os restaurantes que entregam aí.");
+        usuarioSessaoPreparado = idUsuario;
+        return;
+      }
+
+      const consulta = [enderecoPerfil.rua, enderecoPerfil.numero, enderecoPerfil.bairro, "Guarulhos - SP"].join(", ");
+      const campoBusca = $("ligfood-entrada-buscar");
+      if (campoBusca) campoBusca.value = consulta;
+      mensagem("Encontramos o endereço salvo na sua conta. Conferindo a localização...");
+      const resultados = await window.LIGFOODGoogleMaps.buscarEnderecoTexto(consulta);
+      const candidatos = (resultados || []).filter(item =>
+        normalizar(item.rua) === normalizar(enderecoPerfil.rua) &&
+        String(item.numero || "").trim() === String(enderecoPerfil.numero).trim() &&
+        (!item.bairro || normalizar(item.bairro) === normalizar(enderecoPerfil.bairro))
+      );
+      if (candidatos.length === 1) {
+        selecionarEndereco(candidatos[0], "perfil");
+        const campoBairro = $("ligfood-entrada-bairro");
+        if (campoBairro) campoBairro.value = enderecoPerfil.bairro;
+        await confirmarEndereco();
+      } else {
+        if (campoBusca) campoBusca.value = consulta;
+        mensagem("Seu endereço salvo foi recuperado. Confirme a opção correta para continuar, sem precisar digitar novamente.");
+        await buscarEndereco();
+      }
+      usuarioSessaoPreparado = idUsuario;
+    } catch (erro) {
+      console.warn("LIGFOOD: não foi possível recuperar automaticamente o endereço da conta:", erro);
+      mensagem("Sua conta está conectada. Confirme seu endereço para continuar.");
+      usuarioSessaoPreparado = idUsuario;
+    } finally {
+      preparandoEnderecoSessao = false;
+    }
+  }
+
+  window.ligfoodPrepararEntradaParaSessao = prepararEntradaParaSessao;
 
   async function iniciar() {
     const enderecoRestaurado = restaurarEnderecoPendente();
