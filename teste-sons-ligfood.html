@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#168a45">
+<title>Teste de sons | LIGFOOD</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:22px;background:#f3f7f4;color:#183326;font-family:Arial,sans-serif}
+main{max-width:520px;margin:auto;background:white;border-radius:18px;padding:22px;box-shadow:0 5px 24px #163c2518}
+h1{font-size:23px;margin:0 0 8px}p{color:#53665b;line-height:1.45}
+.item{border:1px solid #dce7df;border-radius:14px;padding:15px;margin:14px 0}
+h2{font-size:17px;margin:0 0 6px}button{width:100%;border:0;border-radius:11px;padding:14px;background:#168a45;color:white;font-size:16px;font-weight:bold}
+.stop{background:#34443a;margin-top:8px}small{display:block;color:#64756b;margin-top:12px}
+</style>
+</head>
+<body><main>
+<h1>🔔 Teste de sons LIGFOOD</h1>
+<p>Toque nos botões para ouvir os sons diretamente nesta página. Não precisa baixar áudio.</p>
+<section class="item"><h2>1. Alerta curto e forte</h2><p>Três toques rápidos e destacados.</p><button onclick="play('short')">▶ Ouvir opção 1</button></section>
+<section class="item"><h2>2. Alerta urgente</h2><p>Seis toques rápidos e alternados.</p><button onclick="play('urgent')">▶ Ouvir opção 2</button></section>
+<section class="item"><h2>3. Campainha</h2><p>Dois toques mais longos.</p><button onclick="play('bell')">▶ Ouvir opção 3</button></section>
+<button class="stop" onclick="stopSound()">■ Parar som</button>
+<small>Se não ouvir, aumente o volume de mídia do celular e toque novamente. Esta página é apenas para teste e não altera o LIGFOOD.</small>
+</main>
+<script>
+let ctx=null,timers=[];
+function stopSound(){timers.forEach(clearTimeout);timers=[];if(ctx){ctx.close();ctx=null;}}
+function play(kind){
+ stopSound();const AC=window.AudioContext||window.webkitAudioContext;
+ if(!AC){alert('Abra esta página no Chrome para testar o áudio.');return;}
+ ctx=new AC();const seq=kind==='short'?[[0,.15,1046],[.23,.15,1318],[.46,.15,1046]]:kind==='urgent'?[[0,.12,880],[.18,.12,1175],[.36,.12,880],[.54,.12,1175],[.72,.12,880],[.90,.12,1175]]:[[0,.34,784],[.49,.34,988]];
+ seq.forEach(([start,dur,freq])=>{timers.push(setTimeout(()=>{if(!ctx)return;const o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.value=freq;const t=ctx.currentTime;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.35,t+.012);g.gain.setValueAtTime(.35,t+dur-.03);g.gain.linearRampToValueAtTime(0,t+dur);o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+dur+.01);},start*1000));});
+}
+</script></body></html>
