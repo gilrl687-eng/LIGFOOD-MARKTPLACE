@@ -165,6 +165,42 @@
       .avaliacao-pedido>button{width:100%!important}
     }
 
+
+    /* LIGFOOD — HISTÓRICO DE PEDIDOS: REFINO VISUAL V1 */
+    #painel-historico{border-color:#d9e7dc;background:linear-gradient(160deg,#fff,#f8fcf9)}
+    #historico-pedidos>summary{
+      display:flex;align-items:center;gap:9px;min-height:48px;padding:12px 14px!important;
+      border:1px solid #dce9df;border-radius:12px;background:#f1f8f3;
+      color:#176b39!important;font-size:16px!important;line-height:1.35;
+      list-style-position:inside
+    }
+    #historico-pedidos[open]>summary{margin-bottom:12px;border-color:#b9d9c1;background:#eaf6ed}
+    #historico-pedidos>p{margin:8px 2px 14px;line-height:1.5}
+    #lista-historico{display:grid;gap:12px}
+    #lista-historico>.pedido{
+      margin:0;padding:15px;border:1px solid #e0e9e2;border-left:5px solid #8aa995;
+      border-radius:14px;background:#fff;box-shadow:0 3px 12px rgba(20,70,35,.045)
+    }
+    #lista-historico>.pedido .pedido-topo{padding-bottom:9px;border-bottom:1px solid #edf1ed}
+    #lista-historico>.pedido .status{background:#f0f4f1;color:#52645a}
+    #lista-historico>.pedido>p{margin:8px 0;color:#536158;line-height:1.45}
+    #lista-historico>.pedido>p:last-of-type{font-size:17px;color:#176b39}
+    #lista-historico .detalhes-pedido{margin-top:12px}
+    #lista-historico .detalhes-pedido summary{padding:10px 12px;border:1px solid #e2ece4;border-radius:10px;background:#f7faf7}
+    #lista-historico .conteudo-detalhes{padding:12px 7px 3px}
+    #lista-historico .lista-itens{padding-left:21px}
+    #lista-historico .lista-itens li{padding:4px 0;line-height:1.45}
+    #lista-historico .linha-detalhe{padding:7px 9px;border-radius:8px;background:#f7faf7}
+    #lista-historico .mensagem-cancelado{margin-top:12px}
+    #lista-historico .avaliacao-pedido{margin-top:14px!important}
+    @media(max-width:560px){
+      #painel-historico{padding:14px}
+      #historico-pedidos>summary{font-size:15px!important}
+      #lista-historico>.pedido{padding:13px;border-radius:12px}
+      #lista-historico>.pedido .pedido-topo{align-items:flex-start;flex-direction:column;gap:5px}
+      #lista-historico .detalhes-pedido summary{line-height:1.4}
+    }
+
   </style>
 </head>
 <body>
