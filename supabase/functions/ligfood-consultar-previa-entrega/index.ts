@@ -1,5 +1,26 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
+// Limite simples por IP no processo atual. É uma proteção complementar; o gateway
+// e eventuais controles de borda continuam necessários para limitar abuso distribuído.
+const rateLimits = new Map<string, { count: number; resetAt: number }>();
+const RATE_LIMIT_MAX = 12;
+const RATE_LIMIT_WINDOW_MS = 60_000;
+
+function excedeuLimite(req: Request): boolean {
+  const ip = req.headers.get("cf-connecting-ip") ||
+    req.headers.get("x-real-ip") ||
+    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    "ip-desconhecido";
+  const agora = Date.now();
+  const atual = rateLimits.get(ip);
+  if (!atual || atual.resetAt <= agora) {
+    rateLimits.set(ip, { count: 1, resetAt: agora + RATE_LIMIT_WINDOW_MS });
+    return false;
+  }
+  atual.count++;
+  return atual.count > RATE_LIMIT_MAX;
+}
+
 const ALLOWED_ORIGINS = new Set([
   "https://gilrl687-eng.github.io",
   "https://ligfood-previa-cliente-2026.gilrl218.workers.dev"
@@ -67,6 +88,12 @@ Deno.serve(async (req: Request) => {
 
   const origin = req.headers.get("Origin") || "";
   if (origin && !ALLOWED_ORIGINS.has(origin)) return resposta(req, { error: "Origem não autorizada." }, 403);
+  if (excedeuLimite(req)) {
+    return resposta(req, {
+      success: false,
+      error: "Muitas consultas em pouco tempo. Aguarde um minuto e tente novamente."
+    }, 429);
+  }
 
   try {
     const body = await req.json();
