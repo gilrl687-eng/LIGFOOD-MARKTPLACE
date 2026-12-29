@@ -3355,6 +3355,20 @@ async function finalizarPedidoLigfood() {
       throw error;
     }
 
+    // Recuperar, sem bloquear a confirmação, os valores finais recalculados pelo Supabase.
+    // Se a política de leitura não permitir, o pedido continua confirmado normalmente.
+    let resumoPedidoConfirmado = null;
+    try {
+      const { data: pedidoLido, error: erroLeituraPedido } = await bancoAutenticadoCliente
+        .from("pedidos")
+        .select("id,codigo_acompanhamento,subtotal,taxa_entrega,desconto,total")
+        .eq("codigo_acompanhamento", codigoAcompanhamento)
+        .maybeSingle();
+      if (!erroLeituraPedido && pedidoLido) resumoPedidoConfirmado = pedidoLido;
+    } catch (erroLeituraPedido) {
+      console.warn("LIGFOOD: pedido enviado; não foi possível carregar o resumo final.", erroLeituraPedido);
+    }
+
     // JANELA PERSONALIZADA LIGFOOD APÓS O ENVIO DO PEDIDO.
     // Mantém o acompanhamento e a confirmação do cupom sem usar confirm() do navegador.
     const acompanharAgora = await new Promise(resolve => {
@@ -3375,7 +3389,35 @@ async function finalizarPedidoLigfood() {
       mensagem.textContent = pedido.cupom_codigo
         ? "Seu pedido já foi encaminhado ao restaurante. Seu cupom foi validado novamente no envio e o desconto foi registrado. Quer acompanhar seu pedido agora?"
         : "Seu pedido já foi encaminhado ao restaurante. Agora você pode acompanhar cada etapa da entrega.";
-      mensagem.style.cssText = "margin:0 0 22px;color:#52645a;font-size:15px;line-height:1.55;";
+      mensagem.style.cssText = "margin:0 0 16px;color:#52645a;font-size:15px;line-height:1.55;";
+
+      const resumo = document.createElement("div");
+      resumo.style.cssText = "margin:0 0 20px;padding:14px;text-align:left;border:1px solid #dcebe0;border-radius:14px;background:#f6fbf7;";
+      const identificacao = document.createElement("p");
+      identificacao.textContent = resumoPedidoConfirmado?.id
+        ? "Pedido nº " + resumoPedidoConfirmado.id
+        : "Código de acompanhamento: " + codigoAcompanhamento;
+      identificacao.style.cssText = "margin:0 0 8px;color:#075329;font-size:14px;font-weight:800;overflow-wrap:anywhere;";
+      resumo.appendChild(identificacao);
+
+      const enderecoResumo = document.createElement("p");
+      enderecoResumo.textContent = "Entrega: " + endereco;
+      enderecoResumo.style.cssText = "margin:0 0 8px;color:#405348;font-size:12px;line-height:1.45;overflow-wrap:anywhere;";
+      resumo.appendChild(enderecoResumo);
+
+      const totalFinal = Number(resumoPedidoConfirmado?.total);
+      if (resumoPedidoConfirmado && Number.isFinite(totalFinal) && totalFinal >= 0) {
+        const valorFinal = document.createElement("p");
+        valorFinal.textContent = "Total confirmado: " + dinheiroLigfood(totalFinal);
+        valorFinal.style.cssText = "margin:0;color:#075329;font-size:17px;font-weight:800;";
+        resumo.appendChild(valorFinal);
+      } else {
+        const avisoValor = document.createElement("p");
+        avisoValor.textContent = "O resumo financeiro final pode ser consultado no acompanhamento do pedido.";
+        avisoValor.style.cssText = "margin:0;color:#52645a;font-size:12px;line-height:1.4;";
+        resumo.appendChild(avisoValor);
+      }
+
       const acompanhar = document.createElement("button");
       acompanhar.type = "button";
       acompanhar.textContent = "ACOMPANHAR MEU PEDIDO";
@@ -3388,7 +3430,7 @@ async function finalizarPedidoLigfood() {
       acompanhar.addEventListener("click", () => fechar(true));
       continuar.addEventListener("click", () => fechar(false));
       fundo.addEventListener("click", evento => { if (evento.target === fundo) fechar(false); });
-      caixa.append(icone, titulo, mensagem, acompanhar, continuar);
+      caixa.append(icone, titulo, mensagem, resumo, acompanhar, continuar);
       fundo.appendChild(caixa);
       document.body.appendChild(fundo);
       acompanhar.focus();
