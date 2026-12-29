@@ -30,3 +30,7 @@
 # Código-fonte e scripts internos de banco
 /sql/
 /supabase/
+
+# Outras áreas do sistema fora da prévia do cliente
+/entregador*.html
+/restaurantes/
