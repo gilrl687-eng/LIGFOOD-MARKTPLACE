@@ -94,6 +94,7 @@
 
   function abrirEntrada() {
     limparEnderecoPendente();
+    try { localStorage.removeItem(CHAVE_ULTIMO_ENDERECO); } catch (_) {}
     window.ligfoodEnderecoEntregaAtual = null;
     document.body.classList.remove("ligfood-endereco-confirmado", "ligfood-login-aberto");
     window.ligfoodEnderecoConfirmado = false;
