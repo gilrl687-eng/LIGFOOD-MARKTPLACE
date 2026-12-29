@@ -3555,6 +3555,11 @@ async function finalizarPedidoLigfood() {
       window.location.href = "acompanhar.html?v=3";
     }
 
+    // O pedido foi confirmado: encerrar o endereço temporário desta compra.
+    if (typeof window.ligfoodLimparEnderecoEntradaPendente === "function") {
+      window.ligfoodLimparEnderecoEntradaPendente();
+    }
+
     // LIMPAR CARRINHO APÓS CONFIRMAÇÃO
     window.carrinhoLigfood = [];
     salvarCarrinhoLigfood();
