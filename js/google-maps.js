@@ -207,5 +207,36 @@
     };
   }
 
-  window.LIGFOODGoogleMaps = { carregar, geocodificarEndereco, geocodificarPonto, criarMapa };
+  async function buscarEnderecoTexto(consulta) {
+    await carregar();
+    const geocoder = new google.maps.Geocoder();
+    const resultado = await geocoder.geocode({
+      address: String(consulta || "").trim() + ", Guarulhos, São Paulo, Brasil",
+      componentRestrictions: { country: "BR" },
+      region: "BR"
+    });
+    const lista = (resultado.results || []).map(converterResultado).filter(item =>
+      Number.isFinite(item.latitude) && Number.isFinite(item.longitude) &&
+      guarulhosSP(item) && item.rua && item.numero
+    );
+    return lista.slice(0, 5);
+  }
+
+  async function buscarEnderecoPorCoordenadas({ lat, lng }) {
+    await carregar();
+    const geocoder = new google.maps.Geocoder();
+    const resultado = await geocoder.geocode({
+      location: { lat: Number(lat), lng: Number(lng) },
+      region: "BR"
+    });
+    const lista = (resultado.results || []).map(converterResultado).filter(item =>
+      Number.isFinite(item.latitude) && Number.isFinite(item.longitude) && guarulhosSP(item)
+    );
+    return lista.find(item => item.rua) || lista[0] || null;
+  }
+
+  window.LIGFOODGoogleMaps = {
+    carregar, geocodificarEndereco, geocodificarPonto, criarMapa,
+    buscarEnderecoTexto, buscarEnderecoPorCoordenadas
+  };
 })();
