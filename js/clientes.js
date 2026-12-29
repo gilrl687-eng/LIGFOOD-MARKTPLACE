@@ -317,6 +317,9 @@
         mostrarMensagemClienteLigfood("Login realizado, mas seu cadastro de cliente não foi encontrado. Preencha seus dados para criar seu perfil novamente.");
       }
       ocultarAcessoClienteLigfood();
+      if (typeof window.ligfoodPrepararEntradaParaSessao === "function") {
+        await window.ligfoodPrepararEntradaParaSessao(perfil, usuarioCliente);
+      }
       try { localStorage.removeItem("ligfood-checkout-pendente"); } catch (_) {}
       if (typeof window.continuarCheckoutLigfood === "function") {
         await window.continuarCheckoutLigfood();
@@ -366,7 +369,11 @@
       if (data.session && data.user) {
         usuarioCliente = data.user;
         mostrarEstadoContaClienteLigfood(usuarioCliente);
+        const perfil = await carregarPerfilClienteLigfood(usuarioCliente);
         ocultarAcessoClienteLigfood();
+        if (typeof window.ligfoodPrepararEntradaParaSessao === "function") {
+          await window.ligfoodPrepararEntradaParaSessao(perfil, usuarioCliente);
+        }
         try { localStorage.removeItem("ligfood-checkout-pendente"); } catch (_) {}
         if (typeof window.continuarCheckoutLigfood === "function") {
           await window.continuarCheckoutLigfood();
@@ -574,7 +581,7 @@
       const usuarioAtual = usuarioCliente;
       Promise.resolve()
         .then(() => carregarPerfilClienteLigfood(usuarioAtual))
-        .then(perfil => {
+        .then(async perfil => {
           // Ignorar respostas atrasadas de uma sessão que já foi encerrada/trocada.
           if (!usuarioCliente || usuarioCliente.id !== usuarioAtual.id) return;
           if (perfil) {
