@@ -629,9 +629,19 @@
       linha.className = "linha-detalhe";
       const forte = document.createElement("strong");
       forte.textContent = rotulo + ": ";
-      const exibicao = ["Subtotal dos produtos", "Taxa de entrega", "Desconto"].includes(rotulo)
+      let exibicao = ["Subtotal dos produtos", "Taxa de entrega", "Desconto"].includes(rotulo)
         ? dinheiro(valor)
         : String(valor);
+
+      // O LIGFOOD não utiliza CEP: ocultar apenas o aviso de CEP ausente
+      // na exibição, sem alterar o endereço salvo no pedido.
+      if (rotulo === "Endereço de entrega") {
+        exibicao = exibicao
+          .replace(/\\s*\\(\\s*CEP:\\s*Não informado\\s*\\)\\s*/gi, " ")
+          .replace(/\\s{2,}/g, " ")
+          .trim();
+      }
+
       linha.append(forte, document.createTextNode(exibicao));
       conteudo.appendChild(linha);
     });
