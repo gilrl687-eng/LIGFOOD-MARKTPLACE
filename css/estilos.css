@@ -9039,3 +9039,89 @@ body:not(.master-aberto) #carrinhoLigfood .aviso-limite-promocao-carrinho {
   }
 }
 /* FIM — RESUMO DO PEDIDO: REFINO VISUAL V1 */
+
+
+/* LIGFOOD — CUPOM: REFINO VISUAL V1 */
+body:not(.master-aberto) #carrinhoLigfood #secao-cupom-checkout-ligfood {
+  margin: 16px 0 !important;
+  padding: 16px !important;
+  border: 1px solid #d4e7d9 !important;
+  border-radius: 16px !important;
+  background: linear-gradient(145deg, #f0f9f2, #ffffff 78%) !important;
+  box-shadow: 0 4px 14px rgba(20, 70, 35, .055) !important;
+}
+body:not(.master-aberto) #carrinhoLigfood #secao-cupom-checkout-ligfood label {
+  display: block !important;
+  margin: 0 0 7px !important;
+  color: #075329 !important;
+  font-size: 14px !important;
+  font-weight: 850 !important;
+}
+body:not(.master-aberto) #carrinhoLigfood #secao-cupom-checkout-ligfood #clienteCupom {
+  min-height: 49px !important;
+  margin: 0 0 10px !important;
+  padding: 12px 14px !important;
+  border: 1.5px solid #c9dfcf !important;
+  border-radius: 11px !important;
+  background: #fff !important;
+  color: #173d25 !important;
+  font-size: 16px !important;
+  font-weight: 750 !important;
+  letter-spacing: .5px !important;
+  text-transform: uppercase !important;
+  box-shadow: inset 0 1px 2px rgba(20, 70, 35, .035) !important;
+}
+body:not(.master-aberto) #carrinhoLigfood #secao-cupom-checkout-ligfood #clienteCupom::placeholder {
+  color: #89988d !important;
+  font-weight: 450 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+body:not(.master-aberto) #carrinhoLigfood #secao-cupom-checkout-ligfood #clienteCupom:focus {
+  border-color: #168a45 !important;
+  outline: 3px solid rgba(22, 138, 69, .13) !important;
+  outline-offset: 1px !important;
+}
+body:not(.master-aberto) #carrinhoLigfood #secao-cupom-checkout-ligfood #botao-aplicar-cupom-ligfood {
+  min-height: 48px !important;
+  margin: 0 0 8px !important;
+  border: 1px solid #096b35 !important;
+  border-radius: 11px !important;
+  background: linear-gradient(135deg, #168a45, #096b35) !important;
+  color: #fff !important;
+  font-size: 13px !important;
+  font-weight: 900 !important;
+  letter-spacing: .35px !important;
+  box-shadow: 0 4px 10px rgba(9, 107, 53, .16) !important;
+  touch-action: manipulation;
+}
+body:not(.master-aberto) #carrinhoLigfood #secao-cupom-checkout-ligfood #botao-aplicar-cupom-ligfood:disabled {
+  opacity: .65 !important;
+  box-shadow: none !important;
+}
+body:not(.master-aberto) #carrinhoLigfood #secao-cupom-checkout-ligfood #aviso-cupom-ligfood {
+  margin: 5px 0 0 !important;
+  padding: 10px 11px !important;
+  border-radius: 10px !important;
+  background: rgba(255, 255, 255, .8) !important;
+  color: #53675a !important;
+  font-size: 12px !important;
+  line-height: 1.5 !important;
+}
+body:not(.master-aberto) #carrinhoLigfood .linha-desconto-cupom-carrinho {
+  color: #08763b !important;
+  font-weight: 850 !important;
+}
+body:not(.master-aberto) #carrinhoLigfood #secao-cupom-checkout-ligfood button:focus-visible {
+  outline: 3px solid rgba(255, 159, 28, .7) !important;
+  outline-offset: 3px !important;
+}
+@media (max-width: 420px) {
+  body:not(.master-aberto) #carrinhoLigfood #secao-cupom-checkout-ligfood {
+    padding: 13px !important;
+  }
+  body:not(.master-aberto) #carrinhoLigfood #secao-cupom-checkout-ligfood #botao-aplicar-cupom-ligfood {
+    min-height: 47px !important;
+  }
+}
+/* FIM — CUPOM: REFINO VISUAL V1 */
