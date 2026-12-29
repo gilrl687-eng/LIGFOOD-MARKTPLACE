@@ -4412,7 +4412,6 @@ function iniciarBuscaLigfood() {
    LIGFOOD MARKETPLACE
    ARQUIVO: js/aplicativo.js
    PARTE 3 DE 4
-   ========================================================= */
 
 
 
