@@ -8200,3 +8200,96 @@ body:not(.master-aberto) .ligfood-ajuda-bairro {
   }
 }
 /* FIM — ACABAMENTO VISUAL DO SELETOR DE ENDEREÇO V2 */
+
+
+/* LIGFOOD — VITRINE CLIENTE: PADRONIZAÇÃO VISUAL CONSOLIDADA */
+/* Ajustes finais e escopados: não alteram a estrutura nem o comportamento da vitrine. */
+body:not(.master-aberto) #listaRestaurantes .cartao-restaurante {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #e2ebe4;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 5px 18px rgba(16, 61, 31, .07);
+  transition: box-shadow .18s ease, border-color .18s ease;
+}
+
+body:not(.master-aberto) #listaRestaurantes .cartao-restaurante > .capa-restaurante {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+body:not(.master-aberto) #listaRestaurantes .cartao-restaurante > .cartao-conteudo {
+  min-width: 0;
+  padding: 13px 14px 15px;
+  background: #fff;
+}
+
+body:not(.master-aberto) #listaRestaurantes .cartao-restaurante .cartao-titulo {
+  color: #123f25;
+  overflow-wrap: anywhere;
+}
+
+body:not(.master-aberto) #listaRestaurantes .cartao-restaurante .categoria-restaurante,
+body:not(.master-aberto) #listaRestaurantes .cartao-restaurante .tempo-entrega-restaurante,
+body:not(.master-aberto) #listaRestaurantes .cartao-restaurante .horario-restaurante {
+  color: #59685e;
+  line-height: 1.4;
+}
+
+body:not(.master-aberto) #listaRestaurantes .cartao-restaurante .botao-principal {
+  min-height: 42px;
+  border-radius: 10px;
+  font-weight: 800;
+}
+
+body:not(.master-aberto) .cardapio .grade-produtos .produto {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #e4ebe5;
+  border-radius: 15px;
+  background: #fff;
+  box-shadow: 0 4px 14px rgba(16, 61, 31, .055);
+}
+
+body:not(.master-aberto) .cardapio .grade-produtos .produto .produto-titulo {
+  color: #173d25;
+  overflow-wrap: anywhere;
+}
+
+body:not(.master-aberto) .cardapio .grade-produtos .produto .descricao-produto {
+  color: #66736a;
+  overflow-wrap: anywhere;
+}
+
+body:not(.master-aberto) .cardapio .grade-produtos .produto .cartao-preco {
+  color: #08763b;
+  font-variant-numeric: tabular-nums;
+}
+
+body:not(.master-aberto) #listaRestaurantes .cartao-restaurante :focus-visible,
+body:not(.master-aberto) .cardapio .grade-produtos .produto :focus-visible {
+  outline: 3px solid rgba(22, 138, 69, .35);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  body:not(.master-aberto) #listaRestaurantes .cartao-restaurante:hover {
+    border-color: #b9d8c2;
+    box-shadow: 0 8px 22px rgba(16, 61, 31, .11);
+  }
+}
+
+@media (max-width: 600px) {
+  body:not(.master-aberto) #listaRestaurantes .cartao-restaurante > .cartao-conteudo {
+    padding: 11px 12px 13px;
+  }
+
+  body:not(.master-aberto) .cardapio .grade-produtos .produto {
+    border-radius: 13px;
+  }
+}
+/* FIM — PADRONIZAÇÃO VISUAL CONSOLIDADA DA VITRINE */
