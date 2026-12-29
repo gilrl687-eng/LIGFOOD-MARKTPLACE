@@ -2305,20 +2305,31 @@ function prepararMenuMasterLigfood() {
     return "Atualizada em " + new Date(data).toLocaleString("pt-BR");
   }
 
-  function acompanharEntregadorNoMapaMaster(id) {
+  async function acompanharEntregadorNoMapaMaster(id) {
     const chave = String(id);
-    const marcador = marcadoresMapaMaster.get(chave);
-    if (!marcador || !mapaLeafletMaster) {
-      resumoMapa.textContent = "Aguardando a próxima localização deste entregador...";
-      entregadorAcompanhadoMaster = chave;
+    entregadorAcompanhadoMaster = chave;
+    let marcador = marcadoresMapaMaster.get(chave);
+
+    // Se o mapa ou o marcador ainda não estiver pronto, atualiza os dados antes de acompanhar.
+    if (!mapaLeafletMaster || !marcador) {
+      resumoMapa.textContent = "Localizando entregador no mapa...";
+      await atualizarMapaEntregadoresMaster();
+      marcador = marcadoresMapaMaster.get(chave);
+    }
+
+    if (!mapaLeafletMaster || !marcador) {
+      resumoMapa.textContent = "Não foi possível localizar este entregador no mapa. Atualize as posições e tente novamente.";
       return;
     }
-    entregadorAcompanhadoMaster = chave;
+
+    mapaLeafletMaster.invalidateSize();
     mapaLeafletMaster.setView(marcador.getLatLng(), 17, { animate: true });
+    marcador.bringToFront();
     marcador.openPopup();
     listaLocalizacoes.querySelectorAll("[data-entregador-id]").forEach(cartao => {
       cartao.style.outline = cartao.dataset.entregadorId === chave ? "2px solid #168a45" : "none";
     });
+    resumoMapa.textContent = "Acompanhando a posição de " + (marcador.getPopup() ? "entregador selecionado" : "entregador") + ". O mapa continuará atualizando.";
   }
 
   function carregarBibliotecaMapaMaster() {
