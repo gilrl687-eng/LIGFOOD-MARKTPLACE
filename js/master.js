@@ -10504,12 +10504,6 @@ function iniciarAplicativoMasterLigfood() {
   iniciarModuloMasterLigfood("som", iniciarLiberacaoAutomaticaSomLigfood);
   iniciarModuloMasterLigfood("notificações", iniciarNotificacoesPushLigfood);
 
-  document.querySelectorAll('.menu-principal a[href="#area-master"], .rodape a[href="#area-master"]').forEach(link => {
-    link.addEventListener("click", () => {
-      document.body.classList.add("master-login-aberto");
-    });
-  });
-
   iniciarModuloMasterLigfood("painel", () => mostrarPainelMasterLigfood(false));
   iniciarModuloMasterLigfood("sessão", restaurarSessaoMasterLigfood);
 }
