@@ -2401,29 +2401,40 @@ function mostrarBoasVindasCarrinhoVazioLigfood() {
 
 // DEPOIS DO LOGIN, VOLTAR DIRETAMENTE À FINALIZAÇÃO.
 // O CLIENTE NÃO PRECISA PROCURAR O BOTÃO NOVAMENTE.
+let retomadaCheckoutEmAndamentoLigfood = false;
+
 async function continuarCheckoutLigfood() {
-  if (!window.carrinhoLigfood || !window.carrinhoLigfood.length) {
-    mostrarBoasVindasCarrinhoVazioLigfood();
-    return;
-  }
+  // O login manual e o evento de autenticação podem chegar quase juntos.
+  // Evitar abrir/rolar o checkout duas vezes na mesma retomada.
+  if (retomadaCheckoutEmAndamentoLigfood) return;
+  retomadaCheckoutEmAndamentoLigfood = true;
 
-  window.carrinhoAbertoLigfood = true;
-  mostrarCarrinhoLigfood();
+  try {
+    if (!window.carrinhoLigfood || !window.carrinhoLigfood.length) {
+      mostrarBoasVindasCarrinhoVazioLigfood();
+      return;
+    }
 
-  if (typeof window.preencherCheckoutClienteLigfood === "function") {
-    await window.preencherCheckoutClienteLigfood();
-  }
+    window.carrinhoAbertoLigfood = true;
+    mostrarCarrinhoLigfood();
 
-  const painel = document.getElementById("carrinhoLigfood");
-  const formulario = painel?.querySelector(".formulario-finalizacao");
-  if (formulario) {
-    await atualizarVisualizacaoDadosEntregaLigfood(formulario);
-    formulario.scrollIntoView({ behavior: "smooth", block: "start" });
-  }
+    if (typeof window.preencherCheckoutClienteLigfood === "function") {
+      await window.preencherCheckoutClienteLigfood();
+    }
 
-  const nome = document.getElementById("clienteNome");
-  if (nome && nome.style.display !== "none" && !nome.value) {
-    nome.focus({ preventScroll: true });
+    const painel = document.getElementById("carrinhoLigfood");
+    const formulario = painel?.querySelector(".formulario-finalizacao");
+    if (formulario) {
+      await atualizarVisualizacaoDadosEntregaLigfood(formulario);
+      formulario.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    const nome = document.getElementById("clienteNome");
+    if (nome && nome.style.display !== "none" && !nome.value) {
+      nome.focus({ preventScroll: true });
+    }
+  } finally {
+    retomadaCheckoutEmAndamentoLigfood = false;
   }
 }
 
