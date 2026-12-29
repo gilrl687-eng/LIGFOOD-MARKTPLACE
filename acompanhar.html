@@ -448,6 +448,77 @@
       #rodape-acompanhamento{padding:2px 14px 22px}
       #rodape-acompanhamento a{width:100%;min-height:44px}
     }
+
+    /* LIGFOOD — ETAPAS E STATUS DO PEDIDO: REFINO VISUAL V2 */
+    .pedido .etapas{
+      position:relative;
+      align-items:center;
+      gap:5px;
+      margin:18px 0 10px;
+      padding:3px 0;
+    }
+    .pedido .etapas i{
+      display:block;
+      height:9px;
+      min-width:0;
+      border:1px solid #dce8de;
+      border-radius:20px;
+      background:#edf2ee;
+      box-shadow:inset 0 1px 2px rgba(25,60,35,.04);
+      transition:background .2s ease,border-color .2s ease,box-shadow .2s ease;
+    }
+    .pedido .etapas i.ativa{
+      border-color:#168a45;
+      background:linear-gradient(90deg,#168a45,#42b96b);
+      box-shadow:0 2px 7px rgba(22,138,69,.18);
+    }
+    .pedido .mensagem-etapa{
+      position:relative;
+      margin:12px 0 3px;
+      padding:13px 14px 13px 16px;
+      border:1px solid #d8eade;
+      border-left:4px solid #168a45;
+      border-radius:12px;
+      background:linear-gradient(105deg,#eff9f1 0%,#fbfefb 100%);
+      color:#315b3c;
+      font-size:14px;
+      font-weight:600;
+      line-height:1.55;
+      overflow-wrap:anywhere;
+    }
+    .pedido.pedido-em-andamento>.pedido-topo .status{
+      min-height:32px;
+      padding:7px 11px;
+      border:1px solid #cfe7d5;
+      background:#eaf7ed;
+      color:#126b36;
+      font-size:13px;
+      line-height:1.3;
+    }
+    .pedido.pedido-em-andamento>.pedido-topo strong{
+      color:#194d2d;
+      font-size:16px;
+      line-height:1.4;
+    }
+    .pedido.pedido-em-andamento>.selo-pedido-ativo{
+      margin:11px 0 5px;
+    }
+    .pedido .mensagem-cancelado{
+      padding:14px 15px;
+      border-left-width:5px;
+      background:linear-gradient(105deg,#fff1f0,#fffafa);
+      line-height:1.55;
+    }
+    @media(max-width:560px){
+      .pedido .etapas{gap:4px;margin:16px 0 9px}
+      .pedido .etapas i{height:8px}
+      .pedido .mensagem-etapa{padding:12px 12px 12px 13px;font-size:13px}
+      .pedido.pedido-em-andamento>.pedido-topo .status{align-self:flex-start}
+      .pedido.pedido-em-andamento>.pedido-topo strong{font-size:15px}
+    }
+    @media(prefers-reduced-motion:reduce){
+      .pedido .etapas i{transition:none}
+    }
   </style>
 </head>
 <body>
