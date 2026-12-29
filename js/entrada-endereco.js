@@ -59,7 +59,6 @@
   function restaurarEnderecoPendente() {
     const salvo = lerEnderecoPendente();
     if (!salvo) return null;
-    // Não exibir no modo visitante um endereço que pertence a outra conta.
     const usuarioAtual = window.obterUsuarioClienteLigfood?.()?.id || "";
     if (salvo.usuarioAuthId && String(salvo.usuarioAuthId) !== String(usuarioAtual)) {
       return null;
