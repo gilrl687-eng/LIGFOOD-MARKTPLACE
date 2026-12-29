@@ -81,9 +81,8 @@ Deno.serve(async (req: Request) => {
     }
 
     const url = Deno.env.get("SUPABASE_URL");
-    const anon = Deno.env.get("SUPABASE_ANON_KEY");
     const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-    if (!url || !anon || !service) throw new Error("Configuração interna indisponível.");
+    if (!url || !service) throw new Error("Configuração interna indisponível.");
 
     const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
     const [{ data: config, error: configError }, { data: tarifas, error: tarifasError }] = await Promise.all([
@@ -101,7 +100,7 @@ Deno.serve(async (req: Request) => {
       normalizar(item.bairro) === normalizar(bairro)
     );
     const ids = Array.from(new Set(tarifasBairro.map((item: any) => Number(item.restaurante_id))))
-      .filter((id: number) => Number.isSafeInteger(id) && id > 0).slice(0, 8);
+      .filter((id: number) => Number.isSafeInteger(id) && id > 0).slice(0, 6);
 
     if (!ids.length) {
       return resposta(req, { success: true, bairro, limite_rota_km: limite, restaurantes: [] });
@@ -118,22 +117,25 @@ Deno.serve(async (req: Request) => {
     }).filter((item: any) => item.tarifa);
 
     let falhasRota = 0;
-    const resultados = await Promise.all(candidatos.map(async ({ restaurante, tarifa }: any) => {
+    const resultados: any[] = [];
+    // Consultar em sequência reduz a pressão sobre o serviço público de rotas.
+    for (const { restaurante, tarifa } of candidatos) {
       const lat = Number(restaurante.latitude);
       const lon = Number(restaurante.longitude);
       if (restaurante.precisao_localizacao !== "exata" ||
           !Number.isFinite(lat) || !Number.isFinite(lon)) {
-        return {
+        resultados.push({
           restaurante_id: restaurante.id,
           nome: restaurante.nome,
           disponivel: false,
           motivo: "Localização do restaurante ainda não confirmada."
-        };
+        });
+        continue;
       }
       try {
         const distancia = await calcularRota({ lat, lon }, { lat: latitude, lon: longitude });
         const disponivel = distancia <= limite;
-        return {
+        resultados.push({
           restaurante_id: restaurante.id,
           nome: restaurante.nome,
           disponivel,
@@ -141,18 +143,18 @@ Deno.serve(async (req: Request) => {
           limite_rota_km: limite,
           taxa_cliente: Number(tarifa.taxa),
           motivo: disponivel ? null : "Fora do limite de entrega."
-        };
+        });
       } catch (_error) {
         falhasRota++;
-        return {
+        resultados.push({
           restaurante_id: restaurante.id,
           nome: restaurante.nome,
           disponivel: false,
           temporariamente_indisponivel: true,
           motivo: "Não foi possível calcular a rota agora."
-        };
+        });
       }
-    }));
+    }
 
     if (candidatos.length > 0 && falhasRota === candidatos.length) {
       return resposta(req, {
@@ -165,6 +167,7 @@ Deno.serve(async (req: Request) => {
       success: true,
       bairro,
       limite_rota_km: limite,
+      consulta_parcial: falhasRota > 0,
       restaurantes: resultados
     });
   } catch (error) {
