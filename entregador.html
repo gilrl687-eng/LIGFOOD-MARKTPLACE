@@ -2527,6 +2527,13 @@
     let mapaEntregaAtivaStatus = null;
     let mapaEntregaAtivaEtapa = null;
     let mapaEntregaAtivaPollTimer = null;
+    // GPS do navegador/PWA: alternativa ao serviço nativo, sem alterar o botão de disponibilidade.
+    let gpsPwaEntregadorWatchId = null;
+    let gpsPwaEntregadorHeartbeat = null;
+    let gpsPwaEntregadorUltimaPosicao = null;
+    let gpsPwaEntregadorErroPermissao = false;
+    let gpsPwaEntregadorGravando = false;
+
     let mapaEntregaAtivaMarker = null;
     let mapaEntregaAtivaMapa = null;
     let mapaEntregaAtivaElemento = null;
@@ -2565,7 +2572,7 @@
         const atualizadoEm = dados ? Date.parse(dados.atualizado_em) : NaN;
         const idadeMs = Date.now() - atualizadoEm;
         if (!dados || dados.online !== true || !Number.isFinite(atualizadoEm) || idadeMs < -5000 || idadeMs > 15000) {
-          const aviso = "Aguardando GPS nativo do Android. Abra o LIGFOOD GPS e inicie o rastreamento.";
+          const aviso = "Aguardando localização do celular. Ative o GPS do aparelho e permita o acesso ao LIGFOOD no Chrome.";
           if (mapaEntregaAtivaStatusElemento) mapaEntregaAtivaStatusElemento.textContent = aviso;
           else if (entregadorAtual.disponivel === true) {
             const texto = el("texto-disponibilidade");
@@ -2583,7 +2590,7 @@
         if (!mapaEntregaAtivaMapa) {
           if (entregadorAtual.disponivel === true) {
             const texto = el("texto-disponibilidade");
-            if (texto) texto.textContent = "GPS nativo conectado. Última atualização às " + horarioGps + ".";
+            if (texto) texto.textContent = "GPS conectado. Última atualização às " + horarioGps + ".";
           }
           return;
         }
@@ -2595,7 +2602,7 @@
             .bindTooltip("VOCÊ", { permanent: true, direction: "top", offset: [0, -12], className: "ligfood-ponto-mapa voce" });
         }
         if (mapaEntregaAtivaStatusElemento) {
-          mapaEntregaAtivaStatusElemento.textContent = "GPS nativo do Android ativo · precisão aproximada de " +
+          mapaEntregaAtivaStatusElemento.textContent = "GPS do celular ativo · precisão aproximada de " +
             (Number.isFinite(precisao) && precisao >= 0 ? Math.round(precisao) : "—") +
             " m · atualizado às " + horarioGps;
         }
@@ -2613,6 +2620,7 @@
     function pararGpsEntregaAtiva() {
       if (mapaEntregaAtivaPollTimer !== null) clearInterval(mapaEntregaAtivaPollTimer);
       mapaEntregaAtivaPollTimer = null;
+      pararGpsPwaEntregador();
       limparReferenciasVisuaisGpsEntregaAtiva();
     }
 
@@ -2630,10 +2638,103 @@
       mapaEntregaAtivaIniciando = false;
     }
 
+    async function gravarLocalizacaoGpsPwaEntregador() {
+      if (!entregadorAtual || entregadorAtual.disponivel !== true ||
+          !gpsPwaEntregadorUltimaPosicao || gpsPwaEntregadorGravando) return;
+      gpsPwaEntregadorGravando = true;
+      try {
+        const c = gpsPwaEntregadorUltimaPosicao.coords;
+        const registro = {
+          entregador_id: entregadorAtual.id,
+          latitude: Number(c.latitude),
+          longitude: Number(c.longitude),
+          precisao_metros: Number.isFinite(Number(c.accuracy)) ? Number(c.accuracy) : null,
+          direcao_graus: Number.isFinite(Number(c.heading)) ? Number(c.heading) : null,
+          velocidade_m_s: Number.isFinite(Number(c.speed)) ? Number(c.speed) : null,
+          online: true,
+          atualizado_em: new Date().toISOString()
+        };
+        const { error } = await bancoEntregador
+          .from("localizacoes_entregadores")
+          .upsert(registro, { onConflict: "entregador_id" });
+        if (error) throw error;
+        gpsPwaEntregadorErroPermissao = false;
+      } catch (erro) {
+        console.warn("LIGFOOD: não foi possível registrar o GPS do PWA:", erro);
+        const aviso = "GPS do celular localizado, mas não foi possível enviar a posição. Verifique a conexão.";
+        if (mapaEntregaAtivaStatusElemento) mapaEntregaAtivaStatusElemento.textContent = aviso;
+        else {
+          const texto = el("texto-disponibilidade");
+          if (texto && entregadorAtual && entregadorAtual.disponivel === true) texto.textContent = aviso;
+        }
+      } finally {
+        gpsPwaEntregadorGravando = false;
+      }
+    }
+
+    function iniciarGpsPwaEntregador() {
+      if (!entregadorAtual || entregadorAtual.disponivel !== true ||
+          gpsPwaEntregadorWatchId !== null) return;
+      if (!navigator.geolocation) {
+        const aviso = "Este navegador não oferece GPS. Verifique o serviço LIGFOOD GPS.";
+        if (mapaEntregaAtivaStatusElemento) mapaEntregaAtivaStatusElemento.textContent = aviso;
+        else if (el("texto-disponibilidade")) el("texto-disponibilidade").textContent = aviso;
+        return;
+      }
+      gpsPwaEntregadorErroPermissao = false;
+      gpsPwaEntregadorWatchId = navigator.geolocation.watchPosition(
+        function(posicao) {
+          gpsPwaEntregadorUltimaPosicao = posicao;
+          gravarLocalizacaoGpsPwaEntregador();
+          const aviso = "GPS do celular conectado pelo PWA.";
+          if (mapaEntregaAtivaStatusElemento) mapaEntregaAtivaStatusElemento.textContent = aviso;
+          else {
+            const texto = el("texto-disponibilidade");
+            if (texto && entregadorAtual && entregadorAtual.disponivel === true) texto.textContent = aviso;
+          }
+        },
+        function(erro) {
+          console.warn("LIGFOOD: erro no GPS do navegador:", erro);
+          if (erro && erro.code === 1) {
+            gpsPwaEntregadorErroPermissao = true;
+            if (gpsPwaEntregadorWatchId !== null) navigator.geolocation.clearWatch(gpsPwaEntregadorWatchId);
+            gpsPwaEntregadorWatchId = null;
+            if (gpsPwaEntregadorHeartbeat !== null) clearInterval(gpsPwaEntregadorHeartbeat);
+            gpsPwaEntregadorHeartbeat = null;
+          }
+          const aviso = erro && erro.code === 1
+            ? "Permissão de localização bloqueada no Chrome. Confira a permissão do LIGFOOD nas configurações do aparelho."
+            : "Não foi possível obter o GPS do celular. Confira se a localização está ligada.";
+          if (mapaEntregaAtivaStatusElemento) mapaEntregaAtivaStatusElemento.textContent = aviso;
+          else {
+            const texto = el("texto-disponibilidade");
+            if (texto && entregadorAtual && entregadorAtual.disponivel === true) texto.textContent = aviso;
+          }
+        },
+        { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 }
+      );
+      // Mantém a posição recente no banco mesmo quando o entregador está parado.
+      gpsPwaEntregadorHeartbeat = setInterval(gravarLocalizacaoGpsPwaEntregador, 5000);
+    }
+
+    function pararGpsPwaEntregador() {
+      if (gpsPwaEntregadorWatchId !== null && navigator.geolocation) {
+        navigator.geolocation.clearWatch(gpsPwaEntregadorWatchId);
+      }
+      if (gpsPwaEntregadorHeartbeat !== null) clearInterval(gpsPwaEntregadorHeartbeat);
+      gpsPwaEntregadorWatchId = null;
+      gpsPwaEntregadorHeartbeat = null;
+      gpsPwaEntregadorUltimaPosicao = null;
+      gpsPwaEntregadorGravando = false;
+      gpsPwaEntregadorErroPermissao = false;
+    }
+
     function iniciarGpsEntregaAtiva() {
-      if (!entregadorAtual || mapaEntregaAtivaPollTimer !== null) return;
+      if (!entregadorAtual) return;
+      iniciarGpsPwaEntregador();
+      if (mapaEntregaAtivaPollTimer !== null) return;
       if (mapaEntregaAtivaStatusElemento) {
-        mapaEntregaAtivaStatusElemento.textContent = "Conectando ao GPS nativo do Android...";
+        mapaEntregaAtivaStatusElemento.textContent = "Conectando ao GPS do celular...";
       }
       atualizarGpsEntregaAtivaNativo();
       mapaEntregaAtivaPollTimer = setInterval(atualizarGpsEntregaAtivaNativo, 2000);
