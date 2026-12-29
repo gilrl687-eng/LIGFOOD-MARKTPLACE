@@ -369,6 +369,7 @@
       color:#a52c24!important
     }
     #mensagem:empty{display:none}
+    #mensagem[hidden]{display:none!important}
     #status-mapa-entregador{
       overflow-wrap:anywhere;
       border-left:4px solid #168a45;
@@ -923,7 +924,7 @@
           <a class="botao-voltar" href="./?v=106">↩ Voltar ao aplicativo</a>
         </div>
       </div>
-      <p id="mensagem" class="mensagem" role="status" aria-live="polite">Verificando sua conta...</p>
+      <p id="mensagem" class="mensagem" role="status" aria-live="polite" hidden></p>
     </section>
 
     <section class="painel" id="area-pedidos">
