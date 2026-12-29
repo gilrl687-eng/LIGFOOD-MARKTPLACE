@@ -328,6 +328,32 @@
       #pedidos-em-andamento>.pedido{padding:13px}
     }
 
+
+    /* LIGFOOD — CABEÇALHO DA PÁGINA DE ACOMPANHAMENTO: REFINO V1 */
+    header{position:relative;isolation:isolate}
+    header:after{
+      content:"";position:absolute;z-index:-1;inset:auto 0 0;height:3px;
+      background:linear-gradient(90deg,#ff9f1c 0%,#ffd18a 35%,rgba(255,255,255,0) 100%)
+    }
+    .topo{min-height:62px;padding-top:3px;padding-bottom:3px}
+    .marca{
+      display:inline-flex;align-items:baseline;gap:7px;
+      color:#fff;font-size:26px;font-weight:900;letter-spacing:.45px;
+      text-shadow:0 1px 1px rgba(0,0,0,.08)
+    }
+    .marca span{color:#ffb04a}
+    .marca small{
+      display:inline-block;padding-left:9px;border-left:1px solid rgba(255,255,255,.38);
+      color:#e8f6eb;font-size:11px!important;font-weight:800!important;
+      letter-spacing:1.05px;line-height:1.2
+    }
+    @media(max-width:560px){
+      header{padding:13px 14px}
+      .topo{min-height:48px}
+      .marca{font-size:23px;gap:6px}
+      .marca small{padding-left:7px;font-size:10px!important;letter-spacing:.8px}
+    }
+
   </style>
 </head>
 <body>
