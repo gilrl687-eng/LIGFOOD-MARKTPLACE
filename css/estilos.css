@@ -8026,3 +8026,177 @@ body:not(.master-aberto) .ligfood-ajuda-bairro {
   }
 }
 /* FIM — ENDEREÇO DE ENTREGA EM DESTAQUE */
+
+
+/* LIGFOOD — ACABAMENTO VISUAL DO SELETOR DE ENDEREÇO V2 */
+/* Cartão de endereço: hierarquia mais clara e acabamento consistente. */
+body:not(.master-aberto) .ligfood-seletor-entrega {
+  position: relative;
+  overflow: hidden;
+  padding: 22px;
+  border: 1px solid #d5e9da;
+  border-left: 5px solid #168a45;
+  border-radius: 20px;
+  background: linear-gradient(145deg, #f3fbf5 0%, #ffffff 68%);
+  box-shadow: 0 8px 26px rgba(7, 83, 41, .09);
+}
+
+body:not(.master-aberto) .ligfood-seletor-entrega::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 112px;
+  height: 112px;
+  border-radius: 0 0 0 100%;
+  background: rgba(22, 138, 69, .045);
+  pointer-events: none;
+}
+
+body:not(.master-aberto) .ligfood-endereco-cabecalho {
+  position: relative;
+  align-items: center;
+  gap: 13px;
+  margin: 0 0 18px;
+}
+
+body:not(.master-aberto) .ligfood-endereco-icone {
+  flex: 0 0 48px;
+  width: 48px;
+  height: 48px;
+  border: 1px solid #cce6d3;
+  border-radius: 15px;
+  background: #e6f5e9;
+  color: #075329;
+  font-size: 25px;
+  box-shadow: 0 3px 9px rgba(7, 83, 41, .07);
+}
+
+body:not(.master-aberto) .ligfood-endereco-cabecalho h2 {
+  font-size: 20px;
+  font-weight: 850;
+  letter-spacing: -.35px;
+}
+
+body:not(.master-aberto) .ligfood-endereco-cabecalho p {
+  max-width: 390px;
+  margin-top: 5px;
+  color: #647368;
+  font-size: 13px;
+}
+
+body:not(.master-aberto) .ligfood-botao-localizacao {
+  position: relative;
+  min-height: 50px;
+  margin: 0 0 10px;
+  padding: 13px 16px;
+  border: 1px solid #096b35;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #168a45, #096b35);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: .1px;
+  box-shadow: 0 4px 11px rgba(9, 107, 53, .18);
+  transition: transform .18s ease, box-shadow .18s ease, background .18s ease;
+}
+
+body:not(.master-aberto) .ligfood-botao-localizacao:hover {
+  background: linear-gradient(135deg, #11783b, #075329);
+  box-shadow: 0 6px 15px rgba(9, 107, 53, .22);
+  transform: translateY(-1px);
+}
+
+body:not(.master-aberto) .ligfood-botao-localizacao:active {
+  transform: translateY(0);
+  box-shadow: 0 2px 6px rgba(9, 107, 53, .16);
+}
+
+body:not(.master-aberto) .ligfood-status-localizacao {
+  margin: 0 0 17px;
+  padding: 9px 11px;
+  border: 1px solid #e2ece4;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, .78);
+  color: #647368;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+body:not(.master-aberto) .ligfood-label-bairro {
+  margin: 0 0 7px;
+  color: #174a2a;
+  font-size: 13px;
+  font-weight: 850;
+  letter-spacing: .15px;
+}
+
+body:not(.master-aberto) .ligfood-campo-bairro {
+  min-height: 52px;
+  padding: 13px 15px;
+  border: 1.5px solid #c8ddce;
+  border-radius: 12px;
+  background: #fff;
+  color: #173d25;
+  font-size: 16px;
+  font-weight: 650;
+  box-shadow: inset 0 1px 2px rgba(7, 83, 41, .025);
+  transition: border-color .18s ease, box-shadow .18s ease;
+}
+
+body:not(.master-aberto) .ligfood-campo-bairro::placeholder {
+  color: #89968d;
+  font-size: 14px;
+  font-weight: 400;
+}
+
+body:not(.master-aberto) .ligfood-campo-bairro:focus {
+  border-color: #168a45;
+  box-shadow: 0 0 0 4px rgba(22, 138, 69, .13);
+}
+
+body:not(.master-aberto) .ligfood-ajuda-bairro {
+  margin-top: 8px;
+  color: #748078;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+@media (max-width: 600px) {
+  body:not(.master-aberto) .ligfood-seletor-entrega {
+    margin: 17px 0 21px;
+    padding: 17px 14px;
+    border-radius: 17px;
+  }
+
+  body:not(.master-aberto) .ligfood-endereco-cabecalho {
+    gap: 11px;
+    margin-bottom: 15px;
+  }
+
+  body:not(.master-aberto) .ligfood-endereco-icone {
+    flex-basis: 43px;
+    width: 43px;
+    height: 43px;
+    border-radius: 13px;
+    font-size: 22px;
+  }
+
+  body:not(.master-aberto) .ligfood-endereco-cabecalho h2 {
+    font-size: 18px;
+  }
+
+  body:not(.master-aberto) .ligfood-endereco-cabecalho p {
+    font-size: 12px;
+  }
+
+  body:not(.master-aberto) .ligfood-botao-localizacao {
+    min-height: 49px;
+    font-size: 14px;
+  }
+
+  body:not(.master-aberto) .ligfood-status-localizacao {
+    font-size: 10.5px;
+  }
+}
+/* FIM — ACABAMENTO VISUAL DO SELETOR DE ENDEREÇO V2 */
