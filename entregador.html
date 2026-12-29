@@ -1422,14 +1422,16 @@
         if (contexto.state !== "running") throw new Error("O navegador não liberou a reprodução do áudio.");
         if (!somEntregadorAtivo || pedidosComAlertaRepetidoEntregador.size === 0 || fonteAlertaRepetidoEntregador) return;
 
-        // Assinatura sonora LIGFOOD: três notas ascendentes, pausa e repetição.
-        const duracao = 2.2;
+        // Assinatura "10. Pedido novo": quatro notas curtas, repetidas a cada 5 segundos.
+        // O silêncio restante do buffer cria o intervalo entre os toques.
+        const duracao = 5;
         const buffer = contexto.createBuffer(1, Math.floor(contexto.sampleRate * duracao), contexto.sampleRate);
         const dados = buffer.getChannelData(0);
         const notas = [
-          { inicio: 0.05, frequencia: 660 },
-          { inicio: 0.32, frequencia: 880 },
-          { inicio: 0.59, frequencia: 1175 }
+          { inicio: 0, frequencia: 659 },
+          { inicio: 0.16, frequencia: 831 },
+          { inicio: 0.32, frequencia: 988 },
+          { inicio: 0.55, frequencia: 1318 }
         ];
         notas.forEach(function(nota) {
           const inicioAmostra = Math.floor(nota.inicio * contexto.sampleRate);
@@ -1482,6 +1484,16 @@
       ganhoAlertaRepetidoEntregador = null;
     }
 
+    function pedidoAguardandoRespostaEntregador(pedido) {
+      if (!pedido) return false;
+      const aceite = String(pedido.status_aceite_entregador || "pending").toLowerCase();
+      const status = String(pedido.status || "").toLowerCase();
+      const etapa = String(pedido.etapa_entrega || "").toLowerCase();
+      return aceite === "pending" &&
+        !["cancelled", "canceled", "delivered"].includes(status) &&
+        !["cancelada", "cancelado", "entregue"].includes(etapa);
+    }
+
     function identificarNovosPedidosAtribuidos(pedidos) {
       const lista = pedidos || [];
       const idsAtuais = new Set(lista.map(pedido => String(pedido.id)));
@@ -1491,7 +1503,7 @@
         // Após atualizar/abrir a página, retoma o alerta dos pedidos que
         // continuam pendentes, sem depender de detectar uma atribuição nova.
         lista.forEach(function(pedido) {
-          if ((pedido.status_aceite_entregador || "pending") === "pending") {
+          if (pedidoAguardandoRespostaEntregador(pedido)) {
             pedidosComAlertaRepetidoEntregador.add(String(pedido.id));
           }
         });
@@ -1504,7 +1516,7 @@
 
       lista.forEach(function(pedido) {
         const id = String(pedido.id);
-        const aguardandoResposta = (pedido.status_aceite_entregador || "pending") === "pending";
+        const aguardandoResposta = pedidoAguardandoRespostaEntregador(pedido);
         if (!idsPedidosConhecidosEntregador.has(id) && aguardandoResposta) {
           pedidosComAlertaRepetidoEntregador.add(id);
           tocarAlertaSomEntregador();
@@ -1515,7 +1527,7 @@
       // O alerta só termina quando todos os pedidos que o dispararam forem respondidos.
       pedidosComAlertaRepetidoEntregador.forEach(function(id) {
         const pedido = lista.find(item => String(item.id) === id);
-        if (!pedido || (pedido.status_aceite_entregador || "pending") !== "pending") {
+        if (!pedidoAguardandoRespostaEntregador(pedido)) {
           pedidosComAlertaRepetidoEntregador.delete(id);
         }
       });
