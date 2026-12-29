@@ -9125,3 +9125,75 @@ body:not(.master-aberto) #carrinhoLigfood #secao-cupom-checkout-ligfood button:f
   }
 }
 /* FIM — CUPOM: REFINO VISUAL V1 */
+
+
+/* LIGFOOD — FINALIZAÇÃO E OBSERVAÇÕES: REFINO VISUAL V1 */
+body:not(.master-aberto) #carrinhoLigfood #clienteObservacoes {
+  display: block !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  min-height: 104px !important;
+  margin: 13px 0 4px !important;
+  padding: 13px 14px !important;
+  border: 1px solid #cbded0 !important;
+  border-radius: 13px !important;
+  background: #fbfefc !important;
+  color: #263b2c !important;
+  font: inherit !important;
+  font-size: 14px !important;
+  line-height: 1.5 !important;
+  resize: vertical !important;
+  box-shadow: inset 0 1px 3px rgba(20, 70, 35, .035) !important;
+}
+body:not(.master-aberto) #carrinhoLigfood #clienteObservacoes::placeholder {
+  color: #829187 !important;
+  opacity: 1 !important;
+}
+body:not(.master-aberto) #carrinhoLigfood #clienteObservacoes:focus {
+  border-color: #168a45 !important;
+  outline: 3px solid rgba(22, 138, 69, .13) !important;
+  outline-offset: 1px !important;
+}
+body:not(.master-aberto) #carrinhoLigfood .botao-finalizar-pedido {
+  display: block !important;
+  width: 100% !important;
+  min-height: 58px !important;
+  margin: 17px 0 8px !important;
+  padding: 14px 18px !important;
+  border: 1px solid #075329 !important;
+  border-radius: 15px !important;
+  background: linear-gradient(135deg, #168a45 0%, #096b35 65%, #075329 100%) !important;
+  color: #fff !important;
+  font-size: 15px !important;
+  font-weight: 950 !important;
+  letter-spacing: .45px !important;
+  line-height: 1.3 !important;
+  box-shadow: 0 7px 17px rgba(7, 83, 41, .22) !important;
+  touch-action: manipulation;
+  transition: transform .16s ease, box-shadow .16s ease, opacity .16s ease !important;
+}
+body:not(.master-aberto) #carrinhoLigfood .botao-finalizar-pedido:active {
+  transform: translateY(1px) !important;
+  box-shadow: 0 3px 9px rgba(7, 83, 41, .18) !important;
+}
+body:not(.master-aberto) #carrinhoLigfood .botao-finalizar-pedido[data-ligfood-processando="true"] {
+  opacity: .78 !important;
+  cursor: progress !important;
+  box-shadow: none !important;
+}
+body:not(.master-aberto) #carrinhoLigfood .botao-finalizar-pedido:focus-visible {
+  outline: 3px solid rgba(255, 159, 28, .75) !important;
+  outline-offset: 4px !important;
+}
+@media (max-width: 480px) {
+  body:not(.master-aberto) #carrinhoLigfood #clienteObservacoes {
+    min-height: 96px !important;
+    font-size: 14px !important;
+  }
+  body:not(.master-aberto) #carrinhoLigfood .botao-finalizar-pedido {
+    min-height: 56px !important;
+    margin-top: 14px !important;
+    font-size: 14px !important;
+  }
+}
+/* FIM — FINALIZAÇÃO E OBSERVAÇÕES: REFINO VISUAL V1 */
