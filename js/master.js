@@ -2472,7 +2472,7 @@ function prepararMenuMasterLigfood() {
       marcadoresMapaMaster.clear();
       const pontos = [];
       // Oculta somente o marcador pessoal do entregador de teste #1 no mapa Master; mantém o registro e os demais entregadores.
-      locais.filter(p => String(p.entregador_id) !== "1").forEach(p => {
+      locais.forEach(p => {
         const entregador = nomes.get(String(p.entregador_id));
         const minutos = Math.max(0, Math.floor((agora - new Date(p.atualizado_em).getTime()) / 60000));
         const fresco = minutos <= 2;
