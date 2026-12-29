@@ -8544,3 +8544,62 @@ body:not(.master-aberto) .cardapio .grade-produtos .produto > .selo-oferta-ligfo
   }
 }
 /* FIM — CARDÁPIOS E PRODUTOS: REFINO VISUAL V2 */
+
+
+/* LIGFOOD — CARDÁPIO: CATEGORIAS E DESCRIÇÃO DO RESTAURANTE V3 */
+body:not(.master-aberto) .cardapio .titulo-categoria-cardapio {
+  margin: 24px 0 14px !important;
+  padding: 12px 15px !important;
+  border: 1px solid #cfe8d7 !important;
+  border-left: 5px solid #168a45 !important;
+  border-radius: 11px !important;
+  background: linear-gradient(100deg, #eaf7ee 0%, #f7fcf8 100%) !important;
+  color: #075329 !important;
+  font-size: 16px !important;
+  font-weight: 850 !important;
+  line-height: 1.35 !important;
+  letter-spacing: .1px !important;
+  text-align: left !important;
+  box-shadow: 0 3px 10px rgba(7, 83, 41, .07) !important;
+}
+
+body:not(.master-aberto) .cardapio .titulo-categoria-cardapio:first-child {
+  margin-top: 18px !important;
+}
+
+body:not(.master-aberto) .cardapio .grade-produtos {
+  row-gap: 14px !important;
+}
+
+body:not(.master-aberto) .cardapio .descricao-restaurante-cardapio {
+  max-width: 680px !important;
+  margin: 12px auto 20px !important;
+  padding: 0 12px !important;
+  color: #52665a !important;
+  font-size: 14px !important;
+  font-weight: 450 !important;
+  line-height: 1.65 !important;
+  text-align: center !important;
+  overflow-wrap: anywhere !important;
+}
+
+@media (max-width: 600px) {
+  body:not(.master-aberto) .cardapio .titulo-categoria-cardapio {
+    margin: 20px 0 12px !important;
+    padding: 11px 12px !important;
+    font-size: 15px !important;
+    border-radius: 10px !important;
+  }
+
+  body:not(.master-aberto) .cardapio .grade-produtos {
+    row-gap: 11px !important;
+  }
+
+  body:not(.master-aberto) .cardapio .descricao-restaurante-cardapio {
+    margin: 9px auto 16px !important;
+    padding: 0 10px !important;
+    font-size: 13px !important;
+    line-height: 1.6 !important;
+  }
+}
+/* FIM — CARDÁPIO: CATEGORIAS E DESCRIÇÃO DO RESTAURANTE V3 */
