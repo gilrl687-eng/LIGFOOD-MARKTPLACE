@@ -8827,3 +8827,137 @@ body:not(.master-aberto) #carrinhoLigfood #avisoTrocoLigfood {
   }
 }
 /* FIM — CHECKOUT: FORMA DE PAGAMENTO E TROCO V1 */
+
+
+/* LIGFOOD — CHECKOUT: DADOS PARA ENTREGA E MAPA V1 */
+body:not(.master-aberto) #carrinhoLigfood .formulario-finalizacao {
+  padding: 18px !important;
+  border: 1px solid #dcebe0 !important;
+  border-radius: 18px !important;
+  background: linear-gradient(155deg, #f4faf5, #ffffff 72%) !important;
+  box-shadow: 0 5px 18px rgba(20, 70, 35, .055) !important;
+}
+body:not(.master-aberto) #carrinhoLigfood .formulario-finalizacao h3 {
+  margin: 0 0 7px !important;
+  color: #075329 !important;
+  font-size: 19px !important;
+  font-weight: 900 !important;
+}
+body:not(.master-aberto) #carrinhoLigfood .subtitulo-formulario-carrinho {
+  margin: 0 0 15px !important;
+  color: #5b6d61 !important;
+  font-size: 13px !important;
+  line-height: 1.5 !important;
+}
+body:not(.master-aberto) #carrinhoLigfood .formulario-finalizacao input:not([type="hidden"]),
+body:not(.master-aberto) #carrinhoLigfood .formulario-finalizacao select,
+body:not(.master-aberto) #carrinhoLigfood .formulario-finalizacao textarea {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  min-height: 48px !important;
+  margin: 6px 0 !important;
+  padding: 12px 13px !important;
+  border: 1px solid #cfdfd3 !important;
+  border-radius: 11px !important;
+  background: #fff !important;
+  color: #263b2c !important;
+  font: inherit !important;
+  font-size: 14px !important;
+  line-height: 1.4 !important;
+  box-shadow: 0 2px 6px rgba(20, 70, 35, .035) !important;
+}
+body:not(.master-aberto) #carrinhoLigfood .formulario-finalizacao input::placeholder,
+body:not(.master-aberto) #carrinhoLigfood .formulario-finalizacao textarea::placeholder {
+  color: #87958b !important;
+  opacity: 1;
+}
+body:not(.master-aberto) #carrinhoLigfood .formulario-finalizacao input:focus,
+body:not(.master-aberto) #carrinhoLigfood .formulario-finalizacao select:focus,
+body:not(.master-aberto) #carrinhoLigfood .formulario-finalizacao textarea:focus {
+  border-color: #168a45 !important;
+  outline: 3px solid rgba(22, 138, 69, .12) !important;
+  outline-offset: 1px !important;
+}
+body:not(.master-aberto) #carrinhoLigfood .formulario-finalizacao textarea {
+  min-height: 88px !important;
+  resize: vertical !important;
+}
+body:not(.master-aberto) #carrinhoLigfood #clienteEnderecoSalvo {
+  margin: 8px 0 12px !important;
+  border-color: #bcd9c4 !important;
+  background-color: #f7fcf8 !important;
+  font-weight: 650 !important;
+}
+body:not(.master-aberto) #carrinhoLigfood .estado-validacao-endereco-ligfood {
+  margin: 10px 0 !important;
+  padding: 12px 13px !important;
+  border: 1px solid #d6e8da !important;
+  border-left: 4px solid #168a45 !important;
+  border-radius: 11px !important;
+  background: #f5fbf6 !important;
+  color: #31533d !important;
+  font-size: 13px !important;
+  line-height: 1.5 !important;
+}
+body:not(.master-aberto) #carrinhoLigfood .botao-validar-endereco-ligfood,
+body:not(.master-aberto) #carrinhoLigfood .botao-gps-entrega-ligfood {
+  min-height: 49px !important;
+  border-radius: 12px !important;
+  font-size: 13px !important;
+  font-weight: 850 !important;
+  letter-spacing: .15px !important;
+  box-shadow: 0 4px 11px rgba(22, 138, 69, .12) !important;
+  touch-action: manipulation;
+}
+body:not(.master-aberto) #carrinhoLigfood .botao-gps-entrega-ligfood {
+  border: 1px solid #b9ddc2 !important;
+  background: linear-gradient(135deg, #eff9f1, #e3f4e7) !important;
+  color: #096b35 !important;
+}
+body:not(.master-aberto) #carrinhoLigfood .area-mapa-gps-ligfood {
+  margin: 12px 0 2px !important;
+  padding: 11px !important;
+  border: 1px solid #d7e8dc !important;
+  border-radius: 15px !important;
+  background: #f7fbf8 !important;
+}
+body:not(.master-aberto) #carrinhoLigfood .mapa-gps-cliente-ligfood {
+  min-height: 260px !important;
+  border: 1px solid #dce8df !important;
+  border-radius: 12px !important;
+  background: #eaf2ec !important;
+  overflow: hidden !important;
+}
+body:not(.master-aberto) #carrinhoLigfood .area-mapa-gps-ligfood p {
+  color: #52665a !important;
+  font-size: 13px !important;
+  line-height: 1.5 !important;
+}
+body:not(.master-aberto) #carrinhoLigfood .area-mapa-gps-ligfood button {
+  min-height: 48px !important;
+  border-radius: 11px !important;
+  font-size: 13px !important;
+  font-weight: 850 !important;
+}
+body:not(.master-aberto) #carrinhoLigfood .area-mapa-gps-ligfood button:disabled {
+  opacity: .55 !important;
+  cursor: not-allowed !important;
+  box-shadow: none !important;
+}
+body:not(.master-aberto) #carrinhoLigfood .formulario-finalizacao button:focus-visible {
+  outline: 3px solid rgba(255, 159, 28, .65) !important;
+  outline-offset: 3px !important;
+}
+@media (max-width: 480px) {
+  body:not(.master-aberto) #carrinhoLigfood .formulario-finalizacao {
+    padding: 14px !important;
+    border-radius: 15px !important;
+  }
+  body:not(.master-aberto) #carrinhoLigfood .formulario-finalizacao h3 {
+    font-size: 18px !important;
+  }
+  body:not(.master-aberto) #carrinhoLigfood .mapa-gps-cliente-ligfood {
+    min-height: 230px !important;
+  }
+}
+/* FIM — CHECKOUT: DADOS PARA ENTREGA E MAPA V1 */
