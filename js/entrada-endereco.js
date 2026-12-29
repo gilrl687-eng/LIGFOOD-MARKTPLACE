@@ -22,6 +22,7 @@
     document.body.classList.remove("ligfood-endereco-confirmado", "ligfood-login-aberto");
     window.ligfoodEnderecoConfirmado = false;
     window.ligfoodPreviaRestaurantesDisponiveis = [];
+    window.ligfoodPreviaPorRestaurante = {};
     mensagem("Informe seu endereço para consultar os restaurantes que entregam aí.");
     $("ligfood-entrada-endereco")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
@@ -89,7 +90,7 @@
     $("ligfood-entrada-etapa-bairro").hidden = false;
     $("ligfood-entrada-resultados").replaceChildren();
     $("ligfood-entrada-busca").hidden = true;
-    $("ligfood-entrada-gps").hidden = true;
+    $("ligfood-entrada-botao-gps").hidden = true;
     mensagem("Confira o endereço e confirme ou corrija o bairro antes de consultar a entrega.");
     campoBairro.focus();
   }
@@ -193,7 +194,10 @@
         throw new Error("No momento, nenhum restaurante parceiro atende este endereço dentro do limite de entrega.");
       }
 
-      window.ligfoodPreviaRestaurantesDisponiveis = disponiveis.map(item => String(item.restaurante_id));
+      window.ligfoodPreviaRestaurantesDisponiveis = disponiveis;
+      window.ligfoodPreviaPorRestaurante = Object.fromEntries(
+        disponiveis.map(item => [String(item.restaurante_id), item])
+      );
       window.ligfoodEnderecoConfirmado = true;
       window.ligfoodEnderecoEntregaAtual = {
         rua: enderecoSelecionado.rua,
@@ -231,7 +235,7 @@
   function voltarBusca() {
     $("ligfood-entrada-etapa-bairro").hidden = true;
     $("ligfood-entrada-busca").hidden = false;
-    $("ligfood-entrada-gps").hidden = false;
+    $("ligfood-entrada-botao-gps").hidden = false;
     enderecoSelecionado = null;
     mensagem("Digite seu endereço ou use sua localização atual.");
   }
