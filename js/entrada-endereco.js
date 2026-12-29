@@ -362,7 +362,13 @@
     if (!idUsuario || usuarioSessaoPreparado === idUsuario || preparandoEnderecoSessao) return;
     preparandoEnderecoSessao = true;
     try {
-      const salvo = lerEnderecoPendente() || lerUltimoEnderecoConfirmado();
+      let salvo = lerEnderecoPendente() || lerUltimoEnderecoConfirmado();
+      if (salvo?.usuarioAuthId && salvo.usuarioAuthId !== idUsuario) {
+        limparEnderecoPendente();
+        try { localStorage.removeItem(CHAVE_ULTIMO_ENDERECO); } catch (_) {}
+        salvo = null;
+        document.body.classList.remove("ligfood-endereco-confirmado");
+      }
       if (salvo) {
         enderecoSelecionado = {
           rua: salvo.rua, numero: salvo.numero, bairroMapa: salvo.bairro,
@@ -373,6 +379,15 @@
         };
         const campoBairro = $("ligfood-entrada-bairro");
         if (campoBairro) campoBairro.value = salvo.bairro;
+        const etapaBairro = $("ligfood-entrada-etapa-bairro");
+        if (etapaBairro) etapaBairro.hidden = false;
+        $("ligfood-entrada-busca") && ($("ligfood-entrada-busca").hidden = true);
+        $("ligfood-entrada-botao-gps") && ($("ligfood-entrada-botao-gps").hidden = true);
+        const associado = { ...salvo, usuarioAuthId: idUsuario, salvoEm: Date.now() };
+        try {
+          localStorage.setItem(CHAVE_ENDERECO_PENDENTE, JSON.stringify(associado));
+          localStorage.setItem(CHAVE_ULTIMO_ENDERECO, JSON.stringify(associado));
+        } catch (_) {}
         await confirmarEndereco();
         usuarioSessaoPreparado = idUsuario;
         return;
