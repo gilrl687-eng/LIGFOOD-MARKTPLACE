@@ -1422,9 +1422,9 @@
         if (contexto.state !== "running") throw new Error("O navegador não liberou a reprodução do áudio.");
         if (!somEntregadorAtivo || pedidosComAlertaRepetidoEntregador.size === 0 || fonteAlertaRepetidoEntregador) return;
 
-        // Assinatura "10. Pedido novo": quatro notas curtas, repetidas a cada 5 segundos.
+        // Assinatura "10. Pedido novo": quatro notas curtas, repetidas a cada 2 segundos.
         // O silêncio restante do buffer cria o intervalo entre os toques.
-        const duracao = 5;
+        const duracao = 2;
         const buffer = contexto.createBuffer(1, Math.floor(contexto.sampleRate * duracao), contexto.sampleRate);
         const dados = buffer.getChannelData(0);
         const notas = [
