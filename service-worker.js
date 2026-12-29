@@ -22,7 +22,7 @@ self.addEventListener("push", evento => {
     renotify: true,
     requireInteraction: true,
     data: {
-      url: dados.url || new URL("./?v=2#area-master", self.registration.scope).href
+      url: dados.url || new URL("./master.html", self.registration.scope).href
     }
   };
 
@@ -34,8 +34,15 @@ self.addEventListener("push", evento => {
 self.addEventListener("notificationclick", evento => {
   evento.notification.close();
 
-  const destino = evento.notification.data?.url ||
-    new URL("./?v=2#area-master", self.registration.scope).href;
+  let destino = evento.notification.data?.url ||
+    new URL("./master.html", self.registration.scope).href;
+
+  try {
+    const urlDestino = new URL(destino, self.registration.scope);
+    if (urlDestino.hash === "#area-master") destino = new URL("./master.html", self.registration.scope).href;
+  } catch (erro) {
+    destino = new URL("./master.html", self.registration.scope).href;
+  }
 
   evento.waitUntil(
     clients.matchAll({ type: "window", includeUncontrolled: true }).then(janelas => {
