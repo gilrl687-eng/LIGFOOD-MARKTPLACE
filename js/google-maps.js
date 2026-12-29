@@ -75,7 +75,9 @@
 
   function converterResultado(result) {
     const parts = result?.addressComponents || result?.address_components || [];
-    const location = result?.location || {};
+    const location = result?.location || result?.geometry?.location || {};
+    const lat = typeof location.lat === "function" ? location.lat() : location.latitude ?? location.lat;
+    const lng = typeof location.lng === "function" ? location.lng() : location.longitude ?? location.lng;
     return {
       rua: lerComponente(parts, "route"),
       numero: lerComponente(parts, "street_number"),
@@ -84,8 +86,8 @@
       estado: lerComponente(parts, "administrative_area_level_1"),
       cep: lerComponente(parts, "postal_code"),
       pais: lerComponente(parts, "country"),
-      latitude: Number(location.latitude ?? result?.geometry?.location?.lat),
-      longitude: Number(location.longitude ?? result?.geometry?.location?.lng),
+      latitude: Number(lat),
+      longitude: Number(lng),
       endereco_formatado: result?.formattedAddress || result?.formatted_address || "",
       tipos: result?.types || [],
       place_id: result?.placeId || result?.place_id || ""
