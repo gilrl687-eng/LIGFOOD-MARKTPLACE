@@ -4022,8 +4022,8 @@ body:not(.master-aberto) #inicio.conteudo {
   box-shadow: none;
 }
 
-/* O título existente no HTML é H2: corrigir a hierarquia visual */
-body:not(.master-aberto) #inicio > h2.titulo-secao:first-child {
+/* Título principal da página do cliente */
+body:not(.master-aberto) #inicio > h1.titulo-secao:first-child {
   max-width: 760px;
   margin: 8px 0 9px;
   color: #124b2a;
@@ -4214,7 +4214,7 @@ body:not(.master-aberto) #listaRestaurantes .cartao-restaurante button {
     border-radius: 0;
   }
 
-  body:not(.master-aberto) #inicio > h2.titulo-secao:first-child {
+  body:not(.master-aberto) #inicio > h1.titulo-secao:first-child {
     font-size: 30px;
     letter-spacing: -.8px;
   }
