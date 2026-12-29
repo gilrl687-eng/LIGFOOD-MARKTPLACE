@@ -245,6 +245,47 @@
       #centralizar-mapa-entregador{font-size:13px}
     }
 
+
+    /* LIGFOOD — ACESSO E CONTA DO CLIENTE: REFINO VISUAL V1 */
+    main>section.painel:first-child{
+      position:relative;overflow:hidden;
+      border-color:#d7e8db;
+      background:linear-gradient(145deg,#ffffff 0%,#f7fcf8 100%);
+    }
+    main>section.painel:first-child h1{color:#145f32;letter-spacing:-.55px}
+    main>section.painel:first-child>p{
+      max-width:660px;margin:9px 0 16px;color:#607066;line-height:1.55
+    }
+    #acesso{
+      margin-top:17px;padding:16px;border:1px solid #e0ece3;
+      border-radius:14px;background:rgba(248,252,249,.9)
+    }
+    #acesso label{display:block;margin:10px 0 7px;color:#31523b;font-size:13px;font-weight:800}
+    #acesso input{
+      min-height:51px;padding:13px 14px;border:1px solid #cbdccf;
+      border-radius:11px;background:#fff;color:#26332b;font-size:16px
+    }
+    #acesso input::placeholder{color:#9aa69d}
+    #acesso button{
+      width:100%;min-height:49px;margin:16px 0 0;border-radius:11px;
+      font-size:15px;font-weight:800;letter-spacing:.1px
+    }
+    #conta{
+      margin-top:17px;padding:15px;border:1px solid #cfe5d4;
+      border-radius:14px;background:linear-gradient(145deg,#eff9f1,#fff 80%)
+    }
+    #conta>p:first-child{font-size:19px!important;line-height:1.35!important}
+    #conta .pequeno{overflow-wrap:anywhere;line-height:1.5}
+    #conta .acoes-pedidos{margin-top:15px}
+    #mensagem{line-height:1.5;overflow-wrap:anywhere}
+    @media(max-width:560px){
+      main>section.painel:first-child{padding:15px}
+      #acesso{padding:13px}
+      #acesso input{min-height:50px}
+      #conta{padding:13px}
+      #conta>p:first-child{font-size:18px!important}
+    }
+
   </style>
 </head>
 <body>
