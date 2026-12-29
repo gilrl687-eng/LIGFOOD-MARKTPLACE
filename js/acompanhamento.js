@@ -637,7 +637,8 @@
       // na exibição, sem alterar o endereço salvo no pedido.
       if (rotulo === "Endereço de entrega") {
         exibicao = exibicao
-          .replace(/\\s*\\(\\s*CEP:\\s*Não informado\\s*\\)\\s*/gi, " ")
+          .replace(/\\bCEP:\\s*Não informado\\s*\\|?\\s*/gi, "")
+          .replace(/^\\s*\\|\\s*|\\s*\\|\\s*$/g, "")
           .replace(/\\s{2,}/g, " ")
           .trim();
       }
