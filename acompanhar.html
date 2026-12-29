@@ -420,6 +420,34 @@
       button,.botao-voltar{transition:none!important;transform:none!important}
     }
 
+
+    /* LIGFOOD — RODAPÉ DA PÁGINA DE ACOMPANHAMENTO: REFINO V1 */
+    #rodape-acompanhamento{
+      max-width:860px;margin:0 auto;padding:4px 14px 28px;
+      color:#718078;text-align:center
+    }
+    #rodape-acompanhamento .rodape-marca{
+      display:inline-block;margin-bottom:5px;color:#176b39;
+      font-size:16px;font-weight:900;letter-spacing:.35px
+    }
+    #rodape-acompanhamento .rodape-marca span{color:#f28b18}
+    #rodape-acompanhamento p{
+      margin:3px 0;color:#718078;font-size:12px;line-height:1.5
+    }
+    #rodape-acompanhamento a{
+      display:inline-flex;align-items:center;justify-content:center;
+      min-height:40px;margin-top:9px;padding:8px 13px;
+      border:1px solid #d5e7d9;border-radius:10px;
+      background:#f4faf5;color:#176b39;text-decoration:none;
+      font-size:13px;font-weight:800
+    }
+    #rodape-acompanhamento a:focus-visible{
+      outline:3px solid rgba(255,159,28,.65);outline-offset:3px
+    }
+    @media(max-width:560px){
+      #rodape-acompanhamento{padding:2px 14px 22px}
+      #rodape-acompanhamento a{width:100%;min-height:44px}
+    }
   </style>
 </head>
 <body>
@@ -473,6 +501,12 @@
       </details>
     </section>
   </main>
+  <footer id="rodape-acompanhamento">
+    <div class="rodape-marca">LIG<span>FOOD</span></div>
+    <p>Seu delivery, perto de você.</p>
+    <p>Obrigado por escolher o LIGFOOD!</p>
+    <a href="./?v=106">Voltar ao aplicativo</a>
+  </footer>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
