@@ -19,13 +19,15 @@
   async function carregar() {
     if (carregamento) return carregamento;
     carregamento = (async () => {
-      const cfg = configuracao();
-      if (!cfg.key) throw new Error("A chave do Google Maps não foi configurada para a exibição do mapa.");
+      // A tela pública de endereço usa somente o Maps JavaScript API.
+      // A geocodificação antiga via Edge Function continua com sua própria configuração.
+      const key = String(window.LIGFOOD_GOOGLE_MAPS_API_KEY || "").trim();
+      if (!key) throw new Error("A chave do Google Maps não foi configurada para a exibição do mapa.");
       if (!window.google?.maps?.importLibrary) {
         await new Promise((resolve, reject) => {
           const script = document.createElement("script");
           script.src = "https://maps.googleapis.com/maps/api/js?key=" +
-            encodeURIComponent(cfg.key) + "&v=weekly&language=pt-BR&region=BR&loading=async";
+            encodeURIComponent(key) + "&v=weekly&language=pt-BR&region=BR&loading=async";
           script.async = true;
           script.defer = true;
           script.onload = resolve;
@@ -73,7 +75,9 @@
 
   function converterResultado(result) {
     const parts = result?.addressComponents || result?.address_components || [];
-    const location = result?.location || {};
+    const location = result?.location || result?.geometry?.location || {};
+    const lat = typeof location.lat === "function" ? location.lat() : location.latitude ?? location.lat;
+    const lng = typeof location.lng === "function" ? location.lng() : location.longitude ?? location.lng;
     return {
       rua: lerComponente(parts, "route"),
       numero: lerComponente(parts, "street_number"),
@@ -82,8 +86,8 @@
       estado: lerComponente(parts, "administrative_area_level_1"),
       cep: lerComponente(parts, "postal_code"),
       pais: lerComponente(parts, "country"),
-      latitude: Number(location.latitude ?? result?.geometry?.location?.lat),
-      longitude: Number(location.longitude ?? result?.geometry?.location?.lng),
+      latitude: Number(lat),
+      longitude: Number(lng),
       endereco_formatado: result?.formattedAddress || result?.formatted_address || "",
       tipos: result?.types || [],
       place_id: result?.placeId || result?.place_id || ""
@@ -207,5 +211,36 @@
     };
   }
 
-  window.LIGFOODGoogleMaps = { carregar, geocodificarEndereco, geocodificarPonto, criarMapa };
+  async function buscarEnderecoTexto(consulta) {
+    await carregar();
+    const geocoder = new google.maps.Geocoder();
+    const resultado = await geocoder.geocode({
+      address: String(consulta || "").trim() + ", Guarulhos, São Paulo, Brasil",
+      componentRestrictions: { country: "BR" },
+      region: "BR"
+    });
+    const lista = (resultado.results || []).map(converterResultado).filter(item =>
+      Number.isFinite(item.latitude) && Number.isFinite(item.longitude) &&
+      guarulhosSP(item) && item.rua && item.numero
+    );
+    return lista.slice(0, 5);
+  }
+
+  async function buscarEnderecoPorCoordenadas({ lat, lng }) {
+    await carregar();
+    const geocoder = new google.maps.Geocoder();
+    const resultado = await geocoder.geocode({
+      location: { lat: Number(lat), lng: Number(lng) },
+      region: "BR"
+    });
+    const lista = (resultado.results || []).map(converterResultado).filter(item =>
+      Number.isFinite(item.latitude) && Number.isFinite(item.longitude) && guarulhosSP(item)
+    );
+    return lista.find(item => item.rua) || lista[0] || null;
+  }
+
+  window.LIGFOODGoogleMaps = {
+    carregar, geocodificarEndereco, geocodificarPonto, criarMapa,
+    buscarEnderecoTexto, buscarEnderecoPorCoordenadas
+  };
 })();

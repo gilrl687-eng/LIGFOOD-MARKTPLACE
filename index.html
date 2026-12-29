@@ -25,7 +25,7 @@
   </script>
 
   <!-- Aparência do aplicativo -->
-  <link rel="stylesheet" href="css/estilos.css?v=124">
+  <link rel="stylesheet" href="css/estilos.css?v=125">
      <meta name="google-site-verification" content="0NKGomoXk_2qIu1sFsDrPTunNMrPadmuNRM1kfB2WhQ" />
 </head>
 
@@ -113,6 +113,49 @@
   <!-- FIM — CONTA DO CLIENTE -->
 
   <main class="conteudo" id="inicio">
+
+    <section id="ligfood-entrada-endereco" class="ligfood-entrada-endereco" aria-labelledby="ligfood-entrada-titulo">
+      <div class="ligfood-entrada-marca">
+        <div class="ligfood-entrada-logo"><span>LIG</span><strong>FOOD</strong></div>
+        <p>Seu delivery, perto de você</p>
+      </div>
+      <div class="ligfood-entrada-conteudo">
+        <h1 id="ligfood-entrada-titulo">Onde você quer receber seu pedido?</h1>
+        <p class="ligfood-entrada-subtitulo">Informe seu endereço para encontrar restaurantes que entregam aí.</p>
+        <div id="ligfood-entrada-busca" class="ligfood-entrada-busca">
+          <label class="ligfood-entrada-campo">
+            <span aria-hidden="true">⌕</span>
+            <input id="ligfood-entrada-buscar" type="search" autocomplete="street-address" placeholder="Buscar endereço e número" aria-label="Buscar endereço e número">
+          </label>
+          <button type="button" id="ligfood-entrada-botao-buscar" class="ligfood-entrada-botao-principal">Buscar endereço</button>
+        </div>
+        <button type="button" id="ligfood-entrada-botao-gps" class="ligfood-entrada-botao-gps">
+          <span aria-hidden="true">◎</span>
+          <span><strong>Usar minha localização atual</strong><small>Ativar permissão de localização</small></span>
+        </button>
+        <div id="ligfood-entrada-resultados" class="ligfood-entrada-resultados" aria-live="polite"></div>
+        <div id="ligfood-entrada-etapa-bairro" class="ligfood-entrada-etapa-bairro" hidden>
+          <p class="ligfood-entrada-endereco-escolhido" id="ligfood-entrada-endereco-escolhido"></p>
+          <label for="ligfood-entrada-bairro">Confirme o bairro</label>
+          <input id="ligfood-entrada-bairro" list="ligfood-entrada-bairros" autocomplete="address-level3" placeholder="Bairro identificado pelo mapa">
+          <datalist id="ligfood-entrada-bairros"></datalist>
+          <p class="ligfood-entrada-ajuda">O mapa pode identificar o bairro incorretamente. Confira e corrija se necessário.</p>
+          <div class="ligfood-entrada-acoes">
+            <button type="button" id="ligfood-entrada-voltar" class="ligfood-entrada-botao-secundario">Alterar endereço</button>
+            <button type="button" id="ligfood-entrada-botao-confirmar" class="ligfood-entrada-botao-principal">Confirmar endereço</button>
+          </div>
+        </div>
+        <p id="ligfood-entrada-mensagem" class="ligfood-entrada-mensagem" role="status" aria-live="polite">Digite seu endereço ou use sua localização atual.</p>
+      </div>
+      <div class="ligfood-entrada-rodape">
+        <span>Já tem um endereço salvo?</span>
+        <button type="button" id="ligfood-entrada-entrar">Entrar</button>
+      </div>
+    </section>
+
+
+
+    <div class="ligfood-vitrine-cabecalho"><p id="ligfood-endereco-resumo"></p><button type="button" id="ligfood-alterar-endereco">Alterar endereço</button></div>
 
     <h1 class="titulo-secao">
       Encontre sua próxima refeição!
@@ -376,8 +419,9 @@
   <script src="js/clientes.js?v=20"></script>
   <script src="js/promocoes.js?v=2"></script>
   <script src="js/google-maps-config.js?v=1"></script>
-  <script src="js/google-maps.js?v=2"></script>
-  <script src="js/aplicativo.js?v=227"></script>
+  <script src="js/google-maps.js?v=3"></script>
+  <script src="js/entrada-endereco.js?v=1"></script>
+  <script src="js/aplicativo.js?v=228"></script>
 
 </body>
 </html>

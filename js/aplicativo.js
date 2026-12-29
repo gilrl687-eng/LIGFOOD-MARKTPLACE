@@ -3616,6 +3616,12 @@ async function carregarRestaurantes() {
 
   if (!lista) return;
 
+  // A vitrine pública só consulta lojas depois da confirmação da prévia de entrega.
+  if (!window.ligfoodEnderecoConfirmado) {
+    lista.textContent = "Informe seu endereço para ver os restaurantes que entregam na sua região.";
+    return;
+  }
+
   if (!banco) {
     lista.textContent = "Conexão com o sistema indisponível.";
     return;
@@ -3638,9 +3644,18 @@ async function carregarRestaurantes() {
         10000
       ))
     ]);
-    const { data: restaurantes, error } = resultadoRestaurantes;
+    let { data: restaurantes, error } = resultadoRestaurantes;
 
     if (error) throw error;
+
+    const idsPermitidos = new Set(
+      (window.ligfoodPreviaRestaurantesDisponiveis || []).map(item =>
+        String(typeof item === "object" ? item.restaurante_id : item)
+      )
+    );
+    restaurantes = (restaurantes || []).filter(restaurante =>
+      idsPermitidos.has(String(restaurante.id))
+    );
 
     lista.innerHTML = "";
     lista.classList.add("grade-cartoes");
@@ -3897,6 +3912,11 @@ async function carregarRestaurantes() {
       const linhaTaxaEntrega = criarElementoLigfood("p", "taxa-entrega-cartao-ligfood");
       linhaTaxaEntrega.style.cssText = "margin:7px 0 10px;padding:8px 10px;border-radius:9px;background:#f0f8f2;color:#075329;font-size:13px;font-weight:800;";
       const atualizarTaxaCartao = async () => {
+        const previa = window.ligfoodPreviaPorRestaurante?.[String(restaurante.id)];
+        if (previa?.disponivel === true && Number.isFinite(Number(previa.taxa_cliente))) {
+          linhaTaxaEntrega.textContent = "🛵 Entrega: " + dinheiroLigfood(previa.taxa_cliente);
+          return;
+        }
         const bairros = window.ligfoodBairrosEntrega;
         if (bairros?.temLocalizacao?.()) {
           // A posição GPS não é comparada com os polígonos antigos.
@@ -4703,6 +4723,8 @@ function iniciarAcompanhamentoPedidosLigfood() {
    BLOCO 23 — INICIALIZAÇÃO GERAL
    INÍCIO
    ========================================================= */
+
+window.ligfoodCarregarRestaurantes = carregarRestaurantes;
 
 function iniciarAplicativoLigfood() {
   if (window.ligfoodAplicativoIniciado) return;
