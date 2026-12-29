@@ -8749,3 +8749,81 @@ body:not(.master-aberto) .cardapio .descricao-restaurante-cardapio {
   }
 }
 /* FIM — JANELA DE PERSONALIZAÇÃO: ACABAMENTO VISUAL V1 */
+
+
+/* LIGFOOD — CHECKOUT: FORMA DE PAGAMENTO E TROCO V1 */
+body:not(.master-aberto) #carrinhoLigfood .opcoes-pagamento-ligfood {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+  margin: 14px 0 !important;
+}
+body:not(.master-aberto) #carrinhoLigfood .opcao-pagamento-ligfood {
+  min-height: 86px !important;
+  padding: 12px 7px !important;
+  border: 1px solid #d6e5da !important;
+  border-radius: 14px !important;
+  background: linear-gradient(180deg, #ffffff, #f7fbf8) !important;
+  color: #245437 !important;
+  box-shadow: 0 3px 10px rgba(20, 70, 35, .06) !important;
+  font-size: 12px !important;
+  line-height: 1.3 !important;
+  transition: border-color .18s ease, background .18s ease, box-shadow .18s ease !important;
+}
+body:not(.master-aberto) #carrinhoLigfood .opcao-pagamento-ligfood[aria-pressed="true"] {
+  border: 2px solid #168a45 !important;
+  background: #eaf6ee !important;
+  color: #075329 !important;
+  box-shadow: 0 0 0 3px rgba(22, 138, 69, .12) !important;
+}
+body:not(.master-aberto) #carrinhoLigfood .opcao-pagamento-ligfood span:first-child {
+  font-size: 23px !important;
+  font-weight: 900 !important;
+  color: #168a45 !important;
+}
+body:not(.master-aberto) #carrinhoLigfood .opcao-pagamento-ligfood:focus-visible {
+  outline: 3px solid rgba(255, 159, 28, .65) !important;
+  outline-offset: 3px !important;
+}
+body:not(.master-aberto) #carrinhoLigfood #areaTrocoLigfood {
+  margin: 14px 0 !important;
+  padding: 15px !important;
+  border: 1px solid #d5e8da !important;
+  border-left: 4px solid #168a45 !important;
+  border-radius: 14px !important;
+  background: linear-gradient(135deg, #f0f9f2, #ffffff) !important;
+}
+body:not(.master-aberto) #carrinhoLigfood #areaTrocoLigfood label {
+  color: #075329 !important;
+  font-weight: 800 !important;
+}
+body:not(.master-aberto) #carrinhoLigfood #areaTrocoLigfood select,
+body:not(.master-aberto) #carrinhoLigfood #areaTrocoLigfood input {
+  min-height: 46px !important;
+  border: 1px solid #cbded0 !important;
+  border-radius: 10px !important;
+  background: #fff !important;
+  color: #263b2c !important;
+  font-size: 15px !important;
+}
+body:not(.master-aberto) #carrinhoLigfood #resultadoTrocoLigfood {
+  padding: 10px 12px !important;
+  border-radius: 10px !important;
+  background: #eaf6ee !important;
+  color: #075329 !important;
+}
+body:not(.master-aberto) #carrinhoLigfood #avisoPagamentoLigfood,
+body:not(.master-aberto) #carrinhoLigfood #avisoTrocoLigfood {
+  border-radius: 10px !important;
+  line-height: 1.45 !important;
+}
+@media (max-width: 380px) {
+  body:not(.master-aberto) #carrinhoLigfood .opcoes-pagamento-ligfood {
+    gap: 6px !important;
+  }
+  body:not(.master-aberto) #carrinhoLigfood .opcao-pagamento-ligfood {
+    min-height: 82px !important;
+    padding: 9px 4px !important;
+    font-size: 11px !important;
+  }
+}
+/* FIM — CHECKOUT: FORMA DE PAGAMENTO E TROCO V1 */
