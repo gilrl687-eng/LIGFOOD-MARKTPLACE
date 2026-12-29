@@ -290,6 +290,7 @@
       try {
         const enderecoPersistido = {
           ...window.ligfoodEnderecoEntregaAtual,
+          usuarioAuthId: window.obterUsuarioClienteLigfood?.()?.id || null,
           salvoEm: Date.now(),
           restaurantes: disponiveis
         };
