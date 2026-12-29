@@ -94,6 +94,12 @@
     secao.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
+  function obterEnderecoEntradaPendenteClienteLigfood() {
+    return typeof window.ligfoodObterEnderecoEntradaPendente === "function"
+      ? window.ligfoodObterEnderecoEntradaPendente()
+      : null;
+  }
+
   function mostrarMensagemClienteLigfood(mensagem, erro = false) {
     const area = document.getElementById("cliente-conta-mensagem");
     if (!area) return;
@@ -213,9 +219,12 @@
         if (campo) campo.value = perfilCliente.telefone || "";
       });
 
-      preencherEnderecoSalvoLigfood(perfilCliente.endereco || "");
-      const bairroSalvo = String(perfilCliente.endereco || "").split("|").map(parte => parte.trim()).find(parte => /^bairro:/i.test(parte))?.split(":").slice(1).join(":").trim() || "";
-      if (window.ligfoodBairrosEntrega && bairroSalvo) {
+      const enderecoEntradaPendente = obterEnderecoEntradaPendenteClienteLigfood();
+      if (!enderecoEntradaPendente) {
+        preencherEnderecoSalvoLigfood(perfilCliente.endereco || "");
+      }
+      const bairroSalvo = enderecoEntradaPendente ? "" : String(perfilCliente.endereco || "").split("|").map(parte => parte.trim()).find(parte => /^bairro:/i.test(parte))?.split(":").slice(1).join(":").trim() || "";
+      if (!enderecoEntradaPendente && window.ligfoodBairrosEntrega && bairroSalvo) {
         window.ligfoodBairrosEntrega.carregar().then(() => {
           const canonico = window.ligfoodBairrosEntrega.resolver(bairroSalvo);
           if (canonico) {
@@ -599,7 +608,23 @@
         const campo = document.getElementById(id);
         if (campo && !campo.value && valor) campo.value = valor;
       });
-      preencherEnderecoSalvoLigfood(perfil.endereco || "");
+
+      const enderecoEntradaPendente = obterEnderecoEntradaPendenteClienteLigfood();
+      if (enderecoEntradaPendente) {
+        const camposEnderecoEntrada = {
+          clienteRua: enderecoEntradaPendente.rua || "",
+          clienteNumero: enderecoEntradaPendente.numero || "",
+          clienteComplemento: enderecoEntradaPendente.complemento || ""
+        };
+        Object.entries(camposEnderecoEntrada).forEach(([id, valor]) => {
+          const campo = document.getElementById(id);
+          if (campo) campo.value = valor;
+        });
+        const campoBairro = document.getElementById("clienteBairro");
+        if (campoBairro) campoBairro.value = enderecoEntradaPendente.bairro || "";
+      } else {
+        preencherEnderecoSalvoLigfood(perfil.endereco || "");
+      }
     } catch (erro) {
       console.error("LIGFOOD: erro ao preencher dados salvos no checkout:", erro);
     }
