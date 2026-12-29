@@ -286,6 +286,48 @@
       #conta>p:first-child{font-size:18px!important}
     }
 
+
+    /* LIGFOOD — LISTA DE PEDIDOS EM ANDAMENTO: REFINO VISUAL V1 */
+    #area-pedidos{
+      border-color:#d7e8db;
+      background:linear-gradient(155deg,#fff 0%,#f9fcf9 100%)
+    }
+    #area-pedidos>h2{
+      display:flex;align-items:center;gap:9px;margin:0 0 13px;
+      padding-bottom:12px;border-bottom:1px solid #e5eee7;
+      color:#145f32;font-size:19px;letter-spacing:-.2px
+    }
+    #pedidos-em-andamento{display:grid;gap:12px}
+    #pedidos-em-andamento>.pedido{margin:0}
+    #pedidos-em-andamento>p{
+      margin:0;padding:17px 15px;border:1px dashed #cbded0;
+      border-radius:13px;background:#f6faf7;color:#637267;
+      font-size:14px;line-height:1.55;text-align:center
+    }
+    #pedidos-em-andamento>.pedido .pedido-topo strong{
+      color:#244b31;font-size:15px;line-height:1.4
+    }
+    #pedidos-em-andamento>.pedido .selo-pedido-ativo{
+      min-height:35px;align-items:center;justify-content:center;
+      border:1px solid #cfe7d5;background:#eaf7ed;color:#176b39;
+      letter-spacing:.15px
+    }
+    #pedidos-em-andamento>.pedido .mensagem-etapa{
+      margin-top:12px;padding:12px 13px;border-color:#dcebe0;
+      background:#f4faf5;line-height:1.5
+    }
+    #pedidos-em-andamento>.pedido .detalhes-pedido summary{
+      display:block;padding:11px 12px;border:1px solid #e1ece3;
+      border-radius:10px;background:#f7faf7;line-height:1.4
+    }
+    @media(max-width:560px){
+      #area-pedidos{padding:14px}
+      #area-pedidos>h2{font-size:18px}
+      #pedidos-em-andamento{gap:10px}
+      #pedidos-em-andamento>p{padding:15px 12px}
+      #pedidos-em-andamento>.pedido{padding:13px}
+    }
+
   </style>
 </head>
 <body>
