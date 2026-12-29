@@ -2084,7 +2084,10 @@ function mostrarCarrinhoLigfood() {
   avisoTaxaBairro.style.cssText = "display:none;margin:8px 0;color:#8a4b08;font-size:13px;font-weight:600;";
   resumo.appendChild(avisoTaxaBairro);
 
+  let sequenciaConsultaTaxaLigfood = 0;
+
   async function atualizarTaxaBairroLigfood() {
+    const sequenciaConsultaAtual = ++sequenciaConsultaTaxaLigfood;
     const bairroAtual = document.getElementById("clienteBairro")?.value.trim() || "";
     const restauranteIdAtual = window.carrinhoLigfood[0]?.restaurante_id;
 
@@ -2105,7 +2108,9 @@ function mostrarCarrinhoLigfood() {
 
     try {
       const tarifa = await buscarTaxaEntregaBairroLigfood(restauranteIdAtual, bairroAtual);
+      if (sequenciaConsultaAtual !== sequenciaConsultaTaxaLigfood) return;
       if (document.getElementById("clienteBairro")?.value.trim() !== bairroAtual) return;
+      if (String(window.carrinhoLigfood[0]?.restaurante_id || "") !== String(restauranteIdAtual)) return;
       if (!tarifa) throw new Error("Este restaurante ainda não atende ao bairro selecionado.");
       if (tarifa.valorEntregador === null || !Number.isFinite(tarifa.valorEntregador)) {
         throw new Error("A entrega deste bairro ainda está sendo configurada. Tente novamente mais tarde.");
@@ -2130,6 +2135,9 @@ function mostrarCarrinhoLigfood() {
       avisoTaxaBairro.textContent = "✓ Entrega configurada para " + tarifa.bairro + ".";
       atualizarTrocoLigfood();
     } catch (erroTaxa) {
+      if (sequenciaConsultaAtual !== sequenciaConsultaTaxaLigfood) return;
+      if (document.getElementById("clienteBairro")?.value.trim() !== bairroAtual ||
+          String(window.carrinhoLigfood[0]?.restaurante_id || "") !== String(restauranteIdAtual)) return;
       console.error("LIGFOOD: erro ao consultar tarifa do bairro:", erroTaxa);
       linhaFrete.textContent = "Entrega: indisponível";
       linhaTotal.textContent = "TOTAL: não calculado";
@@ -2144,7 +2152,7 @@ function mostrarCarrinhoLigfood() {
     linhaDesconto.style.display = "none";
     atualizarTaxaBairroLigfood();
   });
-  document.getElementById("clienteBairro")?.addEventListener("blur", atualizarTaxaBairroLigfood);
+  // O evento change já consulta o novo valor; não repetir a mesma consulta no blur.
 
   campoCupom.addEventListener("input", () => {
     window.ligfoodCupomCheckoutValidado = null;
@@ -2393,29 +2401,40 @@ function mostrarBoasVindasCarrinhoVazioLigfood() {
 
 // DEPOIS DO LOGIN, VOLTAR DIRETAMENTE À FINALIZAÇÃO.
 // O CLIENTE NÃO PRECISA PROCURAR O BOTÃO NOVAMENTE.
+let retomadaCheckoutEmAndamentoLigfood = false;
+
 async function continuarCheckoutLigfood() {
-  if (!window.carrinhoLigfood || !window.carrinhoLigfood.length) {
-    mostrarBoasVindasCarrinhoVazioLigfood();
-    return;
-  }
+  // O login manual e o evento de autenticação podem chegar quase juntos.
+  // Evitar abrir/rolar o checkout duas vezes na mesma retomada.
+  if (retomadaCheckoutEmAndamentoLigfood) return;
+  retomadaCheckoutEmAndamentoLigfood = true;
 
-  window.carrinhoAbertoLigfood = true;
-  mostrarCarrinhoLigfood();
+  try {
+    if (!window.carrinhoLigfood || !window.carrinhoLigfood.length) {
+      mostrarBoasVindasCarrinhoVazioLigfood();
+      return;
+    }
 
-  if (typeof window.preencherCheckoutClienteLigfood === "function") {
-    await window.preencherCheckoutClienteLigfood();
-  }
+    window.carrinhoAbertoLigfood = true;
+    mostrarCarrinhoLigfood();
 
-  const painel = document.getElementById("carrinhoLigfood");
-  const formulario = painel?.querySelector(".formulario-finalizacao");
-  if (formulario) {
-    await atualizarVisualizacaoDadosEntregaLigfood(formulario);
-    formulario.scrollIntoView({ behavior: "smooth", block: "start" });
-  }
+    if (typeof window.preencherCheckoutClienteLigfood === "function") {
+      await window.preencherCheckoutClienteLigfood();
+    }
 
-  const nome = document.getElementById("clienteNome");
-  if (nome && nome.style.display !== "none" && !nome.value) {
-    nome.focus({ preventScroll: true });
+    const painel = document.getElementById("carrinhoLigfood");
+    const formulario = painel?.querySelector(".formulario-finalizacao");
+    if (formulario) {
+      await atualizarVisualizacaoDadosEntregaLigfood(formulario);
+      formulario.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    const nome = document.getElementById("clienteNome");
+    if (nome && nome.style.display !== "none" && !nome.value) {
+      nome.focus({ preventScroll: true });
+    }
+  } finally {
+    retomadaCheckoutEmAndamentoLigfood = false;
   }
 }
 
