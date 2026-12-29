@@ -812,6 +812,65 @@
       #pedidos-em-andamento>.pedido .detalhes-pedido summary{font-size:12px}
     }
 
+
+    /* LIGFOOD — MENSAGENS E AVISOS DO ACOMPANHAMENTO: REFINO VISUAL V1 */
+    #mensagem{
+      display:block;
+      min-height:48px;
+      margin:16px 0 0;
+      padding:13px 15px;
+      border:1px solid #d7e8db;
+      border-left:5px solid #168a45;
+      border-radius:11px;
+      background:linear-gradient(110deg,#f0f8f2,#fbfefb);
+      color:#315d3d;
+      font-size:14px;
+      font-weight:600;
+      line-height:1.55;
+      overflow-wrap:anywhere;
+      box-shadow:0 3px 10px rgba(20,70,35,.035);
+    }
+    #mensagem[style*="180, 35, 24"]{
+      border-color:#f0cfcc;
+      border-left-color:#c62828;
+      background:#fff5f4;
+      color:#a3211b!important;
+    }
+    #mensagem:empty{display:none}
+    #area-pedidos>h2{
+      margin-bottom:15px;
+    }
+    #pedidos-em-andamento>p{
+      display:block;
+      min-height:58px;
+      padding:17px 15px;
+      border:1px dashed #cbded0;
+      border-radius:13px;
+      background:linear-gradient(120deg,#f3f9f4,#fbfdfb);
+      color:#53685a;
+      font-size:14px;
+      font-weight:600;
+      line-height:1.55;
+      text-align:center;
+      overflow-wrap:anywhere;
+    }
+    #pedidos-em-andamento>p:empty{display:none}
+    @media(max-width:560px){
+      #mensagem{
+        min-height:50px;
+        margin-top:13px;
+        padding:12px 13px;
+        border-radius:10px;
+        font-size:13px;
+        line-height:1.55;
+      }
+      #pedidos-em-andamento>p{
+        min-height:54px;
+        padding:15px 12px;
+        font-size:13px;
+      }
+    }
+
   </style>
 </head>
 <body>
