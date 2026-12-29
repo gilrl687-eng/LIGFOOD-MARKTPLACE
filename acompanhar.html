@@ -519,6 +519,104 @@
     @media(prefers-reduced-motion:reduce){
       .pedido .etapas i{transition:none}
     }
+
+    /* LIGFOOD — HISTÓRICO DE PEDIDOS: REFINO VISUAL V2 */
+    #painel-historico{overflow:hidden}
+    #historico-pedidos>summary{
+      position:relative;
+      font-weight:800;
+      box-shadow:0 2px 7px rgba(20,70,35,.035);
+    }
+    #historico-pedidos>summary::marker{color:#168a45}
+    #lista-historico>.pedido{
+      position:relative;
+      overflow:hidden;
+      border-left:5px solid #168a45;
+      box-shadow:0 4px 15px rgba(20,70,35,.065);
+      transition:box-shadow .18s ease,border-color .18s ease;
+    }
+    #lista-historico>.pedido:has(.mensagem-cancelado){
+      border-color:#e4b8b4;
+      border-left-color:#c62828;
+    }
+    #lista-historico>.pedido .pedido-topo strong{
+      color:#214b30;
+      font-size:15px;
+      line-height:1.4;
+      overflow-wrap:anywhere;
+    }
+    #lista-historico>.pedido .status{
+      display:inline-flex;
+      align-items:center;
+      width:max-content;
+      max-width:100%;
+      min-height:29px;
+      padding:6px 10px;
+      border:1px solid #dce8df;
+      border-radius:999px;
+      font-size:12px;
+      font-weight:800;
+      line-height:1.3;
+      overflow-wrap:anywhere;
+    }
+    #lista-historico>.pedido>p.pequeno{
+      font-size:13px;
+      color:#65736a;
+    }
+    #lista-historico>.pedido>p:last-of-type{
+      display:inline-block;
+      margin-top:9px;
+      padding:8px 11px;
+      border:1px solid #dceee0;
+      border-radius:10px;
+      background:#f0f8f2;
+      font-size:16px;
+      font-weight:800;
+      line-height:1.35;
+    }
+    #lista-historico .detalhes-pedido summary{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      color:#176b39;
+      font-size:13px;
+      font-weight:800;
+    }
+    #lista-historico .detalhes-pedido[open] summary{
+      border-color:#c9e1ce;
+      background:#edf7ef;
+    }
+    #lista-historico .conteudo-detalhes{
+      margin-top:8px;
+      border:1px solid #edf2ee;
+      border-radius:11px;
+      background:#fcfefc;
+    }
+    #lista-historico .linha-detalhe{
+      margin:5px 0;
+      overflow-wrap:anywhere;
+    }
+    #lista-historico .avaliacao-pedido{
+      border:1px solid #f0e3bd!important;
+      background:linear-gradient(145deg,#fffdf6,#fff)!important;
+      box-shadow:0 3px 12px rgba(125,91,20,.055);
+    }
+    #lista-historico .mensagem-cancelado{
+      border-radius:11px;
+      box-shadow:0 2px 8px rgba(150,35,25,.045);
+    }
+    @media(max-width:560px){
+      #lista-historico{gap:10px}
+      #lista-historico>.pedido{padding:13px}
+      #lista-historico>.pedido .status{white-space:normal}
+      #lista-historico>.pedido>p:last-of-type{font-size:15px}
+      #lista-historico .conteudo-detalhes{padding:11px 8px 4px}
+    }
+    @media(prefers-reduced-motion:reduce){
+      #lista-historico>.pedido{transition:none}
+    }
+
   </style>
 </head>
 <body>
