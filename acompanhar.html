@@ -58,6 +58,65 @@
     .ligfood-marcador-entregador span{display:block;padding:6px 9px;border:2px solid #fff;border-radius:18px;background:#168a45;color:#fff;font-size:12px;font-weight:900;white-space:nowrap;box-shadow:0 2px 9px #0005;text-align:center}
     .ligfood-marcador-entregador i{display:block;width:13px;height:13px;margin:-2px auto 0;transform:rotate(45deg);background:#168a45;border-right:2px solid #fff;border-bottom:2px solid #fff}
     [hidden]{display:none!important}
+
+    /* LIGFOOD — ACOMPANHAMENTO DO CLIENTE: REFINO VISUAL V1 */
+    body{background:linear-gradient(180deg,#edf7ef 0,#f5f8f5 260px);color:#26332b}
+    header{background:linear-gradient(135deg,#168a45,#075329);box-shadow:0 5px 18px rgba(7,83,41,.18)}
+    .topo{min-height:54px}
+    .marca{font-size:25px;letter-spacing:.7px}
+    main{max-width:860px;margin:26px auto;padding:0 14px 44px}
+    .painel{border:1px solid #dce9df;border-radius:19px;padding:clamp(16px,3.5vw,24px);margin-bottom:18px;box-shadow:0 8px 24px rgba(20,70,35,.065)}
+    h1{font-size:clamp(22px,4vw,28px);line-height:1.2;letter-spacing:-.35px}
+    h2{font-size:19px;line-height:1.3;color:#176b39}
+    #acesso label{margin-top:16px;color:#34483a;font-size:14px}
+    #acesso input{min-height:49px;border:1px solid #cbdccf;border-radius:11px;background:#fbfefb;transition:border-color .18s,box-shadow .18s}
+    #acesso input:focus{outline:0;border-color:#168a45;box-shadow:0 0 0 3px rgba(22,138,69,.13)}
+    button{min-height:46px;border-radius:11px;padding:12px 17px;background:linear-gradient(135deg,#168a45,#096b35);box-shadow:0 3px 9px rgba(9,107,53,.15);transition:transform .16s,box-shadow .16s}
+    button:active{transform:translateY(1px)}
+    button:focus-visible,.botao-voltar:focus-visible{outline:3px solid rgba(255,159,28,.65);outline-offset:3px}
+    .botao-voltar{min-height:46px;display:inline-flex;align-items:center;justify-content:center;border:1px solid #d4e8d9;border-radius:11px}
+    #mensagem{border:1px solid #dcebe0;border-radius:11px;margin:16px 0 0;padding:12px 14px}
+    #area-pedidos>.painel{margin-bottom:0}
+    .pedido{border:1px solid #dce8de;border-left:5px solid #168a45;border-radius:15px;padding:16px;margin:15px 0;background:#fff;box-shadow:0 4px 14px rgba(20,70,35,.045)}
+    .pedido.pedido-em-andamento{border:1px solid #a9d8b5;border-left:6px solid #168a45;background:linear-gradient(145deg,#f0faf3,#fff 72%);box-shadow:0 7px 20px rgba(22,138,69,.10)}
+    .pedido-topo{align-items:center;padding-bottom:9px;border-bottom:1px solid #e8f0e9}
+    .status{display:inline-flex;align-items:center;gap:5px;padding:6px 10px;border-radius:20px;background:#e8f6ec;color:#126b36;font-size:13px}
+    .etapas{gap:6px;margin:17px 0 8px}
+    .etapas i{height:8px;border-radius:20px;background:#e4ebe5}
+    .etapas i.ativa{background:linear-gradient(90deg,#168a45,#39ad62)}
+    .mensagem-etapa{border:1px solid #dcebe0;border-radius:11px;padding:12px 14px;background:#f3faf5}
+    .mensagem-cancelado{border-radius:11px}
+    .detalhes-pedido{margin-top:16px;padding-top:13px;border-color:#e7eee8}
+    .detalhes-pedido summary{padding:9px 10px;border-radius:9px;background:#f3f8f4}
+    .conteudo-detalhes{padding:12px 4px 3px}
+    .lista-itens{padding-left:22px}
+    .lista-itens li{padding:3px 0}
+    .linha-detalhe{line-height:1.55}
+    #painel-mapa-entregador{overflow:hidden}
+    #mapa-entregador-cliente{height:clamp(280px,58vw,430px);border:1px solid #dce8de;border-radius:14px}
+    #centralizar-mapa-entregador{box-shadow:none}
+    .entregador-mapa-item{padding:12px 13px;border-radius:12px}
+    .entregador-mapa-item button{min-height:40px}
+    #historico-pedidos summary{border-radius:10px;padding:10px;background:#f3f8f4}
+    @media(max-width:560px){
+      header{padding:15px 14px}
+      .marca{font-size:22px}
+      main{margin:16px auto;padding:0 11px 30px}
+      .painel{padding:16px;border-radius:16px;margin-bottom:14px}
+      .acoes-pedidos{display:grid;grid-template-columns:1fr;gap:9px}
+      .acoes-pedidos button,.acoes-pedidos .botao-voltar{width:100%;min-height:48px;text-align:center;justify-content:center}
+      #acesso button{width:100%;min-height:49px;margin:14px 0 0}
+      .pedido{padding:13px;border-radius:13px}
+      .pedido-topo{align-items:flex-start;flex-direction:column;gap:5px}
+      .etapas{gap:4px}
+      #mapa-entregador-cliente{height:320px}
+      .entregador-mapa-item{align-items:flex-start;flex-direction:column}
+      .entregador-mapa-item button{width:100%}
+    }
+    @media(prefers-reduced-motion:reduce){
+      button,#acesso input{transition:none}
+    }
+
   </style>
 </head>
 <body>
