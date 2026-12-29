@@ -691,6 +691,127 @@
       #acesso input,#acesso button{transition:none}
     }
 
+
+    /* LIGFOOD — CARTÕES DE PEDIDOS EM ANDAMENTO: REFINO VISUAL V1 */
+    #pedidos-em-andamento>.pedido{
+      position:relative;
+      padding:17px;
+      border-color:#d7e8db;
+      border-left:5px solid #168a45;
+      border-radius:15px;
+      background:linear-gradient(150deg,#fff 0%,#fbfefb 100%);
+      box-shadow:0 5px 16px rgba(20,70,35,.055);
+    }
+    #pedidos-em-andamento>.pedido .pedido-topo{
+      align-items:flex-start;
+      gap:9px 12px;
+      padding-bottom:12px;
+      border-bottom:1px solid #e7efe8;
+    }
+    #pedidos-em-andamento>.pedido .pedido-topo strong{
+      flex:1 1 180px;
+      min-width:0;
+      color:#174d2d;
+      font-size:16px;
+      line-height:1.4;
+      overflow-wrap:anywhere;
+    }
+    #pedidos-em-andamento>.pedido .pedido-topo .status{
+      flex:0 1 auto;
+      max-width:100%;
+      border:1px solid #cfe7d5;
+      background:#eaf7ed;
+      color:#176b39;
+      font-size:12px;
+      line-height:1.35;
+      white-space:normal;
+    }
+    #pedidos-em-andamento>.pedido>p.pequeno{
+      display:flex;
+      align-items:flex-start;
+      gap:5px;
+      margin:9px 0 0;
+      color:#66746a;
+      font-size:12px;
+      line-height:1.45;
+      overflow-wrap:anywhere;
+    }
+    #pedidos-em-andamento>.pedido>p:not(.pequeno){
+      display:block;
+      margin:13px 0 2px;
+      padding:11px 13px;
+      border:1px solid #d8ebdd;
+      border-radius:11px;
+      background:#f0f8f2;
+      color:#145f32;
+      font-size:18px;
+      font-weight:800;
+      line-height:1.35;
+      overflow-wrap:anywhere;
+    }
+    #pedidos-em-andamento>.pedido>p:not(.pequeno) strong{
+      margin-right:4px;
+      color:#42634b;
+      font-size:13px;
+      font-weight:700;
+    }
+    #pedidos-em-andamento>.pedido .selo-pedido-ativo{
+      width:100%;
+      min-height:38px;
+      margin:12px 0 2px;
+      padding:9px 12px;
+      border:1px solid #cfe7d5;
+      border-radius:10px;
+      background:#edf8ef;
+      color:#176b39;
+      font-size:12px;
+      line-height:1.4;
+      white-space:normal;
+      overflow-wrap:anywhere;
+    }
+    #pedidos-em-andamento>.pedido .detalhes-pedido{
+      margin-top:14px;
+      padding-top:12px;
+      border-top:1px solid #e7efe8;
+    }
+    #pedidos-em-andamento>.pedido .detalhes-pedido summary{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:9px;
+      min-height:43px;
+      padding:10px 12px;
+      border:1px solid #dce9df;
+      border-radius:10px;
+      background:#f5faf6;
+      color:#176b39;
+      font-size:13px;
+      font-weight:800;
+      line-height:1.4;
+    }
+    #pedidos-em-andamento>.pedido .conteudo-detalhes{
+      margin-top:8px;
+      padding:12px 10px 5px;
+      border:1px solid #edf2ee;
+      border-radius:11px;
+      background:#fcfefc;
+    }
+    #pedidos-em-andamento>.pedido .linha-detalhe{
+      padding:8px 9px;
+      border-radius:8px;
+      background:#f5f9f6;
+      line-height:1.5;
+      overflow-wrap:anywhere;
+    }
+    @media(max-width:560px){
+      #pedidos-em-andamento>.pedido{padding:13px;border-radius:13px}
+      #pedidos-em-andamento>.pedido .pedido-topo strong{font-size:15px}
+      #pedidos-em-andamento>.pedido .pedido-topo .status{align-self:flex-start}
+      #pedidos-em-andamento>.pedido>p:not(.pequeno){font-size:17px}
+      #pedidos-em-andamento>.pedido .conteudo-detalhes{padding:10px 8px 4px}
+      #pedidos-em-andamento>.pedido .detalhes-pedido summary{font-size:12px}
+    }
+
   </style>
 </head>
 <body>
