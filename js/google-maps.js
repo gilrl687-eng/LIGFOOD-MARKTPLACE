@@ -230,31 +230,20 @@
   }
 
   async function buscarEnderecoTexto(consulta) {
-    await carregar();
-    const geocoder = new google.maps.Geocoder();
-    const resultado = await geocoder.geocode({
-      address: String(consulta || "").trim() + ", Guarulhos, São Paulo, Brasil",
-      componentRestrictions: { country: "BR" },
-      region: "BR"
-    });
-    const lista = (resultado.results || []).map(converterResultado).filter(item =>
+    const address = String(consulta || "").trim() + ", Guarulhos, São Paulo, Brasil";
+    const payload = await consultarGeocodificacao({ action: "forward", address });
+    const resultados = Array.isArray(payload?.results) ? payload.results : [];
+    const lista = resultados.map(converterResultado).filter(item =>
       Number.isFinite(item.latitude) && Number.isFinite(item.longitude) &&
+      item.latitude >= -23.60 && item.latitude <= -23.30 &&
+      item.longitude >= -46.60 && item.longitude <= -46.30 &&
       guarulhosSP(item) && item.rua && item.numero
     );
     return lista.slice(0, 5);
   }
 
   async function buscarEnderecoPorCoordenadas({ lat, lng }) {
-    await carregar();
-    const geocoder = new google.maps.Geocoder();
-    const resultado = await geocoder.geocode({
-      location: { lat: Number(lat), lng: Number(lng) },
-      region: "BR"
-    });
-    const lista = (resultado.results || []).map(converterResultado).filter(item =>
-      Number.isFinite(item.latitude) && Number.isFinite(item.longitude) && guarulhosSP(item)
-    );
-    return lista.find(item => item.rua) || lista[0] || null;
+    return await geocodificarPonto({ lat, lng });
   }
 
   window.LIGFOODGoogleMaps = {
