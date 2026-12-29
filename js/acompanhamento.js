@@ -560,7 +560,7 @@
     const detalhes = document.createElement("details");
     detalhes.className = "detalhes-pedido";
     const resumo = document.createElement("summary");
-    resumo.textContent = "Ver detalhes completos do pedido";
+    resumo.textContent = "TOQUE AQUI PARA VER SEU PEDIDO";
     detalhes.appendChild(resumo);
 
     const conteudo = document.createElement("div");
