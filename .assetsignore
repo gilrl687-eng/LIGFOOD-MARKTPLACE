@@ -1,0 +1,13 @@
+# Arquivos de apoio e configuração que não devem ser publicados como conteúdo do site
+.git/
+.github/
+.wrangler/
+backups/
+*backup*
+*.sql
+*.dump
+*.bak
+.env*
+README.md
+wrangler.jsonc
+.assetsignore
