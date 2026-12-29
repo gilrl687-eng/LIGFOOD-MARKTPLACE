@@ -4649,6 +4649,14 @@ function iniciarAplicativoLigfood() {
 
   window.ligfoodAplicativoIniciado = true;
 
+  // A página Master compartilha serviços, mas não inicia a experiência do cliente.
+  // A presença da vitrine identifica a página pública sem depender da URL.
+  const possuiVitrineCliente = Boolean(document.getElementById("listaRestaurantes"));
+  if (!possuiVitrineCliente) {
+    console.log("LIGFOOD: página administrativa; inicialização do cliente ignorada.");
+    return;
+  }
+
   // A vitrine é prioridade: iniciar antes dos módulos auxiliares.
   // Assim, uma falha em clientes, filtros ou notificações não deixa
   // a mensagem "Carregando restaurantes..." presa na página.
@@ -4686,7 +4694,6 @@ function iniciarAplicativoLigfood() {
   iniciarModulo("carrinho", prepararCarrinhoLigfood);
   iniciarModulo("filtros", iniciarFiltrosCategoriaLigfood);
   iniciarModulo("busca", iniciarBuscaLigfood);
-
 
   console.log("LIGFOOD Marketplace iniciado.");
 }
