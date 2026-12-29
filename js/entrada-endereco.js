@@ -212,7 +212,9 @@
       if (resumo) resumo.textContent = [enderecoSelecionado.formatado, "Bairro: " + bairro].filter(Boolean).join(" • ");
       document.body.classList.add("ligfood-endereco-confirmado");
       document.body.classList.remove("ligfood-login-aberto");
-      mensagem("");
+      mensagem(data.consulta_parcial
+        ? "Endereço confirmado. Algumas lojas não puderam ser verificadas agora; mostramos somente as entregas confirmadas."
+        : "");
       if (typeof window.ligfoodCarregarRestaurantes === "function") {
         await window.ligfoodCarregarRestaurantes();
       }
@@ -244,9 +246,14 @@
     }
   }
 
-  function iniciar() {
+  async function iniciar() {
     window.ligfoodEnderecoConfirmado = false;
     window.ligfoodPreviaRestaurantesDisponiveis = [];
+    try {
+      await window.ligfoodBairrosEntrega?.carregar?.();
+    } catch (erro) {
+      console.warn("LIGFOOD: não foi possível carregar a lista de bairros para a entrada.", erro);
+    }
     $("ligfood-entrada-botao-buscar")?.addEventListener("click", buscarEndereco);
     $("ligfood-entrada-buscar")?.addEventListener("keydown", evento => {
       if (evento.key === "Enter") { evento.preventDefault(); buscarEndereco(); }
