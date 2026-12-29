@@ -8961,3 +8961,81 @@ body:not(.master-aberto) #carrinhoLigfood .formulario-finalizacao button:focus-v
   }
 }
 /* FIM — CHECKOUT: DADOS PARA ENTREGA E MAPA V1 */
+
+
+/* LIGFOOD — RESUMO DO PEDIDO: REFINO VISUAL V1 */
+body:not(.master-aberto) #carrinhoLigfood .resumo-carrinho {
+  margin-top: 18px !important;
+  padding: 17px !important;
+  border: 1px solid #cfe4d4 !important;
+  border-radius: 17px !important;
+  background: linear-gradient(145deg, #eff8f1 0%, #ffffff 78%) !important;
+  box-shadow: 0 5px 16px rgba(20, 70, 35, .06) !important;
+}
+body:not(.master-aberto) #carrinhoLigfood .resumo-carrinho h3 {
+  margin: 0 0 13px !important;
+  color: #075329 !important;
+  font-size: 18px !important;
+  font-weight: 900 !important;
+}
+body:not(.master-aberto) #carrinhoLigfood .resumo-carrinho .linha-subtotal-carrinho,
+body:not(.master-aberto) #carrinhoLigfood .resumo-carrinho .linha-frete-carrinho,
+body:not(.master-aberto) #carrinhoLigfood .resumo-carrinho .linha-desconto-cupom-carrinho {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  margin: 0 !important;
+  padding: 9px 0 !important;
+  border-bottom: 1px solid #e5eee7 !important;
+  color: #52665a !important;
+  font-size: 14px !important;
+  line-height: 1.45 !important;
+}
+body:not(.master-aberto) #carrinhoLigfood .resumo-carrinho .linha-desconto-cupom-carrinho {
+  color: #08763b !important;
+  font-weight: 750 !important;
+}
+body:not(.master-aberto) #carrinhoLigfood .resumo-carrinho .total-geral-carrinho {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  margin: 12px 0 0 !important;
+  padding: 13px 14px !important;
+  border: 1px solid #c7e1ce !important;
+  border-radius: 12px !important;
+  background: #e8f5eb !important;
+  color: #075329 !important;
+  font-size: 19px !important;
+  font-weight: 950 !important;
+  line-height: 1.35 !important;
+  overflow-wrap: anywhere !important;
+}
+body:not(.master-aberto) #carrinhoLigfood .resumo-carrinho [role="status"] {
+  margin-top: 10px !important;
+  color: #79500d !important;
+  font-size: 12px !important;
+  line-height: 1.45 !important;
+}
+body:not(.master-aberto) #carrinhoLigfood .aviso-limite-promocao-carrinho {
+  border-left: 4px solid #f0a12c !important;
+  border-radius: 12px !important;
+  background: #fff8eb !important;
+  box-shadow: 0 3px 10px rgba(120, 75, 10, .06) !important;
+}
+@media (max-width: 480px) {
+  body:not(.master-aberto) #carrinhoLigfood .resumo-carrinho {
+    padding: 14px !important;
+  }
+  body:not(.master-aberto) #carrinhoLigfood .resumo-carrinho .total-geral-carrinho {
+    font-size: 17px !important;
+    padding: 12px !important;
+  }
+  body:not(.master-aberto) #carrinhoLigfood .resumo-carrinho .linha-subtotal-carrinho,
+  body:not(.master-aberto) #carrinhoLigfood .resumo-carrinho .linha-frete-carrinho,
+  body:not(.master-aberto) #carrinhoLigfood .resumo-carrinho .linha-desconto-cupom-carrinho {
+    font-size: 13px !important;
+  }
+}
+/* FIM — RESUMO DO PEDIDO: REFINO VISUAL V1 */
