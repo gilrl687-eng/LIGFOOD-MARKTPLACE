@@ -8,6 +8,80 @@
     .replace(/[\u0300-\u036f]/g, "").toLowerCase()
     .replace(/[^a-z0-9]+/g, " ").trim().replace(/\s+/g, " ");
 
+  const CHAVE_ENDERECO_PENDENTE = "ligfood_endereco_pedido_atual_v1";
+  const CHAVE_ULTIMO_ENDERECO = "ligfood_ultimo_endereco_confirmado_v1";
+  const VALIDADE_ENDERECO_PENDENTE_MS = 4 * 60 * 60 * 1000;
+  const VALIDADE_ULTIMO_ENDERECO_MS = 30 * 24 * 60 * 60 * 1000;
+  let usuarioSessaoPreparado = "";
+  let preparandoEnderecoSessao = false;
+
+  function lerEnderecoPendente() {
+    try {
+      const salvo = JSON.parse(localStorage.getItem(CHAVE_ENDERECO_PENDENTE) || "null");
+      if (!salvo || !salvo.salvoEm || Date.now() - Number(salvo.salvoEm) > VALIDADE_ENDERECO_PENDENTE_MS) {
+        localStorage.removeItem(CHAVE_ENDERECO_PENDENTE);
+        return null;
+      }
+      const latitude = Number(salvo.latitude);
+      const longitude = Number(salvo.longitude);
+      if (!salvo.rua || !salvo.numero || !salvo.bairro ||
+          !Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+        localStorage.removeItem(CHAVE_ENDERECO_PENDENTE);
+        return null;
+      }
+      return salvo;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function lerUltimoEnderecoConfirmado() {
+    try {
+      const salvo = JSON.parse(localStorage.getItem(CHAVE_ULTIMO_ENDERECO) || "null");
+      if (!salvo || !salvo.salvoEm || Date.now() - Number(salvo.salvoEm) > VALIDADE_ULTIMO_ENDERECO_MS) {
+        localStorage.removeItem(CHAVE_ULTIMO_ENDERECO);
+        return null;
+      }
+      const latitude = Number(salvo.latitude);
+      const longitude = Number(salvo.longitude);
+      if (!salvo.rua || !salvo.numero || !salvo.bairro ||
+          !Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
+      return salvo;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function limparEnderecoPendente() {
+    try { localStorage.removeItem(CHAVE_ENDERECO_PENDENTE); } catch (_) {}
+  }
+
+  function restaurarEnderecoPendente() {
+    const salvo = lerEnderecoPendente();
+    if (!salvo) return null;
+    enderecoSelecionado = {
+      rua: salvo.rua, numero: salvo.numero, bairroMapa: salvo.bairro,
+      cidade: salvo.cidade || "Guarulhos", estado: salvo.estado || "São Paulo",
+      latitude: Number(salvo.latitude), longitude: Number(salvo.longitude),
+      formatado: salvo.formatado || "", origem: salvo.origem || "texto",
+      precisaoGps: Number(salvo.precisaoGps || 0)
+    };
+    window.ligfoodEnderecoConfirmado = true;
+    window.ligfoodEnderecoEntregaAtual = { ...salvo };
+    window.ligfoodPreviaRestaurantesDisponiveis = Array.isArray(salvo.restaurantes) ? salvo.restaurantes : [];
+    window.ligfoodPreviaPorRestaurante = Object.fromEntries(
+      window.ligfoodPreviaRestaurantesDisponiveis.map(item => [String(item.restaurante_id), item])
+    );
+    document.body.classList.add("ligfood-endereco-confirmado");
+    document.body.classList.remove("ligfood-login-aberto");
+    const resumo = $("ligfood-endereco-resumo");
+    if (resumo) resumo.textContent = [salvo.formatado, "Bairro: " + salvo.bairro].filter(Boolean).join(" • ");
+    return salvo;
+  }
+
+  window.ligfoodObterEnderecoEntradaPendente = lerEnderecoPendente;
+  window.ligfoodLimparEnderecoEntradaPendente = limparEnderecoPendente;
+
   let enderecoSelecionado = null;
   let localizacaoEmConsulta = false;
 
@@ -19,6 +93,9 @@
   }
 
   function abrirEntrada() {
+    limparEnderecoPendente();
+    try { localStorage.removeItem(CHAVE_ULTIMO_ENDERECO); } catch (_) {}
+    window.ligfoodEnderecoEntregaAtual = null;
     document.body.classList.remove("ligfood-endereco-confirmado", "ligfood-login-aberto");
     window.ligfoodEnderecoConfirmado = false;
     window.ligfoodPreviaRestaurantesDisponiveis = [];
@@ -56,7 +133,7 @@
     });
   }
 
-  function selecionarEndereco(endereco, origem) {
+  function selecionarEndereco(endereco, origem, precisaoGps) {
     if (!enderecoValidoGuarulhos(endereco)) {
       mensagem("Este endereço não foi identificado em Guarulhos-SP. Confira o endereço ou tente usar o GPS.", "erro");
       return;
@@ -75,7 +152,8 @@
       latitude: Number(endereco.latitude),
       longitude: Number(endereco.longitude),
       formatado: String(endereco.endereco_formatado || "").trim(),
-      origem
+      origem,
+      precisaoGps: Number(precisaoGps || 0)
     };
 
     $("ligfood-entrada-endereco-escolhido").textContent =
@@ -147,7 +225,7 @@
           lng: posicao.coords.longitude
         });
         if (!endereco) throw new Error("O mapa não conseguiu identificar seu endereço. Digite rua e número.");
-        selecionarEndereco(endereco, "gps");
+        selecionarEndereco(endereco, "gps", posicao.coords.accuracy);
       } catch (erro) {
         mensagem(erro?.message || "Não foi possível identificar sua localização. Digite seu endereço.", "erro");
       } finally {
@@ -205,8 +283,23 @@
         bairro,
         latitude: enderecoSelecionado.latitude,
         longitude: enderecoSelecionado.longitude,
-        formatado: enderecoSelecionado.formatado
+        formatado: enderecoSelecionado.formatado,
+        origem: enderecoSelecionado.origem,
+        precisaoGps: enderecoSelecionado.precisaoGps
       };
+
+      try {
+        const enderecoPersistido = {
+          ...window.ligfoodEnderecoEntregaAtual,
+          usuarioAuthId: window.obterUsuarioClienteLigfood?.()?.id || null,
+          salvoEm: Date.now(),
+          restaurantes: disponiveis
+        };
+        localStorage.setItem(CHAVE_ENDERECO_PENDENTE, JSON.stringify(enderecoPersistido));
+        localStorage.setItem(CHAVE_ULTIMO_ENDERECO, JSON.stringify(enderecoPersistido));
+      } catch (erroStorage) {
+        console.warn("LIGFOOD: não foi possível manter temporariamente o endereço escolhido.", erroStorage);
+      }
 
       const campoAntigo = $("ligfood-bairro-entrega");
       if (campoAntigo) campoAntigo.value = bairro;
@@ -250,9 +343,111 @@
     }
   }
 
+  function extrairEnderecoPerfil(perfil) {
+    const texto = String(perfil?.endereco || "");
+    if (!texto) return null;
+    const partes = texto.split("|").map(parte => parte.trim());
+    const valores = {};
+    partes.forEach(parte => {
+      const posicao = parte.indexOf(":");
+      if (posicao > 0) valores[normalizar(parte.slice(0, posicao))] = parte.slice(posicao + 1).trim();
+    });
+    const numeroParte = partes.find(parte => /^n[ºo]\s*/i.test(parte));
+    const numero = numeroParte ? numeroParte.replace(/^n[ºo]\s*/i, "").trim() : valores.numero || "";
+    const rua = valores.rua || valores.logradouro || "";
+    const bairro = valores.bairro || "";
+    return rua && numero && bairro ? { rua, numero, bairro } : null;
+  }
+
+  async function prepararEntradaParaSessao(perfil, usuario) {
+    const idUsuario = String(usuario?.id || "");
+    if (!idUsuario || usuarioSessaoPreparado === idUsuario || preparandoEnderecoSessao) return;
+    preparandoEnderecoSessao = true;
+    try {
+      let salvo = lerEnderecoPendente() || lerUltimoEnderecoConfirmado();
+      if (salvo?.usuarioAuthId && salvo.usuarioAuthId !== idUsuario) {
+        limparEnderecoPendente();
+        try { localStorage.removeItem(CHAVE_ULTIMO_ENDERECO); } catch (_) {}
+        salvo = null;
+        document.body.classList.remove("ligfood-endereco-confirmado");
+      }
+      if (salvo) {
+        enderecoSelecionado = {
+          rua: salvo.rua, numero: salvo.numero, bairroMapa: salvo.bairro,
+          cidade: salvo.cidade || "Guarulhos", estado: salvo.estado || "São Paulo",
+          latitude: Number(salvo.latitude), longitude: Number(salvo.longitude),
+          formatado: salvo.formatado || "", origem: salvo.origem || "perfil",
+          precisaoGps: Number(salvo.precisaoGps || 0)
+        };
+        document.body.classList.remove("ligfood-endereco-confirmado");
+        window.ligfoodEnderecoConfirmado = false;
+        window.ligfoodPreviaRestaurantesDisponiveis = [];
+        window.ligfoodPreviaPorRestaurante = {};
+        const campoBairro = $("ligfood-entrada-bairro");
+        if (campoBairro) campoBairro.value = salvo.bairro;
+        const etapaBairro = $("ligfood-entrada-etapa-bairro");
+        if (etapaBairro) etapaBairro.hidden = false;
+        $("ligfood-entrada-busca") && ($("ligfood-entrada-busca").hidden = true);
+        $("ligfood-entrada-botao-gps") && ($("ligfood-entrada-botao-gps").hidden = true);
+        const associado = { ...salvo, usuarioAuthId: idUsuario, salvoEm: Date.now() };
+        try {
+          localStorage.setItem(CHAVE_ENDERECO_PENDENTE, JSON.stringify(associado));
+          localStorage.setItem(CHAVE_ULTIMO_ENDERECO, JSON.stringify(associado));
+        } catch (_) {}
+        await confirmarEndereco();
+        usuarioSessaoPreparado = idUsuario;
+        return;
+      }
+
+      const enderecoPerfil = extrairEnderecoPerfil(perfil);
+      if (!enderecoPerfil) {
+        mensagem("Sua conta está conectada. Informe ou confirme o endereço para encontrar os restaurantes que entregam aí.");
+        usuarioSessaoPreparado = idUsuario;
+        return;
+      }
+
+      const consulta = [enderecoPerfil.rua, enderecoPerfil.numero, enderecoPerfil.bairro, "Guarulhos - SP"].join(", ");
+      const campoBusca = $("ligfood-entrada-buscar");
+      if (campoBusca) campoBusca.value = consulta;
+      mensagem("Encontramos o endereço salvo na sua conta. Conferindo a localização...");
+      const resultados = await window.LIGFOODGoogleMaps.buscarEnderecoTexto(consulta);
+      const candidatos = (resultados || []).filter(item =>
+        normalizar(item.rua) === normalizar(enderecoPerfil.rua) &&
+        String(item.numero || "").trim() === String(enderecoPerfil.numero).trim() &&
+        (!item.bairro || normalizar(item.bairro) === normalizar(enderecoPerfil.bairro))
+      );
+      if (candidatos.length === 1) {
+        selecionarEndereco(candidatos[0], "perfil");
+        const campoBairro = $("ligfood-entrada-bairro");
+        if (campoBairro) campoBairro.value = enderecoPerfil.bairro;
+        await confirmarEndereco();
+      } else {
+        if (campoBusca) campoBusca.value = consulta;
+        mensagem("Seu endereço salvo foi recuperado. Confirme a opção correta para continuar, sem precisar digitar novamente.");
+        await buscarEndereco();
+      }
+      usuarioSessaoPreparado = idUsuario;
+    } catch (erro) {
+      console.warn("LIGFOOD: não foi possível recuperar automaticamente o endereço da conta:", erro);
+      document.body.classList.remove("ligfood-endereco-confirmado");
+      window.ligfoodEnderecoConfirmado = false;
+      mensagem("Sua conta está conectada. Confirme seu endereço para continuar.");
+      usuarioSessaoPreparado = idUsuario;
+    } finally {
+      preparandoEnderecoSessao = false;
+    }
+  }
+
+  window.ligfoodPrepararEntradaParaSessao = prepararEntradaParaSessao;
+
   async function iniciar() {
-    window.ligfoodEnderecoConfirmado = false;
-    window.ligfoodPreviaRestaurantesDisponiveis = [];
+    const enderecoRestaurado = restaurarEnderecoPendente();
+    if (!enderecoRestaurado) {
+      window.ligfoodEnderecoConfirmado = false;
+      window.ligfoodEnderecoEntregaAtual = null;
+      window.ligfoodPreviaRestaurantesDisponiveis = [];
+      window.ligfoodPreviaPorRestaurante = {};
+    }
     try {
       await window.ligfoodBairrosEntrega?.carregar?.();
     } catch (erro) {
@@ -268,6 +463,9 @@
     $("ligfood-entrada-entrar")?.addEventListener("click", abrirLogin);
     $("ligfood-alterar-endereco")?.addEventListener("click", abrirEntrada);
     mostrarBairros();
+    if (enderecoRestaurado && typeof window.ligfoodCarregarRestaurantes === "function") {
+      await window.ligfoodCarregarRestaurantes();
+    }
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar);
