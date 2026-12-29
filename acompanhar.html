@@ -693,11 +693,12 @@
     }
 
 
-    /* LIGFOOD — CARTÕES DE PEDIDOS EM ANDAMENTO: REFINO VISUAL V1 */
+    /* LIGFOOD — CARTÃO DE PEDIDO EM ANDAMENTO: ESTILOS CONSOLIDADOS */
     #pedidos-em-andamento>.pedido{
       position:relative;
+      margin:0;
       padding:17px;
-      border-color:#d7e8db;
+      border:1px solid #d7e8db;
       border-left:5px solid #168a45;
       border-radius:15px;
       background:linear-gradient(150deg,#fff 0%,#fbfefb 100%);
@@ -771,8 +772,8 @@
       overflow-wrap:anywhere;
     }
     #pedidos-em-andamento>.pedido .detalhes-pedido{
-      margin-top:14px;
-      padding-top:12px;
+      margin-top:8px;
+      padding-top:8px;
       border-top:1px solid #e7efe8;
     }
     #pedidos-em-andamento>.pedido .detalhes-pedido summary{
@@ -780,8 +781,8 @@
       align-items:center;
       justify-content:space-between;
       gap:9px;
-      min-height:43px;
-      padding:10px 12px;
+      min-height:40px;
+      padding:9px 12px;
       border:1px solid #dce9df;
       border-radius:10px;
       background:#f5faf6;
@@ -804,15 +805,25 @@
       line-height:1.5;
       overflow-wrap:anywhere;
     }
+    #pedidos-em-andamento>.pedido .etapas{
+      margin:8px 0 6px;
+      padding:3px 0;
+    }
+    #pedidos-em-andamento>.pedido .mensagem-etapa{
+      margin:8px 0 3px;
+    }
     @media(max-width:560px){
-      #pedidos-em-andamento>.pedido{padding:13px;border-radius:13px}
+      #pedidos-em-andamento>.pedido{
+        padding:13px;
+        border-radius:13px;
+      }
       #pedidos-em-andamento>.pedido .pedido-topo strong{font-size:15px}
       #pedidos-em-andamento>.pedido .pedido-topo .status{align-self:flex-start}
       #pedidos-em-andamento>.pedido>p:not(.pequeno){font-size:17px}
       #pedidos-em-andamento>.pedido .conteudo-detalhes{padding:10px 8px 4px}
       #pedidos-em-andamento>.pedido .detalhes-pedido summary{font-size:12px}
+      #pedidos-em-andamento>.pedido .etapas{margin:7px 0 6px}
     }
-
 
     /* LIGFOOD — AJUSTE DE ESPAÇAMENTO ENTRE CONTA E PEDIDOS */
     main>section.painel:first-child{
