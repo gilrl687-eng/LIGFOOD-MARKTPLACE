@@ -377,6 +377,10 @@
           formatado: salvo.formatado || "", origem: salvo.origem || "perfil",
           precisaoGps: Number(salvo.precisaoGps || 0)
         };
+        document.body.classList.remove("ligfood-endereco-confirmado");
+        window.ligfoodEnderecoConfirmado = false;
+        window.ligfoodPreviaRestaurantesDisponiveis = [];
+        window.ligfoodPreviaPorRestaurante = {};
         const campoBairro = $("ligfood-entrada-bairro");
         if (campoBairro) campoBairro.value = salvo.bairro;
         const etapaBairro = $("ligfood-entrada-etapa-bairro");
@@ -423,6 +427,8 @@
       usuarioSessaoPreparado = idUsuario;
     } catch (erro) {
       console.warn("LIGFOOD: não foi possível recuperar automaticamente o endereço da conta:", erro);
+      document.body.classList.remove("ligfood-endereco-confirmado");
+      window.ligfoodEnderecoConfirmado = false;
       mensagem("Sua conta está conectada. Confirme seu endereço para continuar.");
       usuarioSessaoPreparado = idUsuario;
     } finally {
