@@ -122,6 +122,21 @@
       Encontre restaurantes, escolha seu prato favorito e peça sem sair de casa.
     </p>
 
+    <section class="ligfood-seletor-entrega" aria-labelledby="ligfood-titulo-endereco">
+      <div class="ligfood-endereco-cabecalho">
+        <span class="ligfood-endereco-icone" aria-hidden="true">📍</span>
+        <div>
+          <h2 id="ligfood-titulo-endereco">Onde você quer receber?</h2>
+          <p>Informe seu bairro para consultar a entrega dos restaurantes.</p>
+        </div>
+      </div>
+      <button type="button" id="ligfood-usar-localizacao" class="ligfood-botao-localizacao" onclick="window.ligfoodBairrosEntrega?.ativarLocalizacao()">📍 Usar minha localização</button>
+      <small id="ligfood-status-localizacao" class="ligfood-status-localizacao" role="status">O celular pedirá sua autorização. A localização será usada nesta página, sem rastreamento contínuo.</small>
+      <label for="ligfood-bairro-entrega" class="ligfood-label-bairro">Bairro de entrega</label>
+      <input id="ligfood-bairro-entrega" class="ligfood-campo-bairro" type="text" placeholder="Digite ou escolha seu bairro" autocomplete="address-level3" aria-describedby="ligfood-status-localizacao ligfood-ajuda-bairro">
+      <small id="ligfood-ajuda-bairro" class="ligfood-ajuda-bairro">O bairro selecionado aparecerá neste campo. Você pode alterá-lo quando quiser.</small>
+    </section>
+
     <!-- VITRINE DE OFERTAS — ABAIXO DA CHAMADA PRINCIPAL -->
     <section id="secao-ofertas-especiais-ligfood" class="secao-ofertas-especiais-ligfood" hidden aria-label="Ofertas especiais LIGFOOD"></section>
 
@@ -207,13 +222,7 @@
         Restaurantes parceiros
       </h2>
 
-      <div class="ligfood-seletor-entrega" style="margin:12px 0 16px;padding:13px;border:1px solid #d6e8da;border-radius:13px;background:#f6fbf7;">
-        <label for="ligfood-bairro-entrega" style="display:block;margin:0 0 6px;color:#075329;font-weight:800;">📍 Seu endereço de entrega</label>
-        <button type="button" id="ligfood-usar-localizacao" onclick="window.ligfoodBairrosEntrega?.ativarLocalizacao()" style="width:100%;min-height:46px;margin:0 0 9px;padding:11px 13px;border:0;border-radius:9px;background:#168a45;color:#fff;font:inherit;font-weight:800;">📍 Usar minha localização</button>
-        <small id="ligfood-status-localizacao" role="status" style="display:block;margin:0 0 10px;color:#53665a;">O celular pedirá sua autorização. A localização será usada nesta página, sem rastreamento contínuo.</small>
-        <input id="ligfood-bairro-entrega" type="text" placeholder="Ou digite/escolha seu bairro" autocomplete="address-level3" style="width:100%;min-height:46px;padding:11px 13px;border:1px solid #cbdccf;border-radius:9px;background:#fff;font:inherit;">
-        <small style="display:block;margin-top:6px;color:#53665a;">Você pode usar o GPS ou informar outro bairro manualmente.</small>
-      </div>
+
 
       <div class="grade-cartoes">
         <div id="listaRestaurantes">
