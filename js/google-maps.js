@@ -19,24 +19,42 @@
   async function carregar() {
     if (carregamento) return carregamento;
     carregamento = (async () => {
-      // A tela pública de endereço usa somente o Maps JavaScript API.
-      // A geocodificação antiga via Edge Function continua com sua própria configuração.
+      // A tela pública usa a API clássica do Maps JavaScript.
+      // O callback do próprio Google garante que a biblioteca terminou de carregar
+      // antes de qualquer uso de Map, Marker ou Geocoder.
       const key = String(window.LIGFOOD_GOOGLE_MAPS_API_KEY || "").trim();
       if (!key) throw new Error("A chave do Google Maps não foi configurada para a exibição do mapa.");
-      if (!window.google?.maps?.importLibrary) {
+
+      if (!window.google?.maps?.Map || !window.google?.maps?.Geocoder) {
         await new Promise((resolve, reject) => {
+          const callbackName = "__ligfoodGoogleMapsReady";
           const script = document.createElement("script");
+          let concluido = false;
+
+          const finalizar = (erro) => {
+            if (concluido) return;
+            concluido = true;
+            try { delete window[callbackName]; } catch (_) { window[callbackName] = undefined; }
+            if (erro) reject(erro);
+            else resolve();
+          };
+
+          window[callbackName] = () => finalizar();
           script.src = "https://maps.googleapis.com/maps/api/js?key=" +
-            encodeURIComponent(key) + "&v=weekly&language=pt-BR&region=BR&loading=async";
+            encodeURIComponent(key) +
+            "&v=weekly&language=pt-BR&region=BR&callback=" + callbackName;
           script.async = true;
           script.defer = true;
-          script.onload = resolve;
-          script.onerror = () => reject(new Error("Não foi possível carregar o Google Maps. Confira a chave e as APIs habilitadas."));
+          script.onerror = () => finalizar(new Error("Não foi possível carregar o Google Maps. Confira a chave e as APIs habilitadas."));
           document.head.appendChild(script);
         });
       }
-      const maps = await google.maps.importLibrary("maps");
-      classesMapa = maps;
+
+      if (!window.google?.maps?.Map || !window.google?.maps?.Geocoder) {
+        throw new Error("O Google Maps carregou, mas as ferramentas de mapa e endereço não ficaram disponíveis.");
+      }
+
+      classesMapa = google.maps;
       return true;
     })().catch(error => {
       carregamento = null;
