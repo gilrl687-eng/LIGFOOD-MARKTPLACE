@@ -383,6 +383,43 @@
       #mensagem,#status-mapa-entregador{scroll-behavior:auto}
     }
 
+
+    /* LIGFOOD — BOTÕES E ÁREAS DE AÇÃO: REFINO VISUAL V1 */
+    button{
+      touch-action:manipulation;
+      -webkit-tap-highlight-color:transparent;
+      line-height:1.3;
+      overflow-wrap:anywhere
+    }
+    button:not(:disabled):hover{
+      filter:brightness(1.045);
+      box-shadow:0 5px 13px rgba(9,107,53,.19)
+    }
+    button:disabled{
+      opacity:.58;cursor:not-allowed;filter:saturate(.65);
+      box-shadow:none
+    }
+    .botao-voltar{
+      touch-action:manipulation;
+      -webkit-tap-highlight-color:transparent;
+      line-height:1.3
+    }
+    .botao-voltar:hover{
+      background:#dff0e3;
+      border-color:#b9d9c1
+    }
+    .acoes-pedidos{align-items:stretch}
+    .acoes-pedidos button,.acoes-pedidos .botao-voltar{min-height:48px}
+    #centralizar-mapa-entregador:active,
+    .entregador-mapa-item button:active{transform:translateY(1px)}
+    @media(hover:none){
+      button:not(:disabled):hover{filter:none;box-shadow:0 3px 9px rgba(9,107,53,.15)}
+      .botao-voltar:hover{background:#e8f3eb}
+    }
+    @media(prefers-reduced-motion:reduce){
+      button,.botao-voltar{transition:none!important;transform:none!important}
+    }
+
   </style>
 </head>
 <body>
