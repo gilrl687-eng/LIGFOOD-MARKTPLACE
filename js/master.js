@@ -1241,9 +1241,9 @@ function prepararMenuMasterLigfood() {
     voltar.type="button";
     voltar.style.cssText="display:block;width:100%;min-height:48px;margin:0 0 16px;padding:12px 16px;background:#e8f5ec;color:#126b36;border:2px solid #168a45;border-radius:10px;font-size:16px;font-weight:700;";
     voltar.addEventListener("click",mostrarBairrosTaxas);
-    const titulo=criarElementoLigfood("h2","","🛵 Tarifas por bairro e quilômetro");
+    const titulo=criarElementoLigfood("h3","","🗃️ Tarifas por quilômetro — cadastro legado");
     titulo.style.cssText="margin:8px 0;color:#126b36;";
-    const descricao=criarElementoLigfood("p","","Cadastre uma vez quanto o cliente paga e quanto o entregador recebe em cada bairro e faixa de distância. O LIGFOOD calcula a rota de moto.");
+    const descricao=criarElementoLigfood("p","","Cadastro antigo mantido para consulta e compatibilidade. O checkout atual utiliza as tarifas por restaurante e bairro apresentadas na seção principal acima.");
     descricao.style.cssText="line-height:1.6;color:#58665d;";
     const aviso=criarElementoLigfood("div","");
     aviso.style.cssText="padding:13px 15px;margin:14px 0;border:1px solid #cfe5d5;border-radius:12px;background:#f0f8f2;color:#245c36;line-height:1.5;";
@@ -1357,7 +1357,16 @@ function prepararMenuMasterLigfood() {
         mensagem.textContent="Não foi possível salvar: "+erro.message;mensagem.style.color="#b42318";
       } finally { salvar.disabled=false; }
     });
-    area.append(voltar,titulo,descricao,aviso,formulario,tituloLista,lista);
+    const legado=document.createElement("details");
+    legado.style.cssText="margin-top:20px;padding:14px;border:1px solid #dce8df;border-radius:12px;background:#f8fbf8;";
+    const resumoLegado=document.createElement("summary");
+    resumoLegado.textContent="Configuração antiga por quilômetro (legado)";
+    resumoLegado.style.cssText="cursor:pointer;font-weight:800;color:#52665a;";
+    const notaLegado=document.createElement("p");
+    notaLegado.textContent="Atenção: alterações aqui não atualizam as tarifas aplicadas aos pedidos atuais. Use o cadastro principal de bairros e restaurantes.";
+    notaLegado.style.cssText="line-height:1.5;color:#8a4b08;font-size:13px;";
+    legado.append(resumoLegado,notaLegado,titulo,descricao,aviso,formulario,tituloLista,lista);
+    area.append(voltar,legado);
     carregar().catch(erro=>{lista.textContent="Erro ao carregar tarifas: "+erro.message;});
   }
   prepararPainelTaxasBairro(areaTaxasBairro);
@@ -2661,6 +2670,7 @@ function prepararMenuMasterLigfood() {
     ocultarTodasAreasMaster();
     areaCoberturaEntrega.style.display = "block";
     pararAtualizacaoMapaMaster();
+    setTimeout(() => { if (window.ligfoodMapaAreasEntregaMaster) window.ligfoodMapaAreasEntregaMaster.invalidateSize(); }, 250);
   }
   function mostrarPagamentosEntregadores() {
     salvarSecao("pagamentos-entregadores");
@@ -9981,16 +9991,17 @@ function iniciarTaxasBairroMasterLigfood() {
     carregarTaxasBairroMasterLigfood();
     return;
   }
-  const painel = document.getElementById("master-painel");
-  if (!painel) return;
+  const painelTaxas = document.getElementById("master-area-taxas-bairro");
+  const painelCobertura = document.getElementById("master-area-cobertura-entrega");
+  if (!painelTaxas || !painelCobertura) return;
   taxasBairroMasterLigfoodIniciado = true;
 
   const secao = document.createElement("section");
   secao.id = "ligfood-taxas-bairro";
   secao.style.cssText = "margin:24px 0;padding:18px;border:1px solid #dce8df;border-radius:16px;background:#fff;";
   secao.innerHTML = `
-    <h3>📍 Entrega por bairro</h3>
-    <p style="color:#52665a;line-height:1.5">Defina separadamente quanto o cliente paga e quanto o entregador recebe. O valor do entregador será gravado no pedido no momento da compra.</p>
+    <h3>🛵 Taxas por bairro e restaurante</h3>
+    <p style="color:#52665a;line-height:1.5">Configure, para cada restaurante, o valor cobrado do cliente e o valor repassado ao entregador. Estes são os valores consultados pelo checkout e gravados no pedido.</p>
     <input type="hidden" id="ligfood-taxa-id">
     <label style="display:block;margin:9px 0 4px;font-weight:700">Restaurante</label>
     <select id="ligfood-taxa-restaurante" style="width:100%;padding:12px;border:1px solid #ccd9cf;border-radius:9px;background:#fff">
@@ -10011,7 +10022,7 @@ function iniciarTaxasBairroMasterLigfood() {
     <h4>Bairros cadastrados</h4>
     <div id="ligfood-lista-taxas-bairro"></div>
   `;
-  painel.appendChild(secao);
+  painelTaxas.insertBefore(secao, painelTaxas.firstChild);
 
   // MAPA DE COBERTURA: o Master desenha os limites e associa cada polígono
   // a uma tarifa já cadastrada. Nenhuma área é criada automaticamente.
@@ -10041,13 +10052,15 @@ function iniciarTaxasBairroMasterLigfood() {
       <p id="ligfood-area-enderecos-msg" role="status" style="font-size:13px;color:#52665a;margin:4px 0">232 endereços cadastrados. Marque acima para exibir os pontos. A área continua INATIVA.</p>
     </section>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+      <button type="button" id="ligfood-area-editar-salva" disabled style="border:1px solid #168a45;border-radius:10px;padding:13px 16px;background:#e8f5ec;color:#126b36;font-weight:850">Editar área selecionada</button>
+      <button type="button" id="ligfood-area-alternar-status" disabled style="border:1px solid #168a45;border-radius:10px;padding:13px 16px;background:#e8f5ec;color:#126b36;font-weight:850">Ativar / desativar área selecionada</button>
       <button type="button" id="ligfood-area-apagar-desenho" style="border:1px solid #b42318;border-radius:10px;padding:13px 16px;background:#fff;color:#b42318;font-weight:850">Apagar desenho</button>
-      <button type="button" id="ligfood-area-excluir-salva" style="border:1px solid #b42318;border-radius:10px;padding:13px 16px;background:#b42318;color:#fff;font-weight:850">Excluir área salva selecionada</button>
+      <button type="button" id="ligfood-area-excluir-salva" disabled style="border:1px solid #b42318;border-radius:10px;padding:13px 16px;background:#b42318;color:#fff;font-weight:850">Excluir área salva selecionada</button>
       <button type="button" id="ligfood-area-salvar" style="border:0;border-radius:10px;padding:13px 16px;background:#168a45;color:#fff;font-weight:850">Salvar área desenhada</button>
     </div>
     <p id="ligfood-area-msg" role="status" style="font-size:13px"></p>
   `;
-  painel.appendChild(secaoMapa);
+  painelCobertura.appendChild(secaoMapa);
 
   (async function iniciarMapaAreasMaster() {
     const msg = document.getElementById("ligfood-area-msg");
@@ -10173,14 +10186,15 @@ function iniciarTaxasBairroMasterLigfood() {
       const areasSalvas=L.featureGroup().addTo(mapa);
       const desenhos=new L.FeatureGroup().addTo(mapa);
       const coresAreas=["#168a45","#ff9f1c","#2878c8","#8b5cf6","#d94848"];
-      let areaSalvaSelecionadaId=null;
+      let areaSalvaSelecionada=null;
+      let areaEditandoId=null;
       async function carregarAreasSalvas(ajustarMapa=true){
         msg.style.color="#52665a";msg.textContent="Carregando áreas já cadastradas...";
         const {data,error}=await banco.rpc("ligfood_master_listar_areas_entrega");
         if(error) throw error;
         areasSalvas.clearLayers();
-        const areasAtivas=(data||[]).filter(area=>area.ativo===true || Number(area.id)===19);
-        areasAtivas.forEach((area,indice)=>{
+        const areasVisiveis=Array.isArray(data)?data:[];
+        areasVisiveis.forEach((area,indice)=>{
           if(!area.geojson) return;
           const camada=L.geoJSON(area.geojson,{
             style:{color:coresAreas[indice%coresAreas.length],weight:3,opacity:0.95,fillOpacity:area.ativo?0.18:0.06,dashArray:area.ativo?null:"6 5"}
@@ -10189,16 +10203,27 @@ function iniciarTaxasBairroMasterLigfood() {
             layer.bindTooltip(String(area.nome_area||area.bairro||"Área")+(area.ativo?"":" (inativa)"));
             layer.bindPopup("<strong>"+String(area.nome_area||"Área").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))+"</strong><br>"+String(area.bairro||"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))+"<br>Restaurante #"+area.restaurante_id+"<br>Tarifa cliente: "+dinheiroLigfood(area.taxa)+"<br>Status: "+(area.ativo?"Ativa":"Inativa")+"<br><small>Toque no contorno para selecionar esta área para exclusão.</small>");
             layer.on("click",()=>{
-              areaSalvaSelecionadaId=Number(area.id);
-              msg.style.color="#b42318";
-              msg.textContent="Área selecionada: "+String(area.nome_area||area.bairro||"Área")+" (ID "+area.id+"). Para remover, use “Excluir área salva selecionada”.";
+              areaSalvaSelecionada=area;
+              document.getElementById("ligfood-area-excluir-salva").disabled=false;
+              document.getElementById("ligfood-area-editar-salva").disabled=false;
+              const botaoStatus=document.getElementById("ligfood-area-alternar-status");
+              botaoStatus.disabled=false;
+              botaoStatus.textContent=area.ativo?"Desativar área selecionada":"Ativar área selecionada";
+              msg.style.color="#245c36";
+              msg.textContent="Área selecionada: "+String(area.nome_area||area.bairro||"Área")+" (ID "+area.id+"). Status: "+(area.ativo?"ATIVA":"INATIVA")+".";
             });
           });
           camada.addTo(areasSalvas);
         });
-        const total=areasAtivas.length;
-        msg.style.color="#168a45";
-        msg.textContent=total?total+" área(s) salva(s) exibida(s) no mapa.":"Nenhuma área salva encontrada.";
+        document.getElementById("ligfood-area-excluir-salva").disabled=true;
+        document.getElementById("ligfood-area-editar-salva").disabled=true;
+        document.getElementById("ligfood-area-alternar-status").disabled=true;
+        areaSalvaSelecionada=null;
+        const total=areasVisiveis.length;
+        const ativas=areasVisiveis.filter(area=>area.ativo===true).length;
+        const inativas=total-ativas;
+        msg.style.color="#245c36";
+        msg.textContent=total?total+" área(s) exibida(s): "+ativas+" ativa(s) e "+inativas+" inativa(s).":"Nenhuma área salva encontrada.";
         if(ajustarMapa&&areasSalvas.getLayers().length){
           const limites=areasSalvas.getBounds();
           if(limites.isValid()) mapa.fitBounds(limites,{padding:[22,22],maxZoom:14});
@@ -10216,13 +10241,38 @@ function iniciarTaxasBairroMasterLigfood() {
         msg.style.color="#168a45";
         msg.textContent="Desenho apagado. As áreas já salvas foram preservadas.";
       });
+      document.getElementById("ligfood-area-editar-salva").addEventListener("click",()=>{
+        if(!areaSalvaSelecionada){msg.style.color="#b42318";msg.textContent="Toque primeiro no contorno da área que deseja editar.";return;}
+        desenhos.clearLayers();
+        const geometria=L.geoJSON(areaSalvaSelecionada.geojson);
+        geometria.eachLayer(layer=>desenhos.addLayer(layer));
+        selectRestaurante.value=String(areaSalvaSelecionada.restaurante_id);
+        atualizarTarifasDoRestaurante();
+        select.value=String(areaSalvaSelecionada.taxa_id);
+        document.getElementById("ligfood-area-nome").value=areaSalvaSelecionada.nome_area||"";
+        areaEditandoId=Number(areaSalvaSelecionada.id);
+        msg.style.color="#245c36";msg.textContent="Editando a área ID "+areaEditandoId+". Ajuste o contorno e salve para atualizar o mesmo cadastro.";
+        const limites=desenhos.getBounds();if(limites.isValid())mapa.fitBounds(limites,{padding:[22,22],maxZoom:15});
+      });
+      document.getElementById("ligfood-area-alternar-status").addEventListener("click",async()=>{
+        if(!areaSalvaSelecionada){msg.style.color="#b42318";msg.textContent="Toque primeiro no contorno da área que deseja ativar ou desativar.";return;}
+        const area=areaSalvaSelecionada;const novoStatus=!area.ativo;
+        const confirmacao=novoStatus?"Confirma ATIVAR esta área? Ela poderá participar da validação de cobertura dos pedidos.":"Confirma DESATIVAR esta área? Ela deixará de participar da validação de cobertura dos pedidos.";
+        if(!window.confirm(confirmacao))return;
+        const botao=document.getElementById("ligfood-area-alternar-status");botao.disabled=true;
+        msg.style.color="#52665a";msg.textContent="Atualizando status da área...";
+        try{
+          const {data,error}=await banco.rpc("ligfood_master_salvar_area_entrega",{p_taxa_id:area.taxa_id,p_nome_area:area.nome_area,p_geojson:area.geojson,p_id:area.id,p_ativo:novoStatus});
+          if(error)throw error;if(!data||data.ok!==true)throw new Error("O banco não confirmou a alteração.");
+          areaSalvaSelecionada=null;
+          await carregarAreasSalvas(false);
+          msg.style.color="#168a45";msg.textContent="✓ Área "+(novoStatus?"ativada":"desativada")+". A configuração foi atualizada.";
+        }catch(e){msg.style.color="#b42318";msg.textContent="Não foi possível alterar o status: "+(e.message||"erro");}
+        finally{botao.disabled=!areaSalvaSelecionada;}
+      });
       document.getElementById("ligfood-area-excluir-salva").addEventListener("click",async()=>{
-        if(!areaSalvaSelecionadaId){
-          msg.style.color="#b42318";
-          msg.textContent="Toque primeiro no contorno da área salva que deseja excluir.";
-          return;
-        }
-        const alvo=areaSalvaSelecionadaId;
+        if(!areaSalvaSelecionada){msg.style.color="#b42318";msg.textContent="Toque primeiro no contorno da área salva que deseja excluir.";return;}
+        const alvo=Number(areaSalvaSelecionada.id);
         if(!window.confirm("Confirma excluir somente a área selecionada (ID "+alvo+")? Esta ação não pode ser desfeita."))return;
         const botao=document.getElementById("ligfood-area-excluir-salva");
         botao.disabled=true;
@@ -10232,7 +10282,7 @@ function iniciarTaxasBairroMasterLigfood() {
           const {data,error}=await banco.rpc("ligfood_master_excluir_area_entrega",{p_id:alvo});
           if(error)throw error;
           if(!data||data.ok!==true)throw new Error("O banco não confirmou a exclusão.");
-          areaSalvaSelecionadaId=null;
+          areaSalvaSelecionada=null;
           await carregarAreasSalvas(false);
           msg.style.color="#168a45";
           msg.textContent="✓ Área ID "+alvo+" excluída. As demais áreas foram preservadas.";
@@ -10254,14 +10304,19 @@ function iniciarTaxasBairroMasterLigfood() {
         if(geo.type!=="Polygon"){msg.style.color="#b42318";msg.textContent="O desenho precisa ser uma área fechada.";return;}
         const botao=document.getElementById("ligfood-area-salvar");botao.disabled=true;msg.textContent="Validando e salvando área...";
         try{
-          const {data,error}=await banco.rpc("ligfood_master_salvar_area_entrega",{p_taxa_id:taxaId,p_nome_area:nome,p_geojson:geo});
+          const estavaEditando=Boolean(areaEditandoId);
+          const {data,error}=await banco.rpc("ligfood_master_salvar_area_entrega",{p_taxa_id:taxaId,p_nome_area:nome,p_geojson:geo,p_id:areaEditandoId,p_ativo:estavaEditando?(areaSalvaSelecionada?.ativo===true):false});
           if(error) throw error;
           desenhos.clearLayers();document.getElementById("ligfood-area-nome").value="";
+          areaEditandoId=null;areaSalvaSelecionada=null;
           await carregarAreasSalvas(true);
-          msg.style.color="#168a45";msg.textContent="✓ Área salva e carregada novamente no mapa.";
+          msg.style.color="#168a45";msg.textContent=estavaEditando?"✓ Área atualizada. O status anterior foi preservado.":"✓ Área salva como RASCUNHO INATIVO. Ative somente após conferir o desenho.";
+          document.getElementById("ligfood-area-editar-salva").disabled=true;
+          document.getElementById("ligfood-area-alternar-status").disabled=true;
         }catch(e){msg.style.color="#b42318";msg.textContent=e.message||"Não foi possível salvar ou recarregar a área.";}
         finally{botao.disabled=false;}
       });
+      window.ligfoodMapaAreasEntregaMaster=mapa;
       setTimeout(()=>mapa.invalidateSize(),250);
     }catch(e){msg.style.color="#b42318";msg.textContent="Não foi possível preparar o mapa: "+(e.message||"erro");}
   })();
