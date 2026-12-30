@@ -10023,7 +10023,7 @@ function iniciarTaxasBairroMasterLigfood() {
   secaoMapa.style.cssText = "margin:18px 0;padding:18px;border:1px solid #dce8df;border-radius:16px;background:#fff;";
   secaoMapa.innerHTML = `
     <h3>🗺️ Áreas de entrega pelo mapa</h3>
-    <p style="color:#52665a;line-height:1.5">Selecione um restaurante e depois um bairro dele. Desenhe e salve um polígono por bairro, separadamente. As áreas antigas continuam preservadas. Este mapa organiza os bairros; a disponibilidade do pedido continua sendo decidida pela rota real de motocicleta e pelo limite configurado pelo Master.</p>
+    <p style="color:#52665a;line-height:1.5">Selecione um restaurante e uma tarifa do bairro correspondente. Desenhe cada setor separadamente. O mapa exibe áreas ativas e inativas cadastradas; a disponibilidade do pedido continua sendo decidida pela rota real de motocicleta e pelo limite configurado pelo Master.</p>
     <label for="ligfood-area-restaurante" style="display:block;margin:9px 0 4px;font-weight:700">Restaurante</label>
     <select id="ligfood-area-restaurante" style="width:100%;padding:12px;border:1px solid #ccd9cf;border-radius:9px"><option value="">Carregando restaurantes...</option></select>
     <label for="ligfood-area-taxa" style="display:block;margin:9px 0 4px;font-weight:700">Bairro / tarifa deste restaurante</label>
@@ -10032,17 +10032,6 @@ function iniciarTaxasBairroMasterLigfood() {
     <input id="ligfood-area-nome" type="text" maxlength="120" placeholder="Ex.: Área Inocoop" style="width:100%;padding:12px;border:1px solid #ccd9cf;border-radius:9px">
     <div id="ligfood-area-mapa" style="height:360px;margin-top:12px;border:1px solid #ccd9cf;border-radius:12px;overflow:hidden;background:#eef4ef"></div>
     <p style="font-size:13px;color:#52665a">Use o botão de desenho do mapa para marcar os pontos e fechar o polígono. Não desenhe áreas sobrepostas.</p>
-    <section id="ligfood-area-ruas-bonsucesso" style="margin-top:14px;padding:14px;border:1px solid #dce8df;border-radius:12px;background:#f8fbf8">
-      <h4 style="margin:0 0 6px;color:#075329">Ruas cadastradas — Bonsucesso (área 19)</h4>
-      <p style="margin:0 0 10px;color:#52665a;font-size:13px">Consulta do cadastro do Master. Os nomes permanecem pendentes de conferência geográfica; esta lista não ativa a área para entregas.</p>
-      <p id="ligfood-area-ruas-msg" role="status" style="font-size:13px;color:#52665a">Carregando ruas...</p>
-      <div id="ligfood-area-ruas-lista"></div>
-      <label style="display:flex;align-items:center;gap:8px;margin:12px 0 6px;font-size:14px;font-weight:700;color:#075329">
-        <input id="ligfood-area-enderecos-visiveis" type="checkbox">
-        Mostrar os endereços numerados de Bonsucesso no mapa
-      </label>
-      <p id="ligfood-area-enderecos-msg" role="status" style="font-size:13px;color:#52665a;margin:4px 0">232 endereços cadastrados. Marque acima para exibir os pontos. A área continua INATIVA.</p>
-    </section>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
       <button type="button" id="ligfood-area-apagar-desenho" style="border:1px solid #b42318;border-radius:10px;padding:13px 16px;background:#fff;color:#b42318;font-weight:850">Apagar desenho</button>
       <button type="button" id="ligfood-area-excluir-salva" style="border:1px solid #b42318;border-radius:10px;padding:13px 16px;background:#b42318;color:#fff;font-weight:850">Excluir área salva selecionada</button>
@@ -10102,81 +10091,10 @@ function iniciarTaxasBairroMasterLigfood() {
       carregarCss("https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.css");
       await carregarScript("https://unpkg.com/leaflet@1.9.4/dist/leaflet.js");
       await carregarScript("https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.js");
-      async function carregarRuasBonsucessoMaster(){
-        const lista=document.getElementById("ligfood-area-ruas-lista");
-        const aviso=document.getElementById("ligfood-area-ruas-msg");
-        try{
-          const {data,error}=await banco.rpc("ligfood_master_listar_ruas_area",{p_area_id:19});
-          if(error) throw error;
-          const ruas=Array.isArray(data)?data:[];
-          lista.replaceChildren();
-          if(!ruas.length){aviso.textContent="Nenhuma rua cadastrada para esta área.";return;}
-          const ul=document.createElement("ul");
-          ul.style.cssText="margin:0;padding-left:20px;columns:2;column-gap:24px";
-          ruas.forEach(rua=>{
-            const li=document.createElement("li");
-            li.style.cssText="break-inside:avoid;margin:0 0 6px;color:#294b35;font-size:13px";
-            li.textContent=rua.nome_original+" — "+String(rua.situacao||"PENDENTE_CONFERENCIA_GEOGRAFICA").replaceAll("_"," ").toLowerCase();
-            ul.appendChild(li);
-          });
-          lista.appendChild(ul);
-          aviso.textContent=ruas.length+" rua(s) cadastrada(s). Bonsucesso continua INATIVO.";
-        }catch(e){
-          aviso.style.color="#b42318";
-          aviso.textContent="Não foi possível carregar as ruas: "+(e.message||"erro de consulta");
-        }
-      }
-      carregarRuasBonsucessoMaster();
       const mapa=L.map("ligfood-area-mapa").setView([-23.405,-46.405],12);
       window.ligfoodMapaAreasMaster = mapa;
       requestAnimationFrame(() => mapa.invalidateSize());
       L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(mapa);
-      // Endereços numerados de Bonsucesso: camada opcional e somente visual.
-      // Não altera a camada de áreas ativas nem habilita a área 19.
-      const camadaEnderecosBonsucesso=L.layerGroup();
-      const controleEnderecos=document.getElementById("ligfood-area-enderecos-visiveis");
-      const avisoEnderecos=document.getElementById("ligfood-area-enderecos-msg");
-      let enderecosBonsucessoCarregados=false;
-      let carregandoEnderecosBonsucesso=false;
-      function textoSeguroEndereco(valor){
-        return String(valor||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-      }
-      async function carregarEnderecosBonsucessoMaster(){
-        if(enderecosBonsucessoCarregados||carregandoEnderecosBonsucesso)return;
-        carregandoEnderecosBonsucesso=true;
-        avisoEnderecos.textContent="Carregando endereços cadastrados...";
-        try{
-          const {data,error}=await banco.rpc("ligfood_master_listar_enderecos_area",{p_area_id:19});
-          if(error)throw error;
-          const enderecos=Array.isArray(data)?data:[];
-          enderecos.forEach(endereco=>{
-            const lat=Number(endereco.latitude),lon=Number(endereco.longitude);
-            if(!Number.isFinite(lat)||!Number.isFinite(lon))return;
-            const marcador=L.circleMarker([lat,lon],{
-              radius:5,color:"#075329",weight:1.5,fillColor:"#ff9f1c",fillOpacity:0.95
-            });
-            const enderecoTexto=[endereco.rua,endereco.numero].filter(Boolean).join(", ");
-            const detalhes=[endereco.complemento,endereco.cep,endereco.cidade].filter(Boolean).join(" • ");
-            marcador.bindPopup("<strong>"+textoSeguroEndereco(enderecoTexto)+"</strong>"+(detalhes?"<br>"+textoSeguroEndereco(detalhes):""));
-            marcador.addTo(camadaEnderecosBonsucesso);
-          });
-          enderecosBonsucessoCarregados=true;
-          avisoEnderecos.textContent=enderecos.length+" endereços carregados para visualização. Bonsucesso continua INATIVO; os pontos não liberam entregas.";
-          if(controleEnderecos.checked)camadaEnderecosBonsucesso.addTo(mapa);
-        }catch(e){
-          avisoEnderecos.style.color="#b42318";
-          avisoEnderecos.textContent="Não foi possível carregar os endereços: "+(e.message||"erro de consulta");
-          controleEnderecos.checked=false;
-        }finally{carregandoEnderecosBonsucesso=false;}
-      }
-      controleEnderecos.addEventListener("change",()=>{
-        if(controleEnderecos.checked){
-          carregarEnderecosBonsucessoMaster();
-          if(enderecosBonsucessoCarregados)camadaEnderecosBonsucesso.addTo(mapa);
-        }else{
-          mapa.removeLayer(camadaEnderecosBonsucesso);
-        }
-      });
       const areasSalvas=L.featureGroup().addTo(mapa);
       const desenhos=new L.FeatureGroup().addTo(mapa);
       const coresAreas=["#168a45","#ff9f1c","#2878c8","#8b5cf6","#d94848"];
@@ -10186,8 +10104,8 @@ function iniciarTaxasBairroMasterLigfood() {
         const {data,error}=await banco.rpc("ligfood_master_listar_areas_entrega");
         if(error) throw error;
         areasSalvas.clearLayers();
-        const areasAtivas=(data||[]).filter(area=>area.ativo===true || Number(area.id)===19);
-        areasAtivas.forEach((area,indice)=>{
+        const areasCarregadas=(data||[]);
+        areasCarregadas.forEach((area,indice)=>{
           if(!area.geojson) return;
           const camada=L.geoJSON(area.geojson,{
             style:{color:coresAreas[indice%coresAreas.length],weight:3,opacity:0.95,fillOpacity:area.ativo?0.18:0.06,dashArray:area.ativo?null:"6 5"}
@@ -10203,9 +10121,9 @@ function iniciarTaxasBairroMasterLigfood() {
           });
           camada.addTo(areasSalvas);
         });
-        const total=areasAtivas.length;
+        const total=areasCarregadas.length;
         msg.style.color="#168a45";
-        msg.textContent=total?total+" área(s) salva(s) exibida(s) no mapa.":"Nenhuma área salva encontrada.";
+        msg.textContent=total?total+" área(s) cadastrada(s) exibida(s), incluindo inativas.":"Nenhuma área cadastrada encontrada.";
         if(ajustarMapa&&areasSalvas.getLayers().length){
           const limites=areasSalvas.getBounds();
           if(limites.isValid()) mapa.fitBounds(limites,{padding:[22,22],maxZoom:14});
