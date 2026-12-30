@@ -16,6 +16,7 @@ declare
   v_restaurante_id bigint;
   v_taxa_ativa boolean;
   v_restaurante_ativo boolean;
+  v_area_restaurante_id bigint;
 begin
   if p_geojson is null then
     raise exception 'Informe o desenho da área.';
@@ -76,6 +77,23 @@ begin
     )
     returning id into v_id;
   else
+    -- A área mantém o restaurante original. Bloqueia a linha para evitar
+    -- alteração concorrente do vínculo durante a validação.
+    select t.restaurante_id
+      into v_area_restaurante_id
+      from public.ligfood_areas_entrega a
+      join public.ligfood_taxas_entrega_bairro t on t.id = a.taxa_id
+     where a.id = p_id
+     for update of a;
+
+    if not found then
+      raise exception 'Área não encontrada.';
+    end if;
+
+    if v_area_restaurante_id is distinct from v_restaurante_id then
+      raise exception 'Esta área pertence permanentemente ao restaurante original. Não é permitido transferi-la para outro restaurante.';
+    end if;
+
     update public.ligfood_areas_entrega
        set taxa_id = p_taxa_id,
            nome_area = btrim(p_nome_area),
