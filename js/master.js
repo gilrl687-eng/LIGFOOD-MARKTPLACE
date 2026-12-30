@@ -10334,11 +10334,13 @@ function iniciarTaxasBairroMasterLigfood() {
         if(geo.type!=="Polygon"){msg.style.color="#b42318";msg.textContent="O desenho precisa ser uma área fechada.";return;}
         const botao=document.getElementById("ligfood-area-salvar");botao.disabled=true;msg.textContent="Validando e salvando área...";
         try{
-          const {data,error}=await banco.rpc("ligfood_master_salvar_area_entrega",{p_taxa_id:taxaId,p_nome_area:nome,p_geojson:geo,p_id:areaSalvaSelecionada?Number(areaSalvaSelecionada.id):null,p_ativo:areaSalvaSelecionada?areaSalvaSelecionada.ativo===true:false});
+          const editandoArea=Boolean(areaSalvaSelecionada);
+          const manterAtiva=editandoArea&&areaSalvaSelecionada.ativo===true;
+          const {data,error}=await banco.rpc("ligfood_master_salvar_area_entrega",{p_taxa_id:taxaId,p_nome_area:nome,p_geojson:geo,p_id:editandoArea?Number(areaSalvaSelecionada.id):null,p_ativo:manterAtiva});
           if(error) throw error;
           desenhos.clearLayers();document.getElementById("ligfood-area-nome").value="";
           await carregarAreasSalvas(true);
-          msg.style.color="#168a45";msg.textContent=areaSalvaSelecionada?"✓ Alterações salvas sem mudar o estado de ativação.":"✓ Área salva como RASCUNHO. Ela não foi liberada para entregas.";
+          msg.style.color="#168a45";msg.textContent=editandoArea?"✓ Alterações salvas sem mudar o estado de ativação.":"✓ Área salva como RASCUNHO. Ela não foi liberada para entregas.";
         }catch(e){msg.style.color="#b42318";msg.textContent=e.message||"Não foi possível salvar ou recarregar a área.";}
         finally{botao.disabled=false;}
       });
