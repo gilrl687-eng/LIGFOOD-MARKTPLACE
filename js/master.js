@@ -10276,11 +10276,6 @@ function iniciarTaxasBairroMasterLigfood() {
         areaSalvaSelecionada=area;
         editandoAreaSalva=false;
         selectRestaurante.disabled=false;
-        if(Number(selectRestaurante.value)!==Number(area.restaurante_id)){
-          selectRestaurante.value=String(area.restaurante_id);
-          selectRestaurante.dispatchEvent(new Event("change"));
-        }
-        select.value=String(area.taxa_id);
         modoEdicaoPontos=false;
         atualizarBotoesEdicaoArea();
         msg.style.color="#075329";
