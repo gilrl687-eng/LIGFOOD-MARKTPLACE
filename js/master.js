@@ -10109,6 +10109,19 @@ function iniciarTaxasBairroMasterLigfood() {
       let areaEmEdicao=null;
       let editorAreaSalva=null;
       let dadosAreasCarregadas=[];
+      const botaoEditarArea=document.getElementById("ligfood-area-editar-salva");
+      const botaoCancelarArea=document.getElementById("ligfood-area-apagar-desenho");
+      const botaoExcluirArea=document.getElementById("ligfood-area-excluir-salva");
+      const botaoSalvarArea=document.getElementById("ligfood-area-salvar");
+      function atualizarBotoesArea(){
+        const areaSelecionada=Boolean(areaSalvaSelecionadaId&&areaSalvaSelecionadaLayer);
+        const desenhoAtivo=desenhos.getLayers().length>0;
+        if(botaoEditarArea)botaoEditarArea.style.display=areaSelecionada&&!areaEmEdicao?"inline-flex":"none";
+        if(botaoExcluirArea)botaoExcluirArea.style.display=areaSelecionada&&!areaEmEdicao?"inline-flex":"none";
+        if(botaoCancelarArea)botaoCancelarArea.style.display=desenhoAtivo?"inline-flex":"none";
+        if(botaoSalvarArea)botaoSalvarArea.style.display=desenhoAtivo?"inline-flex":"none";
+      }
+      [botaoEditarArea,botaoCancelarArea,botaoExcluirArea,botaoSalvarArea].forEach(botao=>{if(botao)botao.style.display="none";});
       function encerrarEditorAreaSalva(){
         if(editorAreaSalva){
           try{editorAreaSalva.disable();}catch(e){console.warn("Não foi possível encerrar a edição do polígono:",e);}
@@ -10145,6 +10158,7 @@ function iniciarTaxasBairroMasterLigfood() {
             layer.on("click",()=>{
               areaSalvaSelecionadaId=Number(area.id);
               areaSalvaSelecionadaLayer=layer;
+              atualizarBotoesArea();
               msg.style.color="#2878c8";
               msg.textContent="Área selecionada: "+String(area.nome_area||area.bairro||"Área")+" · "+String(area.bairro||"")+" · Restaurante #"+area.restaurante_id+". Você pode editar ou excluir somente esta área.";
             });
@@ -10165,6 +10179,7 @@ function iniciarTaxasBairroMasterLigfood() {
       mapa.on(L.Draw.Event.CREATED,e=>{
         desenhos.clearLayers();
         desenhos.addLayer(e.layer);
+        atualizarBotoesArea();
         msg.style.color="#52665a";
         msg.textContent="Desenho criado. Você pode apagar o desenho ou salvar a área.";
       });
@@ -10208,6 +10223,7 @@ function iniciarTaxasBairroMasterLigfood() {
         msg.textContent="Editando a área ID "+area.id+". Ajuste os pontos no mapa e clique em “Salvar área desenhada” para atualizar a mesma área.";
         areaSalvaSelecionadaId=null;
         areaSalvaSelecionadaLayer=null;
+        atualizarBotoesArea();
       });
       document.getElementById("ligfood-area-apagar-desenho").addEventListener("click",()=>{
         encerrarEditorAreaSalva();
@@ -10217,6 +10233,7 @@ function iniciarTaxasBairroMasterLigfood() {
           if(original)original.camadas.forEach(layer=>areasSalvas.addLayer(layer));
           areaEmEdicao=null;
         }
+        atualizarBotoesArea();
         msg.style.color="#168a45";
         msg.textContent="Desenho ou edição cancelada. As áreas já salvas foram preservadas.";
       });
@@ -10237,6 +10254,8 @@ function iniciarTaxasBairroMasterLigfood() {
           if(error)throw error;
           if(!data||data.ok!==true)throw new Error("O banco não confirmou a exclusão.");
           areaSalvaSelecionadaId=null;
+          areaSalvaSelecionadaLayer=null;
+          atualizarBotoesArea();
           await carregarAreasSalvas(false);
           msg.style.color="#168a45";
           msg.textContent="✓ Área ID "+alvo+" excluída. As demais áreas foram preservadas.";
@@ -10271,6 +10290,7 @@ function iniciarTaxasBairroMasterLigfood() {
           areaEmEdicao=null;
           areaSalvaSelecionadaId=null;
           areaSalvaSelecionadaLayer=null;
+          atualizarBotoesArea();
           document.getElementById("ligfood-area-nome").value="";
           await carregarAreasSalvas(true);
           msg.style.color="#168a45";msg.textContent="✓ Área salva e carregada novamente no mapa.";
