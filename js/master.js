@@ -2661,6 +2661,7 @@ function prepararMenuMasterLigfood() {
     ocultarTodasAreasMaster();
     areaCoberturaEntrega.style.display = "block";
     pararAtualizacaoMapaMaster();
+    setTimeout(() => window.ligfoodMapaAreasMaster?.invalidateSize(), 180);
   }
   function mostrarPagamentosEntregadores() {
     salvarSecao("pagamentos-entregadores");
@@ -10011,7 +10012,9 @@ function iniciarTaxasBairroMasterLigfood() {
     <h4>Bairros cadastrados</h4>
     <div id="ligfood-lista-taxas-bairro"></div>
   `;
-  painel.appendChild(secao);
+  const areaTaxasBairro = document.getElementById("master-area-taxas-bairro");
+  if (areaTaxasBairro) areaTaxasBairro.appendChild(secao);
+  else painel.appendChild(secao);
 
   // MAPA DE COBERTURA: o Master desenha os limites e associa cada polígono
   // a uma tarifa já cadastrada. Nenhuma área é criada automaticamente.
@@ -10047,7 +10050,9 @@ function iniciarTaxasBairroMasterLigfood() {
     </div>
     <p id="ligfood-area-msg" role="status" style="font-size:13px"></p>
   `;
-  painel.appendChild(secaoMapa);
+  const areaCoberturaEntrega = document.getElementById("master-area-cobertura-entrega");
+  if (areaCoberturaEntrega) areaCoberturaEntrega.appendChild(secaoMapa);
+  else painel.appendChild(secaoMapa);
 
   (async function iniciarMapaAreasMaster() {
     const msg = document.getElementById("ligfood-area-msg");
@@ -10123,6 +10128,8 @@ function iniciarTaxasBairroMasterLigfood() {
       }
       carregarRuasBonsucessoMaster();
       const mapa=L.map("ligfood-area-mapa").setView([-23.405,-46.405],12);
+      window.ligfoodMapaAreasMaster = mapa;
+      requestAnimationFrame(() => mapa.invalidateSize());
       L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(mapa);
       // Endereços numerados de Bonsucesso: camada opcional e somente visual.
       // Não altera a camada de áreas ativas nem habilita a área 19.
