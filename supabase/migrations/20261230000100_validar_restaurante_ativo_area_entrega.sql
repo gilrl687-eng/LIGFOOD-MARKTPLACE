@@ -183,8 +183,12 @@ as $trigger$
 declare
   v_restaurante_antigo bigint;
   v_restaurante_novo bigint;
+  v_taxa_ativa boolean;
+  v_restaurante_ativo boolean;
 begin
-  if tg_op = 'UPDATE' and new.taxa_id is not distinct from old.taxa_id then
+  if tg_op = 'UPDATE'
+     and new.taxa_id is not distinct from old.taxa_id
+     and new.ativo is not distinct from old.ativo then
     return new;
   end if;
 
@@ -208,19 +212,38 @@ begin
      where t.id = old.taxa_id;
   end if;
 
-  select t.restaurante_id
-    into v_restaurante_novo
+  select t.restaurante_id, t.ativo
+    into v_restaurante_novo, v_taxa_ativa
     from public.ligfood_taxas_entrega_bairro t
    where t.id = new.taxa_id;
 
-  if v_restaurante_novo is null
+  if not found
+     or v_restaurante_novo is null
      or (tg_op = 'UPDATE' and v_restaurante_antigo is null) then
-    raise exception 'Não foi possível validar o restaurante das tarifas da área.';
+    raise exception 'Não foi possível validar o restaurante e a tarifa da área.';
   end if;
 
   if tg_op = 'UPDATE'
      and v_restaurante_antigo is distinct from v_restaurante_novo then
     raise exception 'Esta área pertence permanentemente ao restaurante original. Não é permitido transferi-la para outro restaurante.';
+  end if;
+
+  -- A proteção também vale para INSERT/UPDATE direto na tabela,
+  -- sem depender exclusivamente da RPC usada pelo painel.
+  if new.ativo is true then
+    if v_taxa_ativa is not true then
+      raise exception 'A área só pode ser ativada quando a tarifa vinculada estiver ativa.';
+    end if;
+
+    select r.ativo
+      into v_restaurante_ativo
+      from public.restaurantes r
+     where r.id = v_restaurante_novo
+     for share;
+
+    if not found or v_restaurante_ativo is not true then
+      raise exception 'A área só pode ser ativada quando o restaurante vinculado estiver ativo.';
+    end if;
   end if;
 
   return new;
@@ -231,7 +254,7 @@ drop trigger if exists trg_impedir_transferencia_restaurante_area
   on public.ligfood_areas_entrega;
 
 create trigger trg_impedir_transferencia_restaurante_area
-before insert or update of taxa_id
+before insert or update of taxa_id, ativo
 on public.ligfood_areas_entrega
 for each row
 execute function public.ligfood_impedir_transferencia_restaurante_area();
