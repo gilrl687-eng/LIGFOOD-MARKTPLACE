@@ -10360,6 +10360,11 @@ function iniciarTaxasBairroMasterLigfood() {
             if(!tarifa||tarifa.ativo!==true||Number(tarifa.restaurante_id)!==Number(area.restaurante_id)){
               throw new Error("A área só pode ser ativada quando a tarifa vinculada estiver ativa e pertencer ao mesmo restaurante.");
             }
+            const {data:restaurante,error:erroRestaurante}=await banco.from("restaurantes").select("id,ativo").eq("id",tarifa.restaurante_id).maybeSingle();
+            if(erroRestaurante)throw erroRestaurante;
+            if(!restaurante||restaurante.ativo!==true){
+              throw new Error("Não é possível ativar a área: o restaurante vinculado está inativo. Ative o restaurante primeiro.");
+            }
           }
           const {data,error}=await banco.rpc("ligfood_master_salvar_area_entrega",{p_taxa_id:Number(area.taxa_id),p_nome_area:String(area.nome_area||area.bairro||"Área"),p_geojson:area.geojson,p_id:Number(area.id),p_ativo:ativoNovo});
           if(error)throw error;
