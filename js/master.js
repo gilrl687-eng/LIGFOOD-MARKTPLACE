@@ -10099,7 +10099,15 @@ function iniciarTaxasBairroMasterLigfood() {
         msg.style.color="#52665a";
         msg.textContent=restauranteId?"Escolha um bairro e desenhe somente o contorno desse bairro. Cada salvamento cria uma área independente.":"Selecione o restaurante para carregar seus bairros.";
       }
-      selectRestaurante.addEventListener("change",atualizarTarifasDoRestaurante);
+      selectRestaurante.addEventListener("change",()=>{
+        if(editandoAreaSalva && areaSalvaSelecionada && Number(selectRestaurante.value)!==Number(areaSalvaSelecionada.restaurante_id)){
+          selectRestaurante.value=String(areaSalvaSelecionada.restaurante_id);
+          msg.style.color="#b42318";
+          msg.textContent="Esta área pertence permanentemente ao restaurante original. Não é possível transferi-la durante a edição.";
+          return;
+        }
+        atualizarTarifasDoRestaurante();
+      });
       select.addEventListener("change",()=>{
         const opcao=select.options[select.selectedIndex];
         if(opcao&&opcao.dataset.bairro) document.getElementById("ligfood-area-nome").value=opcao.dataset.bairro;
@@ -10116,10 +10124,11 @@ function iniciarTaxasBairroMasterLigfood() {
           if(erroAreas)throw erroAreas;
           const restauranteSelecionado=Number(selectRestaurante.value);
           if(!restauranteSelecionado){aviso.textContent="Selecione um restaurante para consultar as ruas de Bonsucesso.";return;}
-          const areaBonsucesso=(areas||[]).find(a=>Number(a.restaurante_id)===restauranteSelecionado && String(a.bairro||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase()==="bonsucesso");
+          const areaBonsucesso=(areas||[]).find(a=>Number(a.restaurante_id)===restauranteSelecionado && String(a.bairro||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase()==="bonsucesso");
           if(!areaBonsucesso){aviso.textContent="Ainda não existe área vinculada à tarifa de Bonsucesso.";return;}
           const {data,error}=await banco.rpc("ligfood_master_listar_ruas_area",{p_area_id:areaBonsucesso.id});
           if(error) throw error;
+          if(Number(selectRestaurante.value)!==restauranteSelecionado)return;
           const ruas=Array.isArray(data)?data:[];
           lista.replaceChildren();
           if(!ruas.length){aviso.textContent="Nenhuma rua cadastrada para esta área.";return;}
@@ -10164,10 +10173,11 @@ function iniciarTaxasBairroMasterLigfood() {
           const {data:areas,error:erroAreas}=await banco.rpc("ligfood_master_listar_areas_entrega");
           if(erroAreas)throw erroAreas;
           if(Number(selectRestaurante.value)!==restauranteIdConsulta)return;
-          const areaBonsucesso=(areas||[]).find(a=>Number(a.restaurante_id)===restauranteIdConsulta && String(a.bairro||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase()==="bonsucesso");
+          const areaBonsucesso=(areas||[]).find(a=>Number(a.restaurante_id)===restauranteIdConsulta && String(a.bairro||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase()==="bonsucesso");
           if(!areaBonsucesso){avisoEnderecos.textContent="Ainda não existe área vinculada à tarifa de Bonsucesso.";controleEnderecos.checked=false;return;}
           const {data,error}=await banco.rpc("ligfood_master_listar_enderecos_area",{p_area_id:areaBonsucesso.id});
           if(error)throw error;
+          if(Number(selectRestaurante.value)!==restauranteIdConsulta)return;
           const enderecos=Array.isArray(data)?data:[];
           enderecos.forEach(endereco=>{
             const lat=Number(endereco.latitude),lon=Number(endereco.longitude);
@@ -10240,6 +10250,7 @@ function iniciarTaxasBairroMasterLigfood() {
         encerrarPontosEdicao();
         desenhos.clearLayers();
         editandoAreaSalva=false;
+        selectRestaurante.disabled=false;
         if(areaSalvaSelecionada){
           selectRestaurante.value=String(areaSalvaSelecionada.restaurante_id);
           selectRestaurante.dispatchEvent(new Event("change"));
@@ -10393,6 +10404,7 @@ function iniciarTaxasBairroMasterLigfood() {
         }
         if(!area.geojson){msg.style.color="#b42318";msg.textContent="Esta área não possui geometria cadastrada e não pode ser editada no mapa. Ela pode ser desativada ou excluída.";return;}
         editandoAreaSalva=true;
+        selectRestaurante.disabled=true;
         desenhos.getLayers().forEach(layer=>{if(layer.editing&&layer.editing.enabled())layer.editing.disable();});
         desenhos.clearLayers();
         const geoLayer=L.geoJSON(area.geojson);
@@ -10401,6 +10413,7 @@ function iniciarTaxasBairroMasterLigfood() {
         if(!camadasEdicao.length||camadasEdicao.some(layer=>!layer.editing||typeof layer.editing.enable!=="function")){
           desenhos.clearLayers();
           editandoAreaSalva=false;
+          selectRestaurante.disabled=false;
           msg.style.color="#b42318";
           msg.textContent="Não foi possível habilitar os pontos de edição desta geometria. A área salva foi preservada.";
           return;
@@ -10414,6 +10427,7 @@ function iniciarTaxasBairroMasterLigfood() {
           camadasEdicao.forEach(layer=>{if(layer.editing&&layer.editing.enabled())layer.editing.disable();});
           desenhos.clearLayers();
           editandoAreaSalva=false;
+          selectRestaurante.disabled=false;
           msg.style.color="#b42318";
           msg.textContent="Não foi possível carregar a tarifa vinculada a esta área. Confira o cadastro do restaurante e da tarifa antes de editar.";
           return;
@@ -10485,8 +10499,10 @@ function iniciarTaxasBairroMasterLigfood() {
           }
           const {data,error}=await banco.rpc("ligfood_master_salvar_area_entrega",{p_taxa_id:taxaId,p_nome_area:nome,p_geojson:geo,p_id:editandoArea?Number(areaSalvaSelecionada.id):null,p_ativo:manterAtiva});
           if(error) throw error;
+          if(!data||data.ok!==true)throw new Error("O banco não confirmou o salvamento.");
           desenhos.clearLayers();document.getElementById("ligfood-area-nome").value="";
           editandoAreaSalva=false;
+          selectRestaurante.disabled=false;
           modoEdicaoPontos=false;
           await carregarAreasSalvas(true);
           msg.style.color="#168a45";msg.textContent=editandoArea?"✓ Alterações salvas sem mudar o estado de ativação.":"✓ Área salva como RASCUNHO. Ela não foi liberada para entregas.";
