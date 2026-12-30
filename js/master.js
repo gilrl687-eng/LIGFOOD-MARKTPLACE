@@ -245,20 +245,19 @@ function prepararMenuMasterLigfood() {
   const botaoFinanceiro = criarElementoLigfood("button", "botao-principal", "💰 Financeiro");
   const botaoFundoCentral = criarElementoLigfood("button", "botao-principal", "🏦 Fundo Central");
   const botaoCampanhas = criarElementoLigfood("button", "botao-principal", "🎯 Campanhas");
-  const botaoTaxasBairro = criarElementoLigfood("button", "botao-principal", "🛵 Taxas por bairro");
-  const botaoCoberturaEntrega = criarElementoLigfood("button", "botao-principal", "📍 Limite de cobertura");
+  const botaoBairrosTaxas = criarElementoLigfood("button", "botao-principal", "📍 Bairros e Taxas");
   const botaoPagamentosEntregadores = criarElementoLigfood("button", "botao-principal", "💸 Pagamentos dos entregadores");
   const botaoIndicacoes = criarElementoLigfood("button", "botao-principal", "🤝 Indicações");
   const botaoCarteiras = criarElementoLigfood("button", "botao-principal", "🎁 Carteiras");
   const botaoComunicados = criarElementoLigfood("button", "botao-principal", "📣 Comunicados e Push");
   const botaoEntregadores = criarElementoLigfood("button", "botao-principal", "🛵 Entregadores");
   const botaoMapaEntregadores = criarElementoLigfood("button", "botao-principal", "📍 Mapa dos entregadores");
-  [botaoVisaoGeral, botaoPedidos, botaoRestaurantes, botaoEntregadores, botaoMapaEntregadores, botaoFinanceiro, botaoFundoCentral, botaoCampanhas, botaoTaxasBairro, botaoCoberturaEntrega, botaoPagamentosEntregadores, botaoIndicacoes, botaoCarteiras, botaoComunicados].forEach(botao => {
+  [botaoVisaoGeral, botaoPedidos, botaoRestaurantes, botaoEntregadores, botaoMapaEntregadores, botaoFinanceiro, botaoFundoCentral, botaoCampanhas, botaoBairrosTaxas, botaoPagamentosEntregadores, botaoIndicacoes, botaoCarteiras, botaoComunicados].forEach(botao => {
     botao.type = "button";
     botao.style.margin = "5px";
     botao.style.minHeight = "46px";
   });
-  botoes.append(botaoVisaoGeral, botaoPedidos, botaoRestaurantes, botaoEntregadores, botaoMapaEntregadores, botaoFinanceiro, botaoFundoCentral, botaoCampanhas, botaoTaxasBairro, botaoCoberturaEntrega, botaoPagamentosEntregadores, botaoIndicacoes, botaoCarteiras, botaoComunicados);
+  botoes.append(botaoVisaoGeral, botaoPedidos, botaoRestaurantes, botaoEntregadores, botaoMapaEntregadores, botaoFinanceiro, botaoFundoCentral, botaoCampanhas, botaoBairrosTaxas, botaoPagamentosEntregadores, botaoIndicacoes, botaoCarteiras, botaoComunicados);
   menu.append(titulo, descricao, botoes);
 
   const areaPedidos = criarElementoLigfood("div", "master-subarea");
@@ -281,6 +280,8 @@ function prepararMenuMasterLigfood() {
   areaTaxasBairro.id = "master-area-taxas-bairro";
   const areaCoberturaEntrega = criarElementoLigfood("div", "master-subarea");
   areaCoberturaEntrega.id = "master-area-cobertura-entrega";
+  const areaBairrosTaxas = criarElementoLigfood("div", "master-subarea");
+  areaBairrosTaxas.id = "master-area-bairros-taxas";
   const areaPagamentosEntregadores = criarElementoLigfood("div", "master-subarea");
   areaPagamentosEntregadores.id = "master-area-pagamentos-entregadores";
   const areaIndicacoes = criarElementoLigfood("div", "master-subarea");
@@ -560,7 +561,7 @@ function prepararMenuMasterLigfood() {
     const voltar = criarElementoLigfood("button", "botao-secundario", "← Voltar ao menu");
     voltar.type = "button";
     voltar.style.cssText = "display:block;width:100%;min-height:48px;margin:0 0 16px;padding:12px 16px;background:#e8f5ec;color:#126b36;border:2px solid #168a45;border-radius:10px;font-size:16px;font-weight:700;";
-    voltar.addEventListener("click", mostrarMenu);
+    voltar.addEventListener("click", mostrarBairrosTaxas);
 
     const titulo = criarElementoLigfood("h2", "", "📍 Limite máximo de rota de entrega");
     titulo.style.cssText = "margin:8px 0;color:#126b36;";
@@ -666,6 +667,34 @@ function prepararMenuMasterLigfood() {
     });
   }
   prepararPainelCoberturaEntrega(areaCoberturaEntrega);
+
+  // Central de navegação Bairros e Taxas: reúne as duas telas existentes.
+  function prepararCentralBairrosTaxas(area) {
+    const voltar = criarElementoLigfood("button", "botao-secundario", "← Voltar ao menu");
+    voltar.type = "button";
+    voltar.style.cssText = "display:block;width:100%;min-height:48px;margin:0 0 16px;padding:12px 16px;background:#e8f5ec;color:#126b36;border:2px solid #168a45;border-radius:10px;font-size:16px;font-weight:700;";
+    voltar.addEventListener("click", mostrarMenu);
+    const titulo = criarElementoLigfood("h2", "", "📍 Bairros e Taxas");
+    titulo.style.cssText = "margin:8px 0;color:#126b36;";
+    const descricao = criarElementoLigfood("p", "", "Administre as tarifas por bairro e os limites de cobertura em uma única seção. Escolha abaixo o que deseja configurar.");
+    descricao.style.cssText = "line-height:1.6;color:#58665d;";
+    const grade = criarElementoLigfood("div", "");
+    grade.style.cssText = "display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px;margin:18px 0;";
+    function atalho(rotulo, detalhe, acao) {
+      const botao = criarElementoLigfood("button", "botao-principal", rotulo);
+      botao.type = "button";
+      botao.style.cssText = "display:flex;flex-direction:column;align-items:flex-start;gap:7px;width:100%;min-height:112px;padding:16px;text-align:left;white-space:normal;";
+      const ajuda = criarElementoLigfood("span", "", detalhe);
+      ajuda.style.cssText = "font-size:13px;font-weight:400;line-height:1.45;opacity:.9;";
+      botao.appendChild(ajuda);
+      botao.addEventListener("click", acao);
+      grade.appendChild(botao);
+    }
+    atalho("🛵 Taxas por bairro", "Valores cobrados do cliente e repassados ao entregador por restaurante.", mostrarTaxasBairro);
+    atalho("🗺️ Limites de cobertura", "Distância máxima permitida pela rota real de motocicleta.", mostrarCoberturaEntrega);
+    area.append(voltar, titulo, descricao, grade);
+  }
+  prepararCentralBairrosTaxas(areaBairrosTaxas);
 
   // Campanhas — gestão integrada ao banco principal, exclusiva do Master.
   function prepararPainelCampanhas(area) {
@@ -1338,7 +1367,7 @@ function prepararMenuMasterLigfood() {
     const voltar = criarElementoLigfood("button", "botao-secundario", "← Voltar ao menu");
     voltar.type = "button";
     voltar.style.cssText = "display:block;width:100%;min-height:48px;margin:0 0 16px;padding:12px 16px;background:#e8f5ec;color:#126b36;border:2px solid #168a45;border-radius:10px;font-size:16px;font-weight:700;";
-    voltar.addEventListener("click", mostrarMenu);
+    voltar.addEventListener("click", mostrarBairrosTaxas);
 
     const titulo = criarElementoLigfood("h2", "", "💸 Pagamentos dos entregadores");
     titulo.style.cssText = "margin:8px 0;color:#126b36;";
@@ -2539,7 +2568,7 @@ function prepararMenuMasterLigfood() {
   // FIM — MAPA AO VIVO DOS ENTREGADORES
 
   function ocultarTodasAreasMaster() {
-    [areaPedidos, areaRestaurantes, areaEntregadores, areaMapaEntregadores, areaVisaoGeral, areaFinanceiro, areaFundoCentral, areaCampanhas, areaTaxasBairro, areaCoberturaEntrega, areaPagamentosEntregadores, areaIndicacoes, areaCarteiras, areaComunicados]
+    [areaPedidos, areaRestaurantes, areaEntregadores, areaMapaEntregadores, areaVisaoGeral, areaFinanceiro, areaFundoCentral, areaCampanhas, areaTaxasBairro, areaCoberturaEntrega, areaBairrosTaxas, areaPagamentosEntregadores, areaIndicacoes, areaCarteiras, areaComunicados]
       .forEach(area => area.style.display = "none");
   }
   function mostrarMenu() {
@@ -2611,6 +2640,13 @@ function prepararMenuMasterLigfood() {
     areaCampanhas.style.display = "block";
     pararAtualizacaoMapaMaster();
   }
+  function mostrarBairrosTaxas() {
+    salvarSecao("bairros-taxas");
+    menu.style.display = "none";
+    ocultarTodasAreasMaster();
+    areaBairrosTaxas.style.display = "block";
+    pararAtualizacaoMapaMaster();
+  }
   function mostrarTaxasBairro() {
     salvarSecao("taxas-bairro");
     menu.style.display = "none";
@@ -2665,8 +2701,7 @@ function prepararMenuMasterLigfood() {
   botaoFinanceiro.addEventListener("click", mostrarFinanceiro);
   botaoFundoCentral.addEventListener("click", mostrarFundoCentral);
   botaoCampanhas.addEventListener("click", mostrarCampanhas);
-  botaoTaxasBairro.addEventListener("click", mostrarTaxasBairro);
-  botaoCoberturaEntrega.addEventListener("click", mostrarCoberturaEntrega);
+  botaoBairrosTaxas.addEventListener("click", mostrarBairrosTaxas);
   botaoPagamentosEntregadores.addEventListener("click", mostrarPagamentosEntregadores);
   botaoIndicacoes.addEventListener("click", mostrarIndicacoes);
   botaoCarteiras.addEventListener("click", mostrarCarteiras);
@@ -2693,6 +2728,8 @@ function prepararMenuMasterLigfood() {
     mostrarComunicados();
   } else if (secaoSalva === "fundo-central") {
     mostrarFundoCentral();
+  } else if (secaoSalva === "bairros-taxas") {
+    mostrarBairrosTaxas();
   } else if (secaoSalva === "campanhas") {
     mostrarCampanhas();
   } else if (secaoSalva === "taxas-bairro") {
