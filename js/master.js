@@ -10086,6 +10086,8 @@ function iniciarTaxasBairroMasterLigfood() {
         const op=document.createElement("option");op.value=r.id;op.textContent=r.nome+" (#"+r.id+")"+(r.ativo?"":" · INATIVO");
         selectRestaurante.appendChild(op);
       });
+      let areaSalvaSelecionada=null;
+      let editandoAreaSalva=false;
       function atualizarTarifasDoRestaurante(){
         const restauranteId=Number(selectRestaurante.value);
         select.innerHTML='<option value="">Selecione o bairro</option>';
@@ -10223,8 +10225,6 @@ function iniciarTaxasBairroMasterLigfood() {
       const areasSalvas=L.featureGroup().addTo(mapa);
       const desenhos=new L.FeatureGroup().addTo(mapa);
       const coresAreas=["#168a45","#ff9f1c","#2878c8","#8b5cf6","#d94848"];
-      let areaSalvaSelecionada=null;
-      let editandoAreaSalva=false;
       let areasSalvasDados=[];
       const listaAreas=document.getElementById("ligfood-area-lista-salvas");
       let modoEdicaoPontos=false;
