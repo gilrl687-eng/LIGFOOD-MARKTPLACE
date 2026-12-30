@@ -53,33 +53,6 @@ begin
     raise exception 'Desenhe uma área fechada e válida no mapa.';
   end if;
 
-  if coalesce(p_ativo, false) then
-    -- Serializa ativações/salvamentos ativos do mesmo restaurante,
-    -- evitando que duas gravações simultâneas passem pela validação.
-    perform pg_advisory_xact_lock(
-      hashtextextended('ligfood_area_entrega:' || v_restaurante_id::text, 0)
-    );
-
-    select a.id, a.nome_area
-      into v_area_conflitante_id, v_area_conflitante_nome
-    from public.ligfood_areas_entrega a
-    join public.ligfood_taxas_entrega_bairro t
-      on t.id = a.taxa_id
-    where a.ativo = true
-      and t.restaurante_id = v_restaurante_id
-      and (p_id is null or a.id <> p_id)
-      and extensions.st_intersects(a.geom, v_geom)
-    order by a.id
-    limit 1;
-
-    if v_area_conflitante_id is not null then
-      raise exception
-        'Conflito: esta área se sobrepõe à área ativa "%" (ID %). Ajuste os limites antes de ativar.',
-        v_area_conflitante_nome,
-        v_area_conflitante_id
-        using errcode = '23514';
-    end if;
-  end if;
 
   if p_id is null then
     insert into public.ligfood_areas_entrega (
@@ -111,3 +84,66 @@ begin
   return jsonb_build_object('ok', true, 'id', v_id);
 end;
 $function$;
+
+
+-- Proteção central: também cobre alterações feitas fora da RPC do painel.
+create or replace function public.ligfood_validar_sobreposicao_area_entrega()
+returns trigger
+language plpgsql
+security definer
+set search_path to ''
+as $trigger$
+declare
+  v_restaurante_id bigint;
+  v_area_conflitante_id bigint;
+  v_area_conflitante_nome text;
+begin
+  if not coalesce(new.ativo, false) then
+    return new;
+  end if;
+
+  select t.restaurante_id
+    into v_restaurante_id
+  from public.ligfood_taxas_entrega_bairro t
+  where t.id = new.taxa_id;
+
+  if v_restaurante_id is null then
+    raise exception 'A taxa selecionada não existe.';
+  end if;
+
+  perform pg_advisory_xact_lock(
+    hashtextextended('ligfood_area_entrega:' || v_restaurante_id::text, 0)
+  );
+
+  select a.id, a.nome_area
+    into v_area_conflitante_id, v_area_conflitante_nome
+  from public.ligfood_areas_entrega a
+  join public.ligfood_taxas_entrega_bairro t
+    on t.id = a.taxa_id
+  where a.ativo = true
+    and t.restaurante_id = v_restaurante_id
+    and a.id <> coalesce(new.id, -1)
+    and extensions.st_intersects(a.geom, new.geom)
+  order by a.id
+  limit 1;
+
+  if v_area_conflitante_id is not null then
+    raise exception
+      'Conflito: esta área se sobrepõe à área ativa "%" (ID %). Ajuste os limites antes de ativar.',
+      v_area_conflitante_nome,
+      v_area_conflitante_id
+      using errcode = '23514';
+  end if;
+
+  return new;
+end;
+$trigger$;
+
+drop trigger if exists trg_ligfood_validar_sobreposicao_area
+  on public.ligfood_areas_entrega;
+
+create trigger trg_ligfood_validar_sobreposicao_area
+before insert or update of taxa_id, geom, ativo
+on public.ligfood_areas_entrega
+for each row
+execute function public.ligfood_validar_sobreposicao_area();
