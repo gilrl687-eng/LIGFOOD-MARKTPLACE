@@ -1367,7 +1367,7 @@ function prepararMenuMasterLigfood() {
     const voltar = criarElementoLigfood("button", "botao-secundario", "← Voltar ao menu");
     voltar.type = "button";
     voltar.style.cssText = "display:block;width:100%;min-height:48px;margin:0 0 16px;padding:12px 16px;background:#e8f5ec;color:#126b36;border:2px solid #168a45;border-radius:10px;font-size:16px;font-weight:700;";
-    voltar.addEventListener("click", mostrarBairrosTaxas);
+    voltar.addEventListener("click", mostrarMenu);
 
     const titulo = criarElementoLigfood("h2", "", "💸 Pagamentos dos entregadores");
     titulo.style.cssText = "margin:8px 0;color:#126b36;";
@@ -2286,6 +2286,7 @@ function prepararMenuMasterLigfood() {
   painel.insertBefore(areaCampanhas, areaFundoCentral.nextSibling);
   painel.insertBefore(areaTaxasBairro, areaCampanhas.nextSibling);
   painel.insertBefore(areaCoberturaEntrega, areaTaxasBairro.nextSibling);
+  painel.insertBefore(areaBairrosTaxas, areaCoberturaEntrega.nextSibling);
   painel.insertBefore(areaPagamentosEntregadores, areaCoberturaEntrega.nextSibling);
   painel.insertBefore(areaIndicacoes, areaTaxasBairro.nextSibling);
   painel.insertBefore(areaCarteiras, areaIndicacoes.nextSibling);
