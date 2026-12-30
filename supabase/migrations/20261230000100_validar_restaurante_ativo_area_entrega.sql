@@ -13,6 +13,7 @@ as $function$
 declare
   v_geom extensions.geometry;
   v_id bigint;
+  v_taxa_antiga_id bigint;
   v_restaurante_id bigint;
   v_taxa_ativa boolean;
   v_restaurante_ativo boolean;
@@ -32,14 +33,49 @@ begin
     raise exception 'Informe o nome da área.';
   end if;
 
+  -- Ordem dos bloqueios: área primeiro; depois tarifas em ordem crescente.
+  -- Isso evita inversão de bloqueios entre a RPC e o trigger de proteção.
+  if p_id is not null then
+    select a.taxa_id
+      into v_taxa_antiga_id
+      from public.ligfood_areas_entrega a
+     where a.id = p_id
+     for update;
+
+    if not found then
+      raise exception 'Área não encontrada.';
+    end if;
+
+    perform 1
+      from public.ligfood_taxas_entrega_bairro t
+     where t.id in (v_taxa_antiga_id, p_taxa_id)
+     order by t.id
+     for update;
+  else
+    perform 1
+      from public.ligfood_taxas_entrega_bairro t
+     where t.id = p_taxa_id
+     for update;
+  end if;
+
   select t.restaurante_id, t.ativo
     into v_restaurante_id, v_taxa_ativa
     from public.ligfood_taxas_entrega_bairro t
-   where t.id = p_taxa_id
-   for update;
+   where t.id = p_taxa_id;
 
   if not found then
     raise exception 'A taxa selecionada não existe.';
+  end if;
+
+  if p_id is not null then
+    select t.restaurante_id
+      into v_area_restaurante_id
+      from public.ligfood_taxas_entrega_bairro t
+     where t.id = v_taxa_antiga_id;
+
+    if v_area_restaurante_id is distinct from v_restaurante_id then
+      raise exception 'Esta área pertence permanentemente ao restaurante original. Não é permitido transferi-la para outro restaurante.';
+    end if;
   end if;
 
   if coalesce(p_ativo, false) then
@@ -78,23 +114,6 @@ begin
     )
     returning id into v_id;
   else
-    -- A área mantém o restaurante original. Bloqueia a linha para evitar
-    -- alteração concorrente do vínculo durante a validação.
-    select t.restaurante_id
-      into v_area_restaurante_id
-      from public.ligfood_areas_entrega a
-      join public.ligfood_taxas_entrega_bairro t on t.id = a.taxa_id
-     where a.id = p_id
-     for update of a;
-
-    if not found then
-      raise exception 'Área não encontrada.';
-    end if;
-
-    if v_area_restaurante_id is distinct from v_restaurante_id then
-      raise exception 'Esta área pertence permanentemente ao restaurante original. Não é permitido transferi-la para outro restaurante.';
-    end if;
-
     update public.ligfood_areas_entrega
        set taxa_id = p_taxa_id,
            nome_area = btrim(p_nome_area),
@@ -165,33 +184,42 @@ declare
   v_restaurante_antigo bigint;
   v_restaurante_novo bigint;
 begin
-  if new.taxa_id is not distinct from old.taxa_id then
+  if tg_op = 'UPDATE' and new.taxa_id is not distinct from old.taxa_id then
     return new;
   end if;
 
-  -- Bloqueia as duas tarifas em ordem determinística para serializar
-  -- com alterações concorrentes de proprietário da tarifa.
-  perform 1
-    from public.ligfood_taxas_entrega_bairro t
-   where t.id in (old.taxa_id, new.taxa_id)
-   order by t.id
-   for update;
+  if tg_op = 'INSERT' then
+    -- INSERT direto também bloqueia a tarifa antes de criar o vínculo.
+    perform 1
+      from public.ligfood_taxas_entrega_bairro t
+     where t.id = new.taxa_id
+     for update;
+  else
+    -- UPDATE bloqueia tarifas em ordem crescente e estável.
+    perform 1
+      from public.ligfood_taxas_entrega_bairro t
+     where t.id in (old.taxa_id, new.taxa_id)
+     order by t.id
+     for update;
 
-  select t.restaurante_id
-    into v_restaurante_antigo
-    from public.ligfood_taxas_entrega_bairro t
-   where t.id = old.taxa_id;
+    select t.restaurante_id
+      into v_restaurante_antigo
+      from public.ligfood_taxas_entrega_bairro t
+     where t.id = old.taxa_id;
+  end if;
 
   select t.restaurante_id
     into v_restaurante_novo
     from public.ligfood_taxas_entrega_bairro t
    where t.id = new.taxa_id;
 
-  if v_restaurante_antigo is null or v_restaurante_novo is null then
+  if v_restaurante_novo is null
+     or (tg_op = 'UPDATE' and v_restaurante_antigo is null) then
     raise exception 'Não foi possível validar o restaurante das tarifas da área.';
   end if;
 
-  if v_restaurante_antigo is distinct from v_restaurante_novo then
+  if tg_op = 'UPDATE'
+     and v_restaurante_antigo is distinct from v_restaurante_novo then
     raise exception 'Esta área pertence permanentemente ao restaurante original. Não é permitido transferi-la para outro restaurante.';
   end if;
 
@@ -203,7 +231,7 @@ drop trigger if exists trg_impedir_transferencia_restaurante_area
   on public.ligfood_areas_entrega;
 
 create trigger trg_impedir_transferencia_restaurante_area
-before update of taxa_id
+before insert or update of taxa_id
 on public.ligfood_areas_entrega
 for each row
 execute function public.ligfood_impedir_transferencia_restaurante_area();
