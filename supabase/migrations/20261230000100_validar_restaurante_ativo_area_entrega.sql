@@ -1,0 +1,91 @@
+create or replace function public.ligfood_master_salvar_area_entrega(
+  p_taxa_id bigint,
+  p_nome_area text,
+  p_geojson jsonb,
+  p_id bigint default null,
+  p_ativo boolean default false
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path to ''
+as $function$
+declare
+  v_geom extensions.geometry;
+  v_id bigint;
+  v_restaurante_id bigint;
+  v_taxa_ativa boolean;
+  v_restaurante_ativo boolean;
+begin
+  if not exists (
+    select 1 from public.admin_users a where a.user_id = auth.uid()
+  ) then
+    raise exception 'Acesso restrito ao Master.';
+  end if;
+
+  if p_nome_area is null or length(btrim(p_nome_area)) not between 2 and 120 then
+    raise exception 'Informe o nome da área.';
+  end if;
+
+  select t.restaurante_id, t.ativo
+    into v_restaurante_id, v_taxa_ativa
+    from public.ligfood_taxas_entrega_bairro t
+   where t.id = p_taxa_id;
+
+  if not found then
+    raise exception 'A taxa selecionada não existe.';
+  end if;
+
+  if coalesce(p_ativo, false) then
+    if v_taxa_ativa is not true then
+      raise exception 'A área só pode ser ativada quando a tarifa vinculada estiver ativa.';
+    end if;
+
+    select r.ativo
+      into v_restaurante_ativo
+      from public.restaurantes r
+     where r.id = v_restaurante_id;
+
+    if not found or v_restaurante_ativo is not true then
+      raise exception 'A área só pode ser ativada quando o restaurante vinculado estiver ativo.';
+    end if;
+  end if;
+
+  v_geom := extensions.st_setsrid(
+    extensions.st_geomfromgeojson(p_geojson::text),
+    4326
+  );
+
+  if extensions.geometrytype(v_geom) <> 'POLYGON'
+     or not extensions.st_isvalid(v_geom)
+     or extensions.st_isempty(v_geom) then
+    raise exception 'Desenhe uma área fechada e válida no mapa.';
+  end if;
+
+  if p_id is null then
+    insert into public.ligfood_areas_entrega(
+      taxa_id, nome_area, geom, ativo, criado_por
+    )
+    values (
+      p_taxa_id, btrim(p_nome_area), v_geom::extensions.geometry(Polygon,4326),
+      coalesce(p_ativo,false), auth.uid()
+    )
+    returning id into v_id;
+  else
+    update public.ligfood_areas_entrega
+       set taxa_id = p_taxa_id,
+           nome_area = btrim(p_nome_area),
+           geom = v_geom::extensions.geometry(Polygon,4326),
+           ativo = coalesce(p_ativo,false),
+           atualizado_em = now()
+     where id = p_id
+    returning id into v_id;
+
+    if v_id is null then
+      raise exception 'Área não encontrada.';
+    end if;
+  end if;
+
+  return jsonb_build_object('ok', true, 'id', v_id);
+end;
+$function$;
