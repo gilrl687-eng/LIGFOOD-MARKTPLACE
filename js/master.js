@@ -10228,6 +10228,17 @@ function iniciarTaxasBairroMasterLigfood() {
       let areasSalvasDados=[];
       const listaAreas=document.getElementById("ligfood-area-lista-salvas");
       let modoEdicaoPontos=false;
+      // Proteção adicional: durante a edição, qualquer tentativa de trocar o restaurante
+      // é revertida antes dos demais listeners processarem a mudança.
+      selectRestaurante.addEventListener("change",evento=>{
+        if(!editandoAreaSalva||!areaSalvaSelecionada)return;
+        if(Number(selectRestaurante.value)!==Number(areaSalvaSelecionada.restaurante_id)){
+          selectRestaurante.value=String(areaSalvaSelecionada.restaurante_id);
+          evento.stopImmediatePropagation();
+          msg.style.color="#b42318";
+          msg.textContent="Esta área pertence permanentemente ao restaurante original. Não é possível transferi-la durante a edição.";
+        }
+      },true);
       function atualizarBotoesEdicaoArea(){
         const editar=document.getElementById("ligfood-area-editar-salva");
         const concluir=document.getElementById("ligfood-area-concluir-edicao");
@@ -10438,9 +10449,11 @@ function iniciarTaxasBairroMasterLigfood() {
         document.getElementById("ligfood-area-nome").value=area.nome_area||area.bairro||"";
         camadasEdicao.forEach(layer=>layer.editing.enable());
         modoEdicaoPontos=true;
+        selectRestaurante.disabled=true;
+        selectRestaurante.setAttribute("disabled","disabled");
         atualizarBotoesEdicaoArea();
         msg.style.color="#075329";
-        msg.textContent="Área carregada para edição. Ao terminar, toque em Concluir edição. As alterações só serão gravadas quando você tocar em Salvar área.";
+        msg.textContent="Área carregada para edição. O restaurante original fica bloqueado. Ao terminar, toque em Concluir edição. As alterações só serão gravadas quando você tocar em Salvar área.";
         if(desenhos.getBounds().isValid())mapa.fitBounds(desenhos.getBounds(),{padding:[22,22],maxZoom:15});
       });
       document.getElementById("ligfood-area-alternar-status").addEventListener("click",async()=>{
