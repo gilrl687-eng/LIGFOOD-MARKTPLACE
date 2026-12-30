@@ -10160,7 +10160,8 @@ function iniciarTaxasBairroMasterLigfood() {
           if(limites.isValid()) mapa.fitBounds(limites,{padding:[22,22],maxZoom:14});
         }
       }
-      mapa.addControl(new L.Control.Draw({draw:{polygon:{allowIntersection:false,showArea:true},rectangle:false,polyline:false,circle:false,circlemarker:false,marker:false},edit:{featureGroup:desenhos,remove:true}}));
+      const controleDesenhoAreas = new L.Control.Draw({draw:{polygon:{allowIntersection:false,showArea:true},rectangle:false,polyline:false,circle:false,circlemarker:false,marker:false},edit:{featureGroup:desenhos,remove:true}});
+      mapa.addControl(controleDesenhoAreas);
       mapa.on(L.Draw.Event.CREATED,e=>{
         desenhos.clearLayers();
         desenhos.addLayer(e.layer);
@@ -10190,10 +10191,9 @@ function iniciarTaxasBairroMasterLigfood() {
         areaEmEdicao={id:Number(area.id),ativo:area.ativo===true};
         encerrarEditorAreaSalva();
         try{
-          editorAreaSalva=new L.EditToolbar.Edit(mapa,{
-            featureGroup:desenhos,
-            selectedPathOptions:{maintainColor:true,opacity:0.9,dashArray:null}
-          });
+          const modoEdicaoAreas = controleDesenhoAreas && controleDesenhoAreas._toolbars && controleDesenhoAreas._toolbars.edit && controleDesenhoAreas._toolbars.edit._modes && controleDesenhoAreas._toolbars.edit._modes.edit && controleDesenhoAreas._toolbars.edit._modes.edit.handler;
+          if(!modoEdicaoAreas) throw new Error("O controle de edição do mapa não está disponível.");
+          editorAreaSalva=modoEdicaoAreas;
           editorAreaSalva.enable();
         }catch(erroEdicao){
           encerrarEditorAreaSalva();
