@@ -1,0 +1,113 @@
+-- Impede que uma área ATIVA seja salva sobre outra área ativa do mesmo restaurante.
+-- Áreas inativas continuam podendo ser desenhadas e ajustadas como rascunhos.
+-- A validação é feita no banco, para não depender apenas do navegador.
+
+create or replace function public.ligfood_master_salvar_area_entrega(
+  p_taxa_id bigint,
+  p_nome_area text,
+  p_geojson jsonb,
+  p_id bigint default null,
+  p_ativo boolean default false
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path to ''
+as $function$
+declare
+  v_geom extensions.geometry;
+  v_id bigint;
+  v_restaurante_id bigint;
+  v_area_conflitante_id bigint;
+  v_area_conflitante_nome text;
+begin
+  if not exists (
+    select 1
+    from public.admin_users a
+    where a.user_id = auth.uid()
+  ) then
+    raise exception 'Acesso restrito ao Master.';
+  end if;
+
+  if p_nome_area is null or length(btrim(p_nome_area)) not between 2 and 120 then
+    raise exception 'Informe o nome da área.';
+  end if;
+
+  select t.restaurante_id
+    into v_restaurante_id
+  from public.ligfood_taxas_entrega_bairro t
+  where t.id = p_taxa_id;
+
+  if v_restaurante_id is null then
+    raise exception 'A taxa selecionada não existe.';
+  end if;
+
+  v_geom := extensions.st_setsrid(
+    extensions.st_geomfromgeojson(p_geojson::text),
+    4326
+  );
+
+  if extensions.geometrytype(v_geom) <> 'POLYGON'
+     or not extensions.st_isvalid(v_geom)
+     or extensions.st_isempty(v_geom) then
+    raise exception 'Desenhe uma área fechada e válida no mapa.';
+  end if;
+
+  if coalesce(p_ativo, false) then
+    -- Serializa ativações/salvamentos ativos do mesmo restaurante,
+    -- evitando que duas gravações simultâneas passem pela validação.
+    perform pg_advisory_xact_lock(
+      hashtextextended('ligfood_area_entrega:' || v_restaurante_id::text, 0)
+    );
+
+    select a.id, a.nome_area
+      into v_area_conflitante_id, v_area_conflitante_nome
+    from public.ligfood_areas_entrega a
+    join public.ligfood_taxas_entrega_bairro t
+      on t.id = a.taxa_id
+    where a.ativo = true
+      and t.restaurante_id = v_restaurante_id
+      and (p_id is null or a.id <> p_id)
+      and extensions.st_intersects(a.geom, v_geom)
+    order by a.id
+    limit 1;
+
+    if v_area_conflitante_id is not null then
+      raise exception
+        'Conflito: esta área se sobrepõe à área ativa "%" (ID %). Ajuste os limites antes de ativar.',
+        v_area_conflitante_nome,
+        v_area_conflitante_id
+        using errcode = '23514';
+    end if;
+  end if;
+
+  if p_id is null then
+    insert into public.ligfood_areas_entrega (
+      taxa_id, nome_area, geom, ativo, criado_por
+    )
+    values (
+      p_taxa_id,
+      btrim(p_nome_area),
+      v_geom::extensions.geometry(Polygon, 4326),
+      coalesce(p_ativo, false),
+      auth.uid()
+    )
+    returning id into v_id;
+  else
+    update public.ligfood_areas_entrega
+       set taxa_id = p_taxa_id,
+           nome_area = btrim(p_nome_area),
+           geom = v_geom::extensions.geometry(Polygon, 4326),
+           ativo = coalesce(p_ativo, false),
+           atualizado_em = now()
+     where id = p_id
+    returning id into v_id;
+
+    if v_id is null then
+      raise exception 'Área não encontrada.';
+    end if;
+  end if;
+
+  return jsonb_build_object('ok', true, 'id', v_id);
+end;
+$function$;
