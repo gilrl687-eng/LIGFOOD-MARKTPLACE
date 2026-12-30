@@ -17,6 +17,10 @@ declare
   v_taxa_ativa boolean;
   v_restaurante_ativo boolean;
 begin
+  if p_geojson is null then
+    raise exception 'Informe o desenho da área.';
+  end if;
+
   if not exists (
     select 1 from public.admin_users a where a.user_id = auth.uid()
   ) then
@@ -89,3 +93,8 @@ begin
   return jsonb_build_object('ok', true, 'id', v_id);
 end;
 $function$;
+
+-- A função é SECURITY DEFINER: somente usuários autenticados podem chamá-la.
+-- A checagem de admin_users continua sendo obrigatória dentro da própria função.
+revoke all on function public.ligfood_master_salvar_area_entrega(bigint, text, jsonb, bigint, boolean) from public, anon;
+grant execute on function public.ligfood_master_salvar_area_entrega(bigint, text, jsonb, bigint, boolean) to authenticated, service_role;
