@@ -1240,7 +1240,7 @@ function prepararMenuMasterLigfood() {
     const voltar=criarElementoLigfood("button","botao-secundario","← Voltar ao menu");
     voltar.type="button";
     voltar.style.cssText="display:block;width:100%;min-height:48px;margin:0 0 16px;padding:12px 16px;background:#e8f5ec;color:#126b36;border:2px solid #168a45;border-radius:10px;font-size:16px;font-weight:700;";
-    voltar.addEventListener("click",mostrarMenu);
+    voltar.addEventListener("click",mostrarBairrosTaxas);
     const titulo=criarElementoLigfood("h2","","🛵 Tarifas por bairro e quilômetro");
     titulo.style.cssText="margin:8px 0;color:#126b36;";
     const descricao=criarElementoLigfood("p","","Cadastre uma vez quanto o cliente paga e quanto o entregador recebe em cada bairro e faixa de distância. O LIGFOOD calcula a rota de moto.");
