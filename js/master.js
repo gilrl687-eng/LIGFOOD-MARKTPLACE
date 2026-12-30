@@ -10023,7 +10023,7 @@ function iniciarTaxasBairroMasterLigfood() {
   secaoMapa.style.cssText = "margin:18px 0;padding:18px;border:1px solid #dce8df;border-radius:16px;background:#fff;";
   secaoMapa.innerHTML = `
     <h3>🗺️ Áreas de entrega pelo mapa</h3>
-    <p style="color:#52665a;line-height:1.5">Selecione um restaurante e depois um bairro dele. Desenhe e salve um polígono por bairro, separadamente. As áreas antigas continuam preservadas. Este mapa organiza os bairros; a disponibilidade do pedido continua sendo decidida pela rota real de motocicleta e pelo limite configurado pelo Master.</p>
+    <p style="color:#52665a;line-height:1.5">Selecione um restaurante e depois um bairro dele. Desenhe e salve um polígono por bairro, separadamente. As áreas cadastradas aparecem na lista abaixo. Este mapa organiza os bairros; a disponibilidade do pedido continua sendo decidida pela rota real de motocicleta e pelo limite configurado pelo Master.</p>
     <label for="ligfood-area-restaurante" style="display:block;margin:9px 0 4px;font-weight:700">Restaurante</label>
     <select id="ligfood-area-restaurante" style="width:100%;padding:12px;border:1px solid #ccd9cf;border-radius:9px"><option value="">Carregando restaurantes...</option></select>
     <label for="ligfood-area-taxa" style="display:block;margin:9px 0 4px;font-weight:700">Bairro / tarifa deste restaurante</label>
@@ -10033,7 +10033,7 @@ function iniciarTaxasBairroMasterLigfood() {
     <div id="ligfood-area-mapa" style="height:360px;margin-top:12px;border:1px solid #ccd9cf;border-radius:12px;overflow:hidden;background:#eef4ef"></div>
     <p style="font-size:13px;color:#52665a">Use o botão de desenho do mapa para marcar os pontos e fechar o polígono. Não desenhe áreas sobrepostas.</p>
     <section id="ligfood-area-ruas-bonsucesso" style="margin-top:14px;padding:14px;border:1px solid #dce8df;border-radius:12px;background:#f8fbf8">
-      <h4 style="margin:0 0 6px;color:#075329">Ruas cadastradas — Bonsucesso (área 19)</h4>
+      <h4 style="margin:0 0 6px;color:#075329">Consulta de ruas — Bonsucesso</h4>
       <p style="margin:0 0 10px;color:#52665a;font-size:13px">Consulta do cadastro do Master. Os nomes permanecem pendentes de conferência geográfica; esta lista não ativa a área para entregas.</p>
       <p id="ligfood-area-ruas-msg" role="status" style="font-size:13px;color:#52665a">Carregando ruas...</p>
       <div id="ligfood-area-ruas-lista"></div>
@@ -10050,6 +10050,8 @@ function iniciarTaxasBairroMasterLigfood() {
       <button type="button" id="ligfood-area-excluir-salva" style="border:1px solid #b42318;border-radius:10px;padding:13px 16px;background:#b42318;color:#fff;font-weight:850">Excluir área salva selecionada</button>
       <button type="button" id="ligfood-area-salvar" style="border:0;border-radius:10px;padding:13px 16px;background:#168a45;color:#fff;font-weight:850">Salvar área desenhada</button>
     </div>
+    <h4 style="margin:16px 0 6px;color:#075329">Áreas salvas</h4>
+    <div id="ligfood-area-lista-salvas" style="display:grid;gap:8px;margin:8px 0 14px"></div>
     <p id="ligfood-area-msg" role="status" style="font-size:13px"></p>
   `;
   const areaCoberturaEntrega = document.getElementById("master-area-cobertura-entrega");
@@ -10126,7 +10128,7 @@ function iniciarTaxasBairroMasterLigfood() {
             ul.appendChild(li);
           });
           lista.appendChild(ul);
-          aviso.textContent=ruas.length+" rua(s) cadastrada(s). Bonsucesso continua INATIVO.";
+          aviso.textContent=ruas.length+" rua(s) cadastrada(s). A situação da área depende do cadastro atual.";
         }catch(e){
           aviso.style.color="#b42318";
           aviso.textContent="Não foi possível carregar as ruas: "+(e.message||"erro de consulta");
@@ -10171,7 +10173,7 @@ function iniciarTaxasBairroMasterLigfood() {
             marcador.addTo(camadaEnderecosBonsucesso);
           });
           enderecosBonsucessoCarregados=true;
-          avisoEnderecos.textContent=enderecos.length+" endereços carregados para visualização. Bonsucesso continua INATIVO; os pontos não liberam entregas.";
+          avisoEnderecos.textContent=enderecos.length+" endereços carregados para visualização. Os pontos são apenas informativos e não liberam entregas.";
           if(controleEnderecos.checked)camadaEnderecosBonsucesso.addTo(mapa);
         }catch(e){
           avisoEnderecos.style.color="#b42318";
@@ -10270,7 +10272,7 @@ function iniciarTaxasBairroMasterLigfood() {
           const {data,error}=await banco.rpc("ligfood_master_excluir_area_entrega",{p_id:alvo});
           if(error)throw error;
           if(!data||data.ok!==true)throw new Error("O banco não confirmou a exclusão.");
-          areaSalvaSelecionadaId=null;
+          areaSalvaSelecionada=null;
           await carregarAreasSalvas(false);
           msg.style.color="#168a45";
           msg.textContent="✓ Área ID "+alvo+" excluída. As demais áreas foram preservadas.";
@@ -10285,6 +10287,10 @@ function iniciarTaxasBairroMasterLigfood() {
         desenhos.clearLayers();
         const geoLayer=L.geoJSON(area.geojson);
         geoLayer.eachLayer(layer=>desenhos.addLayer(layer));
+        if(Number(selectRestaurante.value)!==Number(area.restaurante_id)){
+          selectRestaurante.value=String(area.restaurante_id);
+          selectRestaurante.dispatchEvent(new Event("change"));
+        }
         const taxaOption=Array.from(select.options).find(op=>Number(op.value)===Number(area.taxa_id));
         if(taxaOption){select.value=String(area.taxa_id);select.dispatchEvent(new Event("change"));}
         document.getElementById("ligfood-area-nome").value=area.nome_area||area.bairro||"";
@@ -10299,6 +10305,13 @@ function iniciarTaxasBairroMasterLigfood() {
         const botao=document.getElementById("ligfood-area-alternar-status");
         botao.disabled=true;
         try{
+          if(ativoNovo){
+            const {data:tarifa,error:erroTarifa}=await banco.from("ligfood_taxas_entrega_bairro").select("id,restaurante_id,ativo").eq("id",area.taxa_id).maybeSingle();
+            if(erroTarifa)throw erroTarifa;
+            if(!tarifa||tarifa.ativo!==true||Number(tarifa.restaurante_id)!==Number(area.restaurante_id)){
+              throw new Error("A área só pode ser ativada quando a tarifa vinculada estiver ativa e pertencer ao mesmo restaurante.");
+            }
+          }
           const {data,error}=await banco.rpc("ligfood_master_salvar_area_entrega",{p_taxa_id:Number(area.taxa_id),p_nome_area:String(area.nome_area||area.bairro||"Área"),p_geojson:area.geojson,p_id:Number(area.id),p_ativo:ativoNovo});
           if(error)throw error;
           if(!data||data.ok!==true)throw new Error("O banco não confirmou a alteração.");
