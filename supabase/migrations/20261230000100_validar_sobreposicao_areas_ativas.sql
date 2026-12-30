@@ -147,3 +147,60 @@ before insert or update of taxa_id, geom, ativo
 on public.ligfood_areas_entrega
 for each row
 execute function public.ligfood_validar_sobreposicao_area();
+
+
+-- A consulta de cobertura deve contar polígonos, não apenas tarifas.
+-- Assim, dois setores da mesma tarifa também são tratados como ambiguidade.
+create or replace function public.ligfood_consultar_area_entrega(
+  p_restaurante_id bigint,
+  p_latitude double precision,
+  p_longitude double precision
+)
+returns table(
+  ok boolean,
+  bairro text,
+  taxa numeric,
+  valor_entregador numeric,
+  mensagem text
+)
+language plpgsql
+security definer
+set search_path to ''
+as $function$
+declare
+  v_ponto extensions.geometry;
+  v_qtd integer;
+  v_bairro text;
+  v_taxa numeric;
+  v_entregador numeric;
+begin
+  if p_restaurante_id is null
+     or p_latitude is null or p_longitude is null
+     or p_latitude not between -90 and 90
+     or p_longitude not between -180 and 180 then
+    return query select false,null::text,null::numeric,null::numeric,'Localização inválida.'::text;
+    return;
+  end if;
+
+  v_ponto := extensions.st_setsrid(
+    extensions.st_makepoint(p_longitude,p_latitude),4326
+  );
+
+  select count(distinct a.id), min(t.bairro), min(t.taxa), min(t.valor_entregador)
+    into v_qtd,v_bairro,v_taxa,v_entregador
+  from public.ligfood_areas_entrega a
+  join public.ligfood_taxas_entrega_bairro t on t.id=a.taxa_id
+  where a.ativo=true and t.ativo=true and t.restaurante_id=p_restaurante_id
+    and extensions.st_covers(a.geom,v_ponto);
+
+  if v_qtd=0 then
+    return query select false,null::text,null::numeric,null::numeric,'Entrega indisponível para este endereço.'::text;
+  elsif v_qtd>1 then
+    return query select false,null::text,null::numeric,null::numeric,'Localização em áreas sobrepostas. O Master precisa ajustar os limites.'::text;
+  elsif v_entregador is null then
+    return query select false,v_bairro,v_taxa,null::numeric,'A entrega desta área ainda está sendo configurada.'::text;
+  else
+    return query select true,v_bairro,v_taxa,v_entregador,'Área de entrega identificada.'::text;
+  end if;
+end;
+$function$;
