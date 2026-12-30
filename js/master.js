@@ -10155,10 +10155,10 @@ function iniciarTaxasBairroMasterLigfood() {
         const restauranteSelecionado=Number(selectRestaurante.value);
         if(!restauranteSelecionado||enderecosBonsucessoCarregadosPara===restauranteSelecionado||carregandoEnderecosBonsucesso)return;
         carregandoEnderecosBonsucesso=true;
+        const restauranteIdConsulta=restauranteSelecionado;
         camadaEnderecosBonsucesso.clearLayers();
         avisoEnderecos.textContent="Carregando endereços cadastrados...";
         try{
-          const restauranteIdConsulta=restauranteSelecionado;
           const {data:areas,error:erroAreas}=await banco.rpc("ligfood_master_listar_areas_entrega");
           if(erroAreas)throw erroAreas;
           if(Number(selectRestaurante.value)!==restauranteIdConsulta)return;
@@ -10185,7 +10185,10 @@ function iniciarTaxasBairroMasterLigfood() {
           avisoEnderecos.style.color="#b42318";
           avisoEnderecos.textContent="Não foi possível carregar os endereços: "+(e.message||"erro de consulta");
           controleEnderecos.checked=false;
-        }finally{carregandoEnderecosBonsucesso=false;}
+        }finally{
+          carregandoEnderecosBonsucesso=false;
+          if(controleEnderecos.checked && Number(selectRestaurante.value)!==restauranteIdConsulta)carregarEnderecosBonsucessoMaster();
+        }
       }
       controleEnderecos.addEventListener("change",()=>{
         if(controleEnderecos.checked){
