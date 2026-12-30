@@ -10107,7 +10107,14 @@ function iniciarTaxasBairroMasterLigfood() {
       let areaSalvaSelecionadaId=null;
       let areaSalvaSelecionadaLayer=null;
       let areaEmEdicao=null;
+      let editorAreaSalva=null;
       let dadosAreasCarregadas=[];
+      function encerrarEditorAreaSalva(){
+        if(editorAreaSalva){
+          try{editorAreaSalva.disable();}catch(e){console.warn("Não foi possível encerrar a edição do polígono:",e);}
+          editorAreaSalva=null;
+        }
+      }
       function filtrarAreasSalvas(){
         areasSalvas.clearLayers();
         const restauranteId=Number(selectRestaurante.value);
@@ -10181,12 +10188,29 @@ function iniciarTaxasBairroMasterLigfood() {
         areasSalvas.removeLayer(areaSalvaSelecionadaLayer);
         desenhos.addLayer(areaSalvaSelecionadaLayer);
         areaEmEdicao={id:Number(area.id),ativo:area.ativo===true};
+        encerrarEditorAreaSalva();
+        try{
+          editorAreaSalva=new L.EditToolbar.Edit(mapa,{
+            featureGroup:desenhos,
+            selectedPathOptions:{maintainColor:true,opacity:0.9,dashArray:null}
+          });
+          editorAreaSalva.enable();
+        }catch(erroEdicao){
+          encerrarEditorAreaSalva();
+          desenhos.removeLayer(areaSalvaSelecionadaLayer);
+          area.camadas.forEach(layer=>areasSalvas.addLayer(layer));
+          areaEmEdicao=null;
+          msg.style.color="#b42318";
+          msg.textContent="Não foi possível iniciar a edição dos pontos. Tente novamente. "+(erroEdicao.message||"");
+          return;
+        }
         msg.style.color="#2878c8";
         msg.textContent="Editando a área ID "+area.id+". Ajuste os pontos no mapa e clique em “Salvar área desenhada” para atualizar a mesma área.";
         areaSalvaSelecionadaId=null;
         areaSalvaSelecionadaLayer=null;
       });
       document.getElementById("ligfood-area-apagar-desenho").addEventListener("click",()=>{
+        encerrarEditorAreaSalva();
         desenhos.clearLayers();
         if(areaEmEdicao){
           const original=dadosAreasCarregadas.find(item=>Number(item.id)===areaEmEdicao.id);
@@ -10234,6 +10258,7 @@ function iniciarTaxasBairroMasterLigfood() {
         if(geo.type!=="Polygon"){msg.style.color="#b42318";msg.textContent="O desenho precisa ser uma área fechada.";return;}
         const botao=document.getElementById("ligfood-area-salvar");botao.disabled=true;msg.textContent="Validando e salvando área...";
         try{
+          encerrarEditorAreaSalva();
           const {data,error}=await banco.rpc("ligfood_master_salvar_area_entrega",{
             p_taxa_id:taxaId,
             p_nome_area:nome,
