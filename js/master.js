@@ -10251,6 +10251,11 @@ function iniciarTaxasBairroMasterLigfood() {
         msg.textContent="Edição cancelada. A área salva original foi preservada; nenhuma alteração foi gravada.";
       }
       function selecionarAreaSalva(area){
+        if(editandoAreaSalva && areaSalvaSelecionada && Number(area.id)===Number(areaSalvaSelecionada.id)){
+          msg.style.color="#075329";
+          msg.textContent="Esta área já está em edição. Continue editando ou use Concluir edição/Cancelar edição antes de selecioná-la novamente.";
+          return;
+        }
         if(editandoAreaSalva && areaSalvaSelecionada && Number(area.id)!==Number(areaSalvaSelecionada.id)){
           if(!window.confirm("Há uma edição não salva. Deseja descartá-la e selecionar outra área?"))return;
           encerrarPontosEdicao();
