@@ -258,3 +258,76 @@ before insert or update of taxa_id, ativo
 on public.ligfood_areas_entrega
 for each row
 execute function public.ligfood_impedir_transferencia_restaurante_area();
+
+
+-- Impede desativar uma tarifa enquanto houver áreas ativas vinculadas.
+-- A própria atualização da tarifa bloqueia sua linha; a RPC de ativação
+-- também bloqueia a tarifa antes de ativar uma área, serializando as operações.
+create or replace function public.ligfood_impedir_desativar_tarifa_com_area_ativa()
+returns trigger
+language plpgsql
+security definer
+set search_path to ''
+as $trigger$
+begin
+  if old.ativo is true
+     and new.ativo is false
+     and exists (
+       select 1
+         from public.ligfood_areas_entrega a
+        where a.taxa_id = old.id
+          and a.ativo is true
+     ) then
+    raise exception 'Desative primeiro as áreas de entrega ativas vinculadas a esta tarifa.';
+  end if;
+
+  return new;
+end;
+$trigger$;
+
+drop trigger if exists trg_impedir_desativar_tarifa_com_area_ativa
+  on public.ligfood_taxas_entrega_bairro;
+
+create trigger trg_impedir_desativar_tarifa_com_area_ativa
+before update of ativo
+on public.ligfood_taxas_entrega_bairro
+for each row
+execute function public.ligfood_impedir_desativar_tarifa_com_area_ativa();
+
+
+-- Impede desativar um restaurante enquanto houver áreas ativas ligadas
+-- a tarifas desse restaurante.
+-- A RPC de ativação bloqueia a linha do restaurante com FOR SHARE,
+-- serializando a ativação da área com a desativação do restaurante.
+create or replace function public.ligfood_impedir_desativar_restaurante_com_area_ativa()
+returns trigger
+language plpgsql
+security definer
+set search_path to ''
+as $trigger$
+begin
+  if old.ativo is true
+     and new.ativo is false
+     and exists (
+       select 1
+         from public.ligfood_areas_entrega a
+         join public.ligfood_taxas_entrega_bairro t
+           on t.id = a.taxa_id
+        where t.restaurante_id = old.id
+          and a.ativo is true
+     ) then
+    raise exception 'Desative primeiro as áreas de entrega ativas vinculadas a este restaurante.';
+  end if;
+
+  return new;
+end;
+$trigger$;
+
+drop trigger if exists trg_impedir_desativar_restaurante_com_area_ativa
+  on public.restaurantes;
+
+create trigger trg_impedir_desativar_restaurante_com_area_ativa
+before update of ativo
+on public.restaurantes
+for each row
+execute function public.ligfood_impedir_desativar_restaurante_com_area_ativa();
