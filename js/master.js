@@ -10041,10 +10041,12 @@ function iniciarTaxasBairroMasterLigfood() {
         <input id="ligfood-area-enderecos-visiveis" type="checkbox">
         Mostrar os endereços numerados de Bonsucesso no mapa
       </label>
-      <p id="ligfood-area-enderecos-msg" role="status" style="font-size:13px;color:#52665a;margin:4px 0">232 endereços cadastrados. Marque acima para exibir os pontos. A área continua INATIVA.</p>
+      <p id="ligfood-area-enderecos-msg" role="status" style="font-size:13px;color:#52665a;margin:4px 0">A quantidade será consultada no cadastro vinculado a Bonsucesso. A visualização dos pontos não ativa a área.</p>
     </section>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
       <button type="button" id="ligfood-area-apagar-desenho" style="border:1px solid #b42318;border-radius:10px;padding:13px 16px;background:#fff;color:#b42318;font-weight:850">Apagar desenho</button>
+      <button type="button" id="ligfood-area-editar-salva" disabled style="border:1px solid #168a45;border-radius:10px;padding:13px 16px;background:#eef8f0;color:#075329;font-weight:850">Editar área selecionada</button>
+      <button type="button" id="ligfood-area-alternar-status" disabled style="border:1px solid #d18a16;border-radius:10px;padding:13px 16px;background:#fff8e8;color:#805000;font-weight:850">Ativar/desativar área selecionada</button>
       <button type="button" id="ligfood-area-excluir-salva" style="border:1px solid #b42318;border-radius:10px;padding:13px 16px;background:#b42318;color:#fff;font-weight:850">Excluir área salva selecionada</button>
       <button type="button" id="ligfood-area-salvar" style="border:0;border-radius:10px;padding:13px 16px;background:#168a45;color:#fff;font-weight:850">Salvar área desenhada</button>
     </div>
@@ -10106,7 +10108,11 @@ function iniciarTaxasBairroMasterLigfood() {
         const lista=document.getElementById("ligfood-area-ruas-lista");
         const aviso=document.getElementById("ligfood-area-ruas-msg");
         try{
-          const {data,error}=await banco.rpc("ligfood_master_listar_ruas_area",{p_area_id:19});
+          const {data:areas,error:erroAreas}=await banco.rpc("ligfood_master_listar_areas_entrega");
+          if(erroAreas)throw erroAreas;
+          const areaBonsucesso=(areas||[]).find(a=>String(a.bairro||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase()==="bonsucesso");
+          if(!areaBonsucesso){aviso.textContent="Ainda não existe área vinculada à tarifa de Bonsucesso.";return;}
+          const {data,error}=await banco.rpc("ligfood_master_listar_ruas_area",{p_area_id:areaBonsucesso.id});
           if(error) throw error;
           const ruas=Array.isArray(data)?data:[];
           lista.replaceChildren();
@@ -10146,7 +10152,11 @@ function iniciarTaxasBairroMasterLigfood() {
         carregandoEnderecosBonsucesso=true;
         avisoEnderecos.textContent="Carregando endereços cadastrados...";
         try{
-          const {data,error}=await banco.rpc("ligfood_master_listar_enderecos_area",{p_area_id:19});
+          const {data:areas,error:erroAreas}=await banco.rpc("ligfood_master_listar_areas_entrega");
+          if(erroAreas)throw erroAreas;
+          const areaBonsucesso=(areas||[]).find(a=>String(a.bairro||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase()==="bonsucesso");
+          if(!areaBonsucesso){avisoEnderecos.textContent="Ainda não existe área vinculada à tarifa de Bonsucesso.";controleEnderecos.checked=false;return;}
+          const {data,error}=await banco.rpc("ligfood_master_listar_enderecos_area",{p_area_id:areaBonsucesso.id});
           if(error)throw error;
           const enderecos=Array.isArray(data)?data:[];
           enderecos.forEach(endereco=>{
@@ -10180,36 +10190,57 @@ function iniciarTaxasBairroMasterLigfood() {
       const areasSalvas=L.featureGroup().addTo(mapa);
       const desenhos=new L.FeatureGroup().addTo(mapa);
       const coresAreas=["#168a45","#ff9f1c","#2878c8","#8b5cf6","#d94848"];
-      let areaSalvaSelecionadaId=null;
+      let areaSalvaSelecionada=null;
+      let areasSalvasDados=[];
+      const listaAreas=document.getElementById("ligfood-area-lista-salvas");
+      function selecionarAreaSalva(area){
+        areaSalvaSelecionada=area;
+        msg.style.color="#075329";
+        msg.textContent="Selecionada: "+String(area.nome_area||area.bairro||"Área")+" (ID "+area.id+") · "+(area.ativo?"ATIVA":"RASCUNHO");
+        const editar=document.getElementById("ligfood-area-editar-salva");
+        const alternar=document.getElementById("ligfood-area-alternar-status");
+        editar.disabled=false;alternar.disabled=false;
+        alternar.textContent=area.ativo?"Desativar área selecionada":"Ativar área selecionada";
+      }
       async function carregarAreasSalvas(ajustarMapa=true){
         msg.style.color="#52665a";msg.textContent="Carregando áreas já cadastradas...";
         const {data,error}=await banco.rpc("ligfood_master_listar_areas_entrega");
         if(error) throw error;
+        areasSalvasDados=Array.isArray(data)?data:[];
         areasSalvas.clearLayers();
-        const areasAtivas=(data||[]).filter(area=>area.ativo===true || Number(area.id)===19);
-        areasAtivas.forEach((area,indice)=>{
+        listaAreas.replaceChildren();
+        areasSalvasDados.forEach((area,indice)=>{
           if(!area.geojson) return;
           const camada=L.geoJSON(area.geojson,{
-            style:{color:coresAreas[indice%coresAreas.length],weight:3,opacity:0.95,fillOpacity:area.ativo?0.18:0.06,dashArray:area.ativo?null:"6 5"}
+            style:{color:coresAreas[indice%coresAreas.length],weight:3,opacity:0.95,fillOpacity:area.ativo?0.2:0.07,dashArray:area.ativo?null:"6 5"}
           });
           camada.eachLayer(layer=>{
-            layer.bindTooltip(String(area.nome_area||area.bairro||"Área")+(area.ativo?"":" (inativa)"));
-            layer.bindPopup("<strong>"+String(area.nome_area||"Área").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))+"</strong><br>"+String(area.bairro||"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))+"<br>Restaurante #"+area.restaurante_id+"<br>Tarifa cliente: "+dinheiroLigfood(area.taxa)+"<br>Status: "+(area.ativo?"Ativa":"Inativa")+"<br><small>Toque no contorno para selecionar esta área para exclusão.</small>");
-            layer.on("click",()=>{
-              areaSalvaSelecionadaId=Number(area.id);
-              msg.style.color="#b42318";
-              msg.textContent="Área selecionada: "+String(area.nome_area||area.bairro||"Área")+" (ID "+area.id+"). Para remover, use “Excluir área salva selecionada”.";
-            });
+            layer.bindTooltip(String(area.nome_area||area.bairro||"Área")+(area.ativo?" · ATIVA":" · RASCUNHO"));
+            layer.bindPopup("<strong>"+String(area.nome_area||"Área").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))+"</strong><br>"+String(area.bairro||"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))+"<br>Restaurante #"+area.restaurante_id+"<br>Tarifa cliente: "+dinheiroLigfood(area.taxa)+"<br>Status: "+(area.ativo?"Ativa":"Rascunho"));
+            layer.on("click",()=>selecionarAreaSalva(area));
           });
           camada.addTo(areasSalvas);
+          const item=document.createElement("div");
+          item.style.cssText="display:flex;gap:8px;align-items:center;justify-content:space-between;padding:10px;border:1px solid #dce8df;border-radius:10px;margin:6px 0;background:#fff";
+          const info=document.createElement("div");
+          const nome=document.createElement("strong");nome.textContent=area.nome_area||area.bairro||"Área";
+          const detalhe=document.createElement("small");detalhe.style.cssText="display:block;color:#52665a";detalhe.textContent=(area.bairro||"Bairro não informado")+" · Restaurante #"+area.restaurante_id+" · "+(area.ativo?"ATIVA":"RASCUNHO");
+          info.append(nome,detalhe);
+          const botao=document.createElement("button");botao.type="button";botao.textContent="Selecionar";botao.style.cssText="border:1px solid #168a45;border-radius:8px;padding:9px 11px;background:#eef8f0;color:#075329;font-weight:750";
+          botao.addEventListener("click",()=>selecionarAreaSalva(area));
+          item.append(info,botao);listaAreas.appendChild(item);
         });
-        const total=areasAtivas.length;
+        const total=areasSalvasDados.length;
         msg.style.color="#168a45";
-        msg.textContent=total?total+" área(s) salva(s) exibida(s) no mapa.":"Nenhuma área salva encontrada.";
+        msg.textContent=total?total+" área(s) cadastrada(s), incluindo rascunhos e áreas ativas.":"Nenhuma área salva encontrada.";
         if(ajustarMapa&&areasSalvas.getLayers().length){
           const limites=areasSalvas.getBounds();
           if(limites.isValid()) mapa.fitBounds(limites,{padding:[22,22],maxZoom:14});
         }
+        document.getElementById("ligfood-area-editar-salva").disabled=true;
+        document.getElementById("ligfood-area-alternar-status").disabled=true;
+        document.getElementById("ligfood-area-alternar-status").textContent="Ativar/desativar área selecionada";
+        areaSalvaSelecionada=null;
       }
       mapa.addControl(new L.Control.Draw({draw:{polygon:{allowIntersection:false,showArea:true},rectangle:false,polyline:false,circle:false,circlemarker:false,marker:false},edit:{featureGroup:desenhos,remove:true}}));
       mapa.on(L.Draw.Event.CREATED,e=>{
@@ -10224,12 +10255,12 @@ function iniciarTaxasBairroMasterLigfood() {
         msg.textContent="Desenho apagado. As áreas já salvas foram preservadas.";
       });
       document.getElementById("ligfood-area-excluir-salva").addEventListener("click",async()=>{
-        if(!areaSalvaSelecionadaId){
+        if(!areaSalvaSelecionada){
           msg.style.color="#b42318";
-          msg.textContent="Toque primeiro no contorno da área salva que deseja excluir.";
+          msg.textContent="Selecione primeiro a área que deseja excluir.";
           return;
         }
-        const alvo=areaSalvaSelecionadaId;
+        const alvo=Number(areaSalvaSelecionada.id);
         if(!window.confirm("Confirma excluir somente a área selecionada (ID "+alvo+")? Esta ação não pode ser desfeita."))return;
         const botao=document.getElementById("ligfood-area-excluir-salva");
         botao.disabled=true;
@@ -10248,6 +10279,35 @@ function iniciarTaxasBairroMasterLigfood() {
           msg.textContent="Não foi possível excluir a área: "+(e.message||"erro");
         }finally{botao.disabled=false;}
       });
+      document.getElementById("ligfood-area-editar-salva").addEventListener("click",()=>{
+        if(!areaSalvaSelecionada){msg.textContent="Selecione primeiro uma área cadastrada.";return;}
+        const area=areaSalvaSelecionada;
+        desenhos.clearLayers();
+        const geoLayer=L.geoJSON(area.geojson);
+        geoLayer.eachLayer(layer=>desenhos.addLayer(layer));
+        const taxaOption=Array.from(select.options).find(op=>Number(op.value)===Number(area.taxa_id));
+        if(taxaOption){select.value=String(area.taxa_id);select.dispatchEvent(new Event("change"));}
+        document.getElementById("ligfood-area-nome").value=area.nome_area||area.bairro||"";
+        msg.style.color="#075329";
+        msg.textContent="Área carregada para edição. Ao salvar, o estado atual será preservado.";
+        if(desenhos.getBounds().isValid())mapa.fitBounds(desenhos.getBounds(),{padding:[22,22],maxZoom:15});
+      });
+      document.getElementById("ligfood-area-alternar-status").addEventListener("click",async()=>{
+        if(!areaSalvaSelecionada){msg.textContent="Selecione primeiro uma área cadastrada.";return;}
+        const area=areaSalvaSelecionada;
+        const ativoNovo=area.ativo!==true;
+        const botao=document.getElementById("ligfood-area-alternar-status");
+        botao.disabled=true;
+        try{
+          const {data,error}=await banco.rpc("ligfood_master_salvar_area_entrega",{p_taxa_id:Number(area.taxa_id),p_nome_area:String(area.nome_area||area.bairro||"Área"),p_geojson:area.geojson,p_id:Number(area.id),p_ativo:ativoNovo});
+          if(error)throw error;
+          if(!data||data.ok!==true)throw new Error("O banco não confirmou a alteração.");
+          await carregarAreasSalvas(false);
+          msg.style.color="#168a45";
+          msg.textContent=ativoNovo?"✓ Área ativada por confirmação do Master.":"✓ Área desativada; permanece salva como rascunho.";
+        }catch(e){msg.style.color="#b42318";msg.textContent="Não foi possível alterar o estado: "+(e.message||"erro");}
+        finally{botao.disabled=false;}
+      });
       mapa.on(L.Draw.Event.DELETED,()=>{
         msg.style.color="#168a45";
         msg.textContent="Desenho removido. As áreas já salvas foram preservadas.";
@@ -10261,11 +10321,11 @@ function iniciarTaxasBairroMasterLigfood() {
         if(geo.type!=="Polygon"){msg.style.color="#b42318";msg.textContent="O desenho precisa ser uma área fechada.";return;}
         const botao=document.getElementById("ligfood-area-salvar");botao.disabled=true;msg.textContent="Validando e salvando área...";
         try{
-          const {data,error}=await banco.rpc("ligfood_master_salvar_area_entrega",{p_taxa_id:taxaId,p_nome_area:nome,p_geojson:geo});
+          const {data,error}=await banco.rpc("ligfood_master_salvar_area_entrega",{p_taxa_id:taxaId,p_nome_area:nome,p_geojson:geo,p_id:areaSalvaSelecionada?Number(areaSalvaSelecionada.id):null,p_ativo:areaSalvaSelecionada?areaSalvaSelecionada.ativo===true:false});
           if(error) throw error;
           desenhos.clearLayers();document.getElementById("ligfood-area-nome").value="";
           await carregarAreasSalvas(true);
-          msg.style.color="#168a45";msg.textContent="✓ Área salva e carregada novamente no mapa.";
+          msg.style.color="#168a45";msg.textContent=areaSalvaSelecionada?"✓ Alterações salvas sem mudar o estado de ativação.":"✓ Área salva como RASCUNHO. Ela não foi liberada para entregas.";
         }catch(e){msg.style.color="#b42318";msg.textContent=e.message||"Não foi possível salvar ou recarregar a área.";}
         finally{botao.disabled=false;}
       });
