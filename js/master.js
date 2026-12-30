@@ -10085,13 +10085,19 @@ function iniciarTaxasBairroMasterLigfood() {
         msg.textContent=restauranteId?"Escolha um bairro e desenhe somente o contorno desse bairro. Cada salvamento cria uma área independente.":"Selecione o restaurante para carregar seus bairros.";
       }
       selectRestaurante.addEventListener("change",()=>{
+        areaSalvaSelecionadaId=null;
+        areaSalvaSelecionadaLayer=null;
         atualizarTarifasDoRestaurante();
         filtrarAreasSalvas();
+        atualizarBotoesArea();
       });
       select.addEventListener("change",()=>{
         const opcao=select.options[select.selectedIndex];
         if(opcao&&opcao.dataset.bairro&&!areaEmEdicao) document.getElementById("ligfood-area-nome").value=opcao.dataset.bairro;
+        areaSalvaSelecionadaId=null;
+        areaSalvaSelecionadaLayer=null;
         filtrarAreasSalvas();
+        atualizarBotoesArea();
       });
       carregarCss("https://unpkg.com/leaflet@1.9.4/dist/leaflet.css");
       carregarCss("https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.css");
