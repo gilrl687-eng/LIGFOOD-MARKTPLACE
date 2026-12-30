@@ -150,3 +150,60 @@ before update of restaurante_id
 on public.ligfood_taxas_entrega_bairro
 for each row
 execute function public.ligfood_impedir_transferencia_restaurante_tarifa();
+
+
+-- Protege também alterações diretas na tabela de áreas (fora da RPC).
+-- Uma área pode trocar de tarifa somente quando a nova tarifa pertence
+-- ao mesmo restaurante original.
+create or replace function public.ligfood_impedir_transferencia_restaurante_area()
+returns trigger
+language plpgsql
+security definer
+set search_path to ''
+as $trigger$
+declare
+  v_restaurante_antigo bigint;
+  v_restaurante_novo bigint;
+begin
+  if new.taxa_id is not distinct from old.taxa_id then
+    return new;
+  end if;
+
+  -- Bloqueia as duas tarifas em ordem determinística para serializar
+  -- com alterações concorrentes de proprietário da tarifa.
+  perform 1
+    from public.ligfood_taxas_entrega_bairro t
+   where t.id in (old.taxa_id, new.taxa_id)
+   order by t.id
+   for update;
+
+  select t.restaurante_id
+    into v_restaurante_antigo
+    from public.ligfood_taxas_entrega_bairro t
+   where t.id = old.taxa_id;
+
+  select t.restaurante_id
+    into v_restaurante_novo
+    from public.ligfood_taxas_entrega_bairro t
+   where t.id = new.taxa_id;
+
+  if v_restaurante_antigo is null or v_restaurante_novo is null then
+    raise exception 'Não foi possível validar o restaurante das tarifas da área.';
+  end if;
+
+  if v_restaurante_antigo is distinct from v_restaurante_novo then
+    raise exception 'Esta área pertence permanentemente ao restaurante original. Não é permitido transferi-la para outro restaurante.';
+  end if;
+
+  return new;
+end;
+$trigger$;
+
+drop trigger if exists trg_impedir_transferencia_restaurante_area
+  on public.ligfood_areas_entrega;
+
+create trigger trg_impedir_transferencia_restaurante_area
+before update of taxa_id
+on public.ligfood_areas_entrega
+for each row
+execute function public.ligfood_impedir_transferencia_restaurante_area();
