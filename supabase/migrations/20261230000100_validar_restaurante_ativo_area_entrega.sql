@@ -35,7 +35,8 @@ begin
   select t.restaurante_id, t.ativo
     into v_restaurante_id, v_taxa_ativa
     from public.ligfood_taxas_entrega_bairro t
-   where t.id = p_taxa_id;
+   where t.id = p_taxa_id
+   for update;
 
   if not found then
     raise exception 'A taxa selecionada não existe.';
@@ -116,3 +117,36 @@ $function$;
 -- A checagem de admin_users continua sendo obrigatória dentro da própria função.
 revoke all on function public.ligfood_master_salvar_area_entrega(bigint, text, jsonb, bigint, boolean) from public, anon;
 grant execute on function public.ligfood_master_salvar_area_entrega(bigint, text, jsonb, bigint, boolean) to authenticated, service_role;
+
+
+-- Impede que uma tarifa já utilizada por uma área mude de restaurante.
+-- A função de salvamento bloqueia a linha da tarifa com FOR UPDATE antes
+-- de validar/criar a área, serializando a operação com esta proteção.
+create or replace function public.ligfood_impedir_transferencia_restaurante_tarifa()
+returns trigger
+language plpgsql
+security definer
+set search_path to ''
+as $trigger$
+begin
+  if new.restaurante_id is distinct from old.restaurante_id
+     and exists (
+       select 1
+         from public.ligfood_areas_entrega a
+        where a.taxa_id = old.id
+     ) then
+    raise exception 'Esta tarifa está vinculada a uma área de entrega e não pode ser transferida para outro restaurante.';
+  end if;
+
+  return new;
+end;
+$trigger$;
+
+drop trigger if exists trg_impedir_transferencia_restaurante_tarifa
+  on public.ligfood_taxas_entrega_bairro;
+
+create trigger trg_impedir_transferencia_restaurante_tarifa
+before update of restaurante_id
+on public.ligfood_taxas_entrega_bairro
+for each row
+execute function public.ligfood_impedir_transferencia_restaurante_tarifa();
