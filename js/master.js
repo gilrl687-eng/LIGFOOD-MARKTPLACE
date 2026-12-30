@@ -10158,11 +10158,11 @@ function iniciarTaxasBairroMasterLigfood() {
         camadaEnderecosBonsucesso.clearLayers();
         avisoEnderecos.textContent="Carregando endereços cadastrados...";
         try{
+          const restauranteIdConsulta=restauranteSelecionado;
           const {data:areas,error:erroAreas}=await banco.rpc("ligfood_master_listar_areas_entrega");
           if(erroAreas)throw erroAreas;
-          const restauranteSelecionado=Number(selectRestaurante.value);
-          if(!restauranteSelecionado){aviso.textContent="Selecione um restaurante para consultar as ruas de Bonsucesso.";return;}
-          const areaBonsucesso=(areas||[]).find(a=>Number(a.restaurante_id)===restauranteSelecionado && String(a.bairro||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase()==="bonsucesso");
+          if(Number(selectRestaurante.value)!==restauranteIdConsulta)return;
+          const areaBonsucesso=(areas||[]).find(a=>Number(a.restaurante_id)===restauranteIdConsulta && String(a.bairro||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase()==="bonsucesso");
           if(!areaBonsucesso){avisoEnderecos.textContent="Ainda não existe área vinculada à tarifa de Bonsucesso.";controleEnderecos.checked=false;return;}
           const {data,error}=await banco.rpc("ligfood_master_listar_enderecos_area",{p_area_id:areaBonsucesso.id});
           if(error)throw error;
