@@ -123,7 +123,7 @@ begin
   where a.ativo = true
     and t.restaurante_id = v_restaurante_id
     and a.id <> coalesce(new.id, -1)
-    and extensions.st_intersects(a.geom, new.geom)
+    and extensions.st_relate(a.geom, new.geom, '2********')
   order by a.id
   limit 1;
 
