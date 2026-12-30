@@ -10314,15 +10314,25 @@ function iniciarTaxasBairroMasterLigfood() {
         const area=areaSalvaSelecionada;
         if(!area.geojson){msg.style.color="#b42318";msg.textContent="Esta área não possui geometria cadastrada e não pode ser editada no mapa. Ela pode ser desativada ou excluída.";return;}
         editandoAreaSalva=true;
+        desenhos.getLayers().forEach(layer=>{if(layer.editing&&layer.editing.enabled())layer.editing.disable();});
         desenhos.clearLayers();
         const geoLayer=L.geoJSON(area.geojson);
         geoLayer.eachLayer(layer=>desenhos.addLayer(layer));
+        const camadasEdicao=desenhos.getLayers();
+        if(!camadasEdicao.length||camadasEdicao.some(layer=>!layer.editing||typeof layer.editing.enable!=="function")){
+          desenhos.clearLayers();
+          editandoAreaSalva=false;
+          msg.style.color="#b42318";
+          msg.textContent="Não foi possível habilitar os pontos de edição desta geometria. A área salva foi preservada.";
+          return;
+        }
         if(Number(selectRestaurante.value)!==Number(area.restaurante_id)){
           selectRestaurante.value=String(area.restaurante_id);
           selectRestaurante.dispatchEvent(new Event("change"));
         }
         const taxaOption=Array.from(select.options).find(op=>Number(op.value)===Number(area.taxa_id));
         if(!taxaOption){
+          camadasEdicao.forEach(layer=>{if(layer.editing&&layer.editing.enabled())layer.editing.disable();});
           desenhos.clearLayers();
           editandoAreaSalva=false;
           msg.style.color="#b42318";
@@ -10332,8 +10342,9 @@ function iniciarTaxasBairroMasterLigfood() {
         select.value=String(area.taxa_id);
         select.dispatchEvent(new Event("change"));
         document.getElementById("ligfood-area-nome").value=area.nome_area||area.bairro||"";
+        camadasEdicao.forEach(layer=>layer.editing.enable());
         msg.style.color="#075329";
-        msg.textContent="Área carregada para edição. Ao salvar, o estado atual será preservado.";
+        msg.textContent="Área carregada para edição. Os pontos do contorno estão habilitados; ao salvar, o estado atual será preservado.";
         if(desenhos.getBounds().isValid())mapa.fitBounds(desenhos.getBounds(),{padding:[22,22],maxZoom:15});
       });
       document.getElementById("ligfood-area-alternar-status").addEventListener("click",async()=>{
