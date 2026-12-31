@@ -32,7 +32,7 @@ function bairroDoResultado(a: Record<string, string>): string {
   return String(a.neighbourhood || a.quarter || a.suburb || "");
 }
 
-async function identificarEnderecoGps(latitude: number, longitude: number): Promise<{ rua: string; numero: string }> {
+async function identificarEnderecoGps(latitude: number, longitude: number): Promise<{ rua: string; numero: string; bairro: string }> {
   const url = "https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=18&lat=" +
     encodeURIComponent(String(latitude)) + "&lon=" + encodeURIComponent(String(longitude));
   const headers = {
@@ -59,8 +59,9 @@ async function identificarEnderecoGps(latitude: number, longitude: number): Prom
 
   let rua = String(endereco.road || endereco.pedestrian || endereco.residential || endereco.footway || "").trim();
   let numero = String(endereco.house_number || "").trim();
+  let bairro = bairroDoResultado(endereco as Record<string, string>);
 
-  if (!rua || !numero) {
+  if (!rua || !numero || !bairro) {
     try {
       const photonUrl = "https://photon.komoot.io/reverse?lat=" +
         encodeURIComponent(String(latitude)) + "&lon=" + encodeURIComponent(String(longitude)) + "&lang=pt";
@@ -73,6 +74,7 @@ async function identificarEnderecoGps(latitude: number, longitude: number): Prom
         const propriedades = dados?.features?.[0]?.properties || {};
         rua = rua || String(propriedades.street || propriedades.name || "").trim();
         numero = numero || String(propriedades.housenumber || "").trim();
+        bairro = bairro || String(propriedades.neighbourhood || propriedades.quarter || propriedades.suburb || propriedades.district || "").trim();
         if (!endereco.city && !endereco.town && !endereco.village) {
           endereco.city = propriedades.city || propriedades.town || propriedades.county || "";
         }
@@ -91,9 +93,7 @@ async function identificarEnderecoGps(latitude: number, longitude: number): Prom
       !normalizar(estadoMapa).includes("sao paulo")) {
     throw new Error("O ponto selecionado não foi identificado em Guarulhos-SP. Confira a localização.");
   }
-  if (!rua) throw new Error("O mapa não identificou a rua deste ponto. Ajuste o marcador para a via correta.");
-  if (!numero) throw new Error("O mapa identificou a rua, mas não encontrou o número deste ponto. Ajuste o marcador para a entrada do imóvel e tente novamente.");
-  return { rua, numero };
+  return { rua, numero, bairro };
 }
 
 // Compara "Ponte Alta" e "Jardim Ponte Alta", preservando a exigência
@@ -292,8 +292,19 @@ Deno.serve(async (req: Request) => {
       // Não repetir a consulta externa no servidor: Nominatim/Photon podem bloquear
       // chamadas da Edge Function. O polígono do Master continua sendo a única
       // fonte para bairro, cobertura e tarifa, validada pelas coordenadas abaixo.
+      const enderecoGps = await identificarEnderecoGps(latitude, longitude);
+      const { data: tarifasGps, error: tarifasGpsError } = await admin
+        .from("ligfood_taxas_entrega_bairro")
+        .select("bairro")
+        .eq("restaurante_id", restauranteId)
+        .eq("ativo", true);
+      if (tarifasGpsError) throw tarifasGpsError;
+      const tarifaGps = (tarifasGps || []).find((item: any) =>
+        enderecoGps.bairro && bairroCompativel(String(item.bairro), enderecoGps.bairro)
+      );
+      const bairroGps = tarifaGps?.bairro || null;
       const { data: areaData, error: areaError } = await admin.rpc("ligfood_consultar_area_entrega", {
-        p_restaurante_id: restauranteId, p_latitude: latitude, p_longitude: longitude, p_bairro: null
+        p_restaurante_id: restauranteId, p_latitude: latitude, p_longitude: longitude, p_bairro: bairroGps
       });
       if (areaError) throw areaError;
       const area = Array.isArray(areaData) ? areaData[0] : areaData;
