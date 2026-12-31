@@ -9931,7 +9931,7 @@ async function carregarTaxasBairroMasterLigfood() {
   lista.textContent = "Carregando bairros...";
   const { data, error } = await banco
     .from("ligfood_taxas_entrega_bairro")
-    .select("id,restaurante_id,bairro,taxa,valor_entregador,ativo")
+    .select("id,restaurante_id,bairro,taxa,valor_entregador,ativo,exige_poligono")
     .order("restaurante_id", { ascending: true })
     .order("bairro", { ascending: true });
 
@@ -9951,7 +9951,7 @@ async function carregarTaxasBairroMasterLigfood() {
     const info = document.createElement("div");
     info.innerHTML = "<strong></strong><small style='display:block;color:#64756a'></small>";
     info.querySelector("strong").textContent = registro.bairro;
-    info.querySelector("small").textContent = "Restaurante #" + registro.restaurante_id + (registro.ativo ? " · Ativo" : " · Inativo");
+    info.querySelector("small").textContent = "Restaurante #" + registro.restaurante_id + (registro.ativo ? " · Ativo" : " · Inativo") + (registro.exige_poligono ? " · Exige polígono" : " · Polígono opcional");
     const cliente = document.createElement("div");
     cliente.innerHTML = "<small style='display:block;color:#64756a'>Cliente paga</small><strong></strong>";
     cliente.querySelector("strong").textContent = dinheiroLigfood(registro.taxa);
@@ -9969,6 +9969,7 @@ async function carregarTaxasBairroMasterLigfood() {
       document.getElementById("ligfood-taxa-cliente").value = Number(registro.taxa).toFixed(2);
       document.getElementById("ligfood-taxa-entregador").value = registro.valor_entregador == null ? "" : Number(registro.valor_entregador).toFixed(2);
       document.getElementById("ligfood-taxa-ativo").checked = registro.ativo;
+      document.getElementById("ligfood-taxa-exige-poligono").checked = registro.exige_poligono === true;
       document.getElementById("ligfood-taxa-salvar").textContent = "Salvar alterações";
       document.getElementById("ligfood-taxas-bairro").scrollIntoView({behavior:"smooth",block:"center"});
     });
@@ -10004,6 +10005,8 @@ function iniciarTaxasBairroMasterLigfood() {
     <label style="display:block;margin:9px 0 4px;font-weight:700">Valor pago ao entregador (R$)</label>
     <input id="ligfood-taxa-entregador" type="number" min="0" step="0.01" placeholder="7.90" style="width:100%;padding:12px;border:1px solid #ccd9cf;border-radius:9px">
     <label style="display:flex;align-items:center;gap:8px;margin:12px 0"><input id="ligfood-taxa-ativo" type="checkbox" checked> Bairro disponível para pedidos</label>
+    <label style="display:flex;align-items:flex-start;gap:8px;margin:12px 0"><input id="ligfood-taxa-exige-poligono" type="checkbox" style="margin-top:3px"> Exigir que o endereço esteja dentro de um polígono ativo deste bairro</label>
+    <small style="display:block;color:#52665a;line-height:1.45">Ative somente depois de desenhar e ativar a cobertura no mapa. Sem essa opção, o bairro continua sendo validado pela tarifa e pela rota.</small>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <button id="ligfood-taxa-salvar" type="button" style="border:0;border-radius:10px;padding:13px 16px;background:#168a45;color:#fff;font-weight:850">Cadastrar bairro</button>
       <button id="ligfood-taxa-limpar" type="button" style="border:1px solid #d5e2d8;border-radius:10px;padding:13px 16px;background:#fff;color:#365342;font-weight:800">Limpar</button>
@@ -10023,7 +10026,7 @@ function iniciarTaxasBairroMasterLigfood() {
   secaoMapa.style.cssText = "margin:18px 0;padding:18px;border:1px solid #dce8df;border-radius:16px;background:#fff;";
   secaoMapa.innerHTML = `
     <h3>🗺️ Áreas de entrega pelo mapa</h3>
-    <p style="color:#52665a;line-height:1.5">Selecione um restaurante e depois um bairro dele. Desenhe e salve um polígono por bairro, separadamente. As áreas cadastradas aparecem na lista abaixo. Este mapa organiza os bairros; a disponibilidade do pedido continua sendo decidida pela rota real de motocicleta e pelo limite configurado pelo Master.</p>
+    <p style="color:#52665a;line-height:1.5">Selecione um restaurante e depois um bairro dele. Desenhe e salve um polígono por bairro, separadamente. As áreas cadastradas aparecem na lista abaixo. O Master define se o polígono é obrigatório; cobertura geográfica e rota real são verificadas antes de confirmar a entrega.</p>
     <label for="ligfood-area-restaurante" style="display:block;margin:9px 0 4px;font-weight:700">Restaurante</label>
     <select id="ligfood-area-restaurante" style="width:100%;padding:12px;border:1px solid #ccd9cf;border-radius:9px"><option value="">Carregando restaurantes...</option></select>
     <label for="ligfood-area-taxa" style="display:block;margin:9px 0 4px;font-weight:700">Bairro / tarifa deste restaurante</label>
@@ -10129,7 +10132,7 @@ function iniciarTaxasBairroMasterLigfood() {
           nome.textContent=t.bairro;
           const valores=document.createElement("span");
           valores.style.cssText="font-size:13px;color:#405449";
-          valores.textContent="Cliente: "+dinheiroLigfood(t.taxa)+" · Entregador: "+(t.valor_entregador==null?"Não informado":dinheiroLigfood(t.valor_entregador));
+          valores.textContent="Cliente: "+dinheiroLigfood(t.taxa)+" · Entregador: "+(t.valor_entregador==null?"Não informado":dinheiroLigfood(t.valor_entregador))+" · "+(t.exige_poligono?"Polígono obrigatório":"Polígono opcional");
           const situacao=document.createElement("small");
           situacao.style.cssText="font-size:12px;color:"+(t.ativo?"#176b39":"#9a5b00");
           situacao.textContent=(t.ativo?"Tarifa ativa":"Tarifa inativa")+" · "+areas.length+" polígono(s) · "+ativas+" ativo(s)"+(rascunhos?" · "+rascunhos+" rascunho(s)":"");
@@ -10181,7 +10184,7 @@ function iniciarTaxasBairroMasterLigfood() {
         select.innerHTML='<option value="">Selecione o bairro</option>';
         (tarifas||[]).filter(t=>Number(t.restaurante_id)===restauranteId).forEach(t=>{
           const op=document.createElement("option");op.value=t.id;
-          op.textContent=t.bairro+" — "+dinheiroLigfood(t.taxa)+(t.ativo?"":" · INATIVA");
+          op.textContent=t.bairro+" — "+dinheiroLigfood(t.taxa)+(t.ativo?"":" · INATIVA")+(t.exige_poligono?" · POLÍGONO OBRIGATÓRIO":"");
           op.dataset.bairro=t.bairro;
           select.appendChild(op);
         });
@@ -10648,6 +10651,7 @@ function iniciarTaxasBairroMasterLigfood() {
 
   const limpar = () => {
     ["ligfood-taxa-id","ligfood-taxa-restaurante","ligfood-taxa-bairro","ligfood-taxa-cliente","ligfood-taxa-entregador"].forEach(id => document.getElementById(id).value = "");
+    document.getElementById("ligfood-taxa-exige-poligono").checked = false;
     document.getElementById("ligfood-taxa-ativo").checked = true;
     document.getElementById("ligfood-taxa-salvar").textContent = "Cadastrar bairro";
   };
@@ -10660,6 +10664,7 @@ function iniciarTaxasBairroMasterLigfood() {
     const taxa = Number(document.getElementById("ligfood-taxa-cliente").value);
     const valorEntregador = Number(document.getElementById("ligfood-taxa-entregador").value);
     const ativo = document.getElementById("ligfood-taxa-ativo").checked;
+    const exige_poligono = document.getElementById("ligfood-taxa-exige-poligono").checked;
     const msg = document.getElementById("ligfood-taxa-msg");
     if (!restauranteId || !bairro || !Number.isFinite(taxa) || taxa < 0 ||
         document.getElementById("ligfood-taxa-entregador").value === "" ||
@@ -10668,7 +10673,7 @@ function iniciarTaxasBairroMasterLigfood() {
       msg.textContent = "Preencha restaurante, bairro e os dois valores com números válidos.";
       return;
     }
-    const registro = { restaurante_id:restauranteId, bairro, taxa, valor_entregador:valorEntregador, ativo };
+    const registro = { restaurante_id:restauranteId, bairro, taxa, valor_entregador:valorEntregador, ativo, exige_poligono };
     const botao = document.getElementById("ligfood-taxa-salvar");
     botao.disabled = true;
     msg.textContent = "Salvando...";
