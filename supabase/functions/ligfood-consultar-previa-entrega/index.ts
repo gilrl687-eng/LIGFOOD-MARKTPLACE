@@ -125,6 +125,39 @@ Deno.serve(async (req: Request) => {
       .eq("ativo", true).limit(100);
     if (restaurantesError) throw restaurantesError;
     const candidatos = (restaurantes || []).map((restaurante: any) => ({ restaurante }));
+    // Modo leve para corrigir o bairro exibido nas opções de busca antes da seleção.
+    // Recebe até cinco coordenadas e consulta somente a área espacial, sem calcular rotas.
+    if (body?.somente_bairros === true) {
+      const enderecos = Array.isArray(body?.enderecos) ? body.enderecos.slice(0, 5) : [];
+      if (!enderecos.length) return resposta(req, { success: false, error: "Nenhum endereço para validar." }, 400);
+      const bairros: any[] = [];
+      for (let indice = 0; indice < enderecos.length; indice++) {
+        const item = enderecos[indice];
+        const latItem = Number(item?.latitude);
+        const lonItem = Number(item?.longitude);
+        if (!Number.isFinite(latItem) || !Number.isFinite(lonItem) ||
+            latItem < -23.60 || latItem > -23.30 || lonItem < -46.60 || lonItem > -46.30) {
+          bairros.push({ indice, bairro: null });
+          continue;
+        }
+        const encontrados = new Set<string>();
+        for (const restaurante of restaurantes || []) {
+          const { data: coberturaData, error: coberturaError } = await admin.rpc("ligfood_consultar_area_entrega", {
+            p_restaurante_id: restaurante.id,
+            p_latitude: latItem,
+            p_longitude: lonItem,
+            p_bairro: String(body?.bairro || "")
+          });
+          if (coberturaError) throw coberturaError;
+          const cobertura = Array.isArray(coberturaData) ? coberturaData[0] : coberturaData;
+          if (cobertura?.ok && cobertura.bairro) encontrados.add(String(cobertura.bairro).trim());
+        }
+        bairros.push({ indice, bairro: encontrados.size === 1 ? Array.from(encontrados)[0] : null,
+          conflito: encontrados.size > 1 });
+      }
+      return resposta(req, { success: true, bairros });
+    }
+
 
     let falhasRota = 0;
     const resultados: any[] = [];
