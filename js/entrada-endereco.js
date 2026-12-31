@@ -489,12 +489,28 @@
         if (etapaBairro) etapaBairro.hidden = false;
         $("ligfood-entrada-busca") && ($("ligfood-entrada-busca").hidden = true);
         $("ligfood-entrada-botao-gps") && ($("ligfood-entrada-botao-gps").hidden = true);
-        const associado = { ...salvo, usuarioAuthId: idUsuario, salvoEm: Date.now() };
+        const associado = { ...salvo, usuarioAuthId: idUsuario };
         try {
           localStorage.setItem(CHAVE_ENDERECO_PENDENTE, JSON.stringify(associado));
           localStorage.setItem(CHAVE_ULTIMO_ENDERECO, JSON.stringify(associado));
         } catch (_) {}
-        await confirmarEndereco({ automatico: true });
+        // Se já há resultado de cobertura salvo junto ao endereço, reaproveita-o.
+        // Isso evita nova chamada ao Google e nova consulta de cobertura a cada recarga.
+        if (Array.isArray(salvo.restaurantes) && salvo.restaurantes.length) {
+          window.ligfoodEnderecoConfirmado = true;
+          window.ligfoodEnderecoEntregaAtual = { ...associado };
+          window.ligfoodPreviaRestaurantesDisponiveis = salvo.restaurantes.filter(item => item.disponivel === true);
+          window.ligfoodPreviaPorRestaurante = Object.fromEntries(
+            window.ligfoodPreviaRestaurantesDisponiveis.map(item => [String(item.restaurante_id), item])
+          );
+          document.body.classList.add("ligfood-endereco-confirmado");
+          document.body.classList.remove("ligfood-login-aberto");
+          const resumoSalvo = $("ligfood-endereco-resumo");
+          if (resumoSalvo) resumoSalvo.textContent = [salvo.formatado, "Bairro: " + salvo.bairro].filter(Boolean).join(" • ");
+          if (typeof window.ligfoodCarregarRestaurantes === "function") await window.ligfoodCarregarRestaurantes();
+        } else {
+          await confirmarEndereco({ automatico: true });
+        }
         usuarioSessaoPreparado = idUsuario;
         return;
       }
@@ -522,8 +538,11 @@
         // silenciosamente: mantém a confirmação manual para evitar consultar cobertura errada.
         if (bairroMapaCanonico && bairroPerfilCanonico && bairroMapaCanonico !== bairroPerfilCanonico) {
           if (campoBusca) campoBusca.value = consulta;
-          mensagem("O mapa e o endereço salvo indicaram bairros diferentes. Confira a opção correta para continuar.");
-          await buscarEndereco();
+          mensagem("O mapa e o endereço salvo indicaram bairros diferentes. Confira o endereço e o bairro antes de continuar.");
+          const etapaBairro = $("ligfood-entrada-etapa-bairro");
+          if (etapaBairro) etapaBairro.hidden = false;
+          const campoBairro = $("ligfood-entrada-bairro");
+          if (campoBairro) campoBairro.value = enderecoPerfil.bairro;
           return;
         }
         // Se o mapa não trouxer um bairro reconhecido, usa o bairro cadastrado do perfil,
