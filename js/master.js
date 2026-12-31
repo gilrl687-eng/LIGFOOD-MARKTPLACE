@@ -10084,7 +10084,7 @@ function iniciarTaxasBairroMasterLigfood() {
       const banco = obterBancoLigfood();
       const [{data:restaurantes,error:erroRestaurantes},{data:tarifas,error}] = await Promise.all([
         banco.from("restaurantes").select("id,nome,ativo").is("arquivado_em",null).order("nome"),
-        banco.from("ligfood_taxas_entrega_bairro").select("id,restaurante_id,bairro,taxa,ativo").order("bairro")
+        banco.from("ligfood_taxas_entrega_bairro").select("id,restaurante_id,bairro,taxa,valor_entregador,ativo").order("bairro")
       ]);
       if(erroRestaurantes) throw erroRestaurantes;
       if(error) throw error;
