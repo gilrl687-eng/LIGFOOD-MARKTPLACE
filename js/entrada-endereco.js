@@ -262,7 +262,8 @@
     return {
       rua: String(p.street || p.name || "").trim(),
       numero: String(p.housenumber || "").trim(),
-      bairro: String(p.district || p.suburb || p.neighbourhood || p.city_district || p.quarter || "").trim(),
+      // Prioriza o bairro local; district pode representar um distrito administrativo mais amplo.
+      bairro: String(p.neighbourhood || p.suburb || p.quarter || p.city_district || p.district || "").trim(),
       cidade: String(p.city || p.municipality || p.county || "").trim(),
       estado: String(p.state || p.state_code || "").trim(),
       cep: String(p.postcode || p.postal_code || "").trim(),
@@ -666,7 +667,8 @@
       const numero = String(p.housenumber || p.house_number || "").trim();
       const cidade = String(p.city || p.municipality || p.locality || p.county || "").trim();
       const estado = String(p.state || p.statecode || "").trim();
-      const bairro = String(p.district || p.suburb || p.neighbourhood || p.locality || "").trim();
+      // No Photon, prioriza neighbourhood/suburb antes do distrito administrativo.
+      const bairro = String(p.neighbourhood || p.suburb || p.locality || p.district || "").trim();
       const latitude = Number(coords[1]);
       const longitude = Number(coords[0]);
       if (!rua || limparTipo(rua) !== ruaInformada ||
