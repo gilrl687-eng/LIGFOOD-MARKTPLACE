@@ -187,7 +187,9 @@
     enderecoSelecionado = {
       rua: String(endereco.rua || "").trim(),
       numero: String(endereco.numero || "").trim(),
-      bairroMapa: obterBairroAutomatico(endereco),
+      bairroMapa: endereco?.bairro_validado_espacialmente === true
+        ? String(window.ligfoodBairrosEntrega?.resolver?.(endereco.bairro) || "").trim()
+        : obterBairroAutomatico(endereco),
       cidade: String(endereco.cidade || "Guarulhos"),
       estado: String(endereco.estado || "São Paulo"),
       cep: String(endereco.cep || "").trim(),
@@ -379,18 +381,46 @@
       if (sequencia !== sequenciaBuscaEndereco || String(campo?.value || "").trim() !== consulta) return;
       const lista = $("ligfood-entrada-resultados");
       lista.replaceChildren();
+      // Confirma espacialmente o bairro de todas as opções antes de exibi-las.
+      // O rótulo do Geoapify nunca é apresentado como bairro confirmado.
+      let bairrosPorIndice = [];
+      try {
+        const banco = window.bancoLigfood || window.bancoClientesLigfood;
+        if (!banco?.functions?.invoke) throw new Error("Consulta espacial indisponível.");
+        const { data, error } = await banco.functions.invoke("ligfood-consultar-previa-entrega", {
+          body: {
+            somente_bairros: true,
+            bairro: "",
+            enderecos: resultados.map(item => ({ latitude: item.latitude, longitude: item.longitude }))
+          }
+        });
+        if (error || data?.success !== true || !Array.isArray(data?.bairros)) {
+          throw error || new Error(data?.error || "Não foi possível confirmar os bairros.");
+        }
+        bairrosPorIndice = data.bairros;
+      } catch (erroBairro) {
+        console.warn("LIGFOOD: não foi possível confirmar os bairros das sugestões:", erroBairro);
+      }
       if (!resultados.length) {
         mensagem(opcoes.automatico
           ? "Não encontramos esse endereço exato. Confira a rua e o número ou toque em Buscar."
           : "Não encontramos esse endereço em Guarulhos. Confira a rua e o número.", "erro");
         return;
       }
-      resultados.slice(0, 5).forEach(endereco => {
+      resultados.slice(0, 5).forEach((endereco, indice) => {
         const opcao = document.createElement("button");
         opcao.type = "button";
         opcao.className = "ligfood-entrada-resultado";
-        opcao.textContent = endereco.endereco_formatado || [endereco.rua, endereco.numero, endereco.bairro].filter(Boolean).join(", ");
-        opcao.addEventListener("click", () => selecionarEndereco(endereco, "texto"));
+        const validacao = bairrosPorIndice.find(item => Number(item.indice) === indice);
+        const bairroConfirmado = validacao?.conflito ? "" : String(validacao?.bairro || "").trim();
+        const enderecoExibicao = {
+          ...endereco,
+          bairro: bairroConfirmado,
+          bairro_validado_espacialmente: true,
+          endereco_formatado: [endereco.rua, endereco.numero, bairroConfirmado, "Guarulhos - SP"].filter(Boolean).join(", ")
+        };
+        opcao.textContent = enderecoExibicao.endereco_formatado;
+        opcao.addEventListener("click", () => selecionarEndereco(enderecoExibicao, "texto"));
         lista.appendChild(opcao);
       });
       mensagem("Endereço encontrado. Escolha a opção correta.");
