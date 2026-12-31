@@ -3769,7 +3769,9 @@ function produtoComPrecoPromocionalLigfood(produto) {
     : produto;
 }
 
-async function carregarRestaurantes() {
+let promessaCarregamentoVitrineLigfood = null;
+
+async function carregarRestaurantesInternoLigfood() {
   const lista = document.getElementById("listaRestaurantes");
   const banco = obterBancoLigfood();
 
@@ -4872,6 +4874,22 @@ function iniciarAcompanhamentoPedidosLigfood() {
     15000
   );
 }
+ 
+// Evita consultas simultâneas à vitrine quando endereço, restauração de sessão
+// e inicialização chamam o carregamento quase ao mesmo tempo.
+function carregarRestaurantes() {
+  if (promessaCarregamentoVitrineLigfood) {
+    return promessaCarregamentoVitrineLigfood;
+  }
+
+  promessaCarregamentoVitrineLigfood = carregarRestaurantesInternoLigfood()
+    .finally(() => {
+      promessaCarregamentoVitrineLigfood = null;
+    });
+
+  return promessaCarregamentoVitrineLigfood;
+}
+
 
 /* =========================================================
    BLOCO 22.5 — FIM
