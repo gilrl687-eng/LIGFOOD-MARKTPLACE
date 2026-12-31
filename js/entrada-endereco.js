@@ -183,7 +183,7 @@
     $("ligfood-entrada-botao-gps").hidden = true;
 
     if (bairroCanonico && origem !== "perfil") {
-      // Quando o Google identifica um bairro cadastrado, a consulta é automática.
+      // Quando o mapa identifica um bairro cadastrado, a consulta é automática.
       // Endereços recuperados do perfil são confirmados pelo fluxo de sessão, uma única vez.
       $("ligfood-entrada-etapa-bairro").hidden = true;
       mensagem("Bairro identificado: " + bairroCanonico + ". Consultando os restaurantes e a rota de entrega...");
@@ -196,49 +196,58 @@
     campoBairro.focus();
   }
 
+  const GEOAPIFY_API_KEY = "6c37a9d8e7fa43b5b93fac072ce8309f";
+
+  function propriedadesGeoapify(feature) {
+    const p = feature?.properties || {};
+    const coords = feature?.geometry?.coordinates || [];
+    return {
+      rua: String(p.street || p.name || "").trim(),
+      numero: String(p.housenumber || "").trim(),
+      bairro: String(p.district || p.suburb || p.neighbourhood || p.city_district || "").trim(),
+      cidade: String(p.city || p.municipality || p.county || "").trim(),
+      estado: String(p.state || p.state_code || "").trim(),
+      latitude: Number(p.lat ?? coords[1]),
+      longitude: Number(p.lon ?? coords[0]),
+      endereco_formatado: String(p.formatted || "").trim()
+    };
+  }
+
   async function buscarEnderecoCoordenadasSemGoogle(latitude, longitude) {
     const params = new URLSearchParams({
-      lat: String(latitude),
-      lon: String(longitude),
-      lang: "pt"
+      lat: String(latitude), lon: String(longitude), lang: "pt",
+      format: "geojson", apiKey: GEOAPIFY_API_KEY
     });
-    const response = await fetch("https://photon.komoot.io/reverse?" + params.toString(), {
+    const response = await fetch("https://api.geoapify.com/v1/geocode/reverse?" + params.toString(), {
       headers: { "Accept": "application/json" }
     });
     if (!response.ok) throw new Error("Não foi possível identificar o endereço pelo GPS agora. Você pode digitar seu endereço.");
     const payload = await response.json();
     const feature = (Array.isArray(payload?.features) ? payload.features : [])[0];
     if (!feature) return null;
-    const p = feature.properties || {};
-    const coords = feature.geometry?.coordinates || [];
-    const lat = Number(coords[1]);
-    const lng = Number(coords[0]);
-    const cidade = String(p.city || p.municipality || p.locality || p.county || "").trim();
-    const estado = String(p.state || p.statecode || "").trim();
-    if (!normalizar(cidade).includes("guarulhos") ||
-        !(normalizar(estado).includes("sao paulo") || normalizar(estado) === "sp") ||
-        !Number.isFinite(lat) || !Number.isFinite(lng) ||
-        lat < -23.60 || lat > -23.30 || lng < -46.60 || lng > -46.30) {
+    const endereco = propriedadesGeoapify(feature);
+    if (!normalizar(endereco.cidade).includes("guarulhos") ||
+        !(normalizar(endereco.estado).includes("sao paulo") || normalizar(endereco.estado) === "sp") ||
+        !Number.isFinite(endereco.latitude) || !Number.isFinite(endereco.longitude) ||
+        endereco.latitude < -23.60 || endereco.latitude > -23.30 ||
+        endereco.longitude < -46.60 || endereco.longitude > -46.30) {
       throw new Error("Sua localização não foi identificada dentro da área atendida. Digite seu endereço para continuar.");
     }
-    const rua = String(p.street || p.name || p.streetname || "").trim();
-    const numero = String(p.housenumber || p.house_number || "").trim();
-    const bairro = String(p.district || p.suburb || p.neighbourhood || "").trim();
-    if (!rua) throw new Error("O GPS encontrou sua localização, mas não identificou a rua. Digite seu endereço para continuar.");
-    return {
-      rua, numero, bairro, cidade: "Guarulhos", estado: "São Paulo",
-      latitude: lat, longitude: lng,
-      endereco_formatado: [rua, numero, bairro, "Guarulhos - SP"].filter(Boolean).join(", ")
-    };
+    if (!endereco.rua) throw new Error("O GPS encontrou sua localização, mas não identificou a rua. Digite seu endereço para continuar.");
+    endereco.cidade = "Guarulhos";
+    endereco.estado = "São Paulo";
+    if (!endereco.endereco_formatado) endereco.endereco_formatado = [endereco.rua, endereco.numero, endereco.bairro, "Guarulhos - SP"].filter(Boolean).join(", ");
+    return endereco;
   }
 
   async function buscarEnderecoTextoSemGoogle(consulta) {
     const params = new URLSearchParams({
-      q: consulta + ", Guarulhos, São Paulo, Brasil",
-      limit: "12",
-      lang: "pt"
+      text: consulta + ", Guarulhos, São Paulo, Brasil",
+      limit: "12", lang: "pt", format: "geojson",
+      filter: "countrycode:br", bias: "proximity:-46.53,-23.46",
+      apiKey: GEOAPIFY_API_KEY
     });
-    const response = await fetch("https://photon.komoot.io/api/?" + params.toString(), {
+    const response = await fetch("https://api.geoapify.com/v1/geocode/search?" + params.toString(), {
       headers: { "Accept": "application/json" }
     });
     if (!response.ok) throw new Error("A busca gratuita de endereços está temporariamente indisponível. Tente novamente.");
@@ -249,28 +258,19 @@
     const limparTipo = valor => normalizar(valor).replace(/^(rua|r|avenida|av|travessa|tv|estrada|rodovia|alameda)\\s+/, "").trim();
     const ruaInformada = limparTipo(partes[0] || "");
     const candidatos = recursos.map(feature => {
-      const p = feature?.properties || {};
-      const coords = feature?.geometry?.coordinates || [];
-      const rua = String(p.street || p.name || p.streetname || "").trim();
-      const numero = String(p.housenumber || p.house_number || "").trim();
-      const cidade = String(p.city || p.municipality || p.locality || p.county || "").trim();
-      const estado = String(p.state || p.statecode || "").trim();
-      const bairro = String(p.district || p.suburb || p.neighbourhood || "").trim();
-      const latitude = Number(coords[1]);
-      const longitude = Number(coords[0]);
-      const ruaOk = rua && (!ruaInformada || limparTipo(rua) === ruaInformada);
-      const numeroOk = numero && (!numeroInformado || normalizar(numero) === numeroInformado);
-      const cidadeOk = normalizar(cidade).includes("guarulhos");
-      const estadoOk = normalizar(estado).includes("sao paulo") || normalizar(estado) === "sp";
-      const coordenadasOk = Number.isFinite(latitude) && Number.isFinite(longitude) &&
-        latitude >= -23.60 && latitude <= -23.30 &&
-        longitude >= -46.60 && longitude <= -46.30;
+      const endereco = propriedadesGeoapify(feature);
+      const ruaOk = endereco.rua && (!ruaInformada || limparTipo(endereco.rua) === ruaInformada);
+      const numeroOk = endereco.numero && (!numeroInformado || normalizar(endereco.numero) === numeroInformado);
+      const cidadeOk = normalizar(endereco.cidade).includes("guarulhos");
+      const estadoOk = normalizar(endereco.estado).includes("sao paulo") || normalizar(endereco.estado) === "sp";
+      const coordenadasOk = Number.isFinite(endereco.latitude) && Number.isFinite(endereco.longitude) &&
+        endereco.latitude >= -23.60 && endereco.latitude <= -23.30 &&
+        endereco.longitude >= -46.60 && endereco.longitude <= -46.30;
       if (!ruaOk || !numeroOk || !cidadeOk || !estadoOk || !coordenadasOk) return null;
-      return {
-        rua, numero, bairro, cidade: "Guarulhos", estado: "São Paulo",
-        latitude, longitude,
-        endereco_formatado: [rua, numero, bairro, "Guarulhos - SP"].filter(Boolean).join(", ")
-      };
+      endereco.cidade = "Guarulhos";
+      endereco.estado = "São Paulo";
+      if (!endereco.endereco_formatado) endereco.endereco_formatado = [endereco.rua, endereco.numero, endereco.bairro, "Guarulhos - SP"].filter(Boolean).join(", ");
+      return endereco;
     }).filter(Boolean);
     const unicos = new Map();
     candidatos.forEach(item => {
@@ -328,7 +328,7 @@
 
   function programarSugestoesEndereco() {
     // Não consultar geocodificação enquanto o cliente digita.
-    // A busca Google só ocorre após toque explícito em "Buscar endereço";
+    // A busca de endereço só ocorre após toque explícito em "Buscar endereço";
     // o GPS só consulta após toque explícito no botão de localização.
     clearTimeout(temporizadorBuscaEndereco);
     sequenciaBuscaEndereco++;
