@@ -1868,6 +1868,7 @@ function mostrarCarrinhoLigfood() {
       botaoConfirmarGps.disabled=true;
       botaoConfirmarGps.textContent="CONFIRMAR ESTE PONTO";
     }
+    estadoValidacaoEndereco.dataset.bairroEndereco = String(endereco.bairro || "").trim();
     const bairroReconhecido = window.ligfoodBairrosEntrega?.resolver(endereco.bairro) || endereco.bairro;
     if (campoBairroTexto && bairroReconhecido) {
       campoBairroTexto.value = bairroReconhecido;
@@ -1909,7 +1910,8 @@ function mostrarCarrinhoLigfood() {
         : endereco.numero_identificado_mapa === true
           ? "✓ Número " + (endereco.numero || "") + " identificado pelo mapa. Ponto de entrega confirmado. "
           : "✓ Ponto de entrega confirmado. O número " + (endereco.numero || "") + " foi informado por você e não foi identificado pelo mapa. ") +
-      "Taxa de entrega confirmada para " + tarifa.bairro + ".";
+      "Bairro do endereço: " + (endereco.bairro || "não identificado") +
+      ". Bairro usado para a tarifa: " + tarifa.bairro + ".";
   }
 
   async function carregarEnderecosSalvosLigfood() {
@@ -2070,8 +2072,11 @@ function mostrarCarrinhoLigfood() {
       if (!tarifaSemLogin || String(tarifaSemLogin.restauranteId) !== String(window.carrinhoLigfood[0]?.restaurante_id || "")) {
         throw new Error("Não foi possível confirmar a taxa cadastrada para este bairro.");
       }
+      estadoValidacaoEndereco.dataset.bairroEndereco = String(pendente.bairro || "").trim();
       estadoValidacaoEndereco.textContent =
-        "✓ Endereço, localização e taxa recuperados automaticamente. Entre ou crie sua conta para concluir o pedido. O mapa só será necessário se precisar corrigir o ponto.";
+        "✓ Endereço e localização recuperados. Bairro do endereço: " + (pendente.bairro || "não identificado") +
+        ". Bairro usado para a tarifa: " + tarifaSemLogin.bairro +
+        ". Entre ou crie sua conta para concluir o pedido. O mapa só será necessário se precisar corrigir o ponto.";
       return true;
     }
 
@@ -2345,6 +2350,13 @@ function mostrarCarrinhoLigfood() {
   }
 
   document.getElementById("clienteBairro")?.addEventListener("change", () => {
+    const bairroEndereco = String(estadoValidacaoEndereco.dataset.bairroEndereco || "").trim();
+    const bairroTarifa = document.getElementById("clienteBairro")?.value.trim() || "";
+    if (bairroEndereco && bairroTarifa) {
+      estadoValidacaoEndereco.textContent =
+        "Bairro do endereço localizado: " + bairroEndereco +
+        ". Bairro selecionado para calcular a tarifa: " + bairroTarifa + ".";
+    }
     window.ligfoodCupomCheckoutValidado = null;
     linhaDesconto.style.display = "none";
     atualizarTaxaBairroLigfood();
