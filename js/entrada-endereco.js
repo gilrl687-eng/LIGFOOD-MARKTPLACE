@@ -196,6 +196,42 @@
     campoBairro.focus();
   }
 
+  async function buscarEnderecoCoordenadasSemGoogle(latitude, longitude) {
+    const params = new URLSearchParams({
+      lat: String(latitude),
+      lon: String(longitude),
+      lang: "pt"
+    });
+    const response = await fetch("https://photon.komoot.io/reverse?" + params.toString(), {
+      headers: { "Accept": "application/json" }
+    });
+    if (!response.ok) throw new Error("Não foi possível identificar o endereço pelo GPS agora. Você pode digitar seu endereço.");
+    const payload = await response.json();
+    const feature = (Array.isArray(payload?.features) ? payload.features : [])[0];
+    if (!feature) return null;
+    const p = feature.properties || {};
+    const coords = feature.geometry?.coordinates || [];
+    const lat = Number(coords[1]);
+    const lng = Number(coords[0]);
+    const cidade = String(p.city || p.municipality || p.locality || p.county || "").trim();
+    const estado = String(p.state || p.statecode || "").trim();
+    if (!normalizar(cidade).includes("guarulhos") ||
+        !(normalizar(estado).includes("sao paulo") || normalizar(estado) === "sp") ||
+        !Number.isFinite(lat) || !Number.isFinite(lng) ||
+        lat < -23.60 || lat > -23.30 || lng < -46.60 || lng > -46.30) {
+      throw new Error("Sua localização não foi identificada dentro da área atendida. Digite seu endereço para continuar.");
+    }
+    const rua = String(p.street || p.name || p.streetname || "").trim();
+    const numero = String(p.housenumber || p.house_number || "").trim();
+    const bairro = String(p.district || p.suburb || p.neighbourhood || "").trim();
+    if (!rua) throw new Error("O GPS encontrou sua localização, mas não identificou a rua. Digite seu endereço para continuar.");
+    return {
+      rua, numero, bairro, cidade: "Guarulhos", estado: "São Paulo",
+      latitude: lat, longitude: lng,
+      endereco_formatado: [rua, numero, bairro, "Guarulhos - SP"].filter(Boolean).join(", ")
+    };
+  }
+
   async function buscarEnderecoTextoSemGoogle(consulta) {
     const params = new URLSearchParams({
       q: consulta + ", Guarulhos, São Paulo, Brasil",
@@ -311,10 +347,10 @@
     mensagem("Aguardando sua autorização de localização...");
     navigator.geolocation.getCurrentPosition(async posicao => {
       try {
-        const endereco = await window.LIGFOODGoogleMaps.buscarEnderecoPorCoordenadas({
-          lat: posicao.coords.latitude,
-          lng: posicao.coords.longitude
-        });
+        const endereco = await buscarEnderecoCoordenadasSemGoogle(
+          posicao.coords.latitude,
+          posicao.coords.longitude
+        );
         if (!endereco) throw new Error("O mapa não conseguiu identificar seu endereço. Digite rua e número.");
         selecionarEndereco(endereco, "gps", posicao.coords.accuracy);
       } catch (erro) {
