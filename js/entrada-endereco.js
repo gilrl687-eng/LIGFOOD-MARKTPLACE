@@ -104,6 +104,11 @@
     window.ligfoodEnderecoConfirmado = false;
     window.ligfoodPreviaRestaurantesDisponiveis = [];
     window.ligfoodPreviaPorRestaurante = {};
+    // Reabre os controles de busca e GPS ao trocar o endereço já confirmado.
+    voltarBusca();
+    const campoBusca = $("ligfood-entrada-buscar");
+    if (campoBusca) campoBusca.value = "";
+    $("ligfood-entrada-resultados")?.replaceChildren();
     mensagem("Informe seu endereço para consultar os restaurantes que entregam aí.");
     $("ligfood-entrada-endereco")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
