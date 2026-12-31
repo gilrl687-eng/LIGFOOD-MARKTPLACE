@@ -193,6 +193,14 @@ declare
   v_taxa_ativa boolean;
   v_restaurante_ativo boolean;
 begin
+  -- Valida também alterações diretas de geometria feitas fora da RPC.
+  if new.geom is null
+     or extensions.geometrytype(new.geom) <> 'POLYGON'
+     or not extensions.st_isvalid(new.geom)
+     or extensions.st_isempty(new.geom) then
+    raise exception 'Desenhe uma área fechada e válida no mapa.';
+  end if;
+
   if tg_op = 'UPDATE'
      and new.taxa_id is not distinct from old.taxa_id
      and new.ativo is not distinct from old.ativo then
@@ -261,7 +269,7 @@ drop trigger if exists trg_impedir_transferencia_restaurante_area
   on public.ligfood_areas_entrega;
 
 create trigger trg_impedir_transferencia_restaurante_area
-before insert or update of taxa_id, ativo
+before insert or update of geom, taxa_id, ativo
 on public.ligfood_areas_entrega
 for each row
 execute function public.ligfood_impedir_transferencia_restaurante_area();
