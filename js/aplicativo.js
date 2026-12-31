@@ -1832,8 +1832,10 @@ function mostrarCarrinhoLigfood() {
          complemento:String(endereco.complemento||""),latitude:latitudeSalva,longitude:longitudeSalva}
       : null;
     enderecoGpsEnderecoOriginalId=endereco.id?String(endereco.id):null;
+    const enderecoEntradaAtual = window.ligfoodObterEnderecoEntradaPendente?.() ||
+      window.ligfoodEnderecoEntregaAtual || {};
     window.ligfoodCepEnderecoCheckoutAtual = String(
-      endereco.cep || window.ligfoodObterEnderecoEntradaPendente?.()?.cep || ""
+      endereco.cep || enderecoEntradaAtual.cep || ""
     ).trim();
     campoCep.value = window.ligfoodCepEnderecoCheckoutAtual;
     if(possuiPontoSalvo && endereco.precisao==="exata"){
@@ -2030,7 +2032,9 @@ function mostrarCarrinhoLigfood() {
       usuario = sessao?.session?.user || null;
     }
     if (!usuario) {
-      window.ligfoodCepEnderecoCheckoutAtual = String(pendente.cep || "").trim();
+      window.ligfoodCepEnderecoCheckoutAtual = String(
+        pendente.cep || window.ligfoodEnderecoEntregaAtual?.cep || ""
+      ).trim();
       campoCep.value = window.ligfoodCepEnderecoCheckoutAtual;
       document.getElementById("clienteRua").value = pendente.rua;
       document.getElementById("clienteNumero").value = pendente.numero;
