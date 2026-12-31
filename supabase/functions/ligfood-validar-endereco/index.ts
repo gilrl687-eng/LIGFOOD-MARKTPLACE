@@ -269,10 +269,12 @@ Deno.serve(async (req: Request) => {
     let local;
     let bairroValidado = bairro;
     const resultadoMapa = body.resultado_mapa;
+    let numeroIdentificadoMapa = false;
 
     // Novo fluxo: localização GPS autorizada pelo cliente e confirmada no mapa.
     // O bairro e a tarifa vêm da área geográfica cadastrada pelo Master, nunca do geocodificador.
     if (body.gps_confirmado === true) {
+      numeroIdentificadoMapa = body.numero_identificado_mapa === true;
       const latitude = Number(body.latitude);
       const longitude = Number(body.longitude);
       const precisaoGps = Number(body.precisao_gps || 0);
@@ -291,9 +293,7 @@ Deno.serve(async (req: Request) => {
       // chamadas da Edge Function. O polígono do Master continua sendo a única
       // fonte para bairro, cobertura e tarifa, validada pelas coordenadas abaixo.
       const { data: areaData, error: areaError } = await admin.rpc("ligfood_consultar_area_entrega", {
-        p_restaurante_id: restauranteId,
-        p_latitude: latitude,
-        p_longitude: longitude
+        p_restaurante_id: restauranteId, p_latitude: latitude, p_longitude: longitude, p_bairro: bairro
       });
       if (areaError) throw areaError;
       const area = Array.isArray(areaData) ? areaData[0] : areaData;
@@ -313,7 +313,9 @@ Deno.serve(async (req: Request) => {
         latitude,
         longitude,
         cep: null,
-        precisao: "aproximada",
+        // O cliente confirmou manualmente o pin após identificar rua e número no ponto.
+        // A precisão "exata" aqui significa ponto confirmado, não precisão automática do GPS.
+        precisao: "exata",
         endereco_mapa: "Localização GPS confirmada pelo cliente"
       };
     } else if (resultadoMapa && typeof resultadoMapa === "object") {
@@ -339,6 +341,7 @@ Deno.serve(async (req: Request) => {
           (estadoMapa && !normalizar(estadoMapa).includes("sao paulo"))) {
         throw new Error("O resultado do mapa não corresponde ao endereço informado. Confira rua, número e bairro.");
       }
+      numeroIdentificadoMapa = Boolean(numeroMapa) && normalizar(numeroMapa) === normalizar(numero);
       const cepEncontrado = String(resultadoMapa.cep || "").replace(/\\D/g, "");
       local = {
         latitude, longitude,
@@ -350,6 +353,7 @@ Deno.serve(async (req: Request) => {
       };
     } else {
       local = await geocodificar(rua, numero, bairro, cidade, estado);
+      numeroIdentificadoMapa = true;
     }
     if (!["exata", "aproximada"].includes(local.precisao)) throw new Error("Não foi possível validar a localização do endereço.");
     const { data: cliente, error: clienteError } = await admin
@@ -377,12 +381,13 @@ Deno.serve(async (req: Request) => {
           latitude: local.latitude,
           longitude: local.longitude,
           precisao: local.precisao,
+          numero_identificado_mapa: numeroIdentificadoMapa,
           validado_em: new Date().toISOString(),
           ativo: true
         })
         .eq("id", enderecoIdExistente)
         .eq("auth_user_id", authData.user.id)
-        .select("id,apelido,cep,rua,numero,bairro,cidade,estado,complemento,latitude,longitude,precisao")
+        .select("id,apelido,cep,rua,numero,bairro,cidade,estado,complemento,latitude,longitude,precisao,numero_identificado_mapa")
         .maybeSingle();
       if (error) throw error;
       if (!data) throw new Error("O endereço selecionado não pertence à sua conta ou não está mais disponível. Selecione-o novamente.");
@@ -404,9 +409,10 @@ Deno.serve(async (req: Request) => {
           latitude: local.latitude,
           longitude: local.longitude,
           precisao: local.precisao,
+          numero_identificado_mapa: numeroIdentificadoMapa,
           ativo: true
         })
-        .select("id,apelido,cep,rua,numero,bairro,cidade,estado,complemento,latitude,longitude,precisao")
+        .select("id,apelido,cep,rua,numero,bairro,cidade,estado,complemento,latitude,longitude,precisao,numero_identificado_mapa")
         .single();
       if (error) throw error;
       endereco = data;
