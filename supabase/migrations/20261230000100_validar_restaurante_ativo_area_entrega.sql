@@ -104,7 +104,8 @@ begin
     4326
   );
 
-  if extensions.geometrytype(v_geom) <> 'POLYGON'
+  if v_geom is null
+     or extensions.geometrytype(v_geom) <> 'POLYGON'
      or not extensions.st_isvalid(v_geom)
      or extensions.st_isempty(v_geom) then
     raise exception 'Desenhe uma área fechada e válida no mapa.';
