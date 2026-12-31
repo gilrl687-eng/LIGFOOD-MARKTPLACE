@@ -196,7 +196,7 @@
     campoBairro.focus();
   }
 
-  const GEOAPIFY_API_KEY = "6c37a9d8e7fa43b5b93fac072ce8309f";
+  const GEOAPIFY_API_KEY = "e4f9d635901e427dabbf243e5f986fda";
 
   function propriedadesGeoapify(feature) {
     const p = feature?.properties || {};
