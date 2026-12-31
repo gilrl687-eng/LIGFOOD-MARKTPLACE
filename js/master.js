@@ -10023,7 +10023,7 @@ function iniciarTaxasBairroMasterLigfood() {
   secaoMapa.style.cssText = "margin:18px 0;padding:18px;border:1px solid #dce8df;border-radius:16px;background:#fff;";
   secaoMapa.innerHTML = `
     <h3>🗺️ Áreas de entrega pelo mapa</h3>
-    <p style="color:#52665a;line-height:1.5">Selecione um restaurante e depois um bairro dele. Desenhe e salve um polígono por bairro, separadamente. As áreas antigas continuam preservadas. Este mapa organiza os bairros; a disponibilidade do pedido continua sendo decidida pela rota real de motocicleta e pelo limite configurado pelo Master.</p>
+    <p style="color:#52665a;line-height:1.5">Selecione um restaurante e depois um bairro dele. Desenhe e salve um polígono por bairro, separadamente. As áreas cadastradas aparecem na lista abaixo. Este mapa organiza os bairros; a disponibilidade do pedido continua sendo decidida pela rota real de motocicleta e pelo limite configurado pelo Master.</p>
     <label for="ligfood-area-restaurante" style="display:block;margin:9px 0 4px;font-weight:700">Restaurante</label>
     <select id="ligfood-area-restaurante" style="width:100%;padding:12px;border:1px solid #ccd9cf;border-radius:9px"><option value="">Carregando restaurantes...</option></select>
     <label for="ligfood-area-taxa" style="display:block;margin:9px 0 4px;font-weight:700">Bairro / tarifa deste restaurante</label>
@@ -10033,7 +10033,7 @@ function iniciarTaxasBairroMasterLigfood() {
     <div id="ligfood-area-mapa" style="height:360px;margin-top:12px;border:1px solid #ccd9cf;border-radius:12px;overflow:hidden;background:#eef4ef"></div>
     <p style="font-size:13px;color:#52665a">Use o botão de desenho do mapa para marcar os pontos e fechar o polígono. Não desenhe áreas sobrepostas.</p>
     <section id="ligfood-area-ruas-bonsucesso" style="margin-top:14px;padding:14px;border:1px solid #dce8df;border-radius:12px;background:#f8fbf8">
-      <h4 style="margin:0 0 6px;color:#075329">Ruas cadastradas — Bonsucesso (área 19)</h4>
+      <h4 style="margin:0 0 6px;color:#075329">Consulta de ruas — Bonsucesso</h4>
       <p style="margin:0 0 10px;color:#52665a;font-size:13px">Consulta do cadastro do Master. Os nomes permanecem pendentes de conferência geográfica; esta lista não ativa a área para entregas.</p>
       <p id="ligfood-area-ruas-msg" role="status" style="font-size:13px;color:#52665a">Carregando ruas...</p>
       <div id="ligfood-area-ruas-lista"></div>
@@ -10041,13 +10041,19 @@ function iniciarTaxasBairroMasterLigfood() {
         <input id="ligfood-area-enderecos-visiveis" type="checkbox">
         Mostrar os endereços numerados de Bonsucesso no mapa
       </label>
-      <p id="ligfood-area-enderecos-msg" role="status" style="font-size:13px;color:#52665a;margin:4px 0">232 endereços cadastrados. Marque acima para exibir os pontos. A área continua INATIVA.</p>
+      <p id="ligfood-area-enderecos-msg" role="status" style="font-size:13px;color:#52665a;margin:4px 0">A quantidade será consultada no cadastro vinculado a Bonsucesso. A visualização dos pontos não ativa a área.</p>
     </section>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
       <button type="button" id="ligfood-area-apagar-desenho" style="border:1px solid #b42318;border-radius:10px;padding:13px 16px;background:#fff;color:#b42318;font-weight:850">Apagar desenho</button>
+      <button type="button" id="ligfood-area-editar-salva" disabled style="border:1px solid #168a45;border-radius:10px;padding:13px 16px;background:#eef8f0;color:#075329;font-weight:850">Editar área selecionada</button>
+      <button type="button" id="ligfood-area-concluir-edicao" disabled style="border:1px solid #168a45;border-radius:10px;padding:13px 16px;background:#168a45;color:#fff;font-weight:850">Concluir edição</button>
+      <button type="button" id="ligfood-area-cancelar-edicao" disabled style="border:1px solid #b42318;border-radius:10px;padding:13px 16px;background:#fff;color:#b42318;font-weight:850">Cancelar edição</button>
+      <button type="button" id="ligfood-area-alternar-status" disabled style="border:1px solid #d18a16;border-radius:10px;padding:13px 16px;background:#fff8e8;color:#805000;font-weight:850">Ativar/desativar área selecionada</button>
       <button type="button" id="ligfood-area-excluir-salva" style="border:1px solid #b42318;border-radius:10px;padding:13px 16px;background:#b42318;color:#fff;font-weight:850">Excluir área salva selecionada</button>
       <button type="button" id="ligfood-area-salvar" style="border:0;border-radius:10px;padding:13px 16px;background:#168a45;color:#fff;font-weight:850">Salvar área desenhada</button>
     </div>
+    <h4 style="margin:16px 0 6px;color:#075329">Áreas salvas</h4>
+    <div id="ligfood-area-lista-salvas" style="display:grid;gap:8px;margin:8px 0 14px"></div>
     <p id="ligfood-area-msg" role="status" style="font-size:13px"></p>
   `;
   const areaCoberturaEntrega = document.getElementById("master-area-cobertura-entrega");
@@ -10070,22 +10076,24 @@ function iniciarTaxasBairroMasterLigfood() {
     try {
       const banco = obterBancoLigfood();
       const [{data:restaurantes,error:erroRestaurantes},{data:tarifas,error}] = await Promise.all([
-        banco.from("restaurantes").select("id,nome").eq("ativo",true).is("arquivado_em",null).order("nome"),
-        banco.from("ligfood_taxas_entrega_bairro").select("id,restaurante_id,bairro,taxa").eq("ativo",true).order("bairro")
+        banco.from("restaurantes").select("id,nome,ativo").is("arquivado_em",null).order("nome"),
+        banco.from("ligfood_taxas_entrega_bairro").select("id,restaurante_id,bairro,taxa,ativo").order("bairro")
       ]);
       if(erroRestaurantes) throw erroRestaurantes;
       if(error) throw error;
       selectRestaurante.innerHTML='<option value="">Selecione o restaurante</option>';
       (restaurantes||[]).forEach(r=>{
-        const op=document.createElement("option");op.value=r.id;op.textContent=r.nome+" (#"+r.id+")";
+        const op=document.createElement("option");op.value=r.id;op.textContent=r.nome+" (#"+r.id+")"+(r.ativo?"":" · INATIVO");
         selectRestaurante.appendChild(op);
       });
+      let areaSalvaSelecionada=null;
+      let editandoAreaSalva=false;
       function atualizarTarifasDoRestaurante(){
         const restauranteId=Number(selectRestaurante.value);
         select.innerHTML='<option value="">Selecione o bairro</option>';
-        (tarifas||[]).filter(t=>t.restaurante_id===restauranteId).forEach(t=>{
+        (tarifas||[]).filter(t=>Number(t.restaurante_id)===restauranteId).forEach(t=>{
           const op=document.createElement("option");op.value=t.id;
-          op.textContent=t.bairro+" — "+dinheiroLigfood(t.taxa);
+          op.textContent=t.bairro+" — "+dinheiroLigfood(t.taxa)+(t.ativo?"":" · INATIVA");
           op.dataset.bairro=t.bairro;
           select.appendChild(op);
         });
@@ -10093,7 +10101,15 @@ function iniciarTaxasBairroMasterLigfood() {
         msg.style.color="#52665a";
         msg.textContent=restauranteId?"Escolha um bairro e desenhe somente o contorno desse bairro. Cada salvamento cria uma área independente.":"Selecione o restaurante para carregar seus bairros.";
       }
-      selectRestaurante.addEventListener("change",atualizarTarifasDoRestaurante);
+      selectRestaurante.addEventListener("change",()=>{
+        if(editandoAreaSalva && areaSalvaSelecionada && Number(selectRestaurante.value)!==Number(areaSalvaSelecionada.restaurante_id)){
+          selectRestaurante.value=String(areaSalvaSelecionada.restaurante_id);
+          msg.style.color="#b42318";
+          msg.textContent="Esta área pertence permanentemente ao restaurante original. Não é possível transferi-la durante a edição.";
+          return;
+        }
+        atualizarTarifasDoRestaurante();
+      });
       select.addEventListener("change",()=>{
         const opcao=select.options[select.selectedIndex];
         if(opcao&&opcao.dataset.bairro) document.getElementById("ligfood-area-nome").value=opcao.dataset.bairro;
@@ -10106,8 +10122,15 @@ function iniciarTaxasBairroMasterLigfood() {
         const lista=document.getElementById("ligfood-area-ruas-lista");
         const aviso=document.getElementById("ligfood-area-ruas-msg");
         try{
-          const {data,error}=await banco.rpc("ligfood_master_listar_ruas_area",{p_area_id:19});
+          const {data:areas,error:erroAreas}=await banco.rpc("ligfood_master_listar_areas_entrega");
+          if(erroAreas)throw erroAreas;
+          const restauranteSelecionado=Number(selectRestaurante.value);
+          if(!restauranteSelecionado){aviso.textContent="Selecione um restaurante para consultar as ruas de Bonsucesso.";return;}
+          const areaBonsucesso=(areas||[]).find(a=>Number(a.restaurante_id)===restauranteSelecionado && String(a.bairro||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase()==="bonsucesso");
+          if(!areaBonsucesso){aviso.textContent="Ainda não existe área vinculada à tarifa de Bonsucesso.";return;}
+          const {data,error}=await banco.rpc("ligfood_master_listar_ruas_area",{p_area_id:areaBonsucesso.id});
           if(error) throw error;
+          if(Number(selectRestaurante.value)!==restauranteSelecionado)return;
           const ruas=Array.isArray(data)?data:[];
           lista.replaceChildren();
           if(!ruas.length){aviso.textContent="Nenhuma rua cadastrada para esta área.";return;}
@@ -10120,7 +10143,7 @@ function iniciarTaxasBairroMasterLigfood() {
             ul.appendChild(li);
           });
           lista.appendChild(ul);
-          aviso.textContent=ruas.length+" rua(s) cadastrada(s). Bonsucesso continua INATIVO.";
+          aviso.textContent=ruas.length+" rua(s) cadastrada(s). A situação da área depende do cadastro atual.";
         }catch(e){
           aviso.style.color="#b42318";
           aviso.textContent="Não foi possível carregar as ruas: "+(e.message||"erro de consulta");
@@ -10136,18 +10159,27 @@ function iniciarTaxasBairroMasterLigfood() {
       const camadaEnderecosBonsucesso=L.layerGroup();
       const controleEnderecos=document.getElementById("ligfood-area-enderecos-visiveis");
       const avisoEnderecos=document.getElementById("ligfood-area-enderecos-msg");
-      let enderecosBonsucessoCarregados=false;
+      let enderecosBonsucessoCarregadosPara=null;
       let carregandoEnderecosBonsucesso=false;
       function textoSeguroEndereco(valor){
         return String(valor||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
       }
       async function carregarEnderecosBonsucessoMaster(){
-        if(enderecosBonsucessoCarregados||carregandoEnderecosBonsucesso)return;
+        const restauranteSelecionado=Number(selectRestaurante.value);
+        if(!restauranteSelecionado||enderecosBonsucessoCarregadosPara===restauranteSelecionado||carregandoEnderecosBonsucesso)return;
         carregandoEnderecosBonsucesso=true;
+        const restauranteIdConsulta=restauranteSelecionado;
+        camadaEnderecosBonsucesso.clearLayers();
         avisoEnderecos.textContent="Carregando endereços cadastrados...";
         try{
-          const {data,error}=await banco.rpc("ligfood_master_listar_enderecos_area",{p_area_id:19});
+          const {data:areas,error:erroAreas}=await banco.rpc("ligfood_master_listar_areas_entrega");
+          if(erroAreas)throw erroAreas;
+          if(Number(selectRestaurante.value)!==restauranteIdConsulta)return;
+          const areaBonsucesso=(areas||[]).find(a=>Number(a.restaurante_id)===restauranteIdConsulta && String(a.bairro||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase()==="bonsucesso");
+          if(!areaBonsucesso){avisoEnderecos.textContent="Ainda não existe área vinculada à tarifa de Bonsucesso.";controleEnderecos.checked=false;return;}
+          const {data,error}=await banco.rpc("ligfood_master_listar_enderecos_area",{p_area_id:areaBonsucesso.id});
           if(error)throw error;
+          if(Number(selectRestaurante.value)!==restauranteIdConsulta)return;
           const enderecos=Array.isArray(data)?data:[];
           enderecos.forEach(endereco=>{
             const lat=Number(endereco.latitude),lon=Number(endereco.longitude);
@@ -10160,76 +10192,198 @@ function iniciarTaxasBairroMasterLigfood() {
             marcador.bindPopup("<strong>"+textoSeguroEndereco(enderecoTexto)+"</strong>"+(detalhes?"<br>"+textoSeguroEndereco(detalhes):""));
             marcador.addTo(camadaEnderecosBonsucesso);
           });
-          enderecosBonsucessoCarregados=true;
-          avisoEnderecos.textContent=enderecos.length+" endereços carregados para visualização. Bonsucesso continua INATIVO; os pontos não liberam entregas.";
+          enderecosBonsucessoCarregadosPara=restauranteSelecionado;
+          avisoEnderecos.textContent=enderecos.length+" endereços carregados para visualização. Os pontos são apenas informativos e não liberam entregas.";
           if(controleEnderecos.checked)camadaEnderecosBonsucesso.addTo(mapa);
         }catch(e){
           avisoEnderecos.style.color="#b42318";
           avisoEnderecos.textContent="Não foi possível carregar os endereços: "+(e.message||"erro de consulta");
           controleEnderecos.checked=false;
-        }finally{carregandoEnderecosBonsucesso=false;}
+        }finally{
+          carregandoEnderecosBonsucesso=false;
+          if(controleEnderecos.checked && Number(selectRestaurante.value)!==restauranteIdConsulta)carregarEnderecosBonsucessoMaster();
+        }
       }
       controleEnderecos.addEventListener("change",()=>{
         if(controleEnderecos.checked){
           carregarEnderecosBonsucessoMaster();
-          if(enderecosBonsucessoCarregados)camadaEnderecosBonsucesso.addTo(mapa);
+          if(enderecosBonsucessoCarregadosPara===Number(selectRestaurante.value))camadaEnderecosBonsucesso.addTo(mapa);
         }else{
           mapa.removeLayer(camadaEnderecosBonsucesso);
         }
       });
+      selectRestaurante.addEventListener("change",()=>{
+        const lista=document.getElementById("ligfood-area-ruas-lista");
+        lista.replaceChildren();
+        document.getElementById("ligfood-area-ruas-msg").textContent="Consultando Bonsucesso para o restaurante selecionado...";
+        enderecosBonsucessoCarregadosPara=null;
+        camadaEnderecosBonsucesso.clearLayers();
+        mapa.removeLayer(camadaEnderecosBonsucesso);
+        carregarRuasBonsucessoMaster();
+        if(controleEnderecos.checked)carregarEnderecosBonsucessoMaster();
+      });
       const areasSalvas=L.featureGroup().addTo(mapa);
       const desenhos=new L.FeatureGroup().addTo(mapa);
       const coresAreas=["#168a45","#ff9f1c","#2878c8","#8b5cf6","#d94848"];
-      let areaSalvaSelecionadaId=null;
+      let areasSalvasDados=[];
+      const listaAreas=document.getElementById("ligfood-area-lista-salvas");
+      let modoEdicaoPontos=false;
+      // Proteção adicional: durante a edição, qualquer tentativa de trocar o restaurante
+      // é revertida antes dos demais listeners processarem a mudança.
+      selectRestaurante.addEventListener("change",evento=>{
+        if(!editandoAreaSalva||!areaSalvaSelecionada)return;
+        if(Number(selectRestaurante.value)!==Number(areaSalvaSelecionada.restaurante_id)){
+          selectRestaurante.value=String(areaSalvaSelecionada.restaurante_id);
+          evento.stopImmediatePropagation();
+          msg.style.color="#b42318";
+          msg.textContent="Esta área pertence permanentemente ao restaurante original. Não é possível transferi-la durante a edição.";
+        }
+      },true);
+      function atualizarBotoesEdicaoArea(){
+        const editar=document.getElementById("ligfood-area-editar-salva");
+        const concluir=document.getElementById("ligfood-area-concluir-edicao");
+        const cancelar=document.getElementById("ligfood-area-cancelar-edicao");
+        if(editar){
+          editar.disabled=!areaSalvaSelecionada||!areaSalvaSelecionada.geojson||modoEdicaoPontos;
+          editar.textContent=editandoAreaSalva?"Continuar edição":"Editar área selecionada";
+        }
+        if(concluir)concluir.disabled=!modoEdicaoPontos;
+        if(cancelar)cancelar.disabled=!editandoAreaSalva;
+      }
+      function encerrarPontosEdicao(){
+        desenhos.getLayers().forEach(layer=>{
+          if(layer.editing&&layer.editing.enabled())layer.editing.disable();
+        });
+        modoEdicaoPontos=false;
+        atualizarBotoesEdicaoArea();
+      }
+      function cancelarEdicaoArea(){
+        encerrarPontosEdicao();
+        desenhos.clearLayers();
+        editandoAreaSalva=false;
+        selectRestaurante.disabled=false;
+        if(areaSalvaSelecionada){
+          selectRestaurante.value=String(areaSalvaSelecionada.restaurante_id);
+          selectRestaurante.dispatchEvent(new Event("change"));
+          select.value=String(areaSalvaSelecionada.taxa_id);
+          document.getElementById("ligfood-area-nome").value=areaSalvaSelecionada.nome_area||areaSalvaSelecionada.bairro||"";
+        }
+        atualizarBotoesEdicaoArea();
+        msg.style.color="#52665a";
+        msg.textContent="Edição cancelada. A área salva original foi preservada; nenhuma alteração foi gravada.";
+      }
+      function selecionarAreaSalva(area){
+        if(editandoAreaSalva && areaSalvaSelecionada && Number(area.id)===Number(areaSalvaSelecionada.id)){
+          msg.style.color="#075329";
+          msg.textContent="Esta área já está em edição. Continue editando ou use Concluir edição/Cancelar edição antes de selecioná-la novamente.";
+          return;
+        }
+        if(editandoAreaSalva && areaSalvaSelecionada && Number(area.id)!==Number(areaSalvaSelecionada.id)){
+          if(!window.confirm("Há uma edição não salva. Deseja descartá-la e selecionar outra área?"))return;
+          encerrarPontosEdicao();
+          desenhos.clearLayers();
+          editandoAreaSalva=false;
+        }
+        areaSalvaSelecionada=area;
+        editandoAreaSalva=false;
+        selectRestaurante.disabled=false;
+        modoEdicaoPontos=false;
+        atualizarBotoesEdicaoArea();
+        msg.style.color="#075329";
+        msg.textContent="Selecionada: "+String(area.nome_area||area.bairro||"Área")+" (ID "+area.id+") · "+(area.ativo?"ATIVA":"RASCUNHO");
+        const editar=document.getElementById("ligfood-area-editar-salva");
+        const alternar=document.getElementById("ligfood-area-alternar-status");
+        editar.disabled=!area.geojson;alternar.disabled=false;
+        alternar.textContent=area.ativo?"Desativar área selecionada":"Ativar área selecionada";
+      }
       async function carregarAreasSalvas(ajustarMapa=true){
         msg.style.color="#52665a";msg.textContent="Carregando áreas já cadastradas...";
         const {data,error}=await banco.rpc("ligfood_master_listar_areas_entrega");
         if(error) throw error;
+        areasSalvasDados=Array.isArray(data)?data:[];
         areasSalvas.clearLayers();
-        const areasAtivas=(data||[]).filter(area=>area.ativo===true || Number(area.id)===19);
-        areasAtivas.forEach((area,indice)=>{
-          if(!area.geojson) return;
-          const camada=L.geoJSON(area.geojson,{
-            style:{color:coresAreas[indice%coresAreas.length],weight:3,opacity:0.95,fillOpacity:area.ativo?0.18:0.06,dashArray:area.ativo?null:"6 5"}
-          });
-          camada.eachLayer(layer=>{
-            layer.bindTooltip(String(area.nome_area||area.bairro||"Área")+(area.ativo?"":" (inativa)"));
-            layer.bindPopup("<strong>"+String(area.nome_area||"Área").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))+"</strong><br>"+String(area.bairro||"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))+"<br>Restaurante #"+area.restaurante_id+"<br>Tarifa cliente: "+dinheiroLigfood(area.taxa)+"<br>Status: "+(area.ativo?"Ativa":"Inativa")+"<br><small>Toque no contorno para selecionar esta área para exclusão.</small>");
-            layer.on("click",()=>{
-              areaSalvaSelecionadaId=Number(area.id);
-              msg.style.color="#b42318";
-              msg.textContent="Área selecionada: "+String(area.nome_area||area.bairro||"Área")+" (ID "+area.id+"). Para remover, use “Excluir área salva selecionada”.";
+        listaAreas.replaceChildren();
+        areasSalvasDados.forEach((area,indice)=>{
+          if(area.geojson){
+            const camada=L.geoJSON(area.geojson,{
+              style:{color:coresAreas[indice%coresAreas.length],weight:3,opacity:0.95,fillOpacity:area.ativo?0.2:0.07,dashArray:area.ativo?null:"6 5"}
             });
-          });
-          camada.addTo(areasSalvas);
+            camada.eachLayer(layer=>{
+              layer.bindTooltip(String(area.nome_area||area.bairro||"Área")+(area.ativo?" · ATIVA":" · RASCUNHO"));
+              layer.bindPopup("<strong>"+String(area.nome_area||"Área").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))+"</strong><br>"+String(area.bairro||"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))+"<br>Restaurante #"+area.restaurante_id+"<br>Tarifa cliente: "+dinheiroLigfood(area.taxa)+"<br>Status: "+(area.ativo?"Ativa":"Rascunho"));
+              layer.on("click",()=>selecionarAreaSalva(area));
+            });
+            camada.addTo(areasSalvas);
+          }
+          const item=document.createElement("div");
+          item.style.cssText="display:flex;gap:8px;align-items:center;justify-content:space-between;padding:10px;border:1px solid #dce8df;border-radius:10px;margin:6px 0;background:#fff";
+          const info=document.createElement("div");
+          const nome=document.createElement("strong");nome.textContent=area.nome_area||area.bairro||"Área";
+          const detalhe=document.createElement("small");detalhe.style.cssText="display:block;color:#52665a";detalhe.textContent=(area.bairro||"Bairro não informado")+" · Restaurante #"+area.restaurante_id+" · "+(area.ativo?"ATIVA":"RASCUNHO");
+          info.append(nome,detalhe);
+          const botao=document.createElement("button");botao.type="button";botao.textContent="Selecionar";botao.style.cssText="border:1px solid #168a45;border-radius:8px;padding:9px 11px;background:#eef8f0;color:#075329;font-weight:750";
+          botao.addEventListener("click",()=>selecionarAreaSalva(area));
+          item.append(info,botao);listaAreas.appendChild(item);
         });
-        const total=areasAtivas.length;
+        const total=areasSalvasDados.length;
         msg.style.color="#168a45";
-        msg.textContent=total?total+" área(s) salva(s) exibida(s) no mapa.":"Nenhuma área salva encontrada.";
+        msg.textContent=total?total+" área(s) cadastrada(s), incluindo rascunhos e áreas ativas.":"Nenhuma área salva encontrada.";
         if(ajustarMapa&&areasSalvas.getLayers().length){
           const limites=areasSalvas.getBounds();
           if(limites.isValid()) mapa.fitBounds(limites,{padding:[22,22],maxZoom:14});
         }
+        document.getElementById("ligfood-area-editar-salva").disabled=true;
+        document.getElementById("ligfood-area-alternar-status").disabled=true;
+        editandoAreaSalva=false;
+        modoEdicaoPontos=false;
+        atualizarBotoesEdicaoArea();
+        document.getElementById("ligfood-area-alternar-status").textContent="Ativar/desativar área selecionada";
+        areaSalvaSelecionada=null;
       }
       mapa.addControl(new L.Control.Draw({draw:{polygon:{allowIntersection:false,showArea:true},rectangle:false,polyline:false,circle:false,circlemarker:false,marker:false},edit:{featureGroup:desenhos,remove:true}}));
       mapa.on(L.Draw.Event.CREATED,e=>{
         desenhos.clearLayers();
         desenhos.addLayer(e.layer);
+        if(!editandoAreaSalva){
+          areaSalvaSelecionada=null;
+          document.getElementById("ligfood-area-editar-salva").disabled=true;
+          document.getElementById("ligfood-area-alternar-status").disabled=true;
+        }
         msg.style.color="#52665a";
         msg.textContent="Desenho criado. Você pode apagar o desenho ou salvar a área.";
       });
       document.getElementById("ligfood-area-apagar-desenho").addEventListener("click",()=>{
+        if(editandoAreaSalva){
+          msg.style.color="#b42318";
+          msg.textContent="Para descartar uma edição de área salva, use Cancelar edição.";
+          return;
+        }
         desenhos.clearLayers();
         msg.style.color="#168a45";
         msg.textContent="Desenho apagado. As áreas já salvas foram preservadas.";
       });
+      document.getElementById("ligfood-area-concluir-edicao").addEventListener("click",()=>{
+        if(!editandoAreaSalva||!modoEdicaoPontos)return;
+        encerrarPontosEdicao();
+        msg.style.color="#075329";
+        msg.textContent="Edição concluída, mas ainda não salva. Use Salvar área para gravar ou Cancelar edição para descartar.";
+      });
+      document.getElementById("ligfood-area-cancelar-edicao").addEventListener("click",()=>{
+        if(!editandoAreaSalva)return;
+        cancelarEdicaoArea();
+      });
       document.getElementById("ligfood-area-excluir-salva").addEventListener("click",async()=>{
-        if(!areaSalvaSelecionadaId){
+        if(!areaSalvaSelecionada){
           msg.style.color="#b42318";
-          msg.textContent="Toque primeiro no contorno da área salva que deseja excluir.";
+          msg.textContent="Selecione primeiro a área que deseja excluir.";
           return;
         }
-        const alvo=areaSalvaSelecionadaId;
+        if(editandoAreaSalva){
+          msg.style.color="#b42318";
+          msg.textContent="Conclua ou cancele a edição antes de excluir a área.";
+          return;
+        }
+        const alvo=Number(areaSalvaSelecionada.id);
         if(!window.confirm("Confirma excluir somente a área selecionada (ID "+alvo+")? Esta ação não pode ser desfeita."))return;
         const botao=document.getElementById("ligfood-area-excluir-salva");
         botao.disabled=true;
@@ -10239,7 +10393,8 @@ function iniciarTaxasBairroMasterLigfood() {
           const {data,error}=await banco.rpc("ligfood_master_excluir_area_entrega",{p_id:alvo});
           if(error)throw error;
           if(!data||data.ok!==true)throw new Error("O banco não confirmou a exclusão.");
-          areaSalvaSelecionadaId=null;
+          areaSalvaSelecionada=null;
+          editandoAreaSalva=false;
           await carregarAreasSalvas(false);
           msg.style.color="#168a45";
           msg.textContent="✓ Área ID "+alvo+" excluída. As demais áreas foram preservadas.";
@@ -10247,6 +10402,92 @@ function iniciarTaxasBairroMasterLigfood() {
           msg.style.color="#b42318";
           msg.textContent="Não foi possível excluir a área: "+(e.message||"erro");
         }finally{botao.disabled=false;}
+      });
+      document.getElementById("ligfood-area-editar-salva").addEventListener("click",()=>{
+        if(!areaSalvaSelecionada){msg.textContent="Selecione primeiro uma área cadastrada.";return;}
+        const area=areaSalvaSelecionada;
+        if(editandoAreaSalva && desenhos.getLayers().length){
+          desenhos.getLayers().forEach(layer=>{if(layer.editing&&typeof layer.editing.enable==="function")layer.editing.enable();});
+          modoEdicaoPontos=true;
+          atualizarBotoesEdicaoArea();
+          msg.style.color="#075329";
+          msg.textContent="Edição retomada. Ao terminar, toque em Concluir edição.";
+          return;
+        }
+        if(!area.geojson){msg.style.color="#b42318";msg.textContent="Esta área não possui geometria cadastrada e não pode ser editada no mapa. Ela pode ser desativada ou excluída.";return;}
+        editandoAreaSalva=true;
+        selectRestaurante.disabled=true;
+        desenhos.getLayers().forEach(layer=>{if(layer.editing&&layer.editing.enabled())layer.editing.disable();});
+        desenhos.clearLayers();
+        const geoLayer=L.geoJSON(area.geojson);
+        geoLayer.eachLayer(layer=>desenhos.addLayer(layer));
+        const camadasEdicao=desenhos.getLayers();
+        if(!camadasEdicao.length||camadasEdicao.some(layer=>!layer.editing||typeof layer.editing.enable!=="function")){
+          desenhos.clearLayers();
+          editandoAreaSalva=false;
+          selectRestaurante.disabled=false;
+          msg.style.color="#b42318";
+          msg.textContent="Não foi possível habilitar os pontos de edição desta geometria. A área salva foi preservada.";
+          return;
+        }
+        if(Number(selectRestaurante.value)!==Number(area.restaurante_id)){
+          selectRestaurante.value=String(area.restaurante_id);
+          selectRestaurante.dispatchEvent(new Event("change"));
+        }
+        const taxaOption=Array.from(select.options).find(op=>Number(op.value)===Number(area.taxa_id));
+        if(!taxaOption){
+          camadasEdicao.forEach(layer=>{if(layer.editing&&layer.editing.enabled())layer.editing.disable();});
+          desenhos.clearLayers();
+          editandoAreaSalva=false;
+          selectRestaurante.disabled=false;
+          msg.style.color="#b42318";
+          msg.textContent="Não foi possível carregar a tarifa vinculada a esta área. Confira o cadastro do restaurante e da tarifa antes de editar.";
+          return;
+        }
+        select.value=String(area.taxa_id);
+        select.dispatchEvent(new Event("change"));
+        document.getElementById("ligfood-area-nome").value=area.nome_area||area.bairro||"";
+        camadasEdicao.forEach(layer=>layer.editing.enable());
+        modoEdicaoPontos=true;
+        selectRestaurante.disabled=true;
+        selectRestaurante.setAttribute("disabled","disabled");
+        atualizarBotoesEdicaoArea();
+        msg.style.color="#075329";
+        msg.textContent="Área carregada para edição. O restaurante original fica bloqueado. Ao terminar, toque em Concluir edição. As alterações só serão gravadas quando você tocar em Salvar área.";
+        if(desenhos.getBounds().isValid())mapa.fitBounds(desenhos.getBounds(),{padding:[22,22],maxZoom:15});
+      });
+      document.getElementById("ligfood-area-alternar-status").addEventListener("click",async()=>{
+        if(!areaSalvaSelecionada){msg.textContent="Selecione primeiro uma área cadastrada.";return;}
+        if(editandoAreaSalva){
+          msg.style.color="#b42318";
+          msg.textContent="Conclua ou cancele a edição antes de alterar o estado da área.";
+          return;
+        }
+        const area=areaSalvaSelecionada;
+        const ativoNovo=area.ativo!==true;
+        const botao=document.getElementById("ligfood-area-alternar-status");
+        botao.disabled=true;
+        try{
+          if(ativoNovo){
+            const {data:tarifa,error:erroTarifa}=await banco.from("ligfood_taxas_entrega_bairro").select("id,restaurante_id,ativo").eq("id",area.taxa_id).maybeSingle();
+            if(erroTarifa)throw erroTarifa;
+            if(!tarifa||tarifa.ativo!==true||Number(tarifa.restaurante_id)!==Number(area.restaurante_id)){
+              throw new Error("A área só pode ser ativada quando a tarifa vinculada estiver ativa e pertencer ao mesmo restaurante.");
+            }
+            const {data:restaurante,error:erroRestaurante}=await banco.from("restaurantes").select("id,ativo").eq("id",tarifa.restaurante_id).maybeSingle();
+            if(erroRestaurante)throw erroRestaurante;
+            if(!restaurante||restaurante.ativo!==true){
+              throw new Error("Não é possível ativar a área: o restaurante vinculado está inativo. Ative o restaurante primeiro.");
+            }
+          }
+          const {data,error}=await banco.rpc("ligfood_master_salvar_area_entrega",{p_taxa_id:Number(area.taxa_id),p_nome_area:String(area.nome_area||area.bairro||"Área"),p_geojson:area.geojson,p_id:Number(area.id),p_ativo:ativoNovo});
+          if(error)throw error;
+          if(!data||data.ok!==true)throw new Error("O banco não confirmou a alteração.");
+          await carregarAreasSalvas(false);
+          msg.style.color="#168a45";
+          msg.textContent=ativoNovo?"✓ Área ativada por confirmação do Master.":"✓ Área desativada; permanece salva como rascunho.";
+        }catch(e){msg.style.color="#b42318";msg.textContent="Não foi possível alterar o estado: "+(e.message||"erro");}
+        finally{botao.disabled=false;}
       });
       mapa.on(L.Draw.Event.DELETED,()=>{
         msg.style.color="#168a45";
@@ -10261,11 +10502,24 @@ function iniciarTaxasBairroMasterLigfood() {
         if(geo.type!=="Polygon"){msg.style.color="#b42318";msg.textContent="O desenho precisa ser uma área fechada.";return;}
         const botao=document.getElementById("ligfood-area-salvar");botao.disabled=true;msg.textContent="Validando e salvando área...";
         try{
-          const {data,error}=await banco.rpc("ligfood_master_salvar_area_entrega",{p_taxa_id:taxaId,p_nome_area:nome,p_geojson:geo});
+          const editandoArea=editandoAreaSalva&&Boolean(areaSalvaSelecionada);
+          const manterAtiva=editandoArea&&areaSalvaSelecionada.ativo===true;
+          if(manterAtiva){
+            const {data:tarifa,error:erroTarifa}=await banco.from("ligfood_taxas_entrega_bairro").select("id,restaurante_id,ativo").eq("id",taxaId).maybeSingle();
+            if(erroTarifa)throw erroTarifa;
+            if(!tarifa||tarifa.ativo!==true||Number(tarifa.restaurante_id)!==Number(selectRestaurante.value)){
+              throw new Error("A área ativa só pode ser editada enquanto a tarifa vinculada estiver ativa e pertencer ao mesmo restaurante. Desative a área antes de alterar essa vinculação.");
+            }
+          }
+          const {data,error}=await banco.rpc("ligfood_master_salvar_area_entrega",{p_taxa_id:taxaId,p_nome_area:nome,p_geojson:geo,p_id:editandoArea?Number(areaSalvaSelecionada.id):null,p_ativo:manterAtiva});
           if(error) throw error;
+          if(!data||data.ok!==true)throw new Error("O banco não confirmou o salvamento.");
           desenhos.clearLayers();document.getElementById("ligfood-area-nome").value="";
+          editandoAreaSalva=false;
+          selectRestaurante.disabled=false;
+          modoEdicaoPontos=false;
           await carregarAreasSalvas(true);
-          msg.style.color="#168a45";msg.textContent="✓ Área salva e carregada novamente no mapa.";
+          msg.style.color="#168a45";msg.textContent=editandoArea?"✓ Alterações salvas sem mudar o estado de ativação.":"✓ Área salva como RASCUNHO. Ela não foi liberada para entregas.";
         }catch(e){msg.style.color="#b42318";msg.textContent=e.message||"Não foi possível salvar ou recarregar a área.";}
         finally{botao.disabled=false;}
       });
