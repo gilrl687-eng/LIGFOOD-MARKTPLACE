@@ -197,6 +197,39 @@
   }
 
   const GEOAPIFY_API_KEY = "e4f9d635901e427dabbf243e5f986fda";
+  const CHAVE_CACHE_GEOCODIFICACAO = "ligfood_geo_cache_v1";
+  const VALIDADE_CACHE_GEOCODIFICACAO_MS = 7 * 24 * 60 * 60 * 1000;
+  const LIMITE_CACHE_GEOCODIFICACAO = 80;
+
+  function lerCacheGeocodificacao(chave) {
+    try {
+      const cache = JSON.parse(localStorage.getItem(CHAVE_CACHE_GEOCODIFICACAO) || "{}");
+      const item = cache[chave];
+      if (!item || !item.salvoEm || Date.now() - Number(item.salvoEm) > VALIDADE_CACHE_GEOCODIFICACAO_MS) {
+        if (item) {
+          delete cache[chave];
+          localStorage.setItem(CHAVE_CACHE_GEOCODIFICACAO, JSON.stringify(cache));
+        }
+        return null;
+      }
+      return item.valor;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function salvarCacheGeocodificacao(chave, valor) {
+    try {
+      const cache = JSON.parse(localStorage.getItem(CHAVE_CACHE_GEOCODIFICACAO) || "{}");
+      cache[chave] = { salvoEm: Date.now(), valor };
+      const ordenados = Object.entries(cache)
+        .sort((a, b) => Number(b[1]?.salvoEm || 0) - Number(a[1]?.salvoEm || 0))
+        .slice(0, LIMITE_CACHE_GEOCODIFICACAO);
+      localStorage.setItem(CHAVE_CACHE_GEOCODIFICACAO, JSON.stringify(Object.fromEntries(ordenados)));
+    } catch (_) {
+      // Se o aparelho bloquear o armazenamento, a busca continua normalmente pela API.
+    }
+  }
 
   function propriedadesGeoapify(feature) {
     const p = feature?.properties || {};
@@ -214,6 +247,9 @@
   }
 
   async function buscarEnderecoCoordenadasSemGoogle(latitude, longitude) {
+    const chaveCache = "gps:" + Number(latitude).toFixed(5) + ":" + Number(longitude).toFixed(5);
+    const enderecoEmCache = lerCacheGeocodificacao(chaveCache);
+    if (enderecoEmCache) return enderecoEmCache;
     const params = new URLSearchParams({
       lat: String(latitude), lon: String(longitude), lang: "pt",
       format: "geojson", apiKey: GEOAPIFY_API_KEY
@@ -237,10 +273,14 @@
     endereco.cidade = "Guarulhos";
     endereco.estado = "São Paulo";
     if (!endereco.endereco_formatado) endereco.endereco_formatado = [endereco.rua, endereco.numero, endereco.bairro, "Guarulhos - SP"].filter(Boolean).join(", ");
+    salvarCacheGeocodificacao(chaveCache, endereco);
     return endereco;
   }
 
   async function buscarEnderecoTextoSemGoogle(consulta) {
+    const chaveCache = "texto:" + normalizar(consulta);
+    const resultadosEmCache = lerCacheGeocodificacao(chaveCache);
+    if (Array.isArray(resultadosEmCache)) return resultadosEmCache;
     const params = new URLSearchParams({
       text: consulta + ", Guarulhos, São Paulo, Brasil",
       limit: "12", lang: "pt", format: "geojson",
@@ -291,7 +331,9 @@
       const chave = [normalizar(item.rua), normalizar(item.numero), item.latitude.toFixed(6), item.longitude.toFixed(6)].join("|");
       if (!unicos.has(chave)) unicos.set(chave, item);
     });
-    return [...unicos.values()].slice(0, 5);
+    const resultados = [...unicos.values()].slice(0, 5);
+    salvarCacheGeocodificacao(chaveCache, resultados);
+    return resultados;
   }
 
   async function buscarEndereco(opcoes = {}) {
