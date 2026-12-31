@@ -15,7 +15,6 @@ declare
   v_id bigint;
   v_taxa_antiga_id bigint;
   v_restaurante_id bigint;
-  v_restaurante_lock_id bigint;
   v_taxa_ativa boolean;
   v_restaurante_ativo boolean;
   v_area_restaurante_id bigint;
@@ -34,27 +33,10 @@ begin
     raise exception 'Informe o nome da área.';
   end if;
 
-  -- Ordem dos bloqueios: restaurante primeiro, depois área e tarifas
-  -- em ordem crescente. Assim, a ativação concorre de forma segura com
-  -- a desativação do restaurante e evita inversão de bloqueios.
-  select t.restaurante_id
-    into v_restaurante_lock_id
-    from public.ligfood_taxas_entrega_bairro t
-   where t.id = p_taxa_id;
-
-  if not found or v_restaurante_lock_id is null then
-    raise exception 'A taxa selecionada não existe ou não possui restaurante vinculado.';
-  end if;
-
-  perform 1
-    from public.restaurantes r
-   where r.id = v_restaurante_lock_id
-   for share;
-
-  if not found then
-    raise exception 'O restaurante vinculado não existe.';
-  end if;
-
+  -- UPDATE: área primeiro, depois tarifas em ordem crescente.
+  -- INSERT: tarifa primeiro. Em ambos os casos, o restaurante é bloqueado
+  -- após a tarifa, antes de validar seu estado, serializando a ativação
+  -- com alterações de tarifa/restaurante.
   if p_id is not null then
     select a.taxa_id
       into v_taxa_antiga_id
@@ -82,9 +64,17 @@ begin
     into v_restaurante_id, v_taxa_ativa
     from public.ligfood_taxas_entrega_bairro t
    where t.id = p_taxa_id;
-
   if not found then
     raise exception 'A taxa selecionada não existe.';
+  end if;
+
+  perform 1
+    from public.restaurantes r
+   where r.id = v_restaurante_id
+   for share;
+
+  if not found then
+    raise exception 'O restaurante vinculado não existe.';
   end if;
 
   if p_id is not null then
