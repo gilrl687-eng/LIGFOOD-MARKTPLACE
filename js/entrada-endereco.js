@@ -484,7 +484,6 @@
         }
       });
       if (error) throw new Error(error.message || "Não foi possível consultar a entrega.");
-      if (!data?.success) throw new Error(data?.error || "Não foi possível confirmar a entrega para este endereço.");
       // O bairro exibido deve vir exclusivamente da validação espacial do servidor,
       // nunca do rótulo inicial fornecido pelo geocodificador.
       bairro = String(data.bairro || "").trim();
@@ -498,6 +497,7 @@
       if (enderecoExibido) enderecoExibido.textContent = enderecoSelecionado.formatado;
       const resumo = $("ligfood-endereco-resumo");
       if (resumo) resumo.textContent = [enderecoSelecionado.formatado, "Bairro: " + bairro].filter(Boolean).join(" • ");
+      if (!data?.success) throw new Error(data?.error || "Não foi possível confirmar a entrega para este endereço.");
       const disponiveis = (data.restaurantes || []).filter(item => item.disponivel === true);
       if (!disponiveis.length) {
         throw new Error("No momento, nenhum restaurante parceiro atende este endereço dentro do limite de entrega.");
