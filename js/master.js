@@ -10148,6 +10148,9 @@ function iniciarTaxasBairroMasterLigfood() {
             select.dispatchEvent(new Event("change",{bubbles:true}));
             const nomeArea=document.getElementById("ligfood-area-nome");
             if(nomeArea)nomeArea.value=t.bairro;
+            // Leva a tela até o mapa para o Master visualizar o bairro selecionado.
+            const mapaElemento=document.getElementById("ligfood-area-mapa");
+            if(mapaElemento)mapaElemento.scrollIntoView({behavior:"smooth",block:"center"});
             if(areas.length){
               const limites=L.featureGroup();
               areas.forEach(area=>{
