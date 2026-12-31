@@ -1073,15 +1073,15 @@ function mostrarCarrinhoLigfood() {
 
   // NOVO FLUXO GPS: o cliente autoriza a localização, confere o marcador
   // e confirma o ponto. A área/taxa é decidida no banco pelos polígonos do Master.
-  const botaoGps = criarElementoLigfood("button","botao-gps-entrega-ligfood","📍 LOCALIZAR ENDEREÇO NO MAPA");
+  const botaoGps = criarElementoLigfood("button","botao-gps-entrega-ligfood","📍 CORRIGIR LOCALIZAÇÃO NO MAPA");
   botaoGps.type="button";
   botaoGps.style.cssText="display:block;width:100%;min-height:48px;margin:4px 0 8px;padding:12px;border:1px solid #168a45;border-radius:10px;background:#eef8f0;color:#096b35;font-weight:800;";
   formulario.appendChild(botaoGps);
   const areaGps = criarElementoLigfood("div","area-mapa-gps-ligfood");
-  areaGps.style.cssText="display:block;margin:8px 0 14px;padding:10px;border:1px solid #dce8df;border-radius:12px;background:#f7fbf8;";
+  areaGps.style.cssText="display:none;margin:8px 0 14px;padding:10px;border:1px solid #dce8df;border-radius:12px;background:#f7fbf8;";
   const mapaGps = criarElementoLigfood("div","mapa-gps-cliente-ligfood");
   mapaGps.style.cssText="height:320px;border-radius:10px;overflow:hidden;background:#e9f0eb;display:flex;align-items:center;justify-content:center;color:#52665a;text-align:center;padding:12px;box-sizing:border-box;";
-  mapaGps.textContent="O mapa mostrará aqui o endereço escolhido. Se ainda não houver um ponto salvo, toque em LOCALIZAR ENDEREÇO NO MAPA.";
+  mapaGps.textContent="O mapa é opcional. Use-o somente se precisar corrigir o ponto de entrega.";
   const ajudaGps = criarElementoLigfood("p","","Confira se o marcador está no endereço de quem vai receber. Você pode arrastá-lo ou tocar no mapa para ajustar o ponto exato da entrega. O GPS do comprador não define o destino.");
   ajudaGps.style.cssText="font-size:13px;color:#52665a;line-height:1.4;";
   const botaoConfirmarGps = criarElementoLigfood("button","","CONFIRMAR ESTE PONTO");
@@ -1811,26 +1811,36 @@ function mostrarCarrinhoLigfood() {
          complemento:String(endereco.complemento||""),latitude:latitudeSalva,longitude:longitudeSalva}
       : null;
     enderecoGpsEnderecoOriginalId=endereco.id?String(endereco.id):null;
-    if(possuiPontoSalvo){
+    window.ligfoodCepEnderecoCheckoutAtual = String(
+      endereco.cep || window.ligfoodObterEnderecoEntradaPendente?.()?.cep || ""
+    ).trim();
+    if(possuiPontoSalvo && endereco.precisao==="exata"){
+      // Coordenadas já validadas: não abrir nem exigir o mapa no checkout.
+      // O mapa continua disponível pelo botão opcional para corrigir o ponto.
+      areaGps.style.display="none";
+      botaoGps.disabled=false;
+      botaoGps.textContent="📍 CORRIGIR LOCALIZAÇÃO NO MAPA";
+      botaoConfirmarGps.disabled=true;
+      botaoConfirmarGps.textContent="PONTO JÁ CONFIRMADO";
+    }else if(possuiPontoSalvo){
+      // Localização aproximada ainda exige ajuste/validação do ponto.
+      areaGps.style.display="block";
+      enderecoGpsConfirmadoLigfood=null;
       try{
         await prepararMapaGpsLigfood(latitudeSalva,longitudeSalva,0);
-        if(endereco.precisao==="aproximada"){
-          botaoConfirmarGps.disabled=true;
-          botaoConfirmarGps.textContent="IDENTIFICANDO O PONTO...";
-          await identificarEnderecoPontoGps(latitudeSalva,longitudeSalva);
-        }else{
-          botaoConfirmarGps.disabled=true;
-          botaoConfirmarGps.textContent="PONTO JÁ CONFIRMADO";
-        }
+        botaoConfirmarGps.disabled=true;
+        botaoConfirmarGps.textContent="IDENTIFICANDO O PONTO...";
+        await identificarEnderecoPontoGps(latitudeSalva,longitudeSalva);
       }catch(erroMapa){
         console.warn("LIGFOOD: não foi possível preparar a confirmação do ponto salvo.",erroMapa);
-        enderecoGpsConfirmadoLigfood=null;
         botaoConfirmarGps.disabled=true;
         botaoConfirmarGps.textContent="CONFIRMAR ESTE PONTO";
       }
     }else{
       enderecoGpsConfirmadoLigfood=null;
-      mapaGps.textContent="Este endereço ainda não tem um ponto salvo. Toque em LOCALIZAR ENDEREÇO NO MAPA para posicionar o marcador.";
+      areaGps.style.display="block";
+      botaoGps.textContent="📍 LOCALIZAR ENDEREÇO NO MAPA";
+      mapaGps.textContent="Este endereço ainda não tem coordenadas confirmadas. Use o mapa para localizar e ajustar o ponto.";
       botaoConfirmarGps.disabled=true;
       botaoConfirmarGps.textContent="CONFIRMAR ESTE PONTO";
     }
@@ -1998,6 +2008,7 @@ function mostrarCarrinhoLigfood() {
       usuario = sessao?.session?.user || null;
     }
     if (!usuario) {
+      window.ligfoodCepEnderecoCheckoutAtual = String(pendente.cep || "").trim();
       document.getElementById("clienteRua").value = pendente.rua;
       document.getElementById("clienteNumero").value = pendente.numero;
       document.getElementById("clienteComplemento").value = pendente.complemento || "";
@@ -2016,7 +2027,7 @@ function mostrarCarrinhoLigfood() {
         throw new Error("Não foi possível confirmar a taxa cadastrada para este bairro.");
       }
       estadoValidacaoEndereco.textContent =
-        "✓ Endereço e bairro recuperados automaticamente. A taxa foi consultada. Entre na conta e confirme o ponto no mapa para concluir o pedido.";
+        "✓ Endereço, localização e taxa recuperados automaticamente. Entre ou crie sua conta para concluir o pedido. O mapa só será necessário se precisar corrigir o ponto.";
       return true;
     }
 
@@ -3160,6 +3171,7 @@ async function finalizarPedidoLigfood() {
     "Rua: " + rua,
     "Nº " + numero,
     "Bairro: " + bairro,
+    window.ligfoodCepEnderecoCheckoutAtual ? "CEP: " + window.ligfoodCepEnderecoCheckoutAtual : "",
     complemento ? "Complemento: " + complemento : "",
     "Cidade: Guarulhos",
     "Estado: SP",
