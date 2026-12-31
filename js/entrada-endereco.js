@@ -492,6 +492,8 @@
         enderecoSelecionado.rua, enderecoSelecionado.numero, bairro, "Guarulhos - SP"
       ].filter(Boolean).join(", ");
       if (campoBairro) campoBairro.value = bairro;
+      const enderecoExibido = $("ligfood-entrada-endereco-escolhido");
+      if (enderecoExibido) enderecoExibido.textContent = enderecoSelecionado.formatado;
       const disponiveis = (data.restaurantes || []).filter(item => item.disponivel === true);
       if (!disponiveis.length) {
         throw new Error("No momento, nenhum restaurante parceiro atende este endereço dentro do limite de entrega.");
