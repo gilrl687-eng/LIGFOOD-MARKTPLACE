@@ -9272,3 +9272,8 @@ body.ligfood-login-aberto #ligfood-entrada-endereco { display: none !important; 
   .ligfood-entrada-botao-principal { width: 100%; }
   .ligfood-entrada-acoes > button { flex: 1; }
 }
+
+
+/* O seletor antigo de bairro permanece no DOM para compatibilidade com os módulos existentes,
+   mas a entrada do cliente agora é feita pelo endereço identificado no mapa. */
+.ligfood-seletor-entrega[hidden] { display: none !important; }
