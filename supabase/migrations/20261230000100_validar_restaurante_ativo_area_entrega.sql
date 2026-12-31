@@ -68,7 +68,8 @@ begin
     raise exception 'A taxa selecionada não existe.';
   end if;
 
-  perform 1
+  select r.ativo
+    into v_restaurante_ativo
     from public.restaurantes r
    where r.id = v_restaurante_id
    for share;
@@ -93,12 +94,7 @@ begin
       raise exception 'A área só pode ser ativada quando a tarifa vinculada estiver ativa.';
     end if;
 
-    select r.ativo
-      into v_restaurante_ativo
-      from public.restaurantes r
-     where r.id = v_restaurante_id;
-
-    if not found or v_restaurante_ativo is not true then
+    if v_restaurante_ativo is not true then
       raise exception 'A área só pode ser ativada quando o restaurante vinculado estiver ativo.';
     end if;
   end if;
