@@ -102,9 +102,8 @@ Deno.serve(async (req: Request) => {
     const bairro = String(body?.bairro || "").trim().slice(0, 120);
     if (!Number.isFinite(latitude) || !Number.isFinite(longitude) ||
         latitude < -23.60 || latitude > -23.30 ||
-        longitude < -46.60 || longitude > -46.30 ||
-        bairro.length < 2) {
-      return resposta(req, { success: false, error: "Endereço ou bairro inválido. Confira os dados e tente novamente." }, 400);
+        longitude < -46.60 || longitude > -46.30) {
+      return resposta(req, { success: false, error: "Localização inválida. Confira o endereço e tente novamente." }, 400);
     }
 
     const url = Deno.env.get("SUPABASE_URL");
@@ -112,41 +111,25 @@ Deno.serve(async (req: Request) => {
     if (!url || !service) throw new Error("Configuração interna indisponível.");
 
     const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
-    const [{ data: config, error: configError }, { data: tarifas, error: tarifasError }] = await Promise.all([
-      admin.from("ligfood_configuracao_cobertura_entrega").select("limite_rota_km").eq("id", 1).single(),
-      admin.from("ligfood_taxas_entrega_bairro")
-        .select("restaurante_id,bairro,taxa,ativo,exige_poligono")
-        .eq("ativo", true)
-    ]);
+    const { data: config, error: configError } = await admin
+      .from("ligfood_configuracao_cobertura_entrega")
+      .select("limite_rota_km").eq("id", 1).single();
     if (configError) throw configError;
-    if (tarifasError) throw tarifasError;
     const limite = Number(config?.limite_rota_km);
     if (!Number.isFinite(limite) || limite <= 0) throw new Error("O limite de entrega não está configurado corretamente.");
 
-    const tarifasBairro = (tarifas || []).filter((item: any) =>
-      normalizar(item.bairro) === normalizar(bairro)
-    );
-    const ids = Array.from(new Set(tarifasBairro.map((item: any) => Number(item.restaurante_id))))
-      .filter((id: number) => Number.isSafeInteger(id) && id > 0).slice(0, 6);
-
-    if (!ids.length) {
-      return resposta(req, { success: true, bairro, limite_rota_km: limite, restaurantes: [] });
-    }
-
+    // Não filtra restaurantes pelo rótulo do geocodificador: o bairro pode vir
+    // incorreto. A função espacial determina a tarifa de cada restaurante pelas coordenadas.
     const { data: restaurantes, error: restaurantesError } = await admin.from("restaurantes")
       .select("id,nome,ativo,latitude,longitude,precisao_localizacao")
-      .in("id", ids).eq("ativo", true);
+      .eq("ativo", true).limit(100);
     if (restaurantesError) throw restaurantesError;
-
-    const candidatos = (restaurantes || []).map((restaurante: any) => {
-      const tarifa = tarifasBairro.find((item: any) => Number(item.restaurante_id) === Number(restaurante.id));
-      return { restaurante, tarifa };
-    }).filter((item: any) => item.tarifa);
+    const candidatos = (restaurantes || []).map((restaurante: any) => ({ restaurante }));
 
     let falhasRota = 0;
     const resultados: any[] = [];
     // Consultar em sequência reduz a pressão sobre o serviço público de rotas.
-    for (const { restaurante, tarifa } of candidatos) {
+    for (const { restaurante } of candidatos) {
       const lat = Number(restaurante.latitude);
       const lon = Number(restaurante.longitude);
       if (restaurante.precisao_localizacao !== "exata" ||
@@ -178,7 +161,8 @@ Deno.serve(async (req: Request) => {
           disponivel,
           distancia_km: Number(distancia.toFixed(3)),
           limite_rota_km: limite,
-          taxa_cliente: Number(tarifa.taxa),
+          bairro: cobertura.bairro,
+          taxa_cliente: Number(cobertura.taxa),
           motivo: disponivel ? null : "Fora do limite de entrega."
         });
       } catch (_error) {
@@ -200,9 +184,20 @@ Deno.serve(async (req: Request) => {
       }, 503);
     }
 
+    const bairrosConfirmados = Array.from(new Set(
+      resultados.filter((item: any) => item.disponivel && item.bairro)
+        .map((item: any) => String(item.bairro).trim())
+    ));
+    if (bairrosConfirmados.length > 1) {
+      return resposta(req, {
+        success: false,
+        error: "As áreas de entrega dos restaurantes estão com nomes diferentes para esta localização. A configuração precisa ser revisada."
+      }, 409);
+    }
+
     return resposta(req, {
       success: true,
-      bairro,
+      bairro: bairrosConfirmados[0] || bairro,
       limite_rota_km: limite,
       consulta_parcial: falhasRota > 0,
       restaurantes: resultados
