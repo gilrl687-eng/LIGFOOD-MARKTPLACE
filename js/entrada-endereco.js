@@ -212,13 +212,10 @@
     $("ligfood-entrada-botao-gps").hidden = true;
     $("ligfood-entrada-etapa-bairro").hidden = true;
 
-    if (bairroAutomatico) {
-      mensagem("Endereço localizado. Identificando automaticamente a área de entrega e consultando a rota...");
-      void confirmarEndereco({ automatico: true, bairroAutomatico });
-      return;
-    }
-
-    mensagem("O endereço foi localizado, mas o mapa não informou o bairro. Não precisa preencher nada: tente selecionar outro resultado ou usar sua localização atual.", "erro");
+    // O bairro do geocodificador é apenas uma referência inicial.
+    // A consulta de entrega confirma o bairro efetivo pelas coordenadas.
+    mensagem("Endereço localizado. Confirmando a área de entrega pela localização e consultando a rota...");
+    void confirmarEndereco({ automatico: true, bairroAutomatico });
   }
 
   const GEOAPIFY_API_KEY = "e4f9d635901e427dabbf243e5f986fda";
@@ -462,8 +459,7 @@
     if (carregando) { carregando.disabled = true; carregando.textContent = "Consultando entrega..."; }
     try {
       await bairros.carregar();
-      const bairro = String(opcoes.bairroAutomatico || bairros.resolver(campoBairro?.value) || "").trim();
-      if (!bairro) throw new Error("Não foi possível identificar automaticamente a área deste endereço. Tente outro resultado do mapa.");
+      let bairro = String(opcoes.bairroAutomatico || bairros.resolver(campoBairro?.value) || enderecoSelecionado.bairroMapa || "").trim();
       if (campoBairro) campoBairro.value = bairro;
       // Se a busca não trouxe CEP, tenta obtê-lo pelas coordenadas sem usar Google.
       if (!String(enderecoSelecionado.cep || "").trim() &&
@@ -489,6 +485,13 @@
       });
       if (error) throw new Error(error.message || "Não foi possível consultar a entrega.");
       if (!data?.success) throw new Error(data?.error || "Não foi possível confirmar a entrega para este endereço.");
+      bairro = String(data.bairro || bairro).trim();
+      if (!bairro) throw new Error("Não foi possível confirmar o bairro deste endereço pelas coordenadas.");
+      enderecoSelecionado.bairroMapa = bairro;
+      enderecoSelecionado.formatado = [
+        enderecoSelecionado.rua, enderecoSelecionado.numero, bairro, "Guarulhos - SP"
+      ].filter(Boolean).join(", ");
+      if (campoBairro) campoBairro.value = bairro;
       const disponiveis = (data.restaurantes || []).filter(item => item.disponivel === true);
       if (!disponiveis.length) {
         throw new Error("No momento, nenhum restaurante parceiro atende este endereço dentro do limite de entrega.");
