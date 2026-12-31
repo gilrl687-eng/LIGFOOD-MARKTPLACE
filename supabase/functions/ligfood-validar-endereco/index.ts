@@ -293,7 +293,7 @@ Deno.serve(async (req: Request) => {
       // chamadas da Edge Function. O polígono do Master continua sendo a única
       // fonte para bairro, cobertura e tarifa, validada pelas coordenadas abaixo.
       const { data: areaData, error: areaError } = await admin.rpc("ligfood_consultar_area_entrega", {
-        p_restaurante_id: restauranteId, p_latitude: latitude, p_longitude: longitude, p_bairro: bairro
+        p_restaurante_id: restauranteId, p_latitude: latitude, p_longitude: longitude, p_bairro: null
       });
       if (areaError) throw areaError;
       const area = Array.isArray(areaData) ? areaData[0] : areaData;
