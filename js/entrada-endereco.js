@@ -452,7 +452,7 @@
           localStorage.setItem(CHAVE_ENDERECO_PENDENTE, JSON.stringify(associado));
           localStorage.setItem(CHAVE_ULTIMO_ENDERECO, JSON.stringify(associado));
         } catch (_) {}
-        await confirmarEndereco();
+        await confirmarEndereco({ automatico: true });
         usuarioSessaoPreparado = idUsuario;
         return;
       }
@@ -469,16 +469,37 @@
       if (campoBusca) campoBusca.value = consulta;
       mensagem("Encontramos o endereço salvo na sua conta. Conferindo a localização...");
       const resultados = await window.LIGFOODGoogleMaps.buscarEnderecoTexto(consulta);
+      // A busca do Google já restringe os resultados à rua e ao número informados,
+      // em Guarulhos. Não exigir igualdade textual do bairro: o mapa pode devolver
+      // distrito/setor diferente do bairro salvo no perfil.
       const candidatos = (resultados || []).filter(item =>
         normalizar(item.rua) === normalizar(enderecoPerfil.rua) &&
-        String(item.numero || "").trim() === String(enderecoPerfil.numero).trim() &&
-        (!item.bairro || normalizar(item.bairro) === normalizar(enderecoPerfil.bairro))
+        String(item.numero || "").trim() === String(enderecoPerfil.numero).trim()
       );
       if (candidatos.length === 1) {
-        selecionarEndereco(candidatos[0], "perfil");
+        const candidato = candidatos[0];
+        const bairroMapa = String(candidato.bairro || "").trim();
+        const resolverBairro = window.ligfoodBairrosEntrega?.resolver;
+        const bairroMapaCanonico = resolverBairro?.(bairroMapa) || "";
+        const bairroPerfilCanonico = resolverBairro?.(enderecoPerfil.bairro) || "";
+        // Se mapa e perfil identificarem bairros cadastrados diferentes, não escolher
+        // silenciosamente: mantém a confirmação manual para evitar consultar cobertura errada.
+        if (bairroMapaCanonico && bairroPerfilCanonico && bairroMapaCanonico !== bairroPerfilCanonico) {
+          if (campoBusca) campoBusca.value = consulta;
+          mensagem("O mapa e o endereço salvo indicaram bairros diferentes. Confira a opção correta para continuar.");
+          await buscarEndereco();
+          return;
+        }
+        // Se o mapa não trouxer um bairro reconhecido, usa o bairro cadastrado do perfil,
+        // mantendo rua, número e coordenadas vindos da busca geográfica.
+        const enderecoParaConfirmar = {
+          ...candidato,
+          bairro: bairroMapaCanonico || bairroPerfilCanonico || bairroMapa || enderecoPerfil.bairro
+        };
+        selecionarEndereco(enderecoParaConfirmar, "perfil");
         const campoBairro = $("ligfood-entrada-bairro");
-        if (campoBairro) campoBairro.value = enderecoPerfil.bairro;
-        await confirmarEndereco();
+        if (campoBairro) campoBairro.value = bairroMapaCanonico || bairroPerfilCanonico || enderecoPerfil.bairro;
+        await confirmarEndereco({ automatico: true });
       } else {
         if (campoBusca) campoBusca.value = consulta;
         mensagem("Seu endereço salvo foi recuperado. Confirme a opção correta para continuar, sem precisar digitar novamente.");
