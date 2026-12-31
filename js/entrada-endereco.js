@@ -423,7 +423,7 @@
       .eq("auth_user_id", authUserId)
       .eq("ativo", true)
       .order("validado_em", { ascending: false })
-      .limit(30);
+      .limit(200);
 
     if (error) {
       console.warn("LIGFOOD: não foi possível consultar coordenadas já salvas:", error);
@@ -431,14 +431,17 @@
     }
 
     const limparBairro = valor => normalizar(valor)
-      .replace(/^(jardim|jd)\\s+/, "")
+      .replace(/^(jardim|jd)\s+/, "")
       .trim();
-    const ruaAlvo = normalizar(enderecoPerfil.rua);
+    const limparRua = valor => normalizar(valor)
+      .replace(/^(rua|r|avenida|av|travessa|tv|estrada|rodovia|alameda)\s+/, "")
+      .trim();
+    const ruaAlvo = limparRua(enderecoPerfil.rua);
     const numeroAlvo = normalizar(enderecoPerfil.numero).replace(/[^a-z0-9]/g, "");
     const bairroAlvo = limparBairro(enderecoPerfil.bairro);
 
     const correspondencias = (Array.isArray(data) ? data : []).filter(item => {
-      const ruaOk = normalizar(item.rua) === ruaAlvo;
+      const ruaOk = limparRua(item.rua) === ruaAlvo;
       const numeroOk = normalizar(item.numero).replace(/[^a-z0-9]/g, "") === numeroAlvo;
       const bairroOk = limparBairro(item.bairro) === bairroAlvo;
       const cidadeOk = normalizar(item.cidade).includes("guarulhos");
@@ -476,7 +479,7 @@
     if (!response.ok) throw new Error("O serviço gratuito de endereços está temporariamente indisponível.");
     const payload = await response.json();
     const recursos = Array.isArray(payload?.features) ? payload.features : [];
-    const limparTipo = valor => normalizar(valor).replace(/^(rua|r|avenida|av|travessa|tv|estrada|rodovia|alameda)\\s+/, "");
+    const limparTipo = valor => normalizar(valor).replace(/^(rua|r|avenida|av|travessa|tv|estrada|rodovia|alameda)\s+/, "");
     const ruaInformada = limparTipo(enderecoPerfil.rua);
     const numeroInformado = normalizar(enderecoPerfil.numero);
     const candidatos = recursos.map(feature => {
