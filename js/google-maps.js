@@ -229,16 +229,37 @@
     };
   }
 
+  function extrairRuaENumeroConsulta(consulta) {
+    const texto = String(consulta || "").trim();
+    // Exige o número no final do endereço digitado. Isso evita aceitar
+    // resultados aproximados quando o cliente informa apenas o nome da rua.
+    const match = texto.match(/^(.*?)[,\\s]+(\\d+[a-z]?(?:[-/]\\d+[a-z]?)?)(?:\\s*,.*)?$/i);
+    if (!match) return null;
+    const rua = limparRua(match[1]);
+    const numero = normalizarNumero(match[2]);
+    return rua && numero ? { rua, numero } : null;
+  }
+
   async function buscarEnderecoTexto(consulta) {
+    const enderecoInformado = extrairRuaENumeroConsulta(consulta);
+    if (!enderecoInformado) return [];
+
     const address = String(consulta || "").trim() + ", Guarulhos, São Paulo, Brasil";
     const payload = await consultarGeocodificacao({ action: "forward", address });
     const resultados = Array.isArray(payload?.results) ? payload.results : [];
-    const lista = resultados.map(converterResultado).filter(item =>
-      Number.isFinite(item.latitude) && Number.isFinite(item.longitude) &&
-      item.latitude >= -23.60 && item.latitude <= -23.30 &&
-      item.longitude >= -46.60 && item.longitude <= -46.30 &&
-      guarulhosSP(item) && item.rua && item.numero
-    );
+    const lista = resultados.map(converterResultado).filter(item => {
+      const dentroDeGuarulhos =
+        Number.isFinite(item.latitude) && Number.isFinite(item.longitude) &&
+        item.latitude >= -23.60 && item.latitude <= -23.30 &&
+        item.longitude >= -46.60 && item.longitude <= -46.30 &&
+        guarulhosSP(item);
+      if (!dentroDeGuarulhos || !item.rua || !item.numero) return false;
+
+      // Só exibe uma sugestão quando o logradouro E o número retornados
+      // correspondem ao que o cliente digitou. Rua parecida não é suficiente.
+      return limparRua(item.rua) === enderecoInformado.rua &&
+        normalizarNumero(item.numero) === enderecoInformado.numero;
+    });
     return lista.slice(0, 5);
   }
 
