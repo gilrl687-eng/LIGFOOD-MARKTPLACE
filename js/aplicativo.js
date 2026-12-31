@@ -1354,7 +1354,7 @@ function mostrarCarrinhoLigfood() {
       estadoValidacaoEndereco.textContent="Informe a rua e o número de quem vai receber o pedido. O bairro é opcional.";
       return;
     }
-    const complementoAtual=document.getElementById("clienteComplemento")?.value.trim()||"";
+    areaGps.style.display="block";\n    const complementoAtual=document.getElementById("clienteComplemento")?.value.trim()||"";
     const pontoConfirmado=enderecoGpsConfirmadoLigfood;
     if(pontoConfirmado && pontoConfirmado.id===String(campoEnderecoId.value) &&
        pontoConfirmado.rua===ruaDestino && pontoConfirmado.numero===numeroDestino &&
