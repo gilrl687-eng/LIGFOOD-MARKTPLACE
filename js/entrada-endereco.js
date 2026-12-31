@@ -173,9 +173,9 @@
     $("ligfood-entrada-busca").hidden = true;
     $("ligfood-entrada-botao-gps").hidden = true;
 
-    if (bairroCanonico) {
+    if (bairroCanonico && origem !== "perfil") {
       // Quando o Google identifica um bairro cadastrado, a consulta é automática.
-      // A confirmação manual fica reservada para divergências ou falhas na consulta.
+      // Endereços recuperados do perfil são confirmados pelo fluxo de sessão, uma única vez.
       $("ligfood-entrada-etapa-bairro").hidden = true;
       mensagem("Bairro identificado: " + bairroCanonico + ". Consultando os restaurantes e a rota de entrega...");
       void confirmarEndereco({ automatico: true });
