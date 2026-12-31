@@ -249,7 +249,7 @@
     sequenciaBuscaEndereco++;
     $("ligfood-entrada-resultados")?.replaceChildren();
     // A busca geográfica atual exige rua e número para evitar sugestões aproximadas.
-    const possuiRuaENumero = /^.+[,\\s]+\\d+[a-z]?(?:[-/]\\d+[a-z]?)?(?:\\s*,.*)?$/i.test(consulta);
+    const possuiRuaENumero = /^.+[,\s]+\d+[a-z]?(?:[-/]\d+[a-z]?)?(?:\s*,.*)?$/i.test(consulta);
     if (!possuiRuaENumero) return;
     mensagem("Procurando endereços enquanto você digita...");
     temporizadorBuscaEndereco = setTimeout(() => {
