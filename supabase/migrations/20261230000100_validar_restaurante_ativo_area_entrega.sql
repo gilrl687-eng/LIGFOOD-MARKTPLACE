@@ -337,3 +337,12 @@ before update of ativo
 on public.restaurantes
 for each row
 execute function public.ligfood_impedir_desativar_restaurante_com_area_ativa();
+
+
+-- Estas funções só devem ser executadas pelos triggers associados.
+-- Revogar EXECUTE de clientes impede chamadas diretas desnecessárias;
+-- os triggers existentes continuam associados às funções.
+revoke all on function public.ligfood_impedir_transferencia_restaurante_tarifa() from public, anon, authenticated;
+revoke all on function public.ligfood_impedir_transferencia_restaurante_area() from public, anon, authenticated;
+revoke all on function public.ligfood_impedir_desativar_tarifa_com_area_ativa() from public, anon, authenticated;
+revoke all on function public.ligfood_impedir_desativar_restaurante_com_area_ativa() from public, anon, authenticated;
