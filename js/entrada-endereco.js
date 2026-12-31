@@ -169,11 +169,21 @@
     campoBairro.value = bairroCanonico || enderecoSelecionado.bairroMapa || "";
     mostrarBairros();
 
-    $("ligfood-entrada-etapa-bairro").hidden = false;
     $("ligfood-entrada-resultados").replaceChildren();
     $("ligfood-entrada-busca").hidden = true;
     $("ligfood-entrada-botao-gps").hidden = true;
-    mensagem("Confira o endereço e confirme ou corrija o bairro antes de consultar a entrega.");
+
+    if (bairroCanonico) {
+      // Quando o Google identifica um bairro cadastrado, a consulta é automática.
+      // A confirmação manual fica reservada para divergências ou falhas na consulta.
+      $("ligfood-entrada-etapa-bairro").hidden = true;
+      mensagem("Bairro identificado: " + bairroCanonico + ". Consultando os restaurantes e a rota de entrega...");
+      void confirmarEndereco({ automatico: true });
+      return;
+    }
+
+    $("ligfood-entrada-etapa-bairro").hidden = false;
+    mensagem("O mapa não identificou um bairro cadastrado. Confirme ou corrija o bairro para consultar a entrega.");
     campoBairro.focus();
   }
 
@@ -245,7 +255,7 @@
     }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
   }
 
-  async function confirmarEndereco() {
+  async function confirmarEndereco(opcoes = {}) {
     if (!enderecoSelecionado) {
       mensagem("Primeiro escolha um endereço.", "erro");
       return;
@@ -323,6 +333,11 @@
         detail: { bairro, restaurantes: disponiveis }
       }));
     } catch (erro) {
+      if (opcoes.automatico) {
+        // Se a consulta automática falhar, devolve a etapa de correção ao cliente.
+        $("ligfood-entrada-etapa-bairro").hidden = false;
+        campoBairro?.focus();
+      }
       mensagem(erro?.message || "Não foi possível confirmar a entrega. Tente novamente.", "erro");
     } finally {
       if (carregando) { carregando.disabled = false; carregando.textContent = "Confirmar endereço"; }
