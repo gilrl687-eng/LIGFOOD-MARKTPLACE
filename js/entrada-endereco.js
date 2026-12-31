@@ -90,6 +90,8 @@
   let localizacaoEmConsulta = false;
   let temporizadorBuscaEndereco = null;
   let sequenciaBuscaEndereco = 0;
+  let ruaSelecionadaAutocomplete = "";
+  let ultimaBuscaPhotonEm = 0;
 
   function mensagem(texto, tipo) {
     const area = $("ligfood-entrada-mensagem");
@@ -109,7 +111,12 @@
     // Reabre os controles de busca e GPS ao trocar o endereço já confirmado.
     voltarBusca();
     const campoBusca = $("ligfood-entrada-buscar");
-    if (campoBusca) campoBusca.value = "";
+    if (campoBusca) {
+      campoBusca.value = "";
+      campoBusca.placeholder = "Digite o nome da rua";
+      campoBusca.setAttribute("aria-label", "Buscar rua ou endereço");
+    }
+    ruaSelecionadaAutocomplete = "";
     $("ligfood-entrada-resultados")?.replaceChildren();
     mensagem("Informe seu endereço para consultar os restaurantes que entregam aí.");
     $("ligfood-entrada-endereco")?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -196,16 +203,112 @@
     campoBairro.focus();
   }
 
+  function consultaTemNumero(consulta) {
+    return /^.+[,\s]+\d+[a-z]?(?:[-/]\d+[a-z]?)?(?:\s*,.*)?$/i.test(String(consulta || "").trim());
+  }
+
+  async function buscarSugestoesRuas(consultaInformada) {
+    const consulta = String(consultaInformada || "").trim();
+    if (consulta.length < 3) return;
+
+    const espera = Math.max(0, 1000 - (Date.now() - ultimaBuscaPhotonEm));
+    if (espera > 0) {
+      temporizadorBuscaEndereco = setTimeout(() => buscarSugestoesRuas(consulta), espera);
+      return;
+    }
+
+    const sequencia = ++sequenciaBuscaEndereco;
+    ultimaBuscaPhotonEm = Date.now();
+    mensagem("Procurando ruas em Guarulhos...");
+    try {
+      const parametros = new URLSearchParams({
+        q: consulta + ", Guarulhos, São Paulo, Brasil",
+        limit: "8",
+        lang: "pt",
+        bbox: "-46.60,-23.60,-46.30,-23.30"
+      });
+      const resposta = await fetch("https://photon.komoot.io/api/?" + parametros.toString(), {
+        headers: { Accept: "application/json", "Accept-Language": "pt-BR" }
+      });
+      if (!resposta.ok) throw new Error("Serviço de sugestões indisponível (HTTP " + resposta.status + ").");
+      const dados = await resposta.json();
+      if (sequencia !== sequenciaBuscaEndereco) return;
+
+      const lista = $("ligfood-entrada-resultados");
+      lista.replaceChildren();
+      const vistos = new Set();
+      const ruas = (Array.isArray(dados?.features) ? dados.features : []).reduce((itens, feature) => {
+        const p = feature?.properties || {};
+        const coords = feature?.geometry?.coordinates || [];
+        const lng = Number(coords[0]), lat = Number(coords[1]);
+        const cidade = normalizar([p.city, p.county, p.district, p.locality].filter(Boolean).join(" "));
+        const estado = normalizar(p.state || "");
+        const rua = String(p.street || ((p.osm_key === "highway" || p.type === "street" || p.layer === "street") ? p.name : "") || "").trim();
+        const chave = normalizar(rua);
+        const dentroDeGuarulhos = Number.isFinite(lat) && Number.isFinite(lng) &&
+          lat >= -23.60 && lat <= -23.30 && lng >= -46.60 && lng <= -46.30;
+        const contextoValido = cidade.includes("guarulhos") &&
+          (!estado || estado === "sao paulo" || estado === "sp");
+        if (!rua || !chave || vistos.has(chave) || !dentroDeGuarulhos || !contextoValido) return itens;
+        vistos.add(chave);
+        itens.push({
+          rua,
+          bairro: String(p.district || p.suburb || p.neighbourhood || "").trim()
+        });
+        return itens;
+      }, []);
+
+      if (!ruas.length) {
+        mensagem("Não encontramos essa rua nas sugestões. Confira o nome ou continue digitando.", "erro");
+        return;
+      }
+
+      ruas.slice(0, 6).forEach(item => {
+        const opcao = document.createElement("button");
+        opcao.type = "button";
+        opcao.className = "ligfood-entrada-resultado";
+        opcao.textContent = [item.rua, item.bairro].filter(Boolean).join(" — ");
+        opcao.addEventListener("click", () => {
+          clearTimeout(temporizadorBuscaEndereco);
+          sequenciaBuscaEndereco++;
+          ruaSelecionadaAutocomplete = item.rua;
+          const campo = $("ligfood-entrada-buscar");
+          if (campo) {
+            campo.value = item.rua + ", ";
+            campo.placeholder = "Digite o número do imóvel";
+            campo.setAttribute("aria-label", "Digite o número do imóvel na rua escolhida");
+            campo.focus();
+            const fim = campo.value.length;
+            campo.setSelectionRange(fim, fim);
+          }
+          lista.replaceChildren();
+          mensagem("Rua selecionada. Agora digite o número do imóvel para confirmar o endereço.");
+        });
+        lista.appendChild(opcao);
+      });
+      mensagem("Escolha a rua correta na lista. Depois informe o número do imóvel.");
+    } catch (erro) {
+      if (sequencia === sequenciaBuscaEndereco) {
+        mensagem(erro?.message || "Não foi possível carregar sugestões agora. Tente novamente.", "erro");
+      }
+    }
+  }
+
   async function buscarEndereco(opcoes = {}) {
     const campo = $("ligfood-entrada-buscar");
     const consulta = String(campo?.value || "").trim();
-    if (consulta.length < 5) {
-      if (!opcoes.automatico) {
-        mensagem("Digite a rua e o número para buscar o endereço.", "erro");
+    if (!consultaTemNumero(consulta)) {
+      const ruaJaEscolhida = ruaSelecionadaAutocomplete &&
+        normalizar(consulta).startsWith(normalizar(ruaSelecionadaAutocomplete));
+      if (ruaJaEscolhida) {
+        mensagem("Digite o número do imóvel depois do nome da rua.", "erro");
         campo?.focus();
+      } else {
+        await buscarSugestoesRuas(consulta);
       }
       return;
     }
+    if (consulta.length < 5) return;
     const botao = $("ligfood-entrada-botao-buscar");
     const sequencia = ++sequenciaBuscaEndereco;
     if (botao && !opcoes.automatico) { botao.disabled = true; botao.textContent = "Buscando..."; }
@@ -248,17 +351,45 @@
     const consulta = String(campo?.value || "").trim();
     sequenciaBuscaEndereco++;
     $("ligfood-entrada-resultados")?.replaceChildren();
-    // A busca geográfica atual exige rua e número para evitar sugestões aproximadas.
-    const possuiRuaENumero = /^.+[,\s]+\d+[a-z]?(?:[-/]\d+[a-z]?)?(?:\s*,.*)?$/i.test(consulta);
-    if (!possuiRuaENumero) return;
-    mensagem("Procurando endereços enquanto você digita...");
+
+    if (ruaSelecionadaAutocomplete &&
+        !normalizar(consulta).startsWith(normalizar(ruaSelecionadaAutocomplete))) {
+      ruaSelecionadaAutocomplete = "";
+      if (campo) {
+        campo.placeholder = "Digite o nome da rua";
+        campo.setAttribute("aria-label", "Buscar rua ou endereço");
+      }
+    }
+
+    if (consulta.length < 3) {
+      mensagem("Digite pelo menos 3 letras do nome da rua para ver sugestões.");
+      return;
+    }
+
+    if (consultaTemNumero(consulta)) {
+      mensagem("Procurando o endereço completo...");
+      temporizadorBuscaEndereco = setTimeout(() => {
+        if (String(campo?.value || "").trim() === consulta) {
+          void buscarEndereco({ automatico: true });
+        }
+      }, 1100);
+      return;
+    }
+
+    const ruaJaEscolhida = ruaSelecionadaAutocomplete &&
+      normalizar(consulta).startsWith(normalizar(ruaSelecionadaAutocomplete));
+    if (ruaJaEscolhida) {
+      mensagem("Rua selecionada. Digite o número do imóvel.");
+      return;
+    }
+
+    mensagem("Procurando sugestões de ruas...");
     temporizadorBuscaEndereco = setTimeout(() => {
       if (String(campo?.value || "").trim() === consulta) {
-        void buscarEndereco({ automatico: true });
+        void buscarSugestoesRuas(consulta);
       }
-    }, 750);
+    }, 1100);
   }
-
   function usarGps() {
     if (localizacaoEmConsulta) return;
     if (!navigator.geolocation) {
@@ -384,6 +515,12 @@
   function voltarBusca() {
     clearTimeout(temporizadorBuscaEndereco);
     sequenciaBuscaEndereco++;
+    ruaSelecionadaAutocomplete = "";
+    const campoBusca = $("ligfood-entrada-buscar");
+    if (campoBusca) {
+      campoBusca.placeholder = "Digite o nome da rua";
+      campoBusca.setAttribute("aria-label", "Buscar rua ou endereço");
+    }
     $("ligfood-entrada-etapa-bairro").hidden = true;
     $("ligfood-entrada-busca").hidden = false;
     $("ligfood-entrada-botao-gps").hidden = false;
