@@ -128,6 +128,9 @@ Deno.serve(async (req: Request) => {
 
     let falhasRota = 0;
     const resultados: any[] = [];
+    // A área é determinada pelas coordenadas, independentemente do resultado
+    // posterior do cálculo de rota ou do limite de distância.
+    const bairrosCobertura = new Set<string>();
     // Consultar em sequência reduz a pressão sobre o serviço público de rotas.
     for (const { restaurante } of candidatos) {
       const lat = Number(restaurante.latitude);
@@ -152,6 +155,7 @@ Deno.serve(async (req: Request) => {
           motivo: cobertura?.mensagem || "Endereço fora da cobertura geográfica." });
         continue;
       }
+      if (cobertura.bairro) bairrosCobertura.add(String(cobertura.bairro).trim());
       try {
         const distancia = await calcularRota({ lat, lon }, { lat: latitude, lon: longitude });
         const disponivel = distancia <= limite;
@@ -172,6 +176,8 @@ Deno.serve(async (req: Request) => {
           nome: restaurante.nome,
           disponivel: false,
           temporariamente_indisponivel: true,
+          bairro: cobertura.bairro,
+          taxa_cliente: Number(cobertura.taxa),
           motivo: "Não foi possível calcular a rota agora."
         });
       }
@@ -184,10 +190,10 @@ Deno.serve(async (req: Request) => {
       }, 503);
     }
 
-    const bairrosConfirmados = Array.from(new Set(
-      resultados.filter((item: any) => item.disponivel && item.bairro)
-        .map((item: any) => String(item.bairro).trim())
-    ));
+    // Não condicionar o bairro confirmado à disponibilidade da rota.
+    // Assim, uma falha temporária no roteador não faz o servidor devolver
+    // o bairro possivelmente incorreto recebido do geocodificador.
+    const bairrosConfirmados = Array.from(bairrosCobertura).filter(Boolean);
     if (bairrosConfirmados.length > 1) {
       return resposta(req, {
         success: false,
@@ -197,7 +203,7 @@ Deno.serve(async (req: Request) => {
 
     return resposta(req, {
       success: true,
-      bairro: bairrosConfirmados[0] || bairro,
+      bairro: bairrosConfirmados[0] || null,
       limite_rota_km: limite,
       consulta_parcial: falhasRota > 0,
       restaurantes: resultados
