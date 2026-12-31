@@ -184,8 +184,13 @@ Deno.serve(async (req: Request) => {
     }
 
     if (candidatos.length > 0 && falhasRota === candidatos.length) {
+      // Preserva o erro operacional, mas devolve o bairro espacial já confirmado
+      // para que a interface não mantenha o rótulo textual do geocodificador.
       return resposta(req, {
         success: false,
+        bairro: Array.from(bairrosCobertura)[0] || null,
+        consulta_parcial: true,
+        restaurantes: resultados,
         error: "O serviço de rotas está temporariamente instável. Tente novamente em instantes."
       }, 503);
     }
