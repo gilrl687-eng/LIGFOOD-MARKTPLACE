@@ -9971,7 +9971,11 @@ async function carregarTaxasBairroMasterLigfood() {
       document.getElementById("ligfood-taxa-ativo").checked = registro.ativo;
       document.getElementById("ligfood-taxa-exige-poligono").checked = registro.exige_poligono === true;
       document.getElementById("ligfood-taxa-salvar").textContent = "Salvar alterações";
-      document.getElementById("ligfood-taxas-bairro").scrollIntoView({behavior:"smooth",block:"center"});
+      const campoEdicao = document.getElementById("ligfood-taxa-restaurante");
+      if (campoEdicao) {
+        campoEdicao.scrollIntoView({behavior:"smooth",block:"center"});
+        campoEdicao.focus({preventScroll:true});
+      }
     });
     linha.append(info, cliente, entregador, editar);
     lista.appendChild(linha);
