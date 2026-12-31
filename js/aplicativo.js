@@ -1345,7 +1345,7 @@ function mostrarCarrinhoLigfood() {
     botaoConfirmarGps.disabled=false;
     setTimeout(()=>mapaGpsLigfood.invalidateSize(),200);
   }
-  botaoGps.textContent="📍 LOCALIZAR ENDEREÇO NO MAPA";
+  botaoGps.textContent="📍 CORRIGIR LOCALIZAÇÃO NO MAPA";
   botaoGps.addEventListener("click",async()=>{
     const ruaDestino=document.getElementById("clienteRua").value.trim();
     const numeroDestino=document.getElementById("clienteNumero").value.trim();
@@ -1371,6 +1371,9 @@ function mostrarCarrinhoLigfood() {
       }finally{botaoGps.disabled=false;}
       return;
     }
+    // O checkout não repete a geocodificação: a entrada já validou o endereço.
+    estadoValidacaoEndereco.textContent="O endereço e a taxa já foram recuperados. O mapa não é necessário para concluir o pedido.";
+    return;
     botaoGps.disabled=true;
     if(campoBairroTexto)campoBairroTexto.value="";
     estadoValidacaoEndereco.textContent="Localizando o endereço. Aguarde...";
