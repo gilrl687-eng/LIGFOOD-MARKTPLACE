@@ -233,7 +233,7 @@
     const texto = String(consulta || "").trim();
     // Exige o número no final do endereço digitado. Isso evita aceitar
     // resultados aproximados quando o cliente informa apenas o nome da rua.
-    const match = texto.match(/^(.*?)[,\\s]+(\\d+[a-z]?(?:[-/]\\d+[a-z]?)?)(?:\\s*,.*)?$/i);
+    const match = texto.match(/^(.*?)[,\s]+(\d+[a-z]?(?:[-/]\d+[a-z]?)?)(?:\s*,.*)?$/i);
     if (!match) return null;
     const rua = limparRua(match[1]);
     const numero = normalizarNumero(match[2]);
