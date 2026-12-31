@@ -88,6 +88,8 @@
 
   let enderecoSelecionado = null;
   let localizacaoEmConsulta = false;
+  let temporizadorBuscaEndereco = null;
+  let sequenciaBuscaEndereco = 0;
 
   function mensagem(texto, tipo) {
     const area = $("ligfood-entrada-mensagem");
@@ -143,6 +145,8 @@
   }
 
   function selecionarEndereco(endereco, origem, precisaoGps) {
+    clearTimeout(temporizadorBuscaEndereco);
+    sequenciaBuscaEndereco++;
     if (!enderecoValidoGuarulhos(endereco)) {
       mensagem("Este endereço não foi identificado em Guarulhos-SP. Confira o endereço ou tente usar o GPS.", "erro");
       return;
@@ -192,26 +196,32 @@
     campoBairro.focus();
   }
 
-  async function buscarEndereco() {
+  async function buscarEndereco(opcoes = {}) {
     const campo = $("ligfood-entrada-buscar");
     const consulta = String(campo?.value || "").trim();
     if (consulta.length < 5) {
-      mensagem("Digite a rua e o número para buscar o endereço.", "erro");
-      campo?.focus();
+      if (!opcoes.automatico) {
+        mensagem("Digite a rua e o número para buscar o endereço.", "erro");
+        campo?.focus();
+      }
       return;
     }
     const botao = $("ligfood-entrada-botao-buscar");
-    if (botao) { botao.disabled = true; botao.textContent = "Buscando..."; }
-    mensagem("Buscando endereço no mapa...");
+    const sequencia = ++sequenciaBuscaEndereco;
+    if (botao && !opcoes.automatico) { botao.disabled = true; botao.textContent = "Buscando..."; }
+    if (!opcoes.automatico) mensagem("Buscando endereço no mapa...");
     try {
       const resultados = await window.LIGFOODGoogleMaps.buscarEnderecoTexto(consulta);
+      if (sequencia !== sequenciaBuscaEndereco || String(campo?.value || "").trim() !== consulta) return;
       const lista = $("ligfood-entrada-resultados");
       lista.replaceChildren();
       if (!resultados.length) {
-        mensagem("Não encontramos esse endereço em Guarulhos. Confira a rua e o número.", "erro");
+        mensagem(opcoes.automatico
+          ? "Não encontramos esse endereço exato. Confira a rua e o número ou toque em Buscar."
+          : "Não encontramos esse endereço em Guarulhos. Confira a rua e o número.", "erro");
         return;
       }
-      resultados.slice(0, 5).forEach((endereco, indice) => {
+      resultados.slice(0, 5).forEach(endereco => {
         const opcao = document.createElement("button");
         opcao.type = "button";
         opcao.className = "ligfood-entrada-resultado";
@@ -219,12 +229,34 @@
         opcao.addEventListener("click", () => selecionarEndereco(endereco, "texto"));
         lista.appendChild(opcao);
       });
-      mensagem("Escolha o endereço correto na lista.");
+      mensagem("Endereço encontrado. Escolha a opção correta.");
     } catch (erro) {
-      mensagem(erro?.message || "Não foi possível buscar o endereço agora. Tente novamente.", "erro");
+      if (sequencia === sequenciaBuscaEndereco) {
+        mensagem(erro?.message || "Não foi possível buscar o endereço agora. Tente novamente.", "erro");
+      }
     } finally {
-      if (botao) { botao.disabled = false; botao.textContent = "Buscar"; }
+      if (sequencia === sequenciaBuscaEndereco && botao && !opcoes.automatico) {
+        botao.disabled = false;
+        botao.textContent = "Buscar";
+      }
     }
+  }
+
+  function programarSugestoesEndereco() {
+    clearTimeout(temporizadorBuscaEndereco);
+    const campo = $("ligfood-entrada-buscar");
+    const consulta = String(campo?.value || "").trim();
+    sequenciaBuscaEndereco++;
+    $("ligfood-entrada-resultados")?.replaceChildren();
+    // A busca geográfica atual exige rua e número para evitar sugestões aproximadas.
+    const possuiRuaENumero = /^.+[,\\s]+\\d+[a-z]?(?:[-/]\\d+[a-z]?)?(?:\\s*,.*)?$/i.test(consulta);
+    if (!possuiRuaENumero) return;
+    mensagem("Procurando endereços enquanto você digita...");
+    temporizadorBuscaEndereco = setTimeout(() => {
+      if (String(campo?.value || "").trim() === consulta) {
+        void buscarEndereco({ automatico: true });
+      }
+    }, 750);
   }
 
   function usarGps() {
@@ -350,6 +382,8 @@
   }
 
   function voltarBusca() {
+    clearTimeout(temporizadorBuscaEndereco);
+    sequenciaBuscaEndereco++;
     $("ligfood-entrada-etapa-bairro").hidden = true;
     $("ligfood-entrada-busca").hidden = false;
     $("ligfood-entrada-botao-gps").hidden = false;
@@ -477,7 +511,11 @@
     } catch (erro) {
       console.warn("LIGFOOD: não foi possível carregar a lista de bairros para a entrada.", erro);
     }
-    $("ligfood-entrada-botao-buscar")?.addEventListener("click", buscarEndereco);
+    $("ligfood-entrada-botao-buscar")?.addEventListener("click", () => {
+      clearTimeout(temporizadorBuscaEndereco);
+      buscarEndereco();
+    });
+    $("ligfood-entrada-buscar")?.addEventListener("input", programarSugestoesEndereco);
     $("ligfood-entrada-buscar")?.addEventListener("keydown", evento => {
       if (evento.key === "Enter") { evento.preventDefault(); buscarEndereco(); }
     });
