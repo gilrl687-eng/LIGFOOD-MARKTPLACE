@@ -66,6 +66,7 @@
     enderecoSelecionado = {
       rua: salvo.rua, numero: salvo.numero, bairroMapa: salvo.bairro,
       cidade: salvo.cidade || "Guarulhos", estado: salvo.estado || "São Paulo",
+      cep: String(salvo.cep || "").trim(),
       latitude: Number(salvo.latitude), longitude: Number(salvo.longitude),
       formatado: salvo.formatado || "", origem: salvo.origem || "texto",
       precisaoGps: Number(salvo.precisaoGps || 0)
@@ -463,6 +464,18 @@
       const bairro = String(opcoes.bairroAutomatico || bairros.resolver(campoBairro?.value) || "").trim();
       if (!bairro) throw new Error("Não foi possível identificar automaticamente a área deste endereço. Tente outro resultado do mapa.");
       if (campoBairro) campoBairro.value = bairro;
+      // Se a busca não trouxe CEP, tenta obtê-lo pelas coordenadas sem usar Google.
+      if (!String(enderecoSelecionado.cep || "").trim() &&
+          Number.isFinite(enderecoSelecionado.latitude) && Number.isFinite(enderecoSelecionado.longitude)) {
+        try {
+          const enderecoReverso = await buscarEnderecoCoordenadasSemGoogle(
+            enderecoSelecionado.latitude, enderecoSelecionado.longitude
+          );
+          enderecoSelecionado.cep = String(enderecoReverso?.cep || "").trim();
+        } catch (erroCep) {
+          console.info("LIGFOOD: CEP indisponível no geocodificador; endereço seguirá normalmente.", erroCep);
+        }
+      }
       mensagem("Verificando a rota real de moto e as taxas dos restaurantes...");
       const banco = window.bancoLigfood || window.bancoClientesLigfood;
       if (!banco?.functions?.invoke) throw new Error("A conexão com o sistema está indisponível.");
@@ -688,6 +701,7 @@
         enderecoSelecionado = {
           rua: salvo.rua, numero: salvo.numero, bairroMapa: salvo.bairro,
           cidade: salvo.cidade || "Guarulhos", estado: salvo.estado || "São Paulo",
+          cep: String(salvo.cep || "").trim(),
           latitude: Number(salvo.latitude), longitude: Number(salvo.longitude),
           formatado: salvo.formatado || "", origem: salvo.origem || "perfil",
           precisaoGps: Number(salvo.precisaoGps || 0)
