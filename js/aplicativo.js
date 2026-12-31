@@ -1357,7 +1357,8 @@ function mostrarCarrinhoLigfood() {
     areaGps.style.display="block";
     const complementoAtual=document.getElementById("clienteComplemento")?.value.trim()||"";
     const pontoConfirmado=enderecoGpsConfirmadoLigfood;
-    if(pontoConfirmado && pontoConfirmado.id===String(campoEnderecoId.value) &&
+    if(pontoConfirmado &&
+       (pontoConfirmado.id===String(campoEnderecoId.value) || pontoConfirmado.id==="entrada-pendente") &&
        pontoConfirmado.rua===ruaDestino && pontoConfirmado.numero===numeroDestino &&
        pontoConfirmado.complemento===complementoAtual &&
        Number.isFinite(pontoConfirmado.latitude) && Number.isFinite(pontoConfirmado.longitude)){
@@ -2013,6 +2014,23 @@ function mostrarCarrinhoLigfood() {
       document.getElementById("clienteRua").value = pendente.rua;
       document.getElementById("clienteNumero").value = pendente.numero;
       document.getElementById("clienteComplemento").value = pendente.complemento || "";
+      // Reaproveita o ponto já selecionado na entrada, sem chamar o Google novamente.
+      enderecoGpsConfirmadoLigfood = {
+        id: "entrada-pendente",
+        rua: String(pendente.rua),
+        numero: String(pendente.numero),
+        complemento: String(pendente.complemento || ""),
+        latitude,
+        longitude
+      };
+      enderecoGpsEnderecoOriginalId = null;
+      enderecoPontoIdentificadoGps = null;
+      numeroIdentificadoMapaPontoGps = false;
+      areaGps.style.display = "none";
+      botaoGps.disabled = false;
+      botaoGps.textContent = "📍 CORRIGIR LOCALIZAÇÃO NO MAPA";
+      botaoConfirmarGps.disabled = true;
+      botaoConfirmarGps.textContent = "CONFIRMAR ESTE PONTO";
       const bairroReconhecido = window.ligfoodBairrosEntrega?.resolver(pendente.bairro) || pendente.bairro;
       const opcaoBairro = Array.from(campoBairroSelect.options).find(op =>
         normalizarCategoriaLigfood(op.value) === normalizarCategoriaLigfood(bairroReconhecido));
