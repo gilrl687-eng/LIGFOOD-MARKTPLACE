@@ -202,7 +202,7 @@
     const p = feature?.properties || {};
     const coords = feature?.geometry?.coordinates || [];
     return {
-      rua: String(p.street || "").trim(),
+      rua: String(p.street || p.name || "").trim(),
       numero: String(p.housenumber || "").trim(),
       bairro: String(p.district || p.suburb || p.neighbourhood || p.city_district || p.quarter || "").trim(),
       cidade: String(p.city || p.municipality || p.county || "").trim(),
@@ -270,8 +270,13 @@
       const ruaOk = endereco.rua && (!ruaInformada || ruaRetornada === ruaInformada);
       const numeroRetornado = normalizarNumero(endereco.numero);
       const numeroOk = !numeroInformado || numeroRetornado === numeroInformado;
-      const cidadeOk = normalizar(endereco.cidade).includes("guarulhos");
-      const estadoOk = normalizar(endereco.estado).includes("sao paulo") || normalizar(endereco.estado) === "sp";
+      const p = feature?.properties || {};
+      // O Geoapify pode preencher city, municipality e county de formas diferentes.
+      // Considera Guarulhos válido se qualquer campo administrativo identificar o município.
+      const cidadeOk = [p.city, p.municipality, p.county, p.city_district, p.district]
+        .some(valor => normalizar(valor).includes("guarulhos"));
+      const estadoOk = [p.state, p.state_code]
+        .some(valor => normalizar(valor).includes("sao paulo") || normalizar(valor) === "sp");
       const coordenadasOk = Number.isFinite(endereco.latitude) && Number.isFinite(endereco.longitude) &&
         endereco.latitude >= -23.60 && endereco.latitude <= -23.30 &&
         endereco.longitude >= -46.60 && endereco.longitude <= -46.30;
