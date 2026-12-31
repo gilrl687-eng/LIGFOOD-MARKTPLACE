@@ -89,6 +89,7 @@ jobs:
           DO $$
           DECLARE bloqueado boolean := false;
           BEGIN
+            BEGIN
             UPDATE public.ligfood_taxas_entrega_bairro SET ativo = false WHERE id = 1;
           EXCEPTION WHEN OTHERS THEN
             IF SQLERRM NOT LIKE 'Desative primeiro as áreas%' THEN RAISE; END IF;
@@ -99,6 +100,7 @@ jobs:
           DO $$
           DECLARE bloqueado boolean := false;
           BEGIN
+            BEGIN
             UPDATE public.restaurantes SET ativo = false WHERE id = 1;
           EXCEPTION WHEN OTHERS THEN
             IF SQLERRM NOT LIKE 'Desative primeiro as áreas%' THEN RAISE; END IF;
@@ -109,6 +111,7 @@ jobs:
           DO $$
           DECLARE bloqueado boolean := false;
           BEGIN
+            BEGIN
             UPDATE public.ligfood_taxas_entrega_bairro SET restaurante_id = 2 WHERE id = 1;
           EXCEPTION WHEN OTHERS THEN
             IF SQLERRM NOT LIKE 'Esta tarifa está vinculada%' THEN RAISE; END IF;
@@ -119,6 +122,7 @@ jobs:
           DO $$
           DECLARE bloqueado boolean := false;
           BEGIN
+            BEGIN
             UPDATE public.ligfood_areas_entrega SET taxa_id = 2 WHERE id = 1;
           EXCEPTION WHEN OTHERS THEN
             IF SQLERRM NOT LIKE 'Esta área pertence permanentemente%' THEN RAISE; END IF;
@@ -129,6 +133,7 @@ jobs:
           DO $$
           DECLARE bloqueado boolean := false;
           BEGIN
+            BEGIN
             UPDATE public.ligfood_areas_entrega
                SET geom = extensions.ST_GeomFromText('POLYGON((0 0,1 1,1 0,0 1,0 0))',4326)
              WHERE id = 1;
