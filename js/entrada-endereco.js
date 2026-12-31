@@ -189,6 +189,7 @@
       bairroMapa: obterBairroAutomatico(endereco),
       cidade: String(endereco.cidade || "Guarulhos"),
       estado: String(endereco.estado || "São Paulo"),
+      cep: String(endereco.cep || "").trim(),
       latitude: Number(endereco.latitude),
       longitude: Number(endereco.longitude),
       formatado: String(endereco.endereco_formatado || "").trim(),
@@ -263,6 +264,7 @@
       bairro: String(p.district || p.suburb || p.neighbourhood || p.city_district || p.quarter || "").trim(),
       cidade: String(p.city || p.municipality || p.county || "").trim(),
       estado: String(p.state || p.state_code || "").trim(),
+      cep: String(p.postcode || p.postal_code || "").trim(),
       latitude: Number(p.lat ?? coords[1]),
       longitude: Number(p.lon ?? coords[0]),
       endereco_formatado: String(p.formatted || "").trim()
@@ -487,6 +489,7 @@
         rua: enderecoSelecionado.rua,
         numero: enderecoSelecionado.numero,
         bairro,
+        cep: enderecoSelecionado.cep,
         latitude: enderecoSelecionado.latitude,
         longitude: enderecoSelecionado.longitude,
         formatado: enderecoSelecionado.formatado,
