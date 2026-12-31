@@ -10673,6 +10673,23 @@ function iniciarTaxasBairroMasterLigfood() {
       msg.textContent = "Preencha restaurante, bairro e os dois valores com números válidos.";
       return;
     }
+    if (exige_poligono) {
+      const { count, error: erroAreas } = await banco
+        .from("ligfood_areas_entrega")
+        .select("id", { count: "exact", head: true })
+        .eq("taxa_id", Number(id || 0))
+        .eq("ativo", true);
+      if (erroAreas) {
+        msg.style.color = "#b42318";
+        msg.textContent = "Não foi possível conferir os polígonos ativos. Tente novamente.";
+        return;
+      }
+      if (!count) {
+        msg.style.color = "#b42318";
+        msg.textContent = "Para exigir polígono, primeiro desenhe e ative pelo menos uma área deste bairro no mapa.";
+        return;
+      }
+    }
     const registro = { restaurante_id:restauranteId, bairro, taxa, valor_entregador:valorEntregador, ativo, exige_poligono };
     const botao = document.getElementById("ligfood-taxa-salvar");
     botao.disabled = true;
