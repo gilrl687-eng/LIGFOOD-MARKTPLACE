@@ -196,6 +196,54 @@
     campoBairro.focus();
   }
 
+  async function buscarEnderecoTextoSemGoogle(consulta) {
+    const params = new URLSearchParams({
+      q: consulta + ", Guarulhos, São Paulo, Brasil",
+      limit: "12",
+      lang: "pt"
+    });
+    const response = await fetch("https://photon.komoot.io/api/?" + params.toString(), {
+      headers: { "Accept": "application/json" }
+    });
+    if (!response.ok) throw new Error("A busca gratuita de endereços está temporariamente indisponível. Tente novamente.");
+    const payload = await response.json();
+    const recursos = Array.isArray(payload?.features) ? payload.features : [];
+    const partes = consulta.split(",").map(p => p.trim()).filter(Boolean);
+    const numeroInformado = normalizar(partes.find(p => /^\\d+[a-z]?$/i.test(p)) || "");
+    const limparTipo = valor => normalizar(valor).replace(/^(rua|r|avenida|av|travessa|tv|estrada|rodovia|alameda)\\s+/, "").trim();
+    const ruaInformada = limparTipo(partes[0] || "");
+    const candidatos = recursos.map(feature => {
+      const p = feature?.properties || {};
+      const coords = feature?.geometry?.coordinates || [];
+      const rua = String(p.street || p.name || p.streetname || "").trim();
+      const numero = String(p.housenumber || p.house_number || "").trim();
+      const cidade = String(p.city || p.municipality || p.locality || p.county || "").trim();
+      const estado = String(p.state || p.statecode || "").trim();
+      const bairro = String(p.district || p.suburb || p.neighbourhood || "").trim();
+      const latitude = Number(coords[1]);
+      const longitude = Number(coords[0]);
+      const ruaOk = rua && (!ruaInformada || limparTipo(rua) === ruaInformada);
+      const numeroOk = numero && (!numeroInformado || normalizar(numero) === numeroInformado);
+      const cidadeOk = normalizar(cidade).includes("guarulhos");
+      const estadoOk = normalizar(estado).includes("sao paulo") || normalizar(estado) === "sp";
+      const coordenadasOk = Number.isFinite(latitude) && Number.isFinite(longitude) &&
+        latitude >= -23.60 && latitude <= -23.30 &&
+        longitude >= -46.60 && longitude <= -46.30;
+      if (!ruaOk || !numeroOk || !cidadeOk || !estadoOk || !coordenadasOk) return null;
+      return {
+        rua, numero, bairro, cidade: "Guarulhos", estado: "São Paulo",
+        latitude, longitude,
+        endereco_formatado: [rua, numero, bairro, "Guarulhos - SP"].filter(Boolean).join(", ")
+      };
+    }).filter(Boolean);
+    const unicos = new Map();
+    candidatos.forEach(item => {
+      const chave = [normalizar(item.rua), normalizar(item.numero), item.latitude.toFixed(6), item.longitude.toFixed(6)].join("|");
+      if (!unicos.has(chave)) unicos.set(chave, item);
+    });
+    return [...unicos.values()].slice(0, 5);
+  }
+
   async function buscarEndereco(opcoes = {}) {
     const campo = $("ligfood-entrada-buscar");
     const consulta = String(campo?.value || "").trim();
@@ -211,7 +259,7 @@
     if (botao && !opcoes.automatico) { botao.disabled = true; botao.textContent = "Buscando..."; }
     if (!opcoes.automatico) mensagem("Buscando endereço no mapa...");
     try {
-      const resultados = await window.LIGFOODGoogleMaps.buscarEnderecoTexto(consulta);
+      const resultados = await buscarEnderecoTextoSemGoogle(consulta);
       if (sequencia !== sequenciaBuscaEndereco || String(campo?.value || "").trim() !== consulta) return;
       const lista = $("ligfood-entrada-resultados");
       lista.replaceChildren();
