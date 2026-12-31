@@ -202,9 +202,9 @@
     const p = feature?.properties || {};
     const coords = feature?.geometry?.coordinates || [];
     return {
-      rua: String(p.street || p.name || "").trim(),
+      rua: String(p.street || "").trim(),
       numero: String(p.housenumber || "").trim(),
-      bairro: String(p.district || p.suburb || p.neighbourhood || p.city_district || "").trim(),
+      bairro: String(p.district || p.suburb || p.neighbourhood || p.city_district || p.quarter || "").trim(),
       cidade: String(p.city || p.municipality || p.county || "").trim(),
       estado: String(p.state || p.state_code || "").trim(),
       latitude: Number(p.lat ?? coords[1]),
@@ -254,13 +254,22 @@
     const payload = await response.json();
     const recursos = Array.isArray(payload?.features) ? payload.features : [];
     const partes = consulta.split(",").map(p => p.trim()).filter(Boolean);
-    const numeroInformado = normalizar(partes.find(p => /^\d+[a-z]?$/i.test(p)) || "");
     const limparTipo = valor => normalizar(valor).replace(/^(rua|r|avenida|av|travessa|tv|estrada|rodovia|alameda)\s+/, "").trim();
-    const ruaInformada = limparTipo(partes[0] || "");
+    const normalizarNumero = valor => String(valor || "").toLowerCase().replace(/[^0-9a-z]/g, "");
+    const numeroSeparado = partes.slice(1).find(p => /^\d[\d.,/-]*[a-z]?$/i.test(p));
+    const primeiraParte = partes[0] || "";
+    const numeroNoFim = primeiraParte.match(/(?:^|\s)(\d[\d.,/-]*[a-z]?)\s*$/i);
+    const numeroInformado = normalizarNumero(numeroSeparado || numeroNoFim?.[1] || "");
+    const ruaDigitada = numeroNoFim
+      ? primeiraParte.slice(0, numeroNoFim.index).trim()
+      : primeiraParte;
+    const ruaInformada = limparTipo(ruaDigitada);
     const candidatos = recursos.map(feature => {
       const endereco = propriedadesGeoapify(feature);
-      const ruaOk = endereco.rua && (!ruaInformada || limparTipo(endereco.rua) === ruaInformada);
-      const numeroOk = endereco.numero && (!numeroInformado || normalizar(endereco.numero) === numeroInformado);
+      const ruaRetornada = limparTipo(endereco.rua);
+      const ruaOk = endereco.rua && (!ruaInformada || ruaRetornada === ruaInformada);
+      const numeroRetornado = normalizarNumero(endereco.numero);
+      const numeroOk = !numeroInformado || numeroRetornado === numeroInformado;
       const cidadeOk = normalizar(endereco.cidade).includes("guarulhos");
       const estadoOk = normalizar(endereco.estado).includes("sao paulo") || normalizar(endereco.estado) === "sp";
       const coordenadasOk = Number.isFinite(endereco.latitude) && Number.isFinite(endereco.longitude) &&
