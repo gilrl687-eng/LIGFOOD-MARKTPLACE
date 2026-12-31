@@ -254,8 +254,8 @@
     const payload = await response.json();
     const recursos = Array.isArray(payload?.features) ? payload.features : [];
     const partes = consulta.split(",").map(p => p.trim()).filter(Boolean);
-    const numeroInformado = normalizar(partes.find(p => /^\\d+[a-z]?$/i.test(p)) || "");
-    const limparTipo = valor => normalizar(valor).replace(/^(rua|r|avenida|av|travessa|tv|estrada|rodovia|alameda)\\s+/, "").trim();
+    const numeroInformado = normalizar(partes.find(p => /^\d+[a-z]?$/i.test(p)) || "");
+    const limparTipo = valor => normalizar(valor).replace(/^(rua|r|avenida|av|travessa|tv|estrada|rodovia|alameda)\s+/, "").trim();
     const ruaInformada = limparTipo(partes[0] || "");
     const candidatos = recursos.map(feature => {
       const endereco = propriedadesGeoapify(feature);
