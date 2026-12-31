@@ -517,7 +517,11 @@
     });
     $("ligfood-entrada-buscar")?.addEventListener("input", programarSugestoesEndereco);
     $("ligfood-entrada-buscar")?.addEventListener("keydown", evento => {
-      if (evento.key === "Enter") { evento.preventDefault(); buscarEndereco(); }
+      if (evento.key === "Enter") {
+        evento.preventDefault();
+        clearTimeout(temporizadorBuscaEndereco);
+        buscarEndereco();
+      }
     });
     $("ligfood-entrada-botao-gps")?.addEventListener("click", usarGps);
     $("ligfood-entrada-botao-confirmar")?.addEventListener("click", confirmarEndereco);
