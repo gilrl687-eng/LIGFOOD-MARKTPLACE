@@ -525,12 +525,10 @@
         detail: { bairro, restaurantes: disponiveis }
       }));
     } catch (erro) {
-      if (opcoes.automatico) {
-        // Se a consulta automática falhar, devolve a etapa de correção ao cliente.
-        $("ligfood-entrada-etapa-bairro").hidden = false;
-        campoBairro?.focus();
-      }
-      mensagem(erro?.message || "Não foi possível confirmar a entrega. Tente novamente.", "erro");
+      // No modelo por bairros cadastrados, o cliente não corrige nem escolhe bairro.
+      // Falhas de identificação/cobertura são exibidas como mensagem e exigem rever o endereço.
+      $("ligfood-entrada-etapa-bairro").hidden = true;
+      mensagem(erro?.message || "Não foi possível confirmar a entrega. Confira o endereço e tente novamente.", "erro");
     } finally {
       if (carregando) { carregando.disabled = false; carregando.textContent = "Confirmar endereço"; }
     }
