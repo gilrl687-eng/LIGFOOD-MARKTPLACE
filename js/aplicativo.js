@@ -1978,7 +1978,6 @@ function mostrarCarrinhoLigfood() {
     const pendente = window.ligfoodObterEnderecoEntradaPendente?.();
     if (!pendente) return false;
     const db = window.bancoClientesLigfood;
-    if (!db) throw new Error("Entre na sua conta para confirmar o endereço escolhido.");
     const latitude = Number(pendente.latitude);
     const longitude = Number(pendente.longitude);
     const precisaoGps = Number(pendente.precisaoGps || 0);
@@ -1989,10 +1988,37 @@ function mostrarCarrinhoLigfood() {
     if (pendente.origem === "gps" && precisaoGps > 100) {
       throw new Error("A localização do GPS está imprecisa. Ative a localização precisa ou ajuste o ponto no mapa.");
     }
-    const { data: sessao, error: erroSessao } = await db.auth.getSession();
-    if (erroSessao) throw erroSessao;
-    const usuario = sessao?.session?.user;
-    if (!usuario) throw new Error("Entre na sua conta para continuar com este endereço.");
+
+    // Sem login: reaproveita os dados já informados na entrada e consulta a taxa
+    // sem tentar gravar/validar o endereço na conta do cliente.
+    let usuario = null;
+    if (db?.auth?.getSession) {
+      const { data: sessao, error: erroSessao } = await db.auth.getSession();
+      if (erroSessao) throw erroSessao;
+      usuario = sessao?.session?.user || null;
+    }
+    if (!usuario) {
+      document.getElementById("clienteRua").value = pendente.rua;
+      document.getElementById("clienteNumero").value = pendente.numero;
+      document.getElementById("clienteComplemento").value = pendente.complemento || "";
+      const bairroReconhecido = window.ligfoodBairrosEntrega?.resolver(pendente.bairro) || pendente.bairro;
+      const opcaoBairro = Array.from(campoBairroSelect.options).find(op =>
+        normalizarCategoriaLigfood(op.value) === normalizarCategoriaLigfood(bairroReconhecido));
+      if (!opcaoBairro) throw new Error("Este restaurante ainda não atende ao bairro " + pendente.bairro + ".");
+      campoBairroSelect.value = opcaoBairro.value;
+      if (campoBairroTexto) campoBairroTexto.value = opcaoBairro.value;
+      window.ligfoodBairrosEntrega?.salvar(opcaoBairro.value);
+      atualizarSeletorVisualBairroLigfood();
+      campoEnderecoId.value = "";
+      await atualizarTaxaBairroLigfood();
+      const tarifaSemLogin = window.ligfoodTarifaCheckoutAtual;
+      if (!tarifaSemLogin || String(tarifaSemLogin.restauranteId) !== String(window.carrinhoLigfood[0]?.restaurante_id || "")) {
+        throw new Error("Não foi possível confirmar a taxa cadastrada para este bairro.");
+      }
+      estadoValidacaoEndereco.textContent =
+        "✓ Endereço e bairro recuperados automaticamente. A taxa foi consultada. Entre na conta e confirme o ponto no mapa para concluir o pedido.";
+      return true;
+    }
 
     const perfilAtual = window.obterPerfilClienteLigfood?.();
     if (!perfilAtual?.id && typeof window.salvarCadastroClienteLigfood === "function") {
