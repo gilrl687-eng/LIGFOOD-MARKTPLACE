@@ -40,12 +40,13 @@ Deno.serve(async (req:Request) => {
     const [{data:client,error:ce},{data:r,error:re},{data:addr,error:ae}]=await Promise.all([
       admin.from("clientes").select("id").eq("auth_user_id",u.user.id).maybeSingle(),
       admin.from("restaurantes").select("id,endereco,ativo,latitude,longitude,precisao_localizacao").eq("id",rid).maybeSingle(),
-      admin.from("cliente_enderecos").select("id,cliente_id,auth_user_id,bairro,latitude,longitude,ativo").eq("id",eid).maybeSingle()
+      admin.from("cliente_enderecos").select("id,cliente_id,auth_user_id,bairro,latitude,longitude,precisao,ativo").eq("id",eid).maybeSingle()
     ]);
     if(ce)throw ce;if(re)throw re;if(ae)throw ae;
     if(!client)throw new Error("Cadastro do cliente não encontrado.");
     if(!r||r.ativo!==true)throw new Error("Restaurante indisponível.");
     if(!addr||addr.ativo!==true||addr.cliente_id!==client.id||addr.auth_user_id!==u.user.id)throw new Error("Endereço não pertence à sua conta ou está inativo.");
+    if(addr.precisao!=="exata")throw new Error("Este endereço ainda está com localização aproximada. Confirme o ponto no mapa antes de calcular a entrega.");
     const lat=Number(addr.latitude),lon=Number(addr.longitude);
     if(addr.latitude===null||addr.latitude===undefined||String(addr.latitude).trim()===""||
        addr.longitude===null||addr.longitude===undefined||String(addr.longitude).trim()===""||
@@ -86,16 +87,18 @@ Deno.serve(async (req:Request) => {
     if(distance>limitKm) {
       return new Response(JSON.stringify({success:false,fora_da_cobertura:true,error:"Entrega indisponível para este endereço",distancia_km:Number(distance.toFixed(3)),limite_rota_km:limitKm}),{status:422,headers:corsHeaders});
     }
+    const {data:areaData,error:areaError}=await admin.rpc("ligfood_consultar_area_entrega",{
+      p_restaurante_id:rid,p_latitude:lat,p_longitude:lon,p_bairro:addr.bairro
+    });
+    if(areaError) throw new Error("Não foi possível confirmar a cobertura geográfica. Tente novamente.");
+    const area=Array.isArray(areaData)?areaData[0]:areaData;
+    if(!area?.ok) throw new Error(area?.mensagem||"Este endereço está fora da área de entrega autorizada pelo Master.");
+    const bairroValidado=String(area.bairro||"").trim();
+    const taxaCliente=Number(area.taxa),valorEntregador=Number(area.valor_entregador);
+    if(!bairroValidado||!Number.isFinite(taxaCliente)||taxaCliente<0||!Number.isFinite(valorEntregador)||valorEntregador<0)
+      throw new Error("A tarifa desta área ainda não está configurada corretamente pelo Master.");
     const km=Math.ceil(distance);
-    // A distância controla somente a cobertura; o preço continua vindo do bairro.
-    const {data:tariffs,error:te}=await admin.from("ligfood_taxas_entrega_bairro").select("bairro,taxa,valor_entregador").eq("restaurante_id",rid).eq("ativo",true);
-    if(te)throw te;
-    const tariff=(tariffs||[]).find((t:any)=>norm(t.bairro)===norm(addr.bairro));
-    if(!tariff)throw new Error("Este restaurante ainda não atende ao bairro "+addr.bairro+".");
-    const taxaCliente=Number(tariff.taxa),valorEntregador=Number(tariff.valor_entregador);
-    if(tariff.valor_entregador===null||tariff.valor_entregador===undefined||!Number.isFinite(taxaCliente)||taxaCliente<0||!Number.isFinite(valorEntregador)||valorEntregador<0)throw new Error("A taxa de entrega deste bairro ainda não está configurada corretamente pelo Master.");
-    const {data:quote,error:qe}=await admin.from("ligfood_cotacoes_entrega").insert({user_id:u.user.id,cliente_id:client.id,restaurante_id:rid,endereco_id:eid,bairro:addr.bairro,distancia_km:Number(distance.toFixed(3)),km_faixa:km,taxa_cliente:taxaCliente,valor_entregador:valorEntregador}).select("id,bairro,distancia_km,km_faixa,taxa_cliente,expira_em").single();
-    if(qe)throw qe;
+    const {data:quote,error:qe}=await admin.from("ligfood_cotacoes_entrega").insert({user_id:u.user.id,cliente_id:client.id,restaurante_id:rid,endereco_id:eid,bairro:bairroValidado,distancia_km:Number(distance.toFixed(3)),km_faixa:km,taxa_cliente:taxaCliente,valor_entregador:valorEntregador}).select("id,bairro,distancia_km,km_faixa,taxa_cliente,expira_em").single();
     return new Response(JSON.stringify({success:true,cotacao_id:quote.id,bairro:quote.bairro,distancia_km:Number(quote.distancia_km),km_faixa:quote.km_faixa,taxa_cliente:Number(quote.taxa_cliente),valor_entregador:valorEntregador,limite_rota_km:limitKm,expira_em:quote.expira_em}),{status:200,headers:corsHeaders});
   } catch(e) {
     return new Response(JSON.stringify({error:e?.message||"Falha ao calcular a entrega."}),{status:400,headers:corsHeaders});
