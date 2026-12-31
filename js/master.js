@@ -10243,12 +10243,19 @@ function iniciarTaxasBairroMasterLigfood() {
         const editar=document.getElementById("ligfood-area-editar-salva");
         const concluir=document.getElementById("ligfood-area-concluir-edicao");
         const cancelar=document.getElementById("ligfood-area-cancelar-edicao");
+        const alternar=document.getElementById("ligfood-area-alternar-status");
         if(editar){
           editar.disabled=!areaSalvaSelecionada||!areaSalvaSelecionada.geojson||modoEdicaoPontos;
           editar.textContent=editandoAreaSalva?"Continuar edição":"Editar área selecionada";
         }
         if(concluir)concluir.disabled=!modoEdicaoPontos;
         if(cancelar)cancelar.disabled=!editandoAreaSalva;
+        if(alternar){
+          alternar.disabled=!areaSalvaSelecionada||editandoAreaSalva;
+          alternar.textContent=areaSalvaSelecionada
+            ?(areaSalvaSelecionada.ativo?"Desativar área selecionada":"Ativar área selecionada")
+            :"Ativar/desativar área selecionada";
+        }
       }
       function encerrarPontosEdicao(){
         desenhos.getLayers().forEach(layer=>{
@@ -10487,7 +10494,7 @@ function iniciarTaxasBairroMasterLigfood() {
           msg.style.color="#168a45";
           msg.textContent=ativoNovo?"✓ Área ativada por confirmação do Master.":"✓ Área desativada; permanece salva como rascunho.";
         }catch(e){msg.style.color="#b42318";msg.textContent="Não foi possível alterar o estado: "+(e.message||"erro");}
-        finally{botao.disabled=false;}
+        finally{atualizarBotoesEdicaoArea();}
       });
       mapa.on(L.Draw.Event.DELETED,()=>{
         msg.style.color="#168a45";
