@@ -419,34 +419,30 @@
 
   async function buscarEnderecoPerfilSemGoogle(enderecoPerfil) {
     const consulta = [enderecoPerfil.rua, enderecoPerfil.numero, enderecoPerfil.bairro, "Guarulhos", "São Paulo", "Brasil"].join(", ");
-    const params = new URLSearchParams({
-      q: consulta,
-      limit: "8",
-      lang: "pt"
-    });
+    const params = new URLSearchParams({ q: consulta, limit: "12", lang: "pt" });
     const response = await fetch("https://photon.komoot.io/api/?" + params.toString(), {
       headers: { "Accept": "application/json" }
     });
     if (!response.ok) throw new Error("O serviço gratuito de endereços está temporariamente indisponível.");
     const payload = await response.json();
     const recursos = Array.isArray(payload?.features) ? payload.features : [];
-    const ruaInformada = normalizar(enderecoPerfil.rua).replace(/^(rua|r|avenida|av|travessa|tv|estrada|rodovia|alameda)\s+/, "");
+    const limparTipo = valor => normalizar(valor).replace(/^(rua|r|avenida|av|travessa|tv|estrada|rodovia|alameda)\\s+/, "");
+    const ruaInformada = limparTipo(enderecoPerfil.rua);
     const numeroInformado = normalizar(enderecoPerfil.numero);
     const candidatos = recursos.map(feature => {
       const p = feature?.properties || {};
       const coords = feature?.geometry?.coordinates || [];
-      const rua = String(p.street || p.name || "").trim();
-      const numero = String(p.housenumber || "").trim();
-      const cidade = String(p.city || p.locality || p.county || "").trim();
-      const estado = String(p.state || "").trim();
+      const rua = String(p.street || p.name || p.streetname || "").trim();
+      const numero = String(p.housenumber || p.house_number || "").trim();
+      const cidade = String(p.city || p.municipality || p.locality || p.county || "").trim();
+      const estado = String(p.state || p.statecode || "").trim();
       const bairro = String(p.district || p.suburb || p.neighbourhood || p.locality || "").trim();
       const latitude = Number(coords[1]);
       const longitude = Number(coords[0]);
-      const ruaNormalizada = normalizar(rua).replace(/^(rua|r|avenida|av|travessa|tv|estrada|rodovia|alameda)\s+/, "");
-      if (!rua || !numero || ruaNormalizada !== ruaInformada ||
-          normalizar(numero) !== numeroInformado ||
+      if (!rua || limparTipo(rua) !== ruaInformada ||
+          !numero || normalizar(numero) !== numeroInformado ||
           !normalizar(cidade).includes("guarulhos") ||
-          !normalizar(estado).includes("sao paulo") ||
+          !(normalizar(estado).includes("sao paulo") || normalizar(estado) === "sp") ||
           !Number.isFinite(latitude) || !Number.isFinite(longitude) ||
           latitude < -23.60 || latitude > -23.30 ||
           longitude < -46.60 || longitude > -46.30) return null;
@@ -568,7 +564,18 @@
       console.warn("LIGFOOD: não foi possível recuperar automaticamente o endereço da conta:", erro);
       document.body.classList.remove("ligfood-endereco-confirmado");
       window.ligfoodEnderecoConfirmado = false;
-      mensagem("Sua conta está conectada. Confirme seu endereço para continuar.");
+      const enderecoFallback = extrairEnderecoPerfil(perfil);
+      const campoBuscaFallback = $("ligfood-entrada-buscar");
+      if (enderecoFallback && campoBuscaFallback) {
+        campoBuscaFallback.value = [enderecoFallback.rua, enderecoFallback.numero, enderecoFallback.bairro, "Guarulhos - SP"].join(", ");
+      }
+      const etapaBuscaFallback = $("ligfood-entrada-busca");
+      if (etapaBuscaFallback) etapaBuscaFallback.hidden = false;
+      const gpsFallback = $("ligfood-entrada-botao-gps");
+      if (gpsFallback) gpsFallback.hidden = false;
+      mensagem(enderecoFallback
+        ? "Sua conta está conectada. Recuperamos o endereço salvo, mas não foi possível confirmar as coordenadas automaticamente. Confira o endereço e toque em Buscar."
+        : "Sua conta está conectada. Confirme seu endereço para continuar.");
       usuarioSessaoPreparado = idUsuario;
     } finally {
       preparandoEnderecoSessao = false;
