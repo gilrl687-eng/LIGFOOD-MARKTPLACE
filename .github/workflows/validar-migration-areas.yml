@@ -85,10 +85,10 @@ jobs:
             '{"type":"Polygon","coordinates":[[[0,0],[0,1],[1,1],[1,0],[0,0]]]}',
             NULL, false
           );
-          DO $$
+          UPDATE public.ligfood_areas_entrega SET ativo = true WHERE id = 1;
+          DO $
           DECLARE bloqueado boolean := false;
           BEGIN
-            UPDATE public.ligfood_areas_entrega SET ativo = true WHERE id = 1;
             UPDATE public.ligfood_taxas_entrega_bairro SET ativo = false WHERE id = 1;
           EXCEPTION WHEN OTHERS THEN
             IF SQLERRM NOT LIKE 'Desative primeiro as áreas%' THEN RAISE; END IF;
