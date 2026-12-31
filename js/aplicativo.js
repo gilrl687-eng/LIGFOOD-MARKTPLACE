@@ -1054,6 +1054,22 @@ function mostrarCarrinhoLigfood() {
   campoEnderecoId.id = "clienteEnderecoId";
   formulario.appendChild(campoEnderecoId);
 
+  const rotuloCep = criarElementoLigfood("label", "", "CEP");
+  rotuloCep.htmlFor = "clienteCep";
+  rotuloCep.style.cssText = "display:block;margin:8px 0 4px;font-size:13px;font-weight:700;color:#31533d;";
+  const campoCep = criarCampo("clienteCep", "CEP (preenchido automaticamente)", "text", false);
+  campoCep.inputMode = "numeric";
+  campoCep.autocomplete = "postal-code";
+  campoCep.maxLength = 9;
+  campoCep.setAttribute("aria-label", "CEP do endereço de entrega");
+  campoCep.style.cssText = "width:100%;box-sizing:border-box;padding:13px;margin:0 0 8px;border:1px solid #cbd5ce;border-radius:10px;background:#fff;";
+  campoCep.addEventListener("input", () => {
+    const numeros = campoCep.value.replace(/\\D/g, "").slice(0, 8);
+    campoCep.value = numeros.length > 5 ? numeros.slice(0, 5) + "-" + numeros.slice(5) : numeros;
+    window.ligfoodCepEnderecoCheckoutAtual = campoCep.value;
+  });
+  formulario.append(rotuloCep, campoCep);
+
   formulario.appendChild(criarCampo("clienteRua", "Rua ou avenida"));
   formulario.appendChild(criarCampo("clienteNumero", "Número do imóvel"));
   const ajudaNumeroMapa = criarElementoLigfood("p", "ajuda-numero-mapa-ligfood", "Informe o número do imóvel. O mapa pode confirmar esse número quando ele estiver cadastrado; se não estiver, o número informado por você será mantido.");
@@ -1819,6 +1835,7 @@ function mostrarCarrinhoLigfood() {
     window.ligfoodCepEnderecoCheckoutAtual = String(
       endereco.cep || window.ligfoodObterEnderecoEntradaPendente?.()?.cep || ""
     ).trim();
+    campoCep.value = window.ligfoodCepEnderecoCheckoutAtual;
     if(possuiPontoSalvo && endereco.precisao==="exata"){
       // Coordenadas já validadas: não abrir nem exigir o mapa no checkout.
       // O mapa continua disponível pelo botão opcional para corrigir o ponto.
@@ -2014,6 +2031,7 @@ function mostrarCarrinhoLigfood() {
     }
     if (!usuario) {
       window.ligfoodCepEnderecoCheckoutAtual = String(pendente.cep || "").trim();
+      campoCep.value = window.ligfoodCepEnderecoCheckoutAtual;
       document.getElementById("clienteRua").value = pendente.rua;
       document.getElementById("clienteNumero").value = pendente.numero;
       document.getElementById("clienteComplemento").value = pendente.complemento || "";
@@ -3088,6 +3106,7 @@ async function finalizarPedidoLigfood() {
   const bairro = campoBairro?.value.trim() || "";
   const enderecoIdValidado = campoEnderecoIdPedido?.value.trim() || "";
   const complemento = document.getElementById("clienteComplemento")?.value.trim() || "";
+  window.ligfoodCepEnderecoCheckoutAtual = String(document.getElementById("clienteCep")?.value || "").trim();
   const pagamento = campoPagamento?.value || "";
   const observacoesDigitadas = document.getElementById("clienteObservacoes")?.value.trim() || "";
 
