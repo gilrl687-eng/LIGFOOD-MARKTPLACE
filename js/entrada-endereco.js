@@ -409,6 +409,64 @@
     return rua && numero && bairro ? { rua, numero, bairro } : null;
   }
 
+
+  async function buscarEnderecoPerfilSalvoNoBanco(enderecoPerfil, usuario) {
+    const banco = window.bancoClientesLigfood || window.bancoLigfood;
+    const authUserId = String(usuario?.id || "");
+    if (!banco || !authUserId) return null;
+
+    // A tabela cliente_enderecos já guarda coordenadas confirmadas.
+    // A política RLS limita a leitura aos endereços do próprio usuário.
+    const { data, error } = await banco
+      .from("cliente_enderecos")
+      .select("id,rua,numero,bairro,cidade,estado,complemento,latitude,longitude,precisao,validado_em,ativo")
+      .eq("auth_user_id", authUserId)
+      .eq("ativo", true)
+      .order("validado_em", { ascending: false })
+      .limit(30);
+
+    if (error) {
+      console.warn("LIGFOOD: não foi possível consultar coordenadas já salvas:", error);
+      return null;
+    }
+
+    const limparBairro = valor => normalizar(valor)
+      .replace(/^(jardim|jd)\\s+/, "")
+      .trim();
+    const ruaAlvo = normalizar(enderecoPerfil.rua);
+    const numeroAlvo = normalizar(enderecoPerfil.numero).replace(/[^a-z0-9]/g, "");
+    const bairroAlvo = limparBairro(enderecoPerfil.bairro);
+
+    const correspondencias = (Array.isArray(data) ? data : []).filter(item => {
+      const ruaOk = normalizar(item.rua) === ruaAlvo;
+      const numeroOk = normalizar(item.numero).replace(/[^a-z0-9]/g, "") === numeroAlvo;
+      const bairroOk = limparBairro(item.bairro) === bairroAlvo;
+      const cidadeOk = normalizar(item.cidade).includes("guarulhos");
+      const estadoOk = normalizar(item.estado) === "sp" || normalizar(item.estado) === "sao paulo";
+      const latitude = Number(item.latitude);
+      const longitude = Number(item.longitude);
+      const coordenadasOk = Number.isFinite(latitude) && Number.isFinite(longitude) &&
+        latitude >= -23.60 && latitude <= -23.30 &&
+        longitude >= -46.60 && longitude <= -46.30;
+      const precisaoOk = ["exata", "aproximada"].includes(String(item.precisao || ""));
+      return ruaOk && numeroOk && bairroOk && cidadeOk && estadoOk && coordenadasOk && precisaoOk;
+    });
+
+    if (!correspondencias.length) return null;
+    const salvo = correspondencias[0];
+    return {
+      rua: salvo.rua,
+      numero: salvo.numero,
+      bairro: salvo.bairro,
+      cidade: salvo.cidade,
+      estado: "São Paulo",
+      latitude: Number(salvo.latitude),
+      longitude: Number(salvo.longitude),
+      endereco_formatado: [salvo.rua, salvo.numero, salvo.bairro, "Guarulhos - SP"].filter(Boolean).join(", "),
+      origem: "perfil"
+    };
+  }
+
   async function buscarEnderecoPerfilSemGoogle(enderecoPerfil) {
     const consulta = [enderecoPerfil.rua, enderecoPerfil.numero, enderecoPerfil.bairro, "Guarulhos", "São Paulo", "Brasil"].join(", ");
     const params = new URLSearchParams({ q: consulta, limit: "12", lang: "pt" });
@@ -513,9 +571,22 @@
       const consulta = [enderecoPerfil.rua, enderecoPerfil.numero, enderecoPerfil.bairro, "Guarulhos - SP"].join(", ");
       const campoBusca = $("ligfood-entrada-buscar");
       if (campoBusca) campoBusca.value = consulta;
+
+      // Primeiro reaproveita as coordenadas já confirmadas e guardadas pelo LIGFOOD.
+      // Só consulta o Photon se este endereço ainda não existir em cliente_enderecos.
+      const enderecoBanco = await buscarEnderecoPerfilSalvoNoBanco(enderecoPerfil, usuario);
+      if (enderecoBanco) {
+        mensagem("Endereço salvo localizado. Reaproveitando as coordenadas confirmadas e consultando a entrega...");
+        selecionarEndereco(enderecoBanco, "perfil");
+        const campoBairroSalvo = $("ligfood-entrada-bairro");
+        if (campoBairroSalvo) campoBairroSalvo.value = enderecoBanco.bairro;
+        await confirmarEndereco({ automatico: true });
+        usuarioSessaoPreparado = idUsuario;
+        return;
+      }
+
       mensagem("Encontramos o endereço salvo na sua conta. Conferindo a localização...");
-      // Recupera o endereço do perfil pelo serviço gratuito Photon.
-      // Não chama o Google automaticamente a cada recarga da página.
+      // Photon fica como alternativa somente quando não há coordenadas confirmadas no cadastro.
       const candidato = await buscarEnderecoPerfilSemGoogle(enderecoPerfil);
       if (candidato) {
         const bairroMapa = String(candidato.bairro || "").trim();
