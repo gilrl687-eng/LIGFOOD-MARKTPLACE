@@ -243,20 +243,12 @@
   }
 
   function programarSugestoesEndereco() {
+    // Não consultar geocodificação enquanto o cliente digita.
+    // A busca Google só ocorre após toque explícito em "Buscar endereço";
+    // o GPS só consulta após toque explícito no botão de localização.
     clearTimeout(temporizadorBuscaEndereco);
-    const campo = $("ligfood-entrada-buscar");
-    const consulta = String(campo?.value || "").trim();
     sequenciaBuscaEndereco++;
     $("ligfood-entrada-resultados")?.replaceChildren();
-    // A busca geográfica atual exige rua e número para evitar sugestões aproximadas.
-    const possuiRuaENumero = /^.+[,\s]+\d+[a-z]?(?:[-/]\d+[a-z]?)?(?:\s*,.*)?$/i.test(consulta);
-    if (!possuiRuaENumero) return;
-    mensagem("Procurando endereços enquanto você digita...");
-    temporizadorBuscaEndereco = setTimeout(() => {
-      if (String(campo?.value || "").trim() === consulta) {
-        void buscarEndereco({ automatico: true });
-      }
-    }, 750);
   }
 
   function usarGps() {
