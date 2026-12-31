@@ -100,23 +100,12 @@ Deno.serve(async (req: Request) => {
     const latitude = Number(body?.latitude);
     const longitude = Number(body?.longitude);
     const bairro = String(body?.bairro || "").trim().slice(0, 120);
-    if (!Number.isFinite(latitude) || !Number.isFinite(longitude) ||
-        latitude < -23.60 || latitude > -23.30 ||
-        longitude < -46.60 || longitude > -46.30) {
-      return resposta(req, { success: false, error: "Localização inválida. Confira o endereço e tente novamente." }, 400);
-    }
 
     const url = Deno.env.get("SUPABASE_URL");
     const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     if (!url || !service) throw new Error("Configuração interna indisponível.");
 
     const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
-    const { data: config, error: configError } = await admin
-      .from("ligfood_configuracao_cobertura_entrega")
-      .select("limite_rota_km").eq("id", 1).single();
-    if (configError) throw configError;
-    const limite = Number(config?.limite_rota_km);
-    if (!Number.isFinite(limite) || limite <= 0) throw new Error("O limite de entrega não está configurado corretamente.");
 
     // Não filtra restaurantes pelo rótulo do geocodificador: o bairro pode vir
     // incorreto. A função espacial determina a tarifa de cada restaurante pelas coordenadas.
@@ -125,6 +114,54 @@ Deno.serve(async (req: Request) => {
       .eq("ativo", true).limit(100);
     if (restaurantesError) throw restaurantesError;
     const candidatos = (restaurantes || []).map((restaurante: any) => ({ restaurante }));
+    // Modo leve para corrigir o bairro exibido nas opções de busca antes da seleção.
+    // Recebe até cinco coordenadas e consulta somente a área espacial, sem calcular rotas.
+    if (body?.somente_bairros === true) {
+      const enderecos = Array.isArray(body?.enderecos) ? body.enderecos.slice(0, 5) : [];
+      if (!enderecos.length) return resposta(req, { success: false, error: "Nenhum endereço para validar." }, 400);
+      const bairros: any[] = [];
+      for (let indice = 0; indice < enderecos.length; indice++) {
+        const item = enderecos[indice];
+        const latItem = Number(item?.latitude);
+        const lonItem = Number(item?.longitude);
+        if (!Number.isFinite(latItem) || !Number.isFinite(lonItem) ||
+            latItem < -23.60 || latItem > -23.30 || lonItem < -46.60 || lonItem > -46.30) {
+          bairros.push({ indice, bairro: null });
+          continue;
+        }
+        const encontrados = new Set<string>();
+        for (const restaurante of restaurantes || []) {
+          const { data: coberturaData, error: coberturaError } = await admin.rpc("ligfood_consultar_area_entrega", {
+            p_restaurante_id: restaurante.id,
+            p_latitude: latItem,
+            p_longitude: lonItem,
+            p_bairro: String(body?.bairro || "")
+          });
+          if (coberturaError) throw coberturaError;
+          const cobertura = Array.isArray(coberturaData) ? coberturaData[0] : coberturaData;
+          // A RPC pode identificar o polígono mesmo quando a tarifa/repasse
+          // está incompleto (ok=false). O bairro espacial continua válido.
+          if (cobertura?.bairro) encontrados.add(String(cobertura.bairro).trim());
+        }
+        bairros.push({ indice, bairro: encontrados.size === 1 ? Array.from(encontrados)[0] : null,
+          conflito: encontrados.size > 1 });
+      }
+      return resposta(req, { success: true, bairros });
+    }
+
+    // A validação de coordenada única e a configuração de rota pertencem
+    // somente ao fluxo normal de prévia; o modo somente_bairros usa enderecos[].
+    if (!Number.isFinite(latitude) || !Number.isFinite(longitude) ||
+        latitude < -23.60 || latitude > -23.30 ||
+        longitude < -46.60 || longitude > -46.30) {
+      return resposta(req, { success: false, error: "Localização inválida. Confira o endereço e tente novamente." }, 400);
+    }
+    const { data: config, error: configError } = await admin
+      .from("ligfood_configuracao_cobertura_entrega")
+      .select("limite_rota_km").eq("id", 1).single();
+    if (configError) throw configError;
+    const limite = Number(config?.limite_rota_km);
+    if (!Number.isFinite(limite) || limite <= 0) throw new Error("O limite de entrega não está configurado corretamente.");
 
     let falhasRota = 0;
     const resultados: any[] = [];
