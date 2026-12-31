@@ -417,6 +417,48 @@
     return rua && numero && bairro ? { rua, numero, bairro } : null;
   }
 
+  async function buscarEnderecoPerfilSemGoogle(enderecoPerfil) {
+    const consulta = [enderecoPerfil.rua, enderecoPerfil.numero, enderecoPerfil.bairro, "Guarulhos", "São Paulo", "Brasil"].join(", ");
+    const params = new URLSearchParams({
+      q: consulta,
+      limit: "8",
+      lang: "pt"
+    });
+    const response = await fetch("https://photon.komoot.io/api/?" + params.toString(), {
+      headers: { "Accept": "application/json" }
+    });
+    if (!response.ok) throw new Error("O serviço gratuito de endereços está temporariamente indisponível.");
+    const payload = await response.json();
+    const recursos = Array.isArray(payload?.features) ? payload.features : [];
+    const ruaInformada = normalizar(enderecoPerfil.rua).replace(/^(rua|r|avenida|av|travessa|tv|estrada|rodovia|alameda)\s+/, "");
+    const numeroInformado = normalizar(enderecoPerfil.numero);
+    const candidatos = recursos.map(feature => {
+      const p = feature?.properties || {};
+      const coords = feature?.geometry?.coordinates || [];
+      const rua = String(p.street || p.name || "").trim();
+      const numero = String(p.housenumber || "").trim();
+      const cidade = String(p.city || p.locality || p.county || "").trim();
+      const estado = String(p.state || "").trim();
+      const bairro = String(p.district || p.suburb || p.neighbourhood || p.locality || "").trim();
+      const latitude = Number(coords[1]);
+      const longitude = Number(coords[0]);
+      const ruaNormalizada = normalizar(rua).replace(/^(rua|r|avenida|av|travessa|tv|estrada|rodovia|alameda)\s+/, "");
+      if (!rua || !numero || ruaNormalizada !== ruaInformada ||
+          normalizar(numero) !== numeroInformado ||
+          !normalizar(cidade).includes("guarulhos") ||
+          !normalizar(estado).includes("sao paulo") ||
+          !Number.isFinite(latitude) || !Number.isFinite(longitude) ||
+          latitude < -23.60 || latitude > -23.30 ||
+          longitude < -46.60 || longitude > -46.30) return null;
+      return {
+        rua, numero, bairro, cidade: "Guarulhos", estado: "São Paulo",
+        latitude, longitude,
+        endereco_formatado: [rua, numero, bairro, "Guarulhos - SP"].filter(Boolean).join(", ")
+      };
+    }).filter(Boolean);
+    return candidatos.length === 1 ? candidatos[0] : null;
+  }
+
   async function prepararEntradaParaSessao(perfil, usuario) {
     const idUsuario = String(usuario?.id || "");
     if (!idUsuario || usuarioSessaoPreparado === idUsuario || preparandoEnderecoSessao) return;
@@ -452,7 +494,7 @@
           localStorage.setItem(CHAVE_ENDERECO_PENDENTE, JSON.stringify(associado));
           localStorage.setItem(CHAVE_ULTIMO_ENDERECO, JSON.stringify(associado));
         } catch (_) {}
-        await confirmarEndereco();
+        await confirmarEndereco({ automatico: true });
         usuarioSessaoPreparado = idUsuario;
         return;
       }
@@ -468,21 +510,39 @@
       const campoBusca = $("ligfood-entrada-buscar");
       if (campoBusca) campoBusca.value = consulta;
       mensagem("Encontramos o endereço salvo na sua conta. Conferindo a localização...");
-      const resultados = await window.LIGFOODGoogleMaps.buscarEnderecoTexto(consulta);
-      const candidatos = (resultados || []).filter(item =>
-        normalizar(item.rua) === normalizar(enderecoPerfil.rua) &&
-        String(item.numero || "").trim() === String(enderecoPerfil.numero).trim() &&
-        (!item.bairro || normalizar(item.bairro) === normalizar(enderecoPerfil.bairro))
-      );
-      if (candidatos.length === 1) {
-        selecionarEndereco(candidatos[0], "perfil");
+      // Recupera o endereço do perfil pelo serviço gratuito Photon.
+      // Não chama o Google automaticamente a cada recarga da página.
+      const candidato = await buscarEnderecoPerfilSemGoogle(enderecoPerfil);
+      if (candidato) {
+        const bairroMapa = String(candidato.bairro || "").trim();
+        const resolverBairro = window.ligfoodBairrosEntrega?.resolver;
+        const bairroMapaCanonico = resolverBairro?.(bairroMapa) || "";
+        const bairroPerfilCanonico = resolverBairro?.(enderecoPerfil.bairro) || "";
+        // Se mapa e perfil identificarem bairros cadastrados diferentes, não escolher
+        // silenciosamente: mantém a confirmação manual para evitar consultar cobertura errada.
+        if (bairroMapaCanonico && bairroPerfilCanonico && bairroMapaCanonico !== bairroPerfilCanonico) {
+          if (campoBusca) campoBusca.value = consulta;
+          mensagem("O mapa e o endereço salvo indicaram bairros diferentes. Confira a opção correta para continuar.");
+          await buscarEndereco();
+          return;
+        }
+        // Se o mapa não trouxer um bairro reconhecido, usa o bairro cadastrado do perfil,
+        // mantendo rua, número e coordenadas vindos da busca geográfica.
+        const enderecoParaConfirmar = {
+          ...candidato,
+          bairro: bairroMapaCanonico || bairroPerfilCanonico || bairroMapa || enderecoPerfil.bairro
+        };
+        selecionarEndereco(enderecoParaConfirmar, "perfil");
         const campoBairro = $("ligfood-entrada-bairro");
-        if (campoBairro) campoBairro.value = enderecoPerfil.bairro;
-        await confirmarEndereco();
+        if (campoBairro) campoBairro.value = bairroMapaCanonico || bairroPerfilCanonico || enderecoPerfil.bairro;
+        await confirmarEndereco({ automatico: true });
       } else {
         if (campoBusca) campoBusca.value = consulta;
-        mensagem("Seu endereço salvo foi recuperado. Confirme a opção correta para continuar, sem precisar digitar novamente.");
-        await buscarEndereco();
+        mensagem("Não conseguimos confirmar automaticamente o endereço salvo. Confira rua e número para continuar; não fizemos consulta ao Google.");
+        const etapaBusca = $("ligfood-entrada-busca");
+        if (etapaBusca) etapaBusca.hidden = false;
+        const gps = $("ligfood-entrada-botao-gps");
+        if (gps) gps.hidden = false;
       }
       usuarioSessaoPreparado = idUsuario;
     } catch (erro) {
