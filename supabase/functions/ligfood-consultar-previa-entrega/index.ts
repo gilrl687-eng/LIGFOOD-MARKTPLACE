@@ -115,7 +115,7 @@ Deno.serve(async (req: Request) => {
     const [{ data: config, error: configError }, { data: tarifas, error: tarifasError }] = await Promise.all([
       admin.from("ligfood_configuracao_cobertura_entrega").select("limite_rota_km").eq("id", 1).single(),
       admin.from("ligfood_taxas_entrega_bairro")
-        .select("restaurante_id,bairro,taxa,ativo")
+        .select("restaurante_id,bairro,taxa,ativo,exige_poligono")
         .eq("ativo", true)
     ]);
     if (configError) throw configError;
@@ -157,6 +157,16 @@ Deno.serve(async (req: Request) => {
           disponivel: false,
           motivo: "Localização do restaurante ainda não confirmada."
         });
+        continue;
+      }
+      const { data: coberturaData, error: coberturaError } = await admin.rpc("ligfood_consultar_area_entrega", {
+        p_restaurante_id: restaurante.id, p_latitude: latitude, p_longitude: longitude, p_bairro: bairro
+      });
+      if (coberturaError) throw coberturaError;
+      const cobertura = Array.isArray(coberturaData) ? coberturaData[0] : coberturaData;
+      if (!cobertura?.ok) {
+        resultados.push({ restaurante_id: restaurante.id, nome: restaurante.nome, disponivel: false,
+          motivo: cobertura?.mensagem || "Endereço fora da cobertura geográfica." });
         continue;
       }
       try {
