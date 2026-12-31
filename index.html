@@ -25,7 +25,7 @@
   </script>
 
   <!-- Aparência do aplicativo -->
-  <link rel="stylesheet" href="css/estilos.css?v=125">
+  <link rel="stylesheet" href="css/estilos.css?v=126">
      <meta name="google-site-verification" content="0NKGomoXk_2qIu1sFsDrPTunNMrPadmuNRM1kfB2WhQ" />
 </head>
 
@@ -136,10 +136,10 @@
         <div id="ligfood-entrada-resultados" class="ligfood-entrada-resultados" aria-live="polite"></div>
         <div id="ligfood-entrada-etapa-bairro" class="ligfood-entrada-etapa-bairro" hidden>
           <p class="ligfood-entrada-endereco-escolhido" id="ligfood-entrada-endereco-escolhido"></p>
-          <label for="ligfood-entrada-bairro">Confirme o bairro</label>
+          <label for="ligfood-entrada-bairro">Bairro identificado pelo mapa (confirme se necessário)</label>
           <input id="ligfood-entrada-bairro" list="ligfood-entrada-bairros" autocomplete="address-level3" placeholder="Bairro identificado pelo mapa">
           <datalist id="ligfood-entrada-bairros"></datalist>
-          <p class="ligfood-entrada-ajuda">O mapa pode identificar o bairro incorretamente. Confira e corrija se necessário.</p>
+          <p class="ligfood-entrada-ajuda">O LIGFOOD identifica o bairro automaticamente. Se não encontrar um bairro cadastrado ou houver divergência, você poderá corrigir aqui.</p>
           <div class="ligfood-entrada-acoes">
             <button type="button" id="ligfood-entrada-voltar" class="ligfood-entrada-botao-secundario">Alterar endereço</button>
             <button type="button" id="ligfood-entrada-botao-confirmar" class="ligfood-entrada-botao-principal">Confirmar endereço</button>
@@ -165,7 +165,7 @@
       Encontre restaurantes, escolha seu prato favorito e peça sem sair de casa.
     </p>
 
-    <section class="ligfood-seletor-entrega" aria-labelledby="ligfood-titulo-endereco">
+    <section class="ligfood-seletor-entrega" aria-labelledby="ligfood-titulo-endereco" hidden>
       <div class="ligfood-endereco-cabecalho">
         <span class="ligfood-endereco-icone" aria-hidden="true">📍</span>
         <div>
@@ -420,7 +420,7 @@
   <script src="js/promocoes.js?v=2"></script>
   <script src="js/google-maps-config.js?v=1"></script>
   <script src="js/google-maps.js?v=6"></script>
-  <script src="js/entrada-endereco.js?v=3"></script>
+  <script src="js/entrada-endereco.js?v=4"></script>
   <script src="js/aplicativo.js?v=229"></script>
 
 </body>
