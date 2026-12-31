@@ -292,17 +292,27 @@ Deno.serve(async (req: Request) => {
       // Não repetir a consulta externa no servidor: Nominatim/Photon podem bloquear
       // chamadas da Edge Function. O polígono do Master continua sendo a única
       // fonte para bairro, cobertura e tarifa, validada pelas coordenadas abaixo.
-      const enderecoGps = await identificarEnderecoGps(latitude, longitude);
+      let bairroMapaGps = "";
+      try {
+        const enderecoGps = await identificarEnderecoGps(latitude, longitude);
+        bairroMapaGps = String(enderecoGps.bairro || "");
+      } catch (erroMapa) {
+        // Se o provedor não identificar o bairro, a consulta espacial ainda pode
+        // localizar uma área obrigatória. Não bloqueia por falha de geocodificação.
+        console.warn("LIGFOOD GPS: bairro reverso indisponível; usando validação espacial.", erroMapa);
+      }
       const { data: tarifasGps, error: tarifasGpsError } = await admin
         .from("ligfood_taxas_entrega_bairro")
         .select("bairro")
         .eq("restaurante_id", restauranteId)
         .eq("ativo", true);
       if (tarifasGpsError) throw tarifasGpsError;
-      const tarifaGps = (tarifasGps || []).find((item: any) =>
-        enderecoGps.bairro && bairroCompativel(String(item.bairro), enderecoGps.bairro)
+      const candidatasGps = (tarifasGps || []).filter((item: any) =>
+        bairroMapaGps && bairroCompativel(String(item.bairro), bairroMapaGps)
       );
-      const bairroGps = tarifaGps?.bairro || null;
+      // Só usa o bairro reverso quando a correspondência for única.
+      // Nomes próximos da família Bonsucesso são ambíguos e devem ser resolvidos pelo polígono.
+      const bairroGps = candidatasGps.length === 1 ? candidatasGps[0].bairro : null;
       const { data: areaData, error: areaError } = await admin.rpc("ligfood_consultar_area_entrega", {
         p_restaurante_id: restauranteId, p_latitude: latitude, p_longitude: longitude, p_bairro: bairroGps
       });
