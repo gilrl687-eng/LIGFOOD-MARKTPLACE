@@ -99,6 +99,7 @@ Deno.serve(async (req:Request) => {
       throw new Error("A tarifa desta área ainda não está configurada corretamente pelo Master.");
     const km=Math.ceil(distance);
     const {data:quote,error:qe}=await admin.from("ligfood_cotacoes_entrega").insert({user_id:u.user.id,cliente_id:client.id,restaurante_id:rid,endereco_id:eid,bairro:bairroValidado,distancia_km:Number(distance.toFixed(3)),km_faixa:km,taxa_cliente:taxaCliente,valor_entregador:valorEntregador}).select("id,bairro,distancia_km,km_faixa,taxa_cliente,expira_em").single();
+    if(qe)throw qe;
     return new Response(JSON.stringify({success:true,cotacao_id:quote.id,bairro:quote.bairro,distancia_km:Number(quote.distancia_km),km_faixa:quote.km_faixa,taxa_cliente:Number(quote.taxa_cliente),valor_entregador:valorEntregador,limite_rota_km:limitKm,expira_em:quote.expira_em}),{status:200,headers:corsHeaders});
   } catch(e) {
     return new Response(JSON.stringify({error:e?.message||"Falha ao calcular a entrega."}),{status:400,headers:corsHeaders});
