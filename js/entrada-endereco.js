@@ -119,6 +119,33 @@
     return String(endereco?.bairro || "").trim();
   }
 
+  // Usa o bairro retornado pelo mapa e, se o campo administrativo vier vazio,
+  // aproveita o bairro presente no endereço formatado ou na própria consulta.
+  // O cliente não precisa digitar nem corrigir o bairro.
+  function obterBairroAutomatico(endereco) {
+    const resolver = window.ligfoodBairrosEntrega?.resolver;
+    const formatado = String(endereco?.endereco_formatado || "");
+    const partesFormatado = formatado.split(",").map(item => item.trim()).filter(Boolean);
+    const campoBusca = String($("ligfood-entrada-buscar")?.value || "");
+    const partesBusca = campoBusca.split(",").map(item => item.trim()).filter(Boolean);
+    const candidatos = [
+      bairroDoComponente(endereco),
+      ...partesFormatado.slice(1),
+      ...partesBusca.slice(1)
+    ].filter(Boolean);
+    const administrativos = /^(guarulhos|sao paulo|sp|brasil|br|\\d{5}-?\\d{3})$/i;
+    for (const candidato of candidatos) {
+      if (administrativos.test(normalizar(candidato))) continue;
+      const canonico = resolver?.(candidato);
+      if (canonico) return canonico;
+    }
+    // Se o catálogo local ainda não reconheceu o nome, envia o nome do bairro
+    // que veio no endereço do mapa. O servidor valida contra os cadastros ativos.
+    const candidatoMapa = partesFormatado.slice(1).find(item => !administrativos.test(normalizar(item)));
+    const candidatoBusca = partesBusca.slice(1).find(item => !administrativos.test(normalizar(item)));
+    return candidatoMapa || candidatoBusca || bairroDoComponente(endereco);
+  }
+
   function enderecoValidoGuarulhos(endereco) {
     const cidade = normalizar(endereco?.cidade);
     const estado = normalizar(endereco?.estado);
@@ -159,7 +186,7 @@
     enderecoSelecionado = {
       rua: String(endereco.rua || "").trim(),
       numero: String(endereco.numero || "").trim(),
-      bairroMapa: bairroDoComponente(endereco),
+      bairroMapa: obterBairroAutomatico(endereco),
       cidade: String(endereco.cidade || "Guarulhos"),
       estado: String(endereco.estado || "São Paulo"),
       latitude: Number(endereco.latitude),
@@ -174,26 +201,22 @@
       [enderecoSelecionado.rua, enderecoSelecionado.numero, enderecoSelecionado.bairroMapa, "Guarulhos - SP"].filter(Boolean).join(", ");
 
     const campoBairro = $("ligfood-entrada-bairro");
-    const bairroCanonico = window.ligfoodBairrosEntrega?.resolver?.(enderecoSelecionado.bairroMapa) || "";
-    campoBairro.value = bairroCanonico || enderecoSelecionado.bairroMapa || "";
+    const bairroAutomatico = enderecoSelecionado.bairroMapa;
+    if (campoBairro) campoBairro.value = bairroAutomatico || "";
     mostrarBairros();
 
     $("ligfood-entrada-resultados").replaceChildren();
     $("ligfood-entrada-busca").hidden = true;
     $("ligfood-entrada-botao-gps").hidden = true;
+    $("ligfood-entrada-etapa-bairro").hidden = true;
 
-    if (bairroCanonico && origem !== "perfil") {
-      // Quando o mapa identifica um bairro cadastrado, a consulta é automática.
-      // Endereços recuperados do perfil são confirmados pelo fluxo de sessão, uma única vez.
-      $("ligfood-entrada-etapa-bairro").hidden = true;
-      mensagem("Bairro identificado: " + bairroCanonico + ". Consultando os restaurantes e a rota de entrega...");
-      void confirmarEndereco({ automatico: true });
+    if (bairroAutomatico) {
+      mensagem("Endereço localizado. Identificando automaticamente a área de entrega e consultando a rota...");
+      void confirmarEndereco({ automatico: true, bairroAutomatico });
       return;
     }
 
-    $("ligfood-entrada-etapa-bairro").hidden = false;
-    mensagem("O mapa não identificou um bairro cadastrado. Confirme ou corrija o bairro para consultar a entrega.");
-    campoBairro.focus();
+    mensagem("O endereço foi localizado, mas o mapa não informou o bairro. Não precisa preencher nada: tente selecionar outro resultado ou usar sua localização atual.", "erro");
   }
 
   const GEOAPIFY_API_KEY = "e4f9d635901e427dabbf243e5f986fda";
@@ -435,9 +458,9 @@
     if (carregando) { carregando.disabled = true; carregando.textContent = "Consultando entrega..."; }
     try {
       await bairros.carregar();
-      const bairro = bairros.resolver(campoBairro.value);
-      if (!bairro) throw new Error("Escolha um bairro da lista cadastrada ou corrija o nome informado pelo mapa.");
-      campoBairro.value = bairro;
+      const bairro = String(opcoes.bairroAutomatico || bairros.resolver(campoBairro?.value) || "").trim();
+      if (!bairro) throw new Error("Não foi possível identificar automaticamente a área deste endereço. Tente outro resultado do mapa.");
+      if (campoBairro) campoBairro.value = bairro;
       mensagem("Verificando a rota real de moto e as taxas dos restaurantes...");
       const banco = window.bancoLigfood || window.bancoClientesLigfood;
       if (!banco?.functions?.invoke) throw new Error("A conexão com o sistema está indisponível.");
