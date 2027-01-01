@@ -1,4 +1,4 @@
-/* =========================================================
+/* ============================="type":"Feature","properties":{"id":"ponte-alta-geral","name":"Ponte Alta","city":"Guarulhos","state":"SP","fill":"#a855f7","fill-opacity":0.25,"stroke":"#7e22ce","stroke-width":3,"delivery_fee":null},"geometry":{"type":"Polygon","coordinates":[[[-46.4105,-23.406],[-46.4025,-23.4045],[-46.4015,-23.4105],[-46.4105,-23.4135],[-46.4125,-23.421],[-46.4025,-23.424],[-46.4045,-23.4265],[-46.4085,-23.4275],[-46.4135,-23.4245],[-46.4125,-23.409],[-46.4105,-23.406]]]}},============================
    LIGFOOD MARKETPLACE
    ARQUIVO: js/master.js
    Rotinas exclusivas do painel administrativo Master.
@@ -10283,7 +10283,7 @@ function iniciarTaxasBairroMasterLigfood() {
         if(limites.isValid())mapa.fitBounds(limites,{padding:[24,24],maxZoom:14});
         botaoLimparGeoJSON.disabled=false;
         msg.style.color="#075329";
-        msg.textContent="Prévia carregada: 14 áreas. Ponte Alta I e II reposicionadas em estimativa cartográfica por ruas/CEPs; contornos ainda precisam de conferência. Nada foi salvo no banco."
+        msg.textContent="Prévia carregada: 15 áreas. Ponte Alta I e II reposicionadas em estimativa cartográfica por ruas/CEPs; contornos ainda precisam de conferência. Nada foi salvo no banco."
       });
       botaoLimparGeoJSON.addEventListener("click",()=>{
         visualizacaoGeoJSONTeste.clearLayers();
