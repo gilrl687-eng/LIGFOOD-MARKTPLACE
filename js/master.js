@@ -10070,14 +10070,37 @@ function iniciarTaxasBairroMasterLigfood() {
     <input id="ligfood-area-nome" type="text" maxlength="120" placeholder="Ex.: Área Inocoop" style="width:100%;padding:12px;border:1px solid #ccd9cf;border-radius:9px">
     <div id="ligfood-area-mapa" style="height:360px;margin-top:12px;border:1px solid #ccd9cf;border-radius:12px;overflow:hidden;background:#eef4ef"></div>
     <p style="font-size:13px;color:#52665a">Use o botão de desenho do mapa para marcar os pontos e fechar o polígono. Não desenhe áreas sobrepostas.</p>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
-      <button type="button" id="ligfood-area-apagar-desenho" style="border:1px solid #b42318;border-radius:10px;padding:13px 16px;background:#fff;color:#b42318;font-weight:850">Apagar desenho</button>
-      <button type="button" id="ligfood-area-editar-salva" disabled style="border:1px solid #168a45;border-radius:10px;padding:13px 16px;background:#eef8f0;color:#075329;font-weight:850">Editar área selecionada</button>
-      <button type="button" id="ligfood-area-concluir-edicao" disabled style="border:1px solid #168a45;border-radius:10px;padding:13px 16px;background:#168a45;color:#fff;font-weight:850">Concluir edição</button>
-      <button type="button" id="ligfood-area-cancelar-edicao" disabled style="border:1px solid #b42318;border-radius:10px;padding:13px 16px;background:#fff;color:#b42318;font-weight:850">Cancelar edição</button>
-      <button type="button" id="ligfood-area-alternar-status" disabled style="border:1px solid #d18a16;border-radius:10px;padding:13px 16px;background:#fff8e8;color:#805000;font-weight:850">Ativar/desativar área selecionada</button>
-      <button type="button" id="ligfood-area-excluir-salva" style="border:1px solid #b42318;border-radius:10px;padding:13px 16px;background:#b42318;color:#fff;font-weight:850">Excluir área salva selecionada</button>
-      <button type="button" id="ligfood-area-salvar" style="border:0;border-radius:10px;padding:13px 16px;background:#168a45;color:#fff;font-weight:850">Salvar área desenhada</button>
+    <style>
+      #master-area-cobertura-entrega .ligfood-acoes-area{display:none;margin-top:12px;padding:12px;border:1px solid #dce8df;border-radius:12px;background:#f7faf7}
+      #master-area-cobertura-entrega .ligfood-acoes-area[style*="display: block"]{display:block!important}
+      #master-area-cobertura-entrega .ligfood-acoes-area-titulo{display:block;margin-bottom:9px;color:#174d2b;font-size:13px;font-weight:800}
+      #master-area-cobertura-entrega .ligfood-acoes-area-botoes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+      #master-area-cobertura-entrega .ligfood-acoes-area button{width:100%;min-height:46px;padding:11px 12px;border-radius:10px;font-weight:800;white-space:normal}
+      #master-area-cobertura-entrega .ligfood-acoes-area button:disabled{opacity:.45;cursor:not-allowed}
+      @media(max-width:520px){#master-area-cobertura-entrega .ligfood-acoes-area-botoes{grid-template-columns:1fr}}
+    </style>
+    <div id="ligfood-area-acoes-desenho" class="ligfood-acoes-area">
+      <span class="ligfood-acoes-area-titulo">Novo desenho</span>
+      <div class="ligfood-acoes-area-botoes">
+        <button type="button" id="ligfood-area-apagar-desenho" style="border:1px solid #b42318;background:#fff;color:#b42318">Apagar desenho</button>
+        <button type="button" id="ligfood-area-salvar" style="border:0;background:#168a45;color:#fff">Salvar área desenhada</button>
+      </div>
+    </div>
+    <div id="ligfood-area-acoes-selecao" class="ligfood-acoes-area">
+      <span class="ligfood-acoes-area-titulo">Área salva selecionada</span>
+      <div class="ligfood-acoes-area-botoes">
+        <button type="button" id="ligfood-area-editar-salva" disabled style="border:1px solid #168a45;background:#eef8f0;color:#075329">Editar área selecionada</button>
+        <button type="button" id="ligfood-area-alternar-status" disabled style="border:1px solid #d18a16;background:#fff8e8;color:#805000">Ativar/desativar área selecionada</button>
+        <button type="button" id="ligfood-area-excluir-salva" disabled style="border:1px solid #b42318;background:#b42318;color:#fff">Excluir área salva selecionada</button>
+      </div>
+    </div>
+    <div id="ligfood-area-acoes-edicao" class="ligfood-acoes-area">
+      <span class="ligfood-acoes-area-titulo">Edição da área</span>
+      <div class="ligfood-acoes-area-botoes">
+        <button type="button" id="ligfood-area-concluir-edicao" disabled style="border:1px solid #168a45;background:#168a45;color:#fff">Concluir edição</button>
+        <button type="button" id="ligfood-area-cancelar-edicao" disabled style="border:1px solid #b42318;background:#fff;color:#b42318">Cancelar edição</button>
+        <button type="button" id="ligfood-area-salvar-edicao" style="border:0;background:#168a45;color:#fff" disabled>Salvar alteração</button>
+      </div>
     </div>
     <h4 style="margin:16px 0 6px;color:#075329">Áreas salvas</h4>
     <div id="ligfood-area-lista-salvas" style="display:grid;gap:8px;margin:8px 0 14px"></div>
@@ -10268,6 +10291,14 @@ function iniciarTaxasBairroMasterLigfood() {
         const concluir=document.getElementById("ligfood-area-concluir-edicao");
         const cancelar=document.getElementById("ligfood-area-cancelar-edicao");
         const alternar=document.getElementById("ligfood-area-alternar-status");
+        const excluir=document.getElementById("ligfood-area-excluir-salva");
+        const grupoDesenho=document.getElementById("ligfood-area-acoes-desenho");
+        const grupoSelecao=document.getElementById("ligfood-area-acoes-selecao");
+        const grupoEdicao=document.getElementById("ligfood-area-acoes-edicao");
+        const salvar=document.getElementById("ligfood-area-salvar");
+        const salvarEdicao=document.getElementById("ligfood-area-salvar-edicao");
+        const temDesenho=desenhos.getLayers().length>0;
+        const edicaoConcluida=editandoAreaSalva&&!modoEdicaoPontos;
         if(editar){
           editar.disabled=!areaSalvaSelecionada||!areaSalvaSelecionada.geojson||modoEdicaoPontos;
           editar.textContent=editandoAreaSalva?"Continuar edição":"Editar área selecionada";
@@ -10280,6 +10311,12 @@ function iniciarTaxasBairroMasterLigfood() {
             ?(areaSalvaSelecionada.ativo?"Desativar área selecionada":"Ativar área selecionada")
             :"Ativar/desativar área selecionada";
         }
+        if(excluir)excluir.disabled=!areaSalvaSelecionada||editandoAreaSalva;
+        if(grupoDesenho)grupoDesenho.style.display=temDesenho&&!editandoAreaSalva?"block":"none";
+        if(grupoSelecao)grupoSelecao.style.display=areaSalvaSelecionada&&!editandoAreaSalva?"block":"none";
+        if(grupoEdicao)grupoEdicao.style.display=editandoAreaSalva?"block":"none";
+        if(salvar)salvar.disabled=!temDesenho||editandoAreaSalva;
+        if(salvarEdicao)salvarEdicao.disabled=!temDesenho||!edicaoConcluida;
       }
       function encerrarPontosEdicao(){
         desenhos.getLayers().forEach(layer=>{
@@ -10370,6 +10407,7 @@ function iniciarTaxasBairroMasterLigfood() {
           document.getElementById("ligfood-area-editar-salva").disabled=true;
           document.getElementById("ligfood-area-alternar-status").disabled=true;
         }
+        atualizarBotoesEdicaoArea();
         msg.style.color="#52665a";
         msg.textContent="Desenho criado. Você pode apagar o desenho ou salvar a área.";
       });
@@ -10380,6 +10418,7 @@ function iniciarTaxasBairroMasterLigfood() {
           return;
         }
         desenhos.clearLayers();
+        atualizarBotoesEdicaoArea();
         msg.style.color="#168a45";
         msg.textContent="Desenho apagado. As áreas já salvas foram preservadas.";
       });
@@ -10515,6 +10554,7 @@ function iniciarTaxasBairroMasterLigfood() {
         msg.textContent="Desenho removido. As áreas já salvas foram preservadas.";
       });
       try{await carregarAreasSalvas(true);}catch(e){msg.style.color="#b42318";msg.textContent="Não foi possível carregar as áreas salvas: "+(e.message||"erro");}
+      document.getElementById("ligfood-area-salvar-edicao").addEventListener("click",()=>document.getElementById("ligfood-area-salvar").click());
       document.getElementById("ligfood-area-salvar").addEventListener("click",async()=>{
         const taxaId=Number(select.value),nome=document.getElementById("ligfood-area-nome").value.trim();
         const layer=desenhos.getLayers()[0];
