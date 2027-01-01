@@ -10072,7 +10072,7 @@ function iniciarTaxasBairroMasterLigfood() {
     <input id="ligfood-area-nome" type="text" maxlength="120" placeholder="Ex.: Área Inocoop" style="width:100%;padding:12px;border:1px solid #ccd9cf;border-radius:9px">
     <div id="ligfood-area-mapa" style="height:360px;margin-top:12px;border:1px solid #ccd9cf;border-radius:12px;overflow:hidden;background:#eef4ef"></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
-      <button type="button" id="ligfood-area-testar-geojson" style="border:1px solid #2878c8;border-radius:9px;padding:11px 14px;background:#eef6ff;color:#174f82;font-weight:800">Visualizar 5 áreas de teste</button>
+      <button type="button" id="ligfood-area-testar-geojson" style="border:1px solid #2878c8;border-radius:9px;padding:11px 14px;background:#eef6ff;color:#174f82;font-weight:800">Visualizar 14 áreas de teste</button>
       <button type="button" id="ligfood-area-limpar-geojson" disabled style="border:1px solid #b8c5ce;border-radius:9px;padding:11px 14px;background:#fff;color:#52665a;font-weight:800">Limpar visualização de teste</button>
     </div>
     <p style="font-size:13px;color:#52665a">A visualização de teste é temporária: não cadastra bairros, não altera tarifas e não grava polígonos no banco.</p>
