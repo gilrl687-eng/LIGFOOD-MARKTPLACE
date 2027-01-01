@@ -2572,16 +2572,19 @@ function prepararMenuMasterLigfood() {
     [areaPedidos, areaRestaurantes, areaEntregadores, areaMapaEntregadores, areaVisaoGeral, areaFinanceiro, areaFundoCentral, areaCampanhas, areaTaxasBairro, areaCoberturaEntrega, areaBairrosTaxas, areaPagamentosEntregadores, areaIndicacoes, areaCarteiras, areaComunicados]
       .forEach(area => area.style.display = "none");
   }
-  // Oculta apenas o cabeçalho administrativo e a Central de Ocorrências
-  // enquanto a tela exclusiva de limite máximo de rota estiver aberta.
+  // Exibe ou oculta somente os quatro elementos administrativos
+  // que não pertencem à tela de limite máximo de rota.
+  const elementosCabecalhoAdministrativo = [
+    document.querySelector("#master-painel > h3"),
+    document.getElementById("master-identificacao"),
+    document.querySelector('#master-painel > a[href="restaurantes/master-solicitacoes.html"]'),
+    document.getElementById("master-central-ocorrencias")
+  ];
+  const exibicaoOriginalCabecalho = elementosCabecalhoAdministrativo.map(elemento => elemento?.style.display ?? "");
   function definirBlocoAdministrativoVisivel(visivel) {
-    const painel = document.getElementById("master-painel");
-    const titulo = painel?.querySelector(":scope > h3");
-    const identificacao = document.getElementById("master-identificacao");
-    const solicitacoes = painel?.querySelector('a[href="restaurantes/master-solicitacoes.html"]');
-    const ocorrencias = document.getElementById("master-central-ocorrencias");
-    [titulo, identificacao, solicitacoes, ocorrencias].forEach(elemento => {
-      if (elemento) elemento.hidden = !visivel;
+    elementosCabecalhoAdministrativo.forEach((elemento, indice) => {
+      if (!elemento) return;
+      elemento.style.display = visivel ? exibicaoOriginalCabecalho[indice] : "none";
     });
   }
 
