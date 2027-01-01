@@ -10263,34 +10263,73 @@ function iniciarTaxasBairroMasterLigfood() {
       L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(mapa);
       const areasSalvas=L.featureGroup().addTo(mapa);
       const desenhos=new L.FeatureGroup().addTo(mapa);
-      const visualizacaoGeoJSONTeste=L.featureGroup().addTo(mapa);
-      const geoJSONTesteLigfood={"type":"FeatureCollection","name":"ligfood_previa_13_bairros","features":[{"type":"Feature","properties":{"id":"01_bonsucesso","name":"Bonsucesso (Centro / Vila Bonsucesso)","taxa_entrega":0,"fill":"#1f77b4","delivery_fee":null},"geometry":{"type":"Polygon","coordinates":[[[-46.39418,-23.40335],[-46.39838,-23.40325],[-46.40467,-23.40859],[-46.40437,-23.40963],[-46.40234,-23.41115],[-46.39201,-23.40573],[-46.39418,-23.40335]]]}},{"type":"Feature","properties":{"id":"02_vila_nova_bonsucesso","name":"Vila Nova Bonsucesso","taxa_entrega":0,"fill":"#aec7e8","delivery_fee":null},"geometry":{"type":"Polygon","coordinates":[[[-46.38831,-23.40905],[-46.38854,-23.40827],[-46.39201,-23.40573],[-46.40234,-23.41115],[-46.39877,-23.41487],[-46.39378,-23.41569],[-46.39222,-23.4153],[-46.38936,-23.41266],[-46.38831,-23.40905]]]}},{"type":"Feature","properties":{"id":"03_vila_carmela_1","name":"Vila Carmela I","taxa_entrega":0,"fill":"#ff7f0e","delivery_fee":null},"geometry":{"type":"Polygon","coordinates":[[[-46.39141,-23.39452],[-46.39306,-23.393],[-46.39697,-23.39203],[-46.40089,-23.393],[-46.40287,-23.39483],[-46.39838,-23.40325],[-46.39418,-23.40335],[-46.39141,-23.39452]]]}},{"type":"Feature","properties":{"id":"04_vila_carmela_2","name":"Vila Carmela II","taxa_entrega":0,"fill":"#ffbb78","delivery_fee":null},"geometry":{"type":"Polygon","coordinates":[[[-46.38162,-23.40126],[-46.38266,-23.39765],[-46.38553,-23.395],[-46.38945,-23.39404],[-46.39141,-23.39452],[-46.39418,-23.40335],[-46.39201,-23.40573],[-46.38855,-23.40826],[-46.38658,-23.40777],[-46.38221,-23.40332],[-46.38162,-23.40126]]]}},{"type":"Feature","properties":{"id":"05_jardim_do_triunfo","name":"Jardim do Triunfo","taxa_entrega":0,"fill":"#2ca02c","delivery_fee":null},"geometry":{"type":"Polygon","coordinates":[[[-46.39877,-23.41487],[-46.40234,-23.41115],[-46.40445,-23.40957],[-46.40536,-23.40934],[-46.40928,-23.41031],[-46.41214,-23.41296],[-46.41319,-23.41657],[-46.41214,-23.42018],[-46.40928,-23.42282],[-46.40571,-23.4237],[-46.39877,-23.41487]]]}},{"type":"Feature","properties":{"id":"06_jardim_fatima","name":"Jardim Fátima (Vila Fátima)","taxa_entrega":0,"fill":"#98df8a","delivery_fee":null},"geometry":{"type":"Polygon","coordinates":[[[-46.39064,-23.42117],[-46.39169,-23.41756],[-46.39371,-23.4157],[-46.39877,-23.41487],[-46.40561,-23.42357],[-46.40525,-23.42478],[-46.40239,-23.42743],[-46.39847,-23.4284],[-46.39456,-23.42743],[-46.39169,-23.42478],[-46.39064,-23.42117]]]}},{"type":"Feature","properties":{"id":"07_jardim_ponte_alta_1","name":"Jardim Ponte Alta I","taxa_entrega":0,"fill":"#d62728","delivery_fee":null},"geometry":{"type":"Polygon","coordinates":[[[-46.41339,-23.39479],[-46.41384,-23.39325],[-46.4167,-23.39061],[-46.42062,-23.38964],[-46.42453,-23.39061],[-46.4274,-23.39325],[-46.42845,-23.39686],[-46.4274,-23.40047],[-46.4266,-23.40121],[-46.41339,-23.39479]]]}},{"type":"Feature","properties":{"id":"08_jardim_ponte_alta_2","name":"Jardim Ponte Alta II","taxa_entrega":0,"fill":"#ff9896","delivery_fee":null},"geometry":{"type":"Polygon","coordinates":[[[-46.4115,-23.39911],[-46.41255,-23.3955],[-46.41335,-23.39477],[-46.42656,-23.40119],[-46.42611,-23.40272],[-46.42441,-23.4043],[-46.41678,-23.40571],[-46.41542,-23.40537],[-46.41255,-23.40272],[-46.4115,-23.39911]]]}},{"type":"Feature","properties":{"id":"09_jardim_santa_paula","name":"Jardim Santa Paula","taxa_entrega":0,"fill":"#9467bd","delivery_fee":null},"geometry":{"type":"Polygon","coordinates":[[[-46.41406,-23.41088],[-46.41511,-23.40727],[-46.41681,-23.4057],[-46.42444,-23.40429],[-46.4258,-23.40463],[-46.42867,-23.40727],[-46.42972,-23.41088],[-46.42867,-23.41449],[-46.4258,-23.41714],[-46.42189,-23.41811],[-46.41797,-23.41714],[-46.41511,-23.41449],[-46.41406,-23.41088]]]}},{"type":"Feature","properties":{"id":"10_jardim_campestre","name":"Jardim Campestre","taxa_entrega":0,"fill":"#c5b0d5","delivery_fee":null},"geometry":{"type":"Polygon","coordinates":[[[-46.40295,-23.39468],[-46.40659,-23.39558],[-46.40945,-23.39823],[-46.4105,-23.40184],[-46.40945,-23.40545],[-46.40659,-23.40809],[-46.40465,-23.40857],[-46.39838,-23.40325],[-46.40295,-23.39468]]]}},{"type":"Feature","properties":{"id":"11_vila_sadokim","name":"Vila Sadokim","taxa_entrega":0,"fill":"#8c564b","delivery_fee":null},"geometry":{"type":"Polygon","coordinates":[[[-46.37427,-23.40449],[-46.37535,-23.40349],[-46.37927,-23.40253],[-46.38213,-23.40323],[-46.3865,-23.40769],[-46.3871,-23.40975],[-46.38605,-23.41336],[-46.38318,-23.416],[-46.38046,-23.41668],[-46.37427,-23.40449]]]}},{"type":"Feature","properties":{"id":"12_jardim_alamo","name":"Jardim Álamo","taxa_entrega":0,"fill":"#c49c94","delivery_fee":null},"geometry":{"type":"Polygon","coordinates":[[[-46.36762,-23.4114],[-46.36867,-23.40778],[-46.37154,-23.40514],[-46.37426,-23.40447],[-46.38045,-23.41666],[-46.37937,-23.41765],[-46.37545,-23.41862],[-46.37154,-23.41765],[-46.36867,-23.41501],[-46.36762,-23.4114]]]}},{"type":"Feature","properties":{"id":"13_parque_residencial_bambi","name":"Parque Residencial Bambi","taxa_entrega":0,"fill":"#e377c2","delivery_fee":null},"geometry":{"type":"Polygon","coordinates":[[[-46.39424,-23.38559],[-46.39529,-23.38198],[-46.39816,-23.37933],[-46.40207,-23.37837],[-46.40599,-23.37933],[-46.40885,-23.38198],[-46.4099,-23.38559],[-46.40885,-23.3892],[-46.40599,-23.39184],[-46.40207,-23.39281],[-46.39816,-23.39184],[-46.39529,-23.3892],[-46.39424,-23.38559]]]}}]};
+      const mapaCentral=L.featureGroup().addTo(mapa);
       const botaoTestarGeoJSON=document.getElementById("ligfood-area-testar-geojson");
       const botaoLimparGeoJSON=document.getElementById("ligfood-area-limpar-geojson");
-      botaoTestarGeoJSON.addEventListener("click",()=>{
-        visualizacaoGeoJSONTeste.clearLayers();
-        const camadaTeste=L.geoJSON(geoJSONTesteLigfood,{
-          style:feature=>({color:feature.properties.stroke||feature.properties.cor||feature.properties.fill,weight:feature.properties["stroke-width"]||3,opacity:1,fillColor:feature.properties.fill||feature.properties.cor,fillOpacity:0.28}),
+      let areasCentraisDados=[];
+      function renderizarMapaCentral(){
+        mapaCentral.clearLayers();
+        const coresPadrao=["#1f77b4","#aec7e8","#ff7f0e","#ffbb78","#2ca02c","#98df8a","#d62728","#ff9896","#9467bd","#c5b0d5","#8c564b","#c49c94","#e377c2"];
+        const features=areasCentraisDados.filter(area=>area.geojson).map((area,indice)=>({
+          type:"Feature",
+          properties:{id:area.id,chave:area.chave,nome:area.nome,fill:area.fill||coresPadrao[indice%coresPadrao.length],ativo:area.ativo===true},
+          geometry:area.geojson
+        }));
+        if(!features.length)return;
+        const camada=L.geoJSON({type:"FeatureCollection",features},{
+          style:feature=>({
+            color:feature.properties.fill,
+            weight:3,
+            opacity:1,
+            fillColor:feature.properties.fill,
+            fillOpacity:feature.properties.ativo?0.28:0.16,
+            dashArray:feature.properties.ativo?null:"7 5"
+          }),
           onEachFeature:(feature,layer)=>{
             const p=feature.properties||{};
-            const nome=String(p.name||p.nome||"Área de teste").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+            const nome=String(p.nome||"Área central").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
             layer.bindTooltip(nome,{sticky:true});
-            layer.bindPopup("<strong>"+nome+"</strong><br>Município: Guarulhos / SP<br>Taxa de entrega: "+(p.delivery_fee===null||p.delivery_fee===undefined?"não definida":"R$ "+Number(p.delivery_fee).toFixed(2).replace(".",","))+"<br><small>"+(p.id==="ponte-alta-i"||p.id==="ponte-alta-ii"?"Divisa ajustada para encostar em Ponte Alta I sem sobreposição. Limites ainda aproximados. ":"")+"Prévia temporária — não cadastrada</small>");
+            layer.bindPopup("<strong>"+nome+"</strong><br>Mapa central LIGFOOD<br>Status: "+(p.ativo?"ATIVA":"INATIVA — ainda não liberada para entregas")+"<br><small>Cadastro central · ID "+p.id+"</small>");
           }
         });
-        camadaTeste.addTo(visualizacaoGeoJSONTeste);
-        const limites=visualizacaoGeoJSONTeste.getBounds();
+        camada.addTo(mapaCentral);
+        const limites=mapaCentral.getBounds();
         if(limites.isValid())mapa.fitBounds(limites,{padding:[24,24],maxZoom:14});
-        botaoLimparGeoJSON.disabled=false;
-        msg.style.color="#075329";
-        msg.textContent="Prévia carregada: 13 bairros selecionados. Visualização temporária com as coordenadas do GeoJSON fornecido; nada foi salvo no banco e nenhuma área foi ativada."
-      });
+      }
+      async function carregarMapaCentral(){
+        botaoTestarGeoJSON.disabled=true;
+        msg.style.color="#52665a";
+        msg.textContent="Carregando bairros oficiais do mapa central...";
+        try{
+          const {data,error}=await banco.rpc("ligfood_master_listar_areas_entrega_central");
+          if(error)throw error;
+          areasCentraisDados=Array.isArray(data)?data:[];
+          renderizarMapaCentral();
+          botaoLimparGeoJSON.disabled=areasCentraisDados.length===0;
+          msg.style.color=areasCentraisDados.length?"#075329":"#946200";
+          msg.textContent=areasCentraisDados.length
+            ?areasCentraisDados.length+" bairros carregados do banco central. Todos permanecem com o status cadastrado; nenhuma área foi ativada."
+            :"O banco central não retornou bairros cadastrados.";
+        }catch(erro){
+          mapaCentral.clearLayers();
+          areasCentraisDados=[];
+          botaoLimparGeoJSON.disabled=true;
+          msg.style.color="#b42318";
+          msg.textContent="Não foi possível carregar o mapa central: "+(erro.message||"erro de acesso");
+        }finally{
+          botaoTestarGeoJSON.disabled=false;
+        }
+      }
+      botaoTestarGeoJSON.textContent="Atualizar mapa central";
+      botaoTestarGeoJSON.addEventListener("click",carregarMapaCentral);
+      botaoLimparGeoJSON.textContent="Ocultar mapa central";
       botaoLimparGeoJSON.addEventListener("click",()=>{
-        visualizacaoGeoJSONTeste.clearLayers();
+        mapaCentral.clearLayers();
         botaoLimparGeoJSON.disabled=true;
         msg.style.color="#52665a";
-        msg.textContent="Visualização de teste removida. Áreas salvas e desenhos foram preservados.";
+        msg.textContent="Mapa central ocultado somente nesta visualização. Os 13 bairros continuam salvos no banco e nenhuma área foi alterada.";
       });
+      carregarMapaCentral();
       const coresAreas=["#168a45","#ff9f1c","#2878c8","#8b5cf6","#d94848"];
       let areasSalvasDados=[];
       function renderizarPoligonosNoMapa(taxaId=null){
