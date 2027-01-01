@@ -312,11 +312,11 @@
 
     const partes = consulta.split(",").map(p => p.trim()).filter(Boolean);
     const limparTipo = valor => normalizar(valor)
-      .replace(/^(rua|r|avenida|av|travessa|tv|estrada|rodovia|alameda)\\s+/, "").trim();
+      .replace(/^(rua|r|avenida|av|travessa|tv|estrada|rodovia|alameda)\s+/, "").trim();
     const normalizarNumero = valor => String(valor || "").toLowerCase().replace(/[^0-9a-z]/g, "");
-    const numeroSeparado = partes.slice(1).find(p => /^\\d[\\d.,/-]*[a-z]?$/i.test(p));
+    const numeroSeparado = partes.slice(1).find(p => /^\d[\d.,/-]*[a-z]?$/i.test(p));
     const primeiraParte = partes[0] || "";
-    const numeroNoFim = primeiraParte.match(/(?:^|\\s)(\\d[\\d.,/-]*[a-z]?)\\s*$/i);
+    const numeroNoFim = primeiraParte.match(/(?:^|\s)(\d[\d.,/-]*[a-z]?)\s*$/i);
     const numeroInformado = normalizarNumero(numeroSeparado || numeroNoFim?.[1] || "");
     const ruaDigitada = numeroNoFim ? primeiraParte.slice(0, numeroNoFim.index).trim() : primeiraParte;
     const ruaInformada = limparTipo(ruaDigitada);
