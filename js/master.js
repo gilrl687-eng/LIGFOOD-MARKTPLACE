@@ -10153,6 +10153,10 @@ function iniciarTaxasBairroMasterLigfood() {
       const listaSelecaoBairros=painelSelecao.querySelector("#ligfood-selecao-bairros-lista");
       const botaoSalvarSelecao=painelSelecao.querySelector("#ligfood-selecao-bairros-salvar");
       const statusSelecao=painelSelecao.querySelector("#ligfood-selecao-bairros-status");
+      const painelTarifas=document.createElement("div");
+      painelTarifas.id="ligfood-vinculo-tarifas-bairros";
+      painelTarifas.style.cssText="display:grid;gap:9px;margin-top:14px";
+      painelSelecao.appendChild(painelTarifas);
       let selecaoAreasOriginal=[];
       let selecaoAreasAlterada=false;
       function marcarSelecaoAlterada(){selecaoAreasAlterada=true;botaoSalvarSelecao.disabled=false;statusSelecao.textContent="Há alterações ainda não salvas.";}
@@ -10183,10 +10187,91 @@ function iniciarTaxasBairroMasterLigfood() {
             texto.append(nome,detalhe);label.append(checkbox,texto);listaSelecaoBairros.appendChild(label);
           });
           statusSelecao.textContent=selecaoAreasOriginal.length+" bairros do mapa central. "+selecaoAreasOriginal.filter(a=>a.selecionada).length+" selecionado(s).";
+          renderizarVinculosTarifas();
         }catch(erro){
           statusSelecao.textContent="Não foi possível carregar a seleção: "+(erro.message||"erro");
           statusSelecao.style.color="#b42318";
         }
+      }
+      function renderizarVinculosTarifas(){
+        painelTarifas.replaceChildren();
+        const restauranteId=Number(selectRestaurante.value);
+        const selecionadas=selecaoAreasOriginal.filter(a=>a.selecionada===true);
+        const titulo=document.createElement("strong");
+        titulo.textContent="Vincular tarifa aos bairros selecionados";
+        titulo.style.cssText="color:#075329;margin:4px 0";
+        painelTarifas.appendChild(titulo);
+        const explicacao=document.createElement("p");
+        explicacao.textContent="Escolha a tarifa de cada bairro. O vínculo será salvo como rascunho e não libera entregas.";
+        explicacao.style.cssText="font-size:13px;color:#52665a;margin:0 0 3px";
+        painelTarifas.appendChild(explicacao);
+        if(!restauranteId||!selecionadas.length){
+          const vazio=document.createElement("small");
+          vazio.textContent="Salve a seleção de pelo menos um bairro para configurar suas tarifas.";
+          vazio.style.color="#66766b";
+          painelTarifas.appendChild(vazio);
+          return;
+        }
+        const tarifasDoRestaurante=(tarifas||[]).filter(t=>Number(t.restaurante_id)===restauranteId&&t.ativo===true);
+        selecionadas.forEach(area=>{
+          const cartao=document.createElement("div");
+          cartao.style.cssText="display:grid;gap:8px;padding:11px;border:1px solid #dce8df;border-radius:10px;background:#fff";
+          const nome=document.createElement("strong");
+          nome.textContent=area.nome;
+          cartao.appendChild(nome);
+          const atual=document.createElement("small");
+          atual.style.color="#52665a";
+          atual.textContent=area.taxa_id?"Tarifa atual: "+(area.bairro_tarifa||"Tarifa vinculada")+" · "+dinheiroLigfood(area.taxa):"Ainda sem tarifa vinculada";
+          cartao.appendChild(atual);
+          const controles=document.createElement("div");
+          controles.style.cssText="display:flex;gap:8px;flex-wrap:wrap;align-items:center";
+          const seletor=document.createElement("select");
+          seletor.style.cssText="flex:1;min-width:190px;min-height:42px;padding:8px;border:1px solid #cbd9ce;border-radius:8px;background:white";
+          const opcaoVazia=document.createElement("option");
+          opcaoVazia.value="";
+          opcaoVazia.textContent="Selecione a tarifa";
+          seletor.appendChild(opcaoVazia);
+          tarifasDoRestaurante.forEach(t=>{
+            const op=document.createElement("option");
+            op.value=String(t.id);
+            op.textContent=t.bairro+" — Cliente "+dinheiroLigfood(t.taxa)+" · Entregador "+(t.valor_entregador==null?"não informado":dinheiroLigfood(t.valor_entregador));
+            seletor.appendChild(op);
+          });
+          seletor.value=area.taxa_id?String(area.taxa_id):"";
+          const salvar=document.createElement("button");
+          salvar.type="button";
+          salvar.textContent="Salvar tarifa";
+          salvar.style.cssText="min-height:42px;padding:9px 12px;border:0;border-radius:8px;background:#168a45;color:white;font-weight:750";
+          const retorno=document.createElement("small");
+          retorno.style.cssText="color:#52665a";
+          salvar.disabled=area.vinculo_ativo===true||tarifasDoRestaurante.length===0;
+          if(area.vinculo_ativo===true)retorno.textContent="Cobertura ativa: tarifa protegida.";
+          if(!tarifasDoRestaurante.length)retorno.textContent="Não há tarifas ativas cadastradas para este restaurante.";
+          salvar.addEventListener("click",async()=>{
+            const taxaId=seletor.value?Number(seletor.value):null;
+            if(!taxaId){retorno.style.color="#b42318";retorno.textContent="Selecione uma tarifa antes de salvar.";return;}
+            salvar.disabled=true;seletor.disabled=true;retorno.style.color="#52665a";retorno.textContent="Salvando vínculo como rascunho...";
+            try{
+              const {data,error}=await banco.rpc("ligfood_master_vincular_tarifa_area_restaurante",{
+                p_restaurante_id:restauranteId,p_area_id:Number(area.area_id),p_taxa_id:taxaId
+              });
+              if(error)throw error;
+              if(!data||data.ok!==true)throw new Error("O banco não confirmou o vínculo.");
+              const {data:listaAtualizada,error:erroLista}=await banco.rpc("ligfood_master_listar_selecao_areas_restaurante",{p_restaurante_id:restauranteId});
+              if(erroLista)throw erroLista;
+              selecaoAreasOriginal=Array.isArray(listaAtualizada)?listaAtualizada:[];
+              retorno.style.color="#075329";
+              retorno.textContent="Tarifa vinculada. Cobertura continua inativa.";
+              renderizarVinculosTarifas();
+            }catch(erro){
+              salvar.disabled=false;seletor.disabled=false;
+              retorno.style.color="#b42318";retorno.textContent="Falha ao vincular: "+(erro.message||"erro");
+            }
+          });
+          controles.append(seletor,salvar);
+          cartao.append(controles,retorno);
+          painelTarifas.appendChild(cartao);
+        });
       }
       botaoSalvarSelecao.addEventListener("click",async()=>{
         const restauranteId=Number(selectRestaurante.value);
