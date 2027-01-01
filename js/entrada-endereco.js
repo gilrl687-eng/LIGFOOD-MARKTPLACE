@@ -351,6 +351,48 @@
       candidatos = filtrarCandidatos(recursos);
     }
 
+    // Segunda fonte independente: o Photon/OpenStreetMap cobre logradouros
+    // que podem não estar indexados pelo Geoapify. Só é usado se a busca
+    // principal não retornar candidato válido; não grava nada no Supabase.
+    if (!candidatos.length) {
+      try {
+        const paramsPhoton = new URLSearchParams({
+          q: [ruaDigitada, "Guarulhos", "São Paulo", "Brasil"].filter(Boolean).join(", "),
+          limit: "20",
+          lang: "pt"
+        });
+        const respostaPhoton = await fetch("https://photon.komoot.io/api/?" + paramsPhoton.toString(), {
+          headers: { "Accept": "application/json" }
+        });
+        if (respostaPhoton.ok) {
+          const payloadPhoton = await respostaPhoton.json();
+          const featuresPhoton = Array.isArray(payloadPhoton?.features) ? payloadPhoton.features : [];
+          const convertidos = featuresPhoton.map(feature => {
+            const p = feature?.properties || {};
+            const coords = feature?.geometry?.coordinates || [];
+            return {
+              properties: {
+                street: p.street || p.name || p.streetname || "",
+                housenumber: p.housenumber || p.house_number || "",
+                neighbourhood: p.neighbourhood || p.suburb || p.locality || p.district || "",
+                city: p.city || p.municipality || p.county || "",
+                state: p.state || p.statecode || "",
+                postcode: p.postcode || "",
+                country_code: p.countrycode || "",
+                formatted: [p.street || p.name || p.streetname, p.housenumber, p.city || p.county, p.state].filter(Boolean).join(", "),
+                lat: coords[1],
+                lon: coords[0]
+              },
+              geometry: feature.geometry
+            };
+          });
+          candidatos = filtrarCandidatos(convertidos);
+        }
+      } catch (erroPhoton) {
+        console.warn("LIGFOOD: fonte alternativa de logradouros indisponível.", erroPhoton);
+      }
+    }
+
     function filtrarCandidatos(lista) {
       return lista.map(feature => {
         const endereco = propriedadesGeoapify(feature);
