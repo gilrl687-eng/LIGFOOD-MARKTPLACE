@@ -454,7 +454,19 @@
       const resultados = await buscarEnderecoTextoSemGoogle(consulta);
       if (sequencia !== sequenciaBuscaEndereco || String(campo?.value || "").trim() !== consulta) return;
       const lista = $("ligfood-entrada-resultados");
-      // Preserva a lista até saber se a consulta atual encontrou novas opções.
+      // Uma resposta vazia nunca deve substituir sugestões que já foram exibidas
+      // para o campo atual. Verifica isso antes de chamar a validação espacial.
+      if (!resultados.length) {
+        if (lista.children.length > 0) {
+          mensagem("As sugestões encontradas continuam disponíveis. Escolha uma opção da lista.", "info");
+          return;
+        }
+        delete lista.dataset.consulta;
+        mensagem(opcoes.automatico
+          ? "Não encontramos esse endereço. Confira a rua ou tente uma busca mais curta."
+          : "Não encontramos esse endereço em Guarulhos. Confira a rua e tente novamente.", "erro");
+        return;
+      }
       // Confirma espacialmente o bairro de todas as opções antes de exibi-las.
       // O rótulo do Geoapify nunca é apresentado como bairro confirmado.
       let bairrosPorIndice = [];
@@ -474,20 +486,6 @@
         bairrosPorIndice = data.bairros;
       } catch (erroBairro) {
         console.warn("LIGFOOD: não foi possível confirmar os bairros das sugestões:", erroBairro);
-      }
-      if (!resultados.length) {
-        const anterior = normalizar(lista.dataset.consulta || "");
-        const atual = normalizar(consulta);
-        if (lista.children.length > 0 && anterior && atual.startsWith(anterior)) {
-          mensagem("A busca não trouxe novas opções. Mantivemos as sugestões encontradas anteriormente; escolha uma delas ou refine a busca.", "info");
-          return;
-        }
-        lista.replaceChildren();
-        delete lista.dataset.consulta;
-        mensagem(opcoes.automatico
-          ? "Não encontramos esse endereço. Confira a rua ou tente uma busca mais curta."
-          : "Não encontramos esse endereço em Guarulhos. Confira a rua e tente novamente.", "erro");
-        return;
       }
       lista.replaceChildren();
       lista.dataset.consulta = consulta;
