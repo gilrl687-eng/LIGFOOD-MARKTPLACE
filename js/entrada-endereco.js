@@ -221,7 +221,7 @@
   }
 
   const GEOAPIFY_API_KEY = "e4f9d635901e427dabbf243e5f986fda";
-  const CHAVE_CACHE_GEOCODIFICACAO = "ligfood_geo_cache_v1";
+  const CHAVE_CACHE_GEOCODIFICACAO = "ligfood_geo_cache_v2";
   const VALIDADE_CACHE_GEOCODIFICACAO_MS = 7 * 24 * 60 * 60 * 1000;
   const LIMITE_CACHE_GEOCODIFICACAO = 80;
 
@@ -304,61 +304,93 @@
   }
 
   async function buscarEnderecoTextoSemGoogle(consulta) {
+    // Cache v2: resultados positivos podem ser reutilizados; buscas vazias nunca são
+    // armazenadas, para não congelar uma falha de cobertura por vários dias.
     const chaveCache = "texto:" + normalizar(consulta);
     const resultadosEmCache = lerCacheGeocodificacao(chaveCache);
-    if (Array.isArray(resultadosEmCache)) return resultadosEmCache;
-    const params = new URLSearchParams({
-      text: consulta + ", Guarulhos, São Paulo, Brasil",
-      limit: "12", lang: "pt", format: "geojson",
-      filter: "countrycode:br", bias: "proximity:-46.53,-23.46",
-      apiKey: GEOAPIFY_API_KEY
-    });
-    const response = await fetch("https://api.geoapify.com/v1/geocode/search?" + params.toString(), {
-      headers: { "Accept": "application/json" }
-    });
-    if (!response.ok) throw new Error("A busca gratuita de endereços está temporariamente indisponível. Tente novamente.");
-    const payload = await response.json();
-    const recursos = Array.isArray(payload?.features) ? payload.features : [];
+    if (Array.isArray(resultadosEmCache) && resultadosEmCache.length) return resultadosEmCache;
+
     const partes = consulta.split(",").map(p => p.trim()).filter(Boolean);
-    const limparTipo = valor => normalizar(valor).replace(/^(rua|r|avenida|av|travessa|tv|estrada|rodovia|alameda)\s+/, "").trim();
+    const limparTipo = valor => normalizar(valor)
+      .replace(/^(rua|r|avenida|av|travessa|tv|estrada|rodovia|alameda)\\s+/, "").trim();
     const normalizarNumero = valor => String(valor || "").toLowerCase().replace(/[^0-9a-z]/g, "");
-    const numeroSeparado = partes.slice(1).find(p => /^\d[\d.,/-]*[a-z]?$/i.test(p));
+    const numeroSeparado = partes.slice(1).find(p => /^\\d[\\d.,/-]*[a-z]?$/i.test(p));
     const primeiraParte = partes[0] || "";
-    const numeroNoFim = primeiraParte.match(/(?:^|\s)(\d[\d.,/-]*[a-z]?)\s*$/i);
+    const numeroNoFim = primeiraParte.match(/(?:^|\\s)(\\d[\\d.,/-]*[a-z]?)\\s*$/i);
     const numeroInformado = normalizarNumero(numeroSeparado || numeroNoFim?.[1] || "");
-    const ruaDigitada = numeroNoFim
-      ? primeiraParte.slice(0, numeroNoFim.index).trim()
-      : primeiraParte;
+    const ruaDigitada = numeroNoFim ? primeiraParte.slice(0, numeroNoFim.index).trim() : primeiraParte;
     const ruaInformada = limparTipo(ruaDigitada);
-    const candidatos = recursos.map(feature => {
-      const endereco = propriedadesGeoapify(feature);
-      const ruaRetornada = limparTipo(endereco.rua);
-      const ruaOk = endereco.rua && (!ruaInformada || ruaRetornada === ruaInformada);
-      const numeroRetornado = normalizarNumero(endereco.numero);
-      const numeroOk = !numeroInformado || numeroRetornado === numeroInformado;
-      const p = feature?.properties || {};
-      // O Geoapify pode preencher city, municipality e county de formas diferentes.
-      // Considera Guarulhos válido se qualquer campo administrativo identificar o município.
-      const cidadeOk = [p.city, p.municipality, p.county, p.city_district, p.district]
-        .some(valor => normalizar(valor).includes("guarulhos"));
-      const estadoOk = [p.state, p.state_code]
-        .some(valor => normalizar(valor).includes("sao paulo") || normalizar(valor) === "sp");
-      const coordenadasOk = Number.isFinite(endereco.latitude) && Number.isFinite(endereco.longitude) &&
-        endereco.latitude >= -23.60 && endereco.latitude <= -23.30 &&
-        endereco.longitude >= -46.60 && endereco.longitude <= -46.30;
-      if (!ruaOk || !numeroOk || !cidadeOk || !estadoOk || !coordenadasOk) return null;
-      endereco.cidade = "Guarulhos";
-      endereco.estado = "São Paulo";
-      if (!endereco.endereco_formatado) endereco.endereco_formatado = [endereco.rua, endereco.numero, endereco.bairro, "Guarulhos - SP"].filter(Boolean).join(", ");
-      return endereco;
-    }).filter(Boolean);
+
+    // A documentação do Geoapify separa Autocomplete (sugestões durante a digitação)
+    // de Forward Geocoding (busca final). Tentamos o endpoint próprio de autocomplete
+    // e usamos /search como fallback, sem exigir igualdade literal dos campos administrativos.
+    const consultar = async endpoint => {
+      const params = new URLSearchParams({
+        text: consulta + ", Guarulhos, São Paulo, Brasil",
+        limit: "20",
+        lang: "pt",
+        format: "geojson",
+        filter: "countrycode:br",
+        // Centro aproximado da área de Jardim Ponte Alta já validada no projeto.
+        // Bias prioriza a região, mas não restringe a busca a um retângulo.
+        bias: "proximity:-46.4140757,-23.407294",
+        apiKey: GEOAPIFY_API_KEY
+      });
+      const response = await fetch("https://api.geoapify.com/v1/geocode/" + endpoint + "?" + params.toString(), {
+        headers: { "Accept": "application/json" }
+      });
+      if (!response.ok) return [];
+      const payload = await response.json();
+      return Array.isArray(payload?.features) ? payload.features : [];
+    };
+
+    let recursos = await consultar("autocomplete");
+    let candidatos = filtrarCandidatos(recursos);
+    if (!candidatos.length) {
+      recursos = await consultar("search");
+      candidatos = filtrarCandidatos(recursos);
+    }
+
+    function filtrarCandidatos(lista) {
+      return lista.map(feature => {
+        const endereco = propriedadesGeoapify(feature);
+        const p = feature?.properties || {};
+        const ruaRetornada = limparTipo(endereco.rua);
+        // Acentos, abreviações e diferenças de apresentação não devem eliminar
+        // um resultado que corresponde à rua digitada.
+        const ruaOk = endereco.rua && ruaInformada && (
+          ruaRetornada === ruaInformada ||
+          ruaRetornada.includes(ruaInformada) ||
+          ruaInformada.includes(ruaRetornada)
+        );
+        const numeroRetornado = normalizarNumero(endereco.numero);
+        // Não inventa coordenada para número ausente nem aceita outro número.
+        const numeroOk = !numeroInformado || numeroRetornado === numeroInformado;
+        const paisOk = !p.country_code || normalizar(p.country_code) === "br";
+        const estadoInformado = [p.state, p.state_code].filter(Boolean);
+        const estadoOk = !estadoInformado.length || estadoInformado.some(valor =>
+          normalizar(valor).includes("sao paulo") || normalizar(valor) === "sp"
+        );
+        const coordenadasOk = Number.isFinite(endereco.latitude) && Number.isFinite(endereco.longitude) &&
+          endereco.latitude >= -23.60 && endereco.latitude <= -23.30 &&
+          endereco.longitude >= -46.60 && endereco.longitude <= -46.30;
+        if (!ruaOk || !numeroOk || !paisOk || !estadoOk || !coordenadasOk) return null;
+        endereco.cidade = "Guarulhos";
+        endereco.estado = "São Paulo";
+        if (!endereco.endereco_formatado) {
+          endereco.endereco_formatado = [endereco.rua, endereco.numero, endereco.bairro, "Guarulhos - SP"].filter(Boolean).join(", ");
+        }
+        return endereco;
+      }).filter(Boolean);
+    }
+
     const unicos = new Map();
     candidatos.forEach(item => {
       const chave = [normalizar(item.rua), normalizar(item.numero), item.latitude.toFixed(6), item.longitude.toFixed(6)].join("|");
       if (!unicos.has(chave)) unicos.set(chave, item);
     });
     const resultados = [...unicos.values()].slice(0, 5);
-    salvarCacheGeocodificacao(chaveCache, resultados);
+    if (resultados.length) salvarCacheGeocodificacao(chaveCache, resultados);
     return resultados;
   }
 
