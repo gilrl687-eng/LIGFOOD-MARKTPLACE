@@ -2572,13 +2572,28 @@ function prepararMenuMasterLigfood() {
     [areaPedidos, areaRestaurantes, areaEntregadores, areaMapaEntregadores, areaVisaoGeral, areaFinanceiro, areaFundoCentral, areaCampanhas, areaTaxasBairro, areaCoberturaEntrega, areaBairrosTaxas, areaPagamentosEntregadores, areaIndicacoes, areaCarteiras, areaComunicados]
       .forEach(area => area.style.display = "none");
   }
+  // Oculta apenas o cabeçalho administrativo e a Central de Ocorrências
+  // enquanto a tela exclusiva de limite máximo de rota estiver aberta.
+  function definirBlocoAdministrativoVisivel(visivel) {
+    const painel = document.getElementById("master-painel");
+    const titulo = painel?.querySelector(":scope > h3");
+    const identificacao = document.getElementById("master-identificacao");
+    const solicitacoes = painel?.querySelector('a[href="restaurantes/master-solicitacoes.html"]');
+    const ocorrencias = document.getElementById("master-central-ocorrencias");
+    [titulo, identificacao, solicitacoes, ocorrencias].forEach(elemento => {
+      if (elemento) elemento.hidden = !visivel;
+    });
+  }
+
   function mostrarMenu() {
+    definirBlocoAdministrativoVisivel(true);
     salvarSecao("menu");
     menu.style.display = "block";
     ocultarTodasAreasMaster();
     pararAtualizacaoMapaMaster();
   }
   function mostrarPedidos() {
+    definirBlocoAdministrativoVisivel(true);
     salvarSecao("pedidos");
     menu.style.display = "none";
     ocultarTodasAreasMaster();
@@ -2587,6 +2602,7 @@ function prepararMenuMasterLigfood() {
     carregarPedidosAdminLigfood();
   }
   function mostrarRestaurantes() {
+    definirBlocoAdministrativoVisivel(true);
     salvarSecao("restaurantes");
     menu.style.display = "none";
     ocultarTodasAreasMaster();
@@ -2595,6 +2611,7 @@ function prepararMenuMasterLigfood() {
     carregarRestaurantesAdminLigfood();
   }
   function mostrarEntregadores() {
+    definirBlocoAdministrativoVisivel(true);
     salvarSecao("entregadores");
     menu.style.display = "none";
     ocultarTodasAreasMaster();
@@ -2604,6 +2621,7 @@ function prepararMenuMasterLigfood() {
     carregarHistoricoEntregasMaster();
   }
   function mostrarMapaEntregadores() {
+    definirBlocoAdministrativoVisivel(true);
     salvarSecao("mapa-entregadores");
     menu.style.display = "none";
     ocultarTodasAreasMaster();
@@ -2612,6 +2630,7 @@ function prepararMenuMasterLigfood() {
   }
 
   function mostrarVisaoGeral() {
+    definirBlocoAdministrativoVisivel(true);
     salvarSecao("visao-geral");
     menu.style.display = "none";
     ocultarTodasAreasMaster();
@@ -2619,6 +2638,7 @@ function prepararMenuMasterLigfood() {
     pararAtualizacaoMapaMaster();
   }
   function mostrarFinanceiro() {
+    definirBlocoAdministrativoVisivel(true);
     salvarSecao("financeiro");
     menu.style.display = "none";
     ocultarTodasAreasMaster();
@@ -2627,6 +2647,7 @@ function prepararMenuMasterLigfood() {
   }
 
   function mostrarFundoCentral() {
+    definirBlocoAdministrativoVisivel(true);
     salvarSecao("fundo-central");
     menu.style.display = "none";
     ocultarTodasAreasMaster();
@@ -2635,6 +2656,7 @@ function prepararMenuMasterLigfood() {
     atualizarSaldoFundoCentral();
   }
   function mostrarCampanhas() {
+    definirBlocoAdministrativoVisivel(true);
     salvarSecao("campanhas");
     menu.style.display = "none";
     ocultarTodasAreasMaster();
@@ -2642,6 +2664,7 @@ function prepararMenuMasterLigfood() {
     pararAtualizacaoMapaMaster();
   }
   function mostrarBairrosTaxas() {
+    definirBlocoAdministrativoVisivel(true);
     salvarSecao("bairros-taxas");
     menu.style.display = "none";
     ocultarTodasAreasMaster();
@@ -2649,6 +2672,7 @@ function prepararMenuMasterLigfood() {
     pararAtualizacaoMapaMaster();
   }
   function mostrarTaxasBairro() {
+    definirBlocoAdministrativoVisivel(true);
     salvarSecao("taxas-bairro");
     menu.style.display = "none";
     ocultarTodasAreasMaster();
@@ -2656,6 +2680,7 @@ function prepararMenuMasterLigfood() {
     pararAtualizacaoMapaMaster();
   }
   function mostrarCoberturaEntrega() {
+    definirBlocoAdministrativoVisivel(false);
     salvarSecao("cobertura-entrega");
     menu.style.display = "none";
     ocultarTodasAreasMaster();
@@ -2664,6 +2689,7 @@ function prepararMenuMasterLigfood() {
     setTimeout(() => window.ligfoodMapaAreasMaster?.invalidateSize(), 180);
   }
   function mostrarPagamentosEntregadores() {
+    definirBlocoAdministrativoVisivel(true);
     salvarSecao("pagamentos-entregadores");
     menu.style.display = "none";
     ocultarTodasAreasMaster();
@@ -2672,6 +2698,7 @@ function prepararMenuMasterLigfood() {
     atualizarPainelPagamentosEntregadores().catch(erro => console.error("Erro ao atualizar pagamentos dos entregadores:", erro));
   }
   function mostrarIndicacoes() {
+    definirBlocoAdministrativoVisivel(true);
     salvarSecao("indicacoes");
     menu.style.display = "none";
     ocultarTodasAreasMaster();
@@ -2679,6 +2706,7 @@ function prepararMenuMasterLigfood() {
     pararAtualizacaoMapaMaster();
   }
   function mostrarCarteiras() {
+    definirBlocoAdministrativoVisivel(true);
     salvarSecao("carteiras");
     menu.style.display = "none";
     ocultarTodasAreasMaster();
@@ -2686,6 +2714,7 @@ function prepararMenuMasterLigfood() {
     pararAtualizacaoMapaMaster();
   }
   function mostrarComunicados() {
+    definirBlocoAdministrativoVisivel(true);
     salvarSecao("comunicados");
     menu.style.display = "none";
     ocultarTodasAreasMaster();
