@@ -10071,7 +10071,12 @@ function iniciarTaxasBairroMasterLigfood() {
     <label for="ligfood-area-nome" style="display:block;margin:9px 0 4px;font-weight:700">Nome da área</label>
     <input id="ligfood-area-nome" type="text" maxlength="120" placeholder="Ex.: Área Inocoop" style="width:100%;padding:12px;border:1px solid #ccd9cf;border-radius:9px">
     <div id="ligfood-area-mapa" style="height:360px;margin-top:12px;border:1px solid #ccd9cf;border-radius:12px;overflow:hidden;background:#eef4ef"></div>
-    <p style="font-size:13px;color:#52665a">Use o botão de desenho do mapa para marcar os pontos e fechar o polígono. Não desenhe áreas sobrepostas.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+      <button type="button" id="ligfood-area-testar-geojson" style="border:1px solid #2878c8;border-radius:9px;padding:11px 14px;background:#eef6ff;color:#174f82;font-weight:800">Visualizar 5 áreas de teste</button>
+      <button type="button" id="ligfood-area-limpar-geojson" disabled style="border:1px solid #b8c5ce;border-radius:9px;padding:11px 14px;background:#fff;color:#52665a;font-weight:800">Limpar visualização de teste</button>
+    </div>
+    <p style="font-size:13px;color:#52665a">A visualização de teste é temporária: não cadastra bairros, não altera tarifas e não grava polígonos no banco.</p>
+    <p style="font-size:13px;color:#52665a">Use o botão de desenho do mapa para marcar os pontos e fechar novos polígonos. Não desenhe áreas sobrepostas.</p>
     <style>
       #master-area-cobertura-entrega .ligfood-acoes-area{display:none;margin-top:12px;padding:12px;border:1px solid #dce8df;border-radius:12px;background:#f7faf7}
       #master-area-cobertura-entrega .ligfood-acoes-area[style*="display: block"]{display:block!important}
@@ -10258,6 +10263,40 @@ function iniciarTaxasBairroMasterLigfood() {
       L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(mapa);
       const areasSalvas=L.featureGroup().addTo(mapa);
       const desenhos=new L.FeatureGroup().addTo(mapa);
+      const visualizacaoGeoJSONTeste=L.featureGroup().addTo(mapa);
+      const geoJSONTesteLigfood={"type":"FeatureCollection","features":[
+        {"type":"Feature","properties":{"id":"bonsucesso","nome":"Bonsucesso","regiao":"Bonsucesso / Presidente Dutra","cor":"#F4A261","taxa_entrega":5.00},"geometry":{"type":"Polygon","coordinates":[[[-46.4095,-23.4185],[-46.4040,-23.4120],[-46.3945,-23.4095],[-46.3880,-23.4135],[-46.3965,-23.4210],[-46.4060,-23.4245],[-46.4095,-23.4185]]]}},
+        {"type":"Feature","properties":{"id":"vila_carmela_1","nome":"Vila Carmela I","regiao":"Bonsucesso / Presidente Dutra","cor":"#8AB17D","taxa_entrega":7.00},"geometry":{"type":"Polygon","coordinates":[[[-46.4040,-23.4120],[-46.4025,-23.4015],[-46.3935,-23.3985],[-46.3905,-23.4045],[-46.3945,-23.4095],[-46.4040,-23.4120]]]}},
+        {"type":"Feature","properties":{"id":"vila_carmela_2","nome":"Vila Carmela II","regiao":"Bonsucesso / Presidente Dutra","cor":"#6D9DC5","taxa_entrega":8.00},"geometry":{"type":"Polygon","coordinates":[[[-46.3935,-23.3985],[-46.3895,-23.3890],[-46.3790,-23.3925],[-46.3815,-23.4035],[-46.3905,-23.4045],[-46.3935,-23.3985]]]}},
+        {"type":"Feature","properties":{"id":"jardim_do_triunfo","nome":"Jardim do Triunfo","regiao":"Bonsucesso / Presidente Dutra","cor":"#E9C46A","taxa_entrega":7.00},"geometry":{"type":"Polygon","coordinates":[[[-46.4135,-23.4140],[-46.4110,-23.4030],[-46.4025,-23.4015],[-46.4040,-23.4120],[-46.4095,-23.4185],[-46.4135,-23.4140]]]}},
+        {"type":"Feature","properties":{"id":"vila_fatima","nome":"Vila Fátima","regiao":"Centro / Vila Barros","cor":"#9B7EDE","taxa_entrega":18.00},"geometry":{"type":"Polygon","coordinates":[[[-46.5260,-23.4615],[-46.5225,-23.4535],[-46.5130,-23.4550],[-46.5155,-23.4635],[-46.5260,-23.4615]]]}}
+      ]};
+      const botaoTestarGeoJSON=document.getElementById("ligfood-area-testar-geojson");
+      const botaoLimparGeoJSON=document.getElementById("ligfood-area-limpar-geojson");
+      botaoTestarGeoJSON.addEventListener("click",()=>{
+        visualizacaoGeoJSONTeste.clearLayers();
+        const camadaTeste=L.geoJSON(geoJSONTesteLigfood,{
+          style:feature=>({color:feature.properties.cor,weight:3,opacity:1,fillColor:feature.properties.cor,fillOpacity:0.28}),
+          onEachFeature:(feature,layer)=>{
+            const p=feature.properties||{};
+            const nome=String(p.nome||"Área de teste").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+            layer.bindTooltip(nome,{sticky:true});
+            layer.bindPopup("<strong>"+nome+"</strong><br>Região: "+String(p.regiao||"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))+"<br>Taxa de referência: R$ "+Number(p.taxa_entrega||0).toFixed(2).replace(".",",")+"<br><small>Prévia temporária — não cadastrada</small>");
+          }
+        });
+        camadaTeste.addTo(visualizacaoGeoJSONTeste);
+        const limites=visualizacaoGeoJSONTeste.getBounds();
+        if(limites.isValid())mapa.fitBounds(limites,{padding:[24,24],maxZoom:14});
+        botaoLimparGeoJSON.disabled=false;
+        msg.style.color="#075329";
+        msg.textContent="Prévia carregada: 5 polígonos coloridos. Nada foi salvo no banco.";
+      });
+      botaoLimparGeoJSON.addEventListener("click",()=>{
+        visualizacaoGeoJSONTeste.clearLayers();
+        botaoLimparGeoJSON.disabled=true;
+        msg.style.color="#52665a";
+        msg.textContent="Visualização de teste removida. Áreas salvas e desenhos foram preservados.";
+      });
       const coresAreas=["#168a45","#ff9f1c","#2878c8","#8b5cf6","#d94848"];
       let areasSalvasDados=[];
       function renderizarPoligonosNoMapa(taxaId=null){
