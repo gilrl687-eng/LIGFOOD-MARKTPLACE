@@ -10159,6 +10159,7 @@ function iniciarTaxasBairroMasterLigfood() {
       painelSelecao.appendChild(painelTarifas);
       let selecaoAreasOriginal=[];
       let selecaoAreasAlterada=false;
+      const mensagensVinculoTarifa=new Map();
       function marcarSelecaoAlterada(){selecaoAreasAlterada=true;botaoSalvarSelecao.disabled=false;statusSelecao.textContent="Há alterações ainda não salvas.";}
       async function carregarSelecaoAreasRestaurante(){
         const restauranteId=Number(selectRestaurante.value);
@@ -10244,6 +10245,8 @@ function iniciarTaxasBairroMasterLigfood() {
           salvar.style.cssText="min-height:42px;padding:9px 12px;border:0;border-radius:8px;background:#168a45;color:white;font-weight:750";
           const retorno=document.createElement("small");
           retorno.style.cssText="color:#52665a";
+          const mensagemSalva=mensagensVinculoTarifa.get(Number(area.area_id));
+          if(mensagemSalva){retorno.style.color=mensagemSalva.cor;retorno.textContent=mensagemSalva.texto;}
           salvar.disabled=area.vinculo_ativo===true||tarifasDoRestaurante.length===0;
           if(area.vinculo_ativo===true)retorno.textContent="Cobertura ativa: tarifa protegida.";
           if(!tarifasDoRestaurante.length)retorno.textContent="Não há tarifas ativas cadastradas para este restaurante.";
@@ -10260,8 +10263,10 @@ function iniciarTaxasBairroMasterLigfood() {
               const {data:listaAtualizada,error:erroLista}=await banco.rpc("ligfood_master_listar_selecao_areas_restaurante",{p_restaurante_id:restauranteId});
               if(erroLista)throw erroLista;
               selecaoAreasOriginal=Array.isArray(listaAtualizada)?listaAtualizada:[];
-              retorno.style.color="#075329";
-              retorno.textContent="Tarifa vinculada. Cobertura continua inativa.";
+              mensagensVinculoTarifa.set(Number(area.area_id),{
+                cor:"#075329",
+                texto:"✓ Tarifa vinculada com sucesso. Cobertura continua inativa."
+              });
               renderizarVinculosTarifas();
             }catch(erro){
               salvar.disabled=false;seletor.disabled=false;
