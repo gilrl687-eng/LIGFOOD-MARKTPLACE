@@ -10059,6 +10059,7 @@ function iniciarTaxasBairroMasterLigfood() {
     <p style="color:#52665a;line-height:1.5">Selecione um restaurante e depois um bairro dele. Desenhe e salve um polígono por bairro, separadamente. As áreas cadastradas aparecem na lista abaixo. O Master define se o polígono é obrigatório; cobertura geográfica e rota real são verificadas antes de confirmar a entrega.</p>
     <label for="ligfood-area-restaurante" style="display:block;margin:9px 0 4px;font-weight:700">Restaurante</label>
     <select id="ligfood-area-restaurante" style="width:100%;padding:12px;border:1px solid #ccd9cf;border-radius:9px"><option value="">Carregando restaurantes...</option></select>
+    <div id="ligfood-area-restaurante-resumo" aria-live="polite" style="margin:10px 0 14px;padding:12px;border:1px solid #dce8df;border-radius:10px;background:#f7fbf8;color:#52665a;font-size:13px;line-height:1.5">Selecione um restaurante para iniciar a configuração da cobertura. Esta seleção não altera nem ativa áreas.</div>
     <label for="ligfood-area-taxa" style="display:block;margin:9px 0 4px;font-weight:700">Bairro / tarifa deste restaurante</label>
     <select id="ligfood-area-taxa" style="width:100%;padding:12px;border:1px solid #ccd9cf;border-radius:9px"><option value="">Selecione primeiro o restaurante</option></select>
     <section id="ligfood-area-painel-bairros" aria-live="polite" style="margin:14px 0;padding:14px;border:1px solid #dce8df;border-radius:12px;background:#f7fbf8">
@@ -10143,6 +10144,34 @@ function iniciarTaxasBairroMasterLigfood() {
         const op=document.createElement("option");op.value=r.id;op.textContent=r.nome+" (#"+r.id+")"+(r.ativo?"":" · INATIVO");
         selectRestaurante.appendChild(op);
       });
+      const resumoRestaurante=document.getElementById("ligfood-area-restaurante-resumo");
+      function atualizarResumoRestauranteSelecionado(){
+        if(!resumoRestaurante)return;
+        const restauranteId=Number(selectRestaurante.value);
+        const restaurante=(restaurantes||[]).find(r=>Number(r.id)===restauranteId);
+        if(!restauranteId||!restaurante){
+          resumoRestaurante.style.background="#f7fbf8";
+          resumoRestaurante.style.borderColor="#dce8df";
+          resumoRestaurante.style.color="#52665a";
+          resumoRestaurante.textContent="Selecione um restaurante para iniciar a configuração da cobertura. Esta seleção não altera nem ativa áreas.";
+          return;
+        }
+        const totalTarifas=(tarifas||[]).filter(t=>Number(t.restaurante_id)===restauranteId).length;
+        const totalAreas=(areasSalvasDados||[]).filter(a=>Number(a.restaurante_id)===restauranteId).length;
+        resumoRestaurante.style.background=restaurante.ativo?"#f0f8f2":"#fff8e8";
+        resumoRestaurante.style.borderColor=restaurante.ativo?"#cfe5d5":"#ead9a8";
+        resumoRestaurante.style.color=restaurante.ativo?"#245c36":"#765b13";
+        resumoRestaurante.innerHTML="";
+        const titulo=document.createElement("strong");
+        titulo.textContent=restaurante.nome+" · Restaurante #"+restaurante.id;
+        const detalhe=document.createElement("div");
+        detalhe.style.marginTop="4px";
+        detalhe.textContent=(restaurante.ativo?"Cadastro ativo":"Cadastro inativo")+" · "+totalTarifas+" bairro(s) com tarifa cadastrada · "+totalAreas+" polígono(s) de entrega vinculado(s).";
+        const aviso=document.createElement("div");
+        aviso.style.marginTop="5px";
+        aviso.textContent="Restaurante selecionado somente para consulta. Nenhuma área, tarifa ou status foi alterado.";
+        resumoRestaurante.append(titulo,detalhe,aviso);
+      }
       let areaSalvaSelecionada=null;
       let editandoAreaSalva=false;
       function renderizarListaBairrosMapa(){
@@ -10240,6 +10269,7 @@ function iniciarTaxasBairroMasterLigfood() {
         msg.style.color="#52665a";
         msg.textContent=restauranteId?"Consulte os bairros abaixo. Use “Ver no mapa” para localizar os polígonos existentes ou identificar bairros ainda sem área desenhada.":"Selecione o restaurante para carregar seus bairros.";
       }
+      selectRestaurante.addEventListener("change",atualizarResumoRestauranteSelecionado);
       selectRestaurante.addEventListener("change",()=>{
         if(editandoAreaSalva && areaSalvaSelecionada && Number(selectRestaurante.value)!==Number(areaSalvaSelecionada.restaurante_id)){
           selectRestaurante.value=String(areaSalvaSelecionada.restaurante_id);
