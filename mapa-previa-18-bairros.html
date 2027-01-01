@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#168a45">
+<title>Prévia dos 18 bairros | LIGFOOD</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;color:#173b26;background:#f5f8f5}
+header{padding:14px 16px;background:#075329;color:#fff}header strong{font-size:20px}header span{color:#ff9f1c}
+main{padding:12px;max-width:1100px;margin:auto}
+.notice{padding:12px;border:1px solid #f0d28b;border-radius:10px;background:#fff8e8;color:#654900;font-size:14px;line-height:1.45;margin-bottom:10px}
+#map{height:68vh;min-height:430px;border:1px solid #cbd9ce;border-radius:12px;background:#e8efe9}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+button{padding:10px 13px;border:1px solid #168a45;border-radius:8px;background:#fff;color:#075329;font-weight:700}
+#lista{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:7px;margin-top:12px}
+.item{padding:9px 10px;border:1px solid #dce8df;border-radius:8px;background:white;font-size:13px}
+.item b{display:block;margin-bottom:3px}
+footer{padding:12px;text-align:center;color:#617267;font-size:12px}
+</style>
+</head>
+<body>
+<header><strong>LIG<span>FOOD</span> — Prévia de cobertura</strong></header>
+<main>
+<div class="notice"><b>Visualização de teste — não altera o sistema.</b><br>Estes 18 contornos são carregados diretamente das coordenadas enviadas. Nada é gravado no banco, nenhuma área é ativada e nenhuma tarifa é modificada. Os limites ainda precisam de conferência visual com as ruas e divisas reais.</div>
+<div class="controls"><button id="geral">Ver todos os bairros</button><button id="nomes">Mostrar/ocultar nomes</button></div>
+<div id="map" aria-label="Mapa dos 18 bairros de cobertura"></div>
+<div id="lista"></div>
+</main>
+<footer>LIGFOOD · Prévia cartográfica temporária</footer>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const geo={"type":"FeatureCollection","features":[{"type":"Feature","properties":{"id":"01_bonsucesso","name":"Bonsucesso (Centro / Vila Bonsucesso)","taxa_entrega":0},"geometry":{"type":"Polygon","coordinates":[[[-46.391807,-23.404763],[-46.39222,-23.408482],[-46.397872,-23.410064],[-46.409125,-23.403188],[-46.397299,-23.397274],[-46.391807,-23.404763]]]}},{"type":"Feature","properties":{"id":"02_vila_nova_bonsucesso","name":"Vila Nova Bonsucesso","taxa_entrega":0},"geometry":{"type":"Polygon","coordinates":[[[-46.416578,-23.402773],[-46.409125,-23.403188],[-46.397872,-23.410064],[-46.400817,-23.417638],[-46.406791,-23.417009],[-46.416578,-23.402773]]]}},{"type":"Feature","properties":{"id":"03_vila_carmela_1","name":"Vila Carmela I","taxa_entrega":0},"geometry":{"type":"Polygon","coordinates":[[[-46.417315,-23.402491],[-46.398625,-23.3855],[-46.39464,-23.388157],[-46.397299,-23.397274],[-46.409125,-23.403188],[-46.416578,-23.402773],[-46.417315,-23.402491]]]}},{"type":"Feature","properties":{"id":"04_vila_carmela_2","name":"Vila Carmela II","taxa_entrega":0},"geometry":{"type":"Polygon","coordinates":[[[-46.40145,-23.381391],[-46.398625,-23.3855],[-46.417315,-23.402491],[-46.433,-23.400328],[-46.433,-23.375824],[-46.40145,-23.381391]]]}},{"type":"Feature","properties":{"id":"05_jardim_do_triunfo","name":"Jardim do Triunfo","taxa_entrega":0},"geometry":{"type":"Polygon","coordinates":[[[-46.397299,-23.397274],[-46.39464,-23.388157],[-46.393944,-23.388122],[-46.383417,-23.392333],[-46.381285,-23.395744],[-46.391807,-23.404763],[-46.397299,-23.397274]]]}},{"type":"Feature","properties":{"id":"06_jardim_fatima","name":"Jardim Fátima (Vila Fátima)","taxa_entrega":0},"geometry":{"type":"Polygon","coordinates":[[[-46.39222,-23.408482],[-46.391807,-23.404763],[-46.381285,-23.395744],[-46.367,-23.404147],[-46.367,-23.431409],[-46.39222,-23.408482]]]}},{"type":"Feature","properties":{"id":"07_jardim_ponte_alta_1","name":"Jardim Ponte Alta I","taxa_entrega":0},"geometry":{"type":"Polygon","coordinates":[[[-46.393944,-23.388122],[-46.386037,-23.377052],[-46.378794,-23.383088],[-46.383417,-23.392333],[-46.393944,-23.388122]]]}},{"type":"Feature","properties":{"id":"08_jardim_ponte_alta_2","name":"Jardim Ponte Alta II","taxa_entrega":0},"geometry":{"type":"Polygon","coordinates":[[[-46.378794,-23.383088],[-46.386037,-23.377052],[-46.387125,-23.364],[-46.367,-23.364],[-46.367,-23.377727],[-46.378794,-23.383088]]]}},{"type":"Feature","properties":{"id":"09_jardim_santa_paula","name":"Jardim Santa Paula","taxa_entrega":0},"geometry":{"type":"Polygon","coordinates":[[[-46.381285,-23.395744],[-46.383417,-23.392333],[-46.378794,-23.383088],[-46.367,-23.377727],[-46.367,-23.404147],[-46.381285,-23.395744]]]}},{"type":"Feature","properties":{"id":"10_jardim_campestre","name":"Jardim Campestre","taxa_entrega":0},"geometry":{"type":"Polygon","coordinates":[[[-46.398625,-23.3855],[-46.40145,-23.381391],[-46.393423,-23.364],[-46.387125,-23.364],[-46.386037,-23.377052],[-46.393944,-23.388122],[-46.39464,-23.388157],[-46.398625,-23.3855]]]}},{"type":"Feature","properties":{"id":"11_jardim_albertina","name":"Jardim Albertina","taxa_entrega":0},"geometry":{"type":"Polygon","coordinates":[[[-46.419676,-23.429191],[-46.4248,-23.442],[-46.433,-23.442],[-46.433,-23.405875],[-46.419676,-23.429191]]]}},{"type":"Feature","properties":{"id":"12_jardim_hanna","name":"Jardim Hanna","taxa_entrega":0},"geometry":{"type":"Polygon","coordinates":[[[-46.411227,-23.424773],[-46.411045,-23.425955],[-46.419676,-23.429191],[-46.433,-23.405875],[-46.433,-23.403],[-46.411227,-23.424773]]]}},{"type":"Feature","properties":{"id":"13_jardim_nossa_senhora_aparecida","name":"Jardim Nossa Senhora Aparecida","taxa_entrega":0},"geometry":{"type":"Polygon","coordinates":[[[-46.433,-23.403],[-46.433,-23.400328],[-46.417315,-23.402491],[-46.416578,-23.402773],[-46.406791,-23.417009],[-46.411227,-23.424773],[-46.433,-23.403]]]}},{"type":"Feature","properties":{"id":"14_jardim_silvestre","name":"Jardim Silvestre","taxa_entrega":0},"geometry":{"type":"Polygon","coordinates":[[[-46.392339,-23.431768],[-46.400817,-23.417638],[-46.397872,-23.410064],[-46.39222,-23.408482],[-46.367,-23.431409],[-46.367,-23.442],[-46.377385,-23.442],[-46.392339,-23.431768]]]}},{"type":"Feature","properties":{"id":"15_cidade_parque_alvorada","name":"Cidade Parque Alvorada","taxa_entrega":0},"geometry":{"type":"Polygon","coordinates":[[[-46.419676,-23.429191],[-46.411045,-23.425955],[-46.4091,-23.4279],[-46.415143,-23.442],[-46.4248,-23.442],[-46.419676,-23.429191]]]}},{"type":"Feature","properties":{"id":"16_cidade_parque_brasilia","name":"Cidade Parque Brasília","taxa_entrega":0},"geometry":{"type":"Polygon","coordinates":[[[-46.4091,-23.4279],[-46.392339,-23.431768],[-46.377385,-23.442],[-46.415143,-23.442],[-46.4091,-23.4279]]]}},{"type":"Feature","properties":{"id":"17_parque_residencial_inocoop_cumbica","name":"Parque Residencial Inocoop Cumbica","taxa_entrega":0},"geometry":{"type":"Polygon","coordinates":[[[-46.411227,-23.424773],[-46.406791,-23.417009],[-46.400817,-23.417638],[-46.392339,-23.431768],[-46.4091,-23.4279],[-46.411045,-23.425955],[-46.411227,-23.424773]]]}},{"type":"Feature","properties":{"id":"18_sitio_de_recreio_rober_ipe","name":"Sítio de Recreio Rober / Sítio Ipê","taxa_entrega":0},"geometry":{"type":"Polygon","coordinates":[[[-46.40145,-23.381391],[-46.433,-23.375824],[-46.433,-23.364],[-46.393423,-23.364],[-46.40145,-23.381391]]]}}]};
+const map=L.map('map').setView([-23.405,-46.405],12);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+const colors=['#168a45','#ff9f1c','#2878c8','#8b5cf6','#d94848','#0f9d8a','#b45309','#6366f1','#65a30d','#be185d','#0284c7','#9333ea','#a16207','#0d9488','#c2410c','#4f46e5','#15803d','#7c3aed'];
+let labels=true;
+const layer=L.geoJSON(geo,{style:f=>{const i=geo.features.indexOf(f);return{color:colors[i%colors.length],weight:2.5,fillColor:colors[i%colors.length],fillOpacity:.24};},onEachFeature:(f,l)=>{const n=f.properties.name;l.bindTooltip(n,{sticky:true});l.bindPopup('<b>'+n+'</b><br><small>Prévia — não cadastrada no banco.</small>');}});
+layer.addTo(map);
+const bounds=layer.getBounds();if(bounds.isValid())map.fitBounds(bounds,{padding:[18,18]});
+const list=document.getElementById('lista');
+geo.features.forEach((f,i)=>{const d=document.createElement('div');d.className='item';d.innerHTML='<b>'+String(i+1).padStart(2,'0')+'. '+f.properties.name+'</b><span>Polígono de prévia</span>';d.addEventListener('click',()=>{const l=layer.getLayers()[i];map.fitBounds(l.getBounds(),{padding:[25,25]});l.openPopup();});list.appendChild(d);});
+document.getElementById('geral').addEventListener('click',()=>map.fitBounds(bounds,{padding:[18,18]}));
+document.getElementById('nomes').addEventListener('click',()=>{labels=!labels;layer.eachLayer(l=>{if(labels)l.bindTooltip(l.feature.properties.name,{sticky:true});else l.unbindTooltip();});});
+</script>
+</body></html>
