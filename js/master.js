@@ -92,14 +92,6 @@ async function restaurarSessaoMasterLigfood() {
       mostrarPainelMasterLigfood(true);
       iniciarPainelMasterLigfood();
 
-      // APÓS ATUALIZAR A PÁGINA, VOLTAR VISUALMENTE PARA A ÁREA MASTER.
-      // O navegador normalmente reinicia a rolagem no topo da página.
-      requestAnimationFrame(() => {
-        document.getElementById("area-master")?.scrollIntoView({
-          behavior: "auto",
-          block: "start"
-        });
-      });
     } else {
       atualizarIndicadorVisualMasterLigfood(false);
       mostrarPainelMasterLigfood(false);
