@@ -454,7 +454,7 @@
       const resultados = await buscarEnderecoTextoSemGoogle(consulta);
       if (sequencia !== sequenciaBuscaEndereco || String(campo?.value || "").trim() !== consulta) return;
       const lista = $("ligfood-entrada-resultados");
-      lista.replaceChildren();
+      // Preserva a lista até saber se a consulta atual encontrou novas opções.
       // Confirma espacialmente o bairro de todas as opções antes de exibi-las.
       // O rótulo do Geoapify nunca é apresentado como bairro confirmado.
       let bairrosPorIndice = [];
@@ -476,11 +476,21 @@
         console.warn("LIGFOOD: não foi possível confirmar os bairros das sugestões:", erroBairro);
       }
       if (!resultados.length) {
+        const anterior = normalizar(lista.dataset.consulta || "");
+        const atual = normalizar(consulta);
+        if (lista.children.length > 0 && anterior && atual.startsWith(anterior)) {
+          mensagem("A busca não trouxe novas opções. Mantivemos as sugestões encontradas anteriormente; escolha uma delas ou refine a busca.", "info");
+          return;
+        }
+        lista.replaceChildren();
+        delete lista.dataset.consulta;
         mensagem(opcoes.automatico
-          ? "Não encontramos esse endereço exato. Confira a rua e o número ou toque em Buscar."
-          : "Não encontramos esse endereço em Guarulhos. Confira a rua e o número.", "erro");
+          ? "Não encontramos esse endereço. Confira a rua ou tente uma busca mais curta."
+          : "Não encontramos esse endereço em Guarulhos. Confira a rua e tente novamente.", "erro");
         return;
       }
+      lista.replaceChildren();
+      lista.dataset.consulta = consulta;
       resultados.slice(0, 5).forEach((endereco, indice) => {
         const opcao = document.createElement("button");
         opcao.type = "button";
@@ -515,8 +525,14 @@
     // evitando uma chamada por tecla. Requisições antigas são invalidadas.
     clearTimeout(temporizadorBuscaEndereco);
     sequenciaBuscaEndereco++;
-    $("ligfood-entrada-resultados")?.replaceChildren();
+    const lista = $("ligfood-entrada-resultados");
     const consulta = String($("ligfood-entrada-buscar")?.value || "").trim();
+    const anterior = normalizar(lista?.dataset.consulta || "");
+    const atual = normalizar(consulta);
+    if (lista && lista.children.length && (!anterior || !atual.startsWith(anterior))) {
+      lista.replaceChildren();
+      delete lista.dataset.consulta;
+    }
     if (consulta.length < 5) {
       mensagem("");
       return;
