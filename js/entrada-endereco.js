@@ -469,12 +469,20 @@
   }
 
   function programarSugestoesEndereco() {
-    // Não consultar geocodificação enquanto o cliente digita.
-    // A busca de endereço só ocorre após toque explícito em "Buscar endereço";
-    // o GPS só consulta após toque explícito no botão de localização.
+    // Autocomplete com debounce: consulta somente após pausa na digitação,
+    // evitando uma chamada por tecla. Requisições antigas são invalidadas.
     clearTimeout(temporizadorBuscaEndereco);
     sequenciaBuscaEndereco++;
     $("ligfood-entrada-resultados")?.replaceChildren();
+    const consulta = String($("ligfood-entrada-buscar")?.value || "").trim();
+    if (consulta.length < 5) {
+      mensagem("");
+      return;
+    }
+    mensagem("Procurando endereços...");
+    temporizadorBuscaEndereco = setTimeout(() => {
+      void buscarEndereco({ automatico: true });
+    }, 650);
   }
 
   function usarGps() {
