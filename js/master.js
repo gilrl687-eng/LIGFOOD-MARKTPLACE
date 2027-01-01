@@ -10145,6 +10145,65 @@ function iniciarTaxasBairroMasterLigfood() {
         selectRestaurante.appendChild(op);
       });
       const resumoRestaurante=document.getElementById("ligfood-area-restaurante-resumo");
+      const painelSelecao=document.createElement("section");
+      painelSelecao.id="ligfood-selecao-bairros-restaurante";
+      painelSelecao.style.cssText="margin:12px 0;padding:14px;border:1px solid #cfe2d3;border-radius:12px;background:#f8fcf8";
+      painelSelecao.innerHTML='<strong style="display:block;color:#075329;margin-bottom:5px">Bairros atendidos por este restaurante</strong><p style="font-size:13px;color:#52665a;margin:0 0 10px">Marque os bairros do mapa central. A seleção será salva como rascunho; não ativa entregas e não altera tarifas.</p><div id="ligfood-selecao-bairros-lista" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:7px"></div><div style="display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-top:12px"><button type="button" id="ligfood-selecao-bairros-salvar" disabled style="border:0;border-radius:9px;padding:11px 15px;background:#168a45;color:white;font-weight:800">Salvar seleção de bairros</button><small id="ligfood-selecao-bairros-status" role="status" style="color:#52665a">Selecione um restaurante.</small></div>';
+      if(resumoRestaurante&&resumoRestaurante.parentNode)resumoRestaurante.parentNode.insertBefore(painelSelecao,resumoRestaurante.nextSibling);
+      const listaSelecaoBairros=painelSelecao.querySelector("#ligfood-selecao-bairros-lista");
+      const botaoSalvarSelecao=painelSelecao.querySelector("#ligfood-selecao-bairros-salvar");
+      const statusSelecao=painelSelecao.querySelector("#ligfood-selecao-bairros-status");
+      let selecaoAreasOriginal=[];
+      let selecaoAreasAlterada=false;
+      function marcarSelecaoAlterada(){selecaoAreasAlterada=true;botaoSalvarSelecao.disabled=false;statusSelecao.textContent="Há alterações ainda não salvas.";}
+      async function carregarSelecaoAreasRestaurante(){
+        const restauranteId=Number(selectRestaurante.value);
+        listaSelecaoBairros.replaceChildren();
+        selecaoAreasOriginal=[];
+        selecaoAreasAlterada=false;
+        botaoSalvarSelecao.disabled=true;
+        if(!restauranteId){statusSelecao.textContent="Selecione um restaurante.";return;}
+        statusSelecao.textContent="Carregando bairros do mapa central...";
+        try{
+          const {data,error}=await banco.rpc("ligfood_master_listar_selecao_areas_restaurante",{p_restaurante_id:restauranteId});
+          if(error)throw error;
+          selecaoAreasOriginal=Array.isArray(data)?data:[];
+          selecaoAreasOriginal.forEach(area=>{
+            const label=document.createElement("label");
+            label.style.cssText="display:flex;gap:9px;align-items:flex-start;padding:10px;border:1px solid #dce8df;border-radius:9px;background:white;font-size:13px";
+            const checkbox=document.createElement("input");
+            checkbox.type="checkbox";checkbox.value=String(area.area_id);checkbox.checked=area.selecionada===true;
+            checkbox.disabled=area.vinculo_ativo===true;
+            checkbox.style.cssText="width:18px;height:18px;flex:0 0 18px;margin:1px 0 0;accent-color:#168a45";
+            checkbox.addEventListener("change",marcarSelecaoAlterada);
+            const texto=document.createElement("span");
+            const nome=document.createElement("strong");nome.textContent=area.nome;
+            const detalhe=document.createElement("small");detalhe.style.cssText="display:block;color:#66766b;margin-top:3px";
+            detalhe.textContent=area.vinculo_ativo?"Cobertura ativa — preservada":area.selecionada?"Selecionado · rascunho":area.area_ativa?"Disponível para seleção":"Bairro central inativo — pode ser selecionado, mas não receberá entregas";
+            texto.append(nome,detalhe);label.append(checkbox,texto);listaSelecaoBairros.appendChild(label);
+          });
+          statusSelecao.textContent=selecaoAreasOriginal.length+" bairros do mapa central. "+selecaoAreasOriginal.filter(a=>a.selecionada).length+" selecionado(s).";
+        }catch(erro){
+          statusSelecao.textContent="Não foi possível carregar a seleção: "+(erro.message||"erro");
+          statusSelecao.style.color="#b42318";
+        }
+      }
+      botaoSalvarSelecao.addEventListener("click",async()=>{
+        const restauranteId=Number(selectRestaurante.value);
+        if(!restauranteId||!selecaoAreasAlterada)return;
+        const ids=Array.from(listaSelecaoBairros.querySelectorAll('input[type="checkbox"]:checked')).map(c=>Number(c.value));
+        botaoSalvarSelecao.disabled=true;statusSelecao.style.color="#52665a";statusSelecao.textContent="Salvando seleção como rascunho...";
+        try{
+          const {data,error}=await banco.rpc("ligfood_master_salvar_selecao_areas_restaurante",{p_restaurante_id:restauranteId,p_area_ids:ids});
+          if(error)throw error;
+          selecaoAreasAlterada=false;
+          await carregarSelecaoAreasRestaurante();
+          statusSelecao.textContent="Seleção salva. "+(data?.selecionadas??ids.length)+" bairro(s) selecionado(s); nenhum atendimento foi ativado.";
+        }catch(erro){
+          botaoSalvarSelecao.disabled=false;statusSelecao.style.color="#b42318";
+          statusSelecao.textContent="Falha ao salvar: "+(erro.message||"erro");
+        }
+      });
       function atualizarResumoRestauranteSelecionado(){
         if(!resumoRestaurante)return;
         const restauranteId=Number(selectRestaurante.value);
@@ -10279,6 +10338,8 @@ function iniciarTaxasBairroMasterLigfood() {
         }
         atualizarTarifasDoRestaurante();
       });
+      selectRestaurante.addEventListener("change",carregarSelecaoAreasRestaurante);
+      carregarSelecaoAreasRestaurante();
       select.addEventListener("change",()=>{
         const opcao=select.options[select.selectedIndex];
         if(opcao&&opcao.dataset.bairro) document.getElementById("ligfood-area-nome").value=opcao.dataset.bairro;
