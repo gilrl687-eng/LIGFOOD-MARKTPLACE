@@ -6500,8 +6500,10 @@ const posicaoRolagem = window.scrollY;
       cartao.appendChild(detalhes);
       lista.appendChild(cartao);
     }
-// RESTAURAR POSIÇÃO DA TELA APÓS ATUALIZAÇÃO
-window.scrollTo(0, posicaoRolagem);
+// Preservar a posição somente se o usuário não tiver rolado durante o carregamento.
+if (window.scrollY === posicaoRolagem) {
+  window.scrollTo(0, posicaoRolagem);
+}
      
   } catch (erro) {
     console.error(
