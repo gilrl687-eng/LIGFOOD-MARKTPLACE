@@ -10,6 +10,9 @@
   <title>Painel Master | LIGFOOD</title>
   <script>
     try {
+      // Evita que o navegador restaure uma posição antiga depois do primeiro gesto de rolagem.
+      if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+
       if (localStorage.getItem("ligfood-master-ui") === "1") {
         document.documentElement.classList.add("ligfood-master-verificando");
       }
