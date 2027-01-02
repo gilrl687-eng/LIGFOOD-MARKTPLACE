@@ -221,7 +221,7 @@
   }
 
   const GEOAPIFY_API_KEY = "e4f9d635901e427dabbf243e5f986fda";
-  const CHAVE_CACHE_GEOCODIFICACAO = "ligfood_geo_cache_v2";
+  const CHAVE_CACHE_GEOCODIFICACAO = "ligfood_geo_cache_v3";
   const VALIDADE_CACHE_GEOCODIFICACAO_MS = 7 * 24 * 60 * 60 * 1000;
   const LIMITE_CACHE_GEOCODIFICACAO = 80;
 
@@ -374,7 +374,10 @@
     if (!candidatos.length) {
       try {
         const paramsPhoton = new URLSearchParams({
-          q: [ruaDigitada, "Guarulhos", "São Paulo", "Brasil"].filter(Boolean).join(", "),
+          // Envia a consulta completa ao Photon, incluindo número e bairro.
+          // Antes, apenas o nome da rua era enviado; o resultado podia não
+          // corresponder ao número informado.
+          q: [consulta, "Guarulhos", "São Paulo", "Brasil"].filter(Boolean).join(", "),
           limit: "20",
           lang: "pt"
         });
