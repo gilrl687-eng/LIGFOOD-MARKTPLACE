@@ -417,6 +417,25 @@
       }
     }
 
+    // Última alternativa: Google Geocoding, apenas quando Geoapify e Photon falham.
+    // Uma única consulta por ação explícita do usuário; não é chamada a cada tecla.
+    if (!candidatos.length && window.LIGFOODGoogleMaps?.buscarEnderecoTexto) {
+      try {
+        const encontradosGoogle = await window.LIGFOODGoogleMaps.buscarEnderecoTexto(consulta);
+        candidatos = encontradosGoogle.map(item => ({
+          ...item,
+          origem_geocodificacao: "google",
+          endereco_formatado: item.endereco_formatado ||
+            [item.rua, item.numero, item.bairro, "Guarulhos - SP"].filter(Boolean).join(", ")
+        })).filter(item =>
+          item.rua && item.numero &&
+          Number.isFinite(item.latitude) && Number.isFinite(item.longitude)
+        );
+      } catch (erroGoogle) {
+        console.warn("LIGFOOD: Google Geocoding indisponível; busca sem resultado confirmado.", erroGoogle);
+      }
+    }
+
     function filtrarCandidatos(lista) {
       return lista.map(feature => {
         const endereco = propriedadesGeoapify(feature);
@@ -460,7 +479,10 @@
       if (!unicos.has(chave)) unicos.set(chave, item);
     });
     const resultados = [...unicos.values()].slice(0, 5);
-    if (resultados.length) salvarCacheGeocodificacao(chaveCache, resultados);
+    // Respeita as regras de armazenamento do Google: resultados Google não entram no cache local.
+    if (resultados.length && !resultados.some(item => item.origem_geocodificacao === "google")) {
+      salvarCacheGeocodificacao(chaveCache, resultados);
+    }
     return resultados;
   }
 
