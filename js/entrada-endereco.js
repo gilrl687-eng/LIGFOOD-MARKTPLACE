@@ -275,7 +275,13 @@
   async function buscarEnderecoCoordenadasSemGoogle(latitude, longitude) {
     const chaveCache = "gps:" + Number(latitude).toFixed(5) + ":" + Number(longitude).toFixed(5);
     const enderecoEmCache = lerCacheGeocodificacao(chaveCache);
-    if (enderecoEmCache) return enderecoEmCache;
+    if (enderecoEmCache) {
+      return {
+        ...enderecoEmCache,
+        latitude: Number(latitude),
+        longitude: Number(longitude)
+      };
+    }
     const params = new URLSearchParams({
       lat: String(latitude), lon: String(longitude), lang: "pt",
       format: "geojson", apiKey: GEOAPIFY_API_KEY
@@ -288,17 +294,23 @@
     const feature = (Array.isArray(payload?.features) ? payload.features : [])[0];
     if (!feature) return null;
     const endereco = propriedadesGeoapify(feature);
-    if (!normalizar(endereco.cidade).includes("guarulhos") ||
-        !(normalizar(endereco.estado).includes("sao paulo") || normalizar(endereco.estado) === "sp") ||
-        !Number.isFinite(endereco.latitude) || !Number.isFinite(endereco.longitude) ||
-        endereco.latitude < -23.60 || endereco.latitude > -23.30 ||
-        endereco.longitude < -46.60 || endereco.longitude > -46.30) {
-      throw new Error("Sua localização não foi identificada dentro da área atendida. Digite seu endereço para continuar.");
+    // A coordenada do navegador é a referência principal. O reverse geocoder
+    // pode classificar o município em campos administrativos diferentes
+    // (cidade, município ou distrito), então não bloqueamos o GPS pelo rótulo.
+    const latOriginal = Number(latitude);
+    const lngOriginal = Number(longitude);
+    if (!Number.isFinite(latOriginal) || !Number.isFinite(lngOriginal) ||
+        latOriginal < -23.60 || latOriginal > -23.30 ||
+        lngOriginal < -46.60 || lngOriginal > -46.30) {
+      throw new Error("Sua localização está fora da região de Guarulhos. Digite seu endereço para continuar.");
     }
-    if (!endereco.rua) throw new Error("O GPS encontrou sua localização, mas não identificou a rua. Digite seu endereço para continuar.");
+    endereco.latitude = latOriginal;
+    endereco.longitude = lngOriginal;
     endereco.cidade = "Guarulhos";
     endereco.estado = "São Paulo";
-    if (!endereco.endereco_formatado) endereco.endereco_formatado = [endereco.rua, endereco.numero, endereco.bairro, "Guarulhos - SP"].filter(Boolean).join(", ");
+    if (!endereco.endereco_formatado) {
+      endereco.endereco_formatado = [endereco.rua, endereco.numero, endereco.bairro, "Guarulhos - SP"].filter(Boolean).join(", ");
+    }
     salvarCacheGeocodificacao(chaveCache, endereco);
     return endereco;
   }
@@ -336,12 +348,17 @@
         bias: "proximity:-46.4140757,-23.407294",
         apiKey: GEOAPIFY_API_KEY
       });
-      const response = await fetch("https://api.geoapify.com/v1/geocode/" + endpoint + "?" + params.toString(), {
-        headers: { "Accept": "application/json" }
-      });
-      if (!response.ok) return [];
-      const payload = await response.json();
-      return Array.isArray(payload?.features) ? payload.features : [];
+      try {
+        const response = await fetch("https://api.geoapify.com/v1/geocode/" + endpoint + "?" + params.toString(), {
+          headers: { "Accept": "application/json" }
+        });
+        if (!response.ok) return [];
+        const payload = await response.json();
+        return Array.isArray(payload?.features) ? payload.features : [];
+      } catch (erroGeoapify) {
+        console.warn("LIGFOOD: Geoapify indisponível; tentando a fonte alternativa.", erroGeoapify);
+        return [];
+      }
     };
 
     let recursos = await consultar("autocomplete");
@@ -552,15 +569,31 @@
     if (botao) { botao.disabled = true; botao.textContent = "Localizando..."; }
     mensagem("Aguardando sua autorização de localização...");
     navigator.geolocation.getCurrentPosition(async posicao => {
+      const latitudeGPS = Number(posicao.coords.latitude);
+      const longitudeGPS = Number(posicao.coords.longitude);
       try {
-        const endereco = await buscarEnderecoCoordenadasSemGoogle(
-          posicao.coords.latitude,
-          posicao.coords.longitude
-        );
-        if (!endereco) throw new Error("O mapa não conseguiu identificar seu endereço. Digite rua e número.");
+        let endereco = null;
+        try {
+          endereco = await buscarEnderecoCoordenadasSemGoogle(latitudeGPS, longitudeGPS);
+        } catch (erroGeocodificacao) {
+          // A falha do serviço de endereços não pode apagar uma coordenada GPS válida.
+          console.warn("LIGFOOD: reverse geocoding falhou; a cobertura será consultada pelas coordenadas.", erroGeocodificacao);
+        }
+        if (!endereco) endereco = {};
+        endereco = {
+          ...endereco,
+          rua: String(endereco.rua || "Localização GPS"),
+          numero: String(endereco.numero || "s/n"),
+          cidade: "Guarulhos",
+          estado: "São Paulo",
+          latitude: latitudeGPS,
+          longitude: longitudeGPS,
+          endereco_formatado: endereco.endereco_formatado ||
+            [endereco.rua || "Localização GPS", endereco.numero || "s/n", endereco.bairro, "Guarulhos - SP"].filter(Boolean).join(", ")
+        };
         selecionarEndereco(endereco, "gps", posicao.coords.accuracy);
       } catch (erro) {
-        mensagem(erro?.message || "Não foi possível identificar sua localização. Digite seu endereço.", "erro");
+        mensagem(erro?.message || "Não foi possível consultar sua localização. Tente novamente ou digite seu endereço.", "erro");
       } finally {
         localizacaoEmConsulta = false;
         if (botao) { botao.disabled = false; botao.textContent = "Usar minha localização atual"; }
