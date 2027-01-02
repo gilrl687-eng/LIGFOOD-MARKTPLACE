@@ -78,7 +78,8 @@ function normalizarCategoriaLigfood(texto) {
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .trim()
-    .toLowerCase();
+    .toLowerCase()
+    .replace(/\\bii\\b/g, "2");
 }
 
 async function buscarTaxaEntregaBairroLigfood(restauranteId, bairro) {
@@ -2240,10 +2241,21 @@ function mostrarCarrinhoLigfood() {
     }
   });
 
-  // Carregar os bairros antes de preencher/ocultar os dados salvos do cliente.
+  // Carregar os bairros antes de recuperar os dados do endereço.
   (async function prepararCheckoutComBairros() {
     try {
       await carregarBairrosCheckoutLigfood();
+    } catch (erro) {
+      console.error("LIGFOOD: falha real ao carregar bairros do restaurante:", erro);
+      opcaoInicialBairro.textContent = "Não foi possível carregar os bairros. Tente novamente.";
+      textoBotaoBairro.textContent = "Falha ao carregar bairros";
+      botaoBairro.disabled = true;
+      botaoBairro.style.opacity = ".6";
+      campoBairroSelect.disabled = true;
+      estadoValidacaoEndereco.textContent = "Não foi possível consultar os bairros deste restaurante. Verifique sua conexão e tente novamente.";
+      return;
+    }
+    try {
       if (typeof window.preencherCheckoutClienteLigfood === "function") {
         await window.preencherCheckoutClienteLigfood();
       }
@@ -2254,12 +2266,10 @@ function mostrarCarrinhoLigfood() {
         await aplicarEnderecoEntradaPendenteCheckoutLigfood();
       }
     } catch (erro) {
-      console.error("LIGFOOD: erro ao preparar bairros e dados da entrega:", erro);
-      opcaoInicialBairro.textContent = "Não foi possível carregar os bairros. Tente novamente.";
-      textoBotaoBairro.textContent = "Não foi possível carregar os bairros";
-      botaoBairro.disabled = true;
-      botaoBairro.style.opacity = ".6";
-      campoBairroSelect.disabled = true;
+      console.error("LIGFOOD: falha ao recuperar endereço/dados do checkout:", erro);
+      estadoValidacaoEndereco.textContent =
+        "Não foi possível recuperar o endereço automaticamente: " +
+        (erro?.message || "verifique os dados e tente novamente.");
     }
   })();
 
