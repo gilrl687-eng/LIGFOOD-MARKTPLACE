@@ -221,7 +221,7 @@
   }
 
   const GEOAPIFY_API_KEY = "e4f9d635901e427dabbf243e5f986fda";
-  const CHAVE_CACHE_GEOCODIFICACAO = "ligfood_geo_cache_v3";
+  const CHAVE_CACHE_GEOCODIFICACAO = "ligfood_geo_cache_v4";
   const VALIDADE_CACHE_GEOCODIFICACAO_MS = 7 * 24 * 60 * 60 * 1000;
   const LIMITE_CACHE_GEOCODIFICACAO = 80;
 
@@ -326,10 +326,14 @@
     const limparTipo = valor => normalizar(valor)
       .replace(/^(rua|r|avenida|av|travessa|tv|estrada|rodovia|alameda)\s+/, "").trim();
     const normalizarNumero = valor => String(valor || "").toLowerCase().replace(/[^0-9a-z]/g, "");
-    const numeroSeparado = partes.slice(1).find(p => /^\d[\d.,/-]*[a-z]?$/i.test(p));
+    // Aceita número isolado ("100") e o formato comum do Google Maps
+    // ("100 - Jardim ...") na segunda parte do endereço.
+    const numeroSeparadoMatch = partes.slice(1).map(parte =>
+      parte.match(/^\s*(\d[\d.,/-]*[a-z]?)(?:\s*(?:[-–—]|$))/i)
+    ).find(Boolean);
     const primeiraParte = partes[0] || "";
     const numeroNoFim = primeiraParte.match(/(?:^|\s)(\d[\d.,/-]*[a-z]?)\s*$/i);
-    const numeroInformado = normalizarNumero(numeroSeparado || numeroNoFim?.[1] || "");
+    const numeroInformado = normalizarNumero(numeroSeparadoMatch?.[1] || numeroNoFim?.[1] || "");
     const ruaDigitada = numeroNoFim ? primeiraParte.slice(0, numeroNoFim.index).trim() : primeiraParte;
     const ruaInformada = limparTipo(ruaDigitada);
 
