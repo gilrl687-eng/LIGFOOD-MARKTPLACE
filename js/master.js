@@ -10886,19 +10886,40 @@ function iniciarTaxasBairroMasterLigfood() {
       return;
     }
     if (exige_poligono) {
-      const { count, error: erroAreas } = await banco
-        .from("ligfood_areas_entrega")
-        .select("id", { count: "exact", head: true })
-        .eq("taxa_id", Number(id || 0))
-        .eq("ativo", true);
-      if (erroAreas) {
+      if (!id) {
         msg.style.color = "#b42318";
-        msg.textContent = "Não foi possível conferir os polígonos ativos. Tente novamente.";
+        msg.textContent = "Salve primeiro a tarifa. Depois vincule e ative a área correspondente no mapa central.";
         return;
       }
-      if (!count) {
+      const { data: vinculos, error: erroVinculos } = await banco
+        .from("ligfood_restaurantes_areas_entrega")
+        .select("area_id")
+        .eq("restaurante_id", restauranteId)
+        .eq("taxa_id", Number(id))
+        .eq("ativo", true);
+      if (erroVinculos) {
         msg.style.color = "#b42318";
-        msg.textContent = "Para exigir polígono, primeiro desenhe e ative pelo menos uma área deste bairro no mapa.";
+        msg.textContent = "Não foi possível conferir os vínculos das áreas centrais. Tente novamente.";
+        return;
+      }
+      const idsAreas = [...new Set((vinculos || []).map(item => Number(item.area_id)).filter(Number.isFinite))];
+      let countAreasAtivas = 0;
+      if (idsAreas.length) {
+        const { count, error: erroAreas } = await banco
+          .from("ligfood_areas_entrega_central")
+          .select("id", { count: "exact", head: true })
+          .in("id", idsAreas)
+          .eq("ativo", true);
+        if (erroAreas) {
+          msg.style.color = "#b42318";
+          msg.textContent = "Não foi possível conferir os polígonos ativos no mapa central. Tente novamente.";
+          return;
+        }
+        countAreasAtivas = count || 0;
+      }
+      if (!countAreasAtivas) {
+        msg.style.color = "#b42318";
+        msg.textContent = "Para exigir polígono, primeiro vincule e ative pelo menos uma área deste bairro no mapa central.";
         return;
       }
     }
