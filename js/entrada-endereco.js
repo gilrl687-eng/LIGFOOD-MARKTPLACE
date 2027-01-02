@@ -423,8 +423,12 @@
           ruaInformada.includes(ruaRetornada)
         );
         const numeroRetornado = normalizarNumero(endereco.numero);
-        // Não inventa coordenada para número ausente nem aceita outro número.
-        const numeroOk = !numeroInformado || numeroRetornado === numeroInformado;
+        // Aceita variações usuais do mesmo número (ex.: 100 e 100A),
+        // mas não usa coordenada de outro imóvel nem de uma rua sem número confirmado.
+        const numeroOk = !numeroInformado ||
+          numeroRetornado === numeroInformado ||
+          (/^\d+$/.test(numeroInformado) &&
+            new RegExp("^" + numeroInformado + "[a-z]$").test(numeroRetornado));
         const paisOk = !p.country_code || normalizar(p.country_code) === "br";
         const estadoInformado = [p.state, p.state_code].filter(Boolean);
         const estadoOk = !estadoInformado.length || estadoInformado.some(valor =>
