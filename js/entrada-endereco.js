@@ -419,7 +419,7 @@
 
     // Última alternativa: Google Geocoding, apenas quando Geoapify e Photon falham.
     // Uma única consulta por ação explícita do usuário; não é chamada a cada tecla.
-    if (!candidatos.length && window.LIGFOODGoogleMaps?.buscarEnderecoTexto) {
+    if (!opcoes.automatico && !candidatos.length && window.LIGFOODGoogleMaps?.buscarEnderecoTexto) {
       try {
         const encontradosGoogle = await window.LIGFOODGoogleMaps.buscarEnderecoTexto(consulta);
         candidatos = encontradosGoogle.map(item => ({
