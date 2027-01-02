@@ -96,17 +96,29 @@
     const location = result?.location || result?.geometry?.location || {};
     const lat = typeof location.lat === "function" ? location.lat() : location.latitude ?? location.lat;
     const lng = typeof location.lng === "function" ? location.lng() : location.longitude ?? location.lng;
+    const formatado = result?.formattedAddress || result?.formatted_address || "";
+    const segmentos = String(formatado).split(",").map(parte => parte.trim()).filter(Boolean);
+    const segmentoRua = segmentos.find(parte =>
+      /^(rua|r\.?\s|avenida|av\.?\s|travessa|tv\.?\s|estrada|alameda)\b/i.test(parte)
+    ) || "";
+    const segmentoNumero = segmentos.slice(1).find(parte => /^\s*\d+[a-z]?\b/i.test(parte)) || "";
+    const numeroFormatado = segmentoNumero.match(/^\s*(\d+[a-z]?)/i)?.[1] || "";
+    const bairroFormatado = segmentoNumero.replace(/^\s*\d+[a-z]?\s*[-–—]?\s*/i, "");
+    const segmentoGuarulhos = segmentos.find(parte => /guarulhos/i.test(parte)) || "";
+    const ruaFormatada = segmentoRua.replace(/,?\s+\d+[a-z]?\s*$/i, "").trim();
+    const cidadeComponente = lerComponente(parts, "locality", "postal_town", "administrative_area_level_2");
+    const estadoComponente = lerComponente(parts, "administrative_area_level_1");
     return {
-      rua: lerComponente(parts, "route"),
-      numero: lerComponente(parts, "street_number"),
-      bairro: lerComponente(parts, "neighborhood", "sublocality_level_1", "sublocality"),
-      cidade: lerComponente(parts, "locality", "postal_town", "administrative_area_level_2"),
-      estado: lerComponente(parts, "administrative_area_level_1"),
-      cep: lerComponente(parts, "postal_code"),
+      rua: lerComponente(parts, "route") || ruaFormatada,
+      numero: lerComponente(parts, "street_number") || numeroFormatado,
+      bairro: lerComponente(parts, "neighborhood", "sublocality_level_1", "sublocality") || bairroFormatado,
+      cidade: cidadeComponente || (segmentoGuarulhos ? "Guarulhos" : ""),
+      estado: estadoComponente || (/\bsp\b|sao paulo/i.test(segmentoGuarulhos) ? "São Paulo" : ""),
+      cep: lerComponente(parts, "postal_code") || (segmentos.find(parte => /^\d{5}-?\d{3}$/.test(parte)) || ""),
       pais: lerComponente(parts, "country"),
       latitude: Number(lat),
       longitude: Number(lng),
-      endereco_formatado: result?.formattedAddress || result?.formatted_address || "",
+      endereco_formatado: formatado,
       tipos: result?.types || [],
       place_id: result?.placeId || result?.place_id || ""
     };
