@@ -79,7 +79,7 @@ function normalizarCategoriaLigfood(texto) {
     .replace(/[\u0300-\u036f]/g, "")
     .trim()
     .toLowerCase()
-    .replace(/\\bii\\b/g, "2");
+    .replace(/\bii\b/g, "2");
 }
 
 async function buscarTaxaEntregaBairroLigfood(restauranteId, bairro) {
