@@ -231,12 +231,28 @@
 
   function extrairRuaENumeroConsulta(consulta) {
     const texto = String(consulta || "").trim();
-    // Exige o número no final do endereço digitado. Isso evita aceitar
-    // resultados aproximados quando o cliente informa apenas o nome da rua.
-    const match = texto.match(/^(.*?)[,\s]+(\d+[a-z]?(?:[-/]\d+[a-z]?)?)(?:\s*,.*)?$/i);
-    if (!match) return null;
-    const rua = limparRua(match[1]);
-    const numero = normalizarNumero(match[2]);
+    if (!texto) return null;
+    const partes = texto.split(",").map(parte => parte.trim()).filter(Boolean);
+    const ehCep = valor => /^\d{5}-?\d{3}$/.test(String(valor || "").trim());
+    let numero = "";
+    for (const parte of partes.slice(1)) {
+      if (ehCep(parte)) continue;
+      const encontrado = parte.match(/^(\d+[a-z]?(?:[-/]\d+[a-z]?)?)(?=\s*(?:[-–—,]|$))/i);
+      if (encontrado && !ehCep(encontrado[1])) {
+        numero = encontrado[1];
+        break;
+      }
+    }
+    let ruaDigitada = partes[0] || texto;
+    if (!numero) {
+      const final = ruaDigitada.match(/(?:^|\s)(\d+[a-z]?(?:[-/]\d+[a-z]?)?)\s*$/i);
+      if (final && !ehCep(final[1])) {
+        numero = final[1];
+        ruaDigitada = ruaDigitada.slice(0, final.index).trim();
+      }
+    }
+    const rua = limparRua(ruaDigitada);
+    numero = normalizarNumero(numero);
     return rua && numero ? { rua, numero } : null;
   }
 
