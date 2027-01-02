@@ -417,25 +417,6 @@
       }
     }
 
-    // Última alternativa: Google Geocoding, apenas quando Geoapify e Photon falham.
-    // Uma única consulta por ação explícita do usuário; não é chamada a cada tecla.
-    if (!opcoes.automatico && !candidatos.length && window.LIGFOODGoogleMaps?.buscarEnderecoTexto) {
-      try {
-        const encontradosGoogle = await window.LIGFOODGoogleMaps.buscarEnderecoTexto(consulta);
-        candidatos = encontradosGoogle.map(item => ({
-          ...item,
-          origem_geocodificacao: "google",
-          endereco_formatado: item.endereco_formatado ||
-            [item.rua, item.numero, item.bairro, "Guarulhos - SP"].filter(Boolean).join(", ")
-        })).filter(item =>
-          item.rua && item.numero &&
-          Number.isFinite(item.latitude) && Number.isFinite(item.longitude)
-        );
-      } catch (erroGoogle) {
-        console.warn("LIGFOOD: Google Geocoding indisponível; busca sem resultado confirmado.", erroGoogle);
-      }
-    }
-
     function filtrarCandidatos(lista) {
       return lista.map(feature => {
         const endereco = propriedadesGeoapify(feature);
@@ -501,7 +482,25 @@
     if (botao && !opcoes.automatico) { botao.disabled = true; botao.textContent = "Buscando..."; }
     if (!opcoes.automatico) mensagem("Buscando endereço no mapa...");
     try {
-      const resultados = await buscarEnderecoTextoSemGoogle(consulta);
+      let resultados = await buscarEnderecoTextoSemGoogle(consulta);
+      // Google só é consultado após ação manual (Buscar/Enter), nunca durante a digitação.
+      // Este fallback fica no escopo que recebe opcoes; a função auxiliar não conhece essa variável.
+      if (!opcoes.automatico && !resultados.length && window.LIGFOODGoogleMaps?.buscarEnderecoTexto) {
+        try {
+          const encontradosGoogle = await window.LIGFOODGoogleMaps.buscarEnderecoTexto(consulta);
+          resultados = encontradosGoogle.map(item => ({
+            ...item,
+            origem_geocodificacao: "google",
+            endereco_formatado: item.endereco_formatado ||
+              [item.rua, item.numero, item.bairro, "Guarulhos - SP"].filter(Boolean).join(", ")
+          })).filter(item =>
+            item.rua && item.numero &&
+            Number.isFinite(item.latitude) && Number.isFinite(item.longitude)
+          );
+        } catch (erroGoogle) {
+          console.warn("LIGFOOD: Google Geocoding indisponível; busca sem resultado confirmado.", erroGoogle);
+        }
+      }
       if (sequencia !== sequenciaBuscaEndereco || String(campo?.value || "").trim() !== consulta) return;
       const lista = $("ligfood-entrada-resultados");
       // Uma resposta vazia nunca deve substituir sugestões que já foram exibidas
