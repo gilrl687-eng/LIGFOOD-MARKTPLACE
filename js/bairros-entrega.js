@@ -14,7 +14,7 @@
   function normalizar(valor) {
     return String(valor || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
       .toLowerCase().replace(/\b(jd|jardim)\.?\s*/g, "jardim ")
-      .replace(/\\bii\\b/g, "2")
+      .replace(/\bii\b/g, "2")
       .replace(/[^a-z0-9]+/g, " ").replace(/\s+/g, " ").trim();
   }
 
